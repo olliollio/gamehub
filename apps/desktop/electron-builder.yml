@@ -19,3 +19,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   shortcutName: GameHub
+# Only ship the UI languages we support; saves ~45 MB of Chromium locales.
+electronLanguages:
+  - en-US
+  - de
