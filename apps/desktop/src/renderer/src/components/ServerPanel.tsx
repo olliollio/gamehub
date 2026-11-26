@@ -1,0 +1,195 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
+import { api, formatBytes } from '../lib/api';
+import { Badge, Button, Card, Input, Notice, Spinner } from './ui';
+
+interface Props {
+  server: ServerDetails;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
+  onRefresh: () => void;
+  onJoined: () => void;
+}
+
+const statusBadge: Record<ServerMod['status'], { tone: 'good' | 'warn' | 'bad' | 'accent'; label: string }> = {
+  installed: { tone: 'good', label: 'Installed' },
+  outdated: { tone: 'warn', label: 'Update' },
+  missing: { tone: 'bad', label: 'Missing' },
+  downloading: { tone: 'accent', label: 'Downloading' },
+};
+
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined }: Props) {
+  const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
+  const [downloading, setDownloading] = useState<string[]>([]);
+  const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
+  const [password, setPassword] = useState('');
+  const [joining, setJoining] = useState(false);
+
+  useEffect(() => {
+    setProgress({});
+    setDownloading([]);
+    setMessage(null);
+    setPassword('');
+  }, [server.host, server.port]);
+
+  const mods = useMemo(
+    () =>
+      server.mods.map((m): ServerMod => {
+        const p = progress[m.workshopId];
+        if (!p || m.status === 'installed') return m;
+        if (p.state === 'installed') return { ...m, status: 'installed' };
+        if (p.state === 'downloading' || p.state === 'queued') return { ...m, status: 'downloading' };
+        return m;
+      }),
+    [server.mods, progress],
+  );
+
+  const needed = mods.filter((m) => m.status === 'missing' || m.status === 'outdated');
+  const inFlight = mods.filter((m) => m.status === 'downloading');
+  const neededSize = needed.reduce((sum, m) => sum + (m.size ?? 0), 0);
+  const ready = needed.length === 0 && inFlight.length === 0;
+
+  // Poll Steam for download progress while mods are queued.
+  useEffect(() => {
+    if (downloading.length === 0) return;
+    const timer = setInterval(async () => {
+      const list = await api.getDownloadProgress(downloading);
+      setProgress((prev) => ({ ...prev, ...Object.fromEntries(list.map((p) => [p.workshopId, p])) }));
+      if (list.every((p) => p.state === 'installed')) setDownloading([]);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [downloading]);
+
+  async function download() {
+    const ids = needed.map((m) => m.workshopId);
+    const result = await api.downloadMods(ids);
+    if (!result.ok) return setMessage({ tone: 'bad', text: result.error });
+    if (result.value.viaSteamApp) {
+      setMessage({ tone: 'warn', text: 'Steam is not running, so the Workshop pages were opened in Steam. Subscribe there, then refresh.' });
+    } else {
+      setMessage(null);
+      setDownloading(ids);
+      setProgress((prev) => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, { workshopId: id, state: 'queued' as const, bytesDone: 0, bytesTotal: 0 }])) }));
+    }
+  }
+
+  async function join() {
+    setJoining(true);
+    const result = await api.joinServer({
+      host: server.host,
+      port: server.port,
+      queryPort: server.queryPort,
+      name: server.name,
+      modIds: server.mods.map((m) => m.workshopId),
+      password: password || undefined,
+    });
+    setJoining(false);
+    if (!result.ok) return setMessage({ tone: 'bad', text: result.error });
+    setMessage({ tone: 'good', text: `DayZ is starting with ${result.value.launchedMods} mods.` });
+    onJoined();
+  }
+
+  const totalDone = inFlight.reduce((s, m) => s + (progress[m.workshopId]?.bytesDone ?? 0), 0);
+  const totalAll = inFlight.reduce((s, m) => s + (progress[m.workshopId]?.bytesTotal || m.size || 0), 0);
+
+  return (
+    <Card className="flex min-h-0 flex-1 flex-col">
+      <header className="flex items-start gap-4 border-b border-line p-5">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-lg font-semibold" title={server.name}>
+            {server.name}
+          </h2>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+            <span className="font-mono">
+              {server.host}:{server.port}
+            </span>
+            <Badge>{server.map}</Badge>
+            <Badge tone={server.players >= server.maxPlayers ? 'warn' : 'muted'}>
+              {server.players}/{server.maxPlayers} players{server.queue ? ` · ${server.queue} in queue` : ''}
+            </Badge>
+            <Badge>{server.pingMs} ms</Badge>
+            {server.perspective && <Badge>{server.perspective}</Badge>}
+            {server.gameTime && <Badge>{server.gameTime}</Badge>}
+            {server.passwordProtected && <Badge tone="warn">Password</Badge>}
+            <Badge>v{server.version}</Badge>
+          </div>
+        </div>
+        <Button variant="ghost" onClick={onToggleFavorite} title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}>
+          {isFavorite ? '★' : '☆'}
+        </Button>
+        <Button variant="ghost" onClick={onRefresh}>
+          Refresh
+        </Button>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {mods.length === 0 ? (
+          <p className="p-5 text-muted">This server runs without mods.</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="sticky top-0 bg-panel text-left text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th className="px-5 py-2 font-medium">Mod ({mods.length})</th>
+                <th className="px-3 py-2 font-medium">Size</th>
+                <th className="px-5 py-2 text-right font-medium">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mods.map((m) => {
+                const p = progress[m.workshopId];
+                const pct = p && p.bytesTotal > 0 ? Math.round((p.bytesDone / p.bytesTotal) * 100) : null;
+                return (
+                  <tr key={m.workshopId} className="border-t border-line/60 hover:bg-panel-2">
+                    <td className="px-5 py-2">
+                      <button type="button" className="text-left hover:text-accent" onClick={() => api.openWorkshopPage(m.workshopId)}>
+                        {m.name || m.workshopId}
+                      </button>
+                    </td>
+                    <td className="px-3 py-2 text-muted">{formatBytes(m.size)}</td>
+                    <td className="px-5 py-2 text-right">
+                      <Badge tone={statusBadge[m.status].tone}>
+                        {statusBadge[m.status].label}
+                        {m.status === 'downloading' && pct !== null ? ` ${pct}%` : ''}
+                      </Badge>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <footer className="space-y-3 border-t border-line p-5">
+        {server.modListIncomplete && (
+          <Notice>This server publishes an incomplete mod list. Some mods may still be missing after the download.</Notice>
+        )}
+        {message && <Notice tone={message.tone}>{message.text}</Notice>}
+        <div className="flex items-center gap-3">
+          {server.passwordProtected && (
+            <Input type="password" placeholder="Server password" value={password} onChange={(e) => setPassword(e.target.value)} className="max-w-56" />
+          )}
+          <div className="flex-1 text-sm text-muted">
+            {inFlight.length > 0 ? (
+              <span className="inline-flex items-center gap-2 text-accent">
+                <Spinner /> Downloading {inFlight.length} mod(s){totalAll ? ` · ${formatBytes(totalDone)} of ${formatBytes(totalAll)}` : ''}
+              </span>
+            ) : needed.length > 0 ? (
+              `${needed.length} mod(s) to download · ${formatBytes(neededSize)}`
+            ) : (
+              'All mods are ready.'
+            )}
+          </div>
+          {needed.length > 0 && (
+            <Button variant="secondary" onClick={download}>
+              Download {needed.length} mod(s)
+            </Button>
+          )}
+          <Button variant="primary" disabled={!ready || joining} onClick={join}>
+            {joining ? <Spinner /> : null} Join server
+          </Button>
+        </div>
+      </footer>
+    </Card>
+  );
+}

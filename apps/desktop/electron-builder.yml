@@ -1,0 +1,21 @@
+appId: app.gamehub.launcher
+productName: GameHub
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+asarUnpack:
+  - node_modules/steamworks.js/**/*
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  # icon: build/icon.ico  (add before the first public release)
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: GameHub

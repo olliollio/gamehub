@@ -1,0 +1,277 @@
+import { app, dialog, shell, type BrowserWindow } from 'electron';
+import type log from 'electron-log';
+import {
+  ModUpdateChecker,
+  fetchPublishedFileDetails,
+  findDayZPath,
+  findSteamPath,
+  getLocalDayZBuild,
+  isSteamDir,
+  isValidHost,
+  isValidPort,
+  isWorkshopId,
+  launchDayZ,
+  libraryPaths,
+  matchRequiredMods,
+  queryDayZServer,
+  queryInfo,
+  scanInstalledMods,
+  type InstalledModScan,
+} from '@gamehub/dayz-core';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import type {
+  DownloadProgress,
+  EnvironmentStatus,
+  InstalledModsReport,
+  JoinRequest,
+  Result,
+  SavedServer,
+  ServerDetails,
+  ServerSummary,
+  Settings,
+  SettingsPatch,
+} from '../shared/ipc';
+import type { SettingsStore } from './settings';
+import { SteamWorkshop } from './steam-workshop';
+
+const DEFAULT_GAME_PORT = 2302;
+const SCAN_TTL_MS = 60_000;
+
+export function parseAddress(address: string): { host: string; port: number } | null {
+  const trimmed = address.trim();
+  const match = trimmed.match(/^([^:\s]+)(?::(\d{1,5}))?$/);
+  if (!match) return null;
+  const host = match[1]!;
+  const port = match[2] ? Number(match[2]) : DEFAULT_GAME_PORT;
+  return isValidHost(host) && isValidPort(port) ? { host, port } : null;
+}
+
+/** Interprets DayZ's A2S keywords, e.g. `battleye,no3rd,external,lqs0,…,14:05`. */
+export function parseKeywords(keywords: string[]) {
+  const queue = keywords.find((k) => /^lqs\d+$/.test(k));
+  return {
+    battlEye: keywords.includes('battleye'),
+    perspective: keywords.length === 0 ? null : keywords.includes('no3rd') ? ('1PP' as const) : ('3PP' as const),
+    queue: queue ? Number(queue.slice(3)) : null,
+    gameTime: keywords.find((k) => /^\d{1,2}:\d{2}$/.test(k)) ?? null,
+  };
+}
+
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        results[i] = await fn(items[i]!);
+      }
+    }),
+  );
+  return results;
+}
+
+/** All app logic behind the IPC API. Kept free of IPC details so it can be tested. */
+export class GameHubService {
+  private readonly workshop: SteamWorkshop;
+  private readonly updates: ModUpdateChecker;
+  private scanCache: { at: number; steamPath: string | null; scan: InstalledModScan } | null = null;
+
+  constructor(
+    private readonly settings: SettingsStore,
+    private readonly logger: typeof log,
+    private readonly getWindow: () => BrowserWindow | null,
+  ) {
+    this.workshop = new SteamWorkshop(logger);
+    this.updates = new ModUpdateChecker({ stampsPath: path.join(app.getPath('userData'), 'mod-update-stamps.json'), logger });
+  }
+
+  /** Fills in Steam and DayZ paths on first start. */
+  initialise(): void {
+    const s = this.settings.get();
+    if (!s.steamPath || !s.dayzPath) this.detectPaths();
+    this.workshop.init();
+  }
+
+  getEnvironment(): EnvironmentStatus {
+    const s = this.settings.get();
+    const steamFound = !!s.steamPath && isSteamDir(s.steamPath);
+    const dayzFound = !!s.dayzPath && existsSync(s.dayzPath);
+    return {
+      steamPath: s.steamPath,
+      dayzPath: s.dayzPath,
+      steamFound,
+      dayzFound,
+      steamApiReady: this.workshop.init(),
+      localBuild: steamFound ? (getLocalDayZBuild(s.steamPath)?.buildId ?? null) : null,
+      appVersion: app.getVersion(),
+    };
+  }
+
+  getSettings(): Settings {
+    return this.settings.get();
+  }
+
+  updateSettings(patch: SettingsPatch): Settings {
+    this.scanCache = null;
+    return this.settings.update(patch);
+  }
+
+  detectPaths(): Settings {
+    const current = this.settings.get();
+    const steamPath = current.steamPath && isSteamDir(current.steamPath) ? current.steamPath : findSteamPath();
+    const dayzPath = current.dayzPath && existsSync(current.dayzPath) ? current.dayzPath : findDayZPath(steamPath);
+    this.scanCache = null;
+    return this.settings.update({ steamPath, dayzPath });
+  }
+
+  async pickFolder(title: string): Promise<string | null> {
+    const win = this.getWindow();
+    const options = { title, properties: ['openDirectory' as const] };
+    const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    return result.canceled ? null : (result.filePaths[0] ?? null);
+  }
+
+  private libraries(): string[] {
+    return libraryPaths(this.settings.get().steamPath);
+  }
+
+  private scan(force = false): InstalledModScan {
+    const steamPath = this.settings.get().steamPath;
+    if (!force && this.scanCache && this.scanCache.steamPath === steamPath && Date.now() - this.scanCache.at < SCAN_TTL_MS) {
+      return this.scanCache.scan;
+    }
+    const scan = scanInstalledMods(this.libraries());
+    this.scanCache = { at: Date.now(), steamPath, scan };
+    return scan;
+  }
+
+  async queryServer(address: string, queryPort?: number): Promise<Result<ServerDetails>> {
+    const parsed = parseAddress(address);
+    if (!parsed) return { ok: false, error: 'Enter a server address like 1.2.3.4:2302.' };
+    const started = Date.now();
+    try {
+      const result = await queryDayZServer(parsed.host, parsed.port, { queryPort, timeoutMs: 3000 });
+      const pingMs = Date.now() - started;
+      const scan = this.scan(true);
+      const serverMods = result.dayz?.mods ?? [];
+      const match = matchRequiredMods(serverMods.map((m) => m.workshopId), scan);
+      const installedIds = new Set(match.installed.map((m) => m.workshopId));
+      const installedMods = scan.mods.filter((m) => installedIds.has(m.workshopId));
+      const [report, details] = await Promise.all([
+        this.updates.check(installedMods),
+        fetchPublishedFileDetails(match.missing, { logger: this.logger }),
+      ]);
+      const outdated = new Set(report.outdated);
+      const k = parseKeywords(result.info.keywords);
+      return {
+        ok: true,
+        value: {
+          host: parsed.host,
+          port: parsed.port,
+          queryPort: result.queryPort,
+          name: result.info.name,
+          map: result.info.map,
+          players: result.info.players,
+          maxPlayers: result.info.maxPlayers,
+          queue: k.queue,
+          version: result.info.version,
+          passwordProtected: result.info.passwordProtected,
+          battlEye: k.battlEye,
+          perspective: k.perspective,
+          gameTime: k.gameTime,
+          pingMs,
+          modListIncomplete: result.dayz?.truncated ?? false,
+          mods: serverMods.map((m) => ({
+            workshopId: m.workshopId,
+            name: m.name,
+            status: !installedIds.has(m.workshopId) ? 'missing' : outdated.has(m.workshopId) ? 'outdated' : 'installed',
+            size: details.details.get(m.workshopId)?.fileSize ?? scan.mods.find((x) => x.workshopId === m.workshopId)?.size ?? null,
+          })),
+        },
+      };
+    } catch (err) {
+      this.logger.warn('[Query]', address, (err as Error).message);
+      return { ok: false, error: 'The server did not answer. It may be offline, or its query port is blocked.' };
+    }
+  }
+
+  async queryServers(servers: SavedServer[]): Promise<ServerSummary[]> {
+    return mapLimit(servers, 16, async (s): Promise<ServerSummary> => {
+      const started = Date.now();
+      try {
+        const info = s.queryPort
+          ? await queryInfo(s.host, s.queryPort, { timeoutMs: 2500 })
+          : (await queryDayZServer(s.host, s.port, { timeoutMs: 2500 })).info;
+        return { host: s.host, port: s.port, online: true, name: info.name, map: info.map, players: info.players, maxPlayers: info.maxPlayers, pingMs: Date.now() - started };
+      } catch {
+        return { host: s.host, port: s.port, online: false };
+      }
+    });
+  }
+
+  async listInstalledMods(): Promise<InstalledModsReport> {
+    const scan = this.scan(true);
+    const report = await this.updates.check(scan.mods);
+    const outdated = new Set(report.outdated);
+    const unknown = new Set(report.unknown);
+    const mods = scan.mods
+      .map((m) => ({
+        workshopId: m.workshopId,
+        name: m.name,
+        size: m.size,
+        timeUpdated: m.timeUpdated,
+        status: outdated.has(m.workshopId) ? ('outdated' as const) : unknown.has(m.workshopId) ? ('unknown' as const) : ('up-to-date' as const),
+      }))
+      .sort((a, b) => (a.name ?? a.workshopId).localeCompare(b.name ?? b.workshopId));
+    return { mods, totalSize: mods.reduce((sum, m) => sum + m.size, 0), updateCheckFailed: report.apiError };
+  }
+
+  async downloadMods(ids: string[]): Promise<Result<{ viaSteamApp: boolean }>> {
+    const valid = ids.filter(isWorkshopId);
+    if (valid.length === 0) return { ok: false, error: 'No valid Workshop ids.' };
+    const result = await this.workshop.download(valid);
+    this.scanCache = null;
+    return { ok: true, value: result };
+  }
+
+  getDownloadProgress(ids: string[]): DownloadProgress[] {
+    const progress = this.workshop.progress(ids.filter(isWorkshopId), this.libraries());
+    const finished = progress.filter((p) => p.state === 'installed').map((p) => p.workshopId);
+    if (finished.length > 0) {
+      this.updates.markUpdated(finished);
+      this.scanCache = null;
+    }
+    return progress;
+  }
+
+  async joinServer(req: JoinRequest): Promise<Result<{ launchedMods: number }>> {
+    const s = this.settings.get();
+    if (!s.dayzPath) return { ok: false, error: 'DayZ folder is not set. Open the settings and select it.' };
+    const result = await launchDayZ(
+      {
+        dayzDir: s.dayzPath,
+        libraries: this.libraries(),
+        host: req.host,
+        port: req.port,
+        modIds: req.modIds,
+        password: req.password,
+        profileName: s.profileName || undefined,
+        extraArgs: s.extraArgs,
+      },
+      { logger: this.logger },
+    );
+    if (!result.ok) return { ok: false, error: result.error };
+    this.settings.rememberJoin({ host: req.host, port: req.port, queryPort: req.queryPort, name: req.name });
+    return { ok: true, value: { launchedMods: result.launchedMods.length } };
+  }
+
+  toggleFavorite(server: SavedServer): Settings {
+    return this.settings.toggleFavorite(server);
+  }
+
+  async openWorkshopPage(id: string): Promise<void> {
+    if (isWorkshopId(id)) await shell.openExternal(`https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`);
+  }
+}

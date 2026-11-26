@@ -1,0 +1,71 @@
+/**
+ * Smoke test of the built app (run `npm run build` first):
+ *   node scripts/smoke.mjs [server-address]
+ * Starts Electron with a throw-away profile and Steamworks disabled, walks through
+ * the three pages, optionally queries a live server, and saves screenshots to ./smoke-out.
+ */
+import { _electron as electron } from 'playwright-core';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = path.join(appDir, 'smoke-out');
+mkdirSync(outDir, { recursive: true });
+const address = process.argv[2];
+
+const app = await electron.launch({
+  args: [appDir],
+  cwd: appDir,
+  env: {
+    ...process.env,
+    GAMEHUB_USER_DATA: mkdtempSync(path.join(tmpdir(), 'gamehub-smoke-')),
+    GAMEHUB_DISABLE_STEAMWORKS: '1',
+  },
+});
+const errors = [];
+const win = await app.firstWindow();
+win.on('pageerror', (e) => errors.push(e.message));
+win.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+await win.setViewportSize({ width: 1280, height: 820 });
+await win.waitForSelector('text=GAME');
+
+const shot = (name) => win.screenshot({ path: path.join(outDir, `${name}.png`) });
+
+// First start without a DayZ path lands on Settings; with auto-detection it lands on Servers.
+await win.getByRole('button', { name: 'Settings' }).click();
+await win.waitForSelector('text=Game folders');
+await win.waitForTimeout(500);
+await shot('settings');
+
+await win.getByRole('button', { name: 'Mods' }).click();
+await win.waitForSelector('text=Installed mods');
+await win.waitForSelector('table', { timeout: 60_000 });
+await shot('mods');
+
+await win.getByRole('button', { name: 'Servers' }).click();
+await win.waitForSelector('text=Direct connect');
+if (address) {
+  await win.fill('#address', address);
+  await win.getByRole('button', { name: 'Go' }).click();
+  await win.waitForSelector('text=Join server', { timeout: 30_000 });
+  await win.waitForTimeout(300);
+}
+await shot('servers');
+
+// Security checks: the renderer has no Node access and cannot navigate away.
+const probe = await win.evaluate(() => ({
+  hasRequire: typeof (globalThis).require !== 'undefined',
+  hasProcess: typeof (globalThis).process !== 'undefined',
+  apiKeys: Object.keys(window.gamehub ?? {}).length,
+}));
+await win.evaluate(() => {
+  window.location.href = 'https://example.com/';
+});
+await win.waitForTimeout(500);
+const stillLocal = !win.url().startsWith('https://example.com');
+
+await app.close();
+console.log(JSON.stringify({ probe, stillLocal, errors, screenshots: outDir }, null, 2));
+if (probe.hasRequire || probe.hasProcess || !stillLocal || errors.length) process.exit(1);

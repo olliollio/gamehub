@@ -1,0 +1,54 @@
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+
+const variants: Record<Variant, string> = {
+  primary: 'bg-accent text-accent-ink hover:brightness-110 font-semibold',
+  secondary: 'bg-panel-2 text-ink border border-line hover:border-muted',
+  ghost: 'text-muted hover:text-ink hover:bg-panel-2',
+  danger: 'bg-bad text-white hover:brightness-110',
+};
+
+export function Button({ variant = 'secondary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+  return (
+    <button
+      type="button"
+      className={`inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${variants[variant]} ${className}`}
+      {...props}
+    />
+  );
+}
+
+export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      className={`w-full rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent ${className}`}
+      {...props}
+    />
+  );
+}
+
+export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <section className={`rounded-lg border border-line bg-panel ${className}`}>{children}</section>;
+}
+
+type Tone = 'good' | 'warn' | 'bad' | 'muted' | 'accent';
+const tones: Record<Tone, string> = {
+  good: 'text-good border-good/40 bg-good/10',
+  warn: 'text-warn border-warn/40 bg-warn/10',
+  bad: 'text-bad border-bad/40 bg-bad/10',
+  muted: 'text-muted border-line bg-panel-2',
+  accent: 'text-accent border-accent/40 bg-accent/10',
+};
+
+export function Badge({ tone = 'muted', children }: { tone?: Tone; children: ReactNode }) {
+  return <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs whitespace-nowrap ${tones[tone]}`}>{children}</span>;
+}
+
+export function Notice({ tone = 'warn', children }: { tone?: Tone; children: ReactNode }) {
+  return <div className={`rounded-md border px-3 py-2 text-sm ${tones[tone]}`}>{children}</div>;
+}
+
+export function Spinner() {
+  return <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />;
+}
