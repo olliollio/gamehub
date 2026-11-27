@@ -1,0 +1,118 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { ServerListResponse } from '@gamehub/dayz-core';
+import { parseSteamServer, type SteamServerEntry } from '../src/steam-list.js';
+import { ServerStore } from '../src/store.js';
+import { crawlRound } from '../src/crawler.js';
+import { createHttpServer } from '../src/http.js';
+import { silentLogger, type RawRule } from '@gamehub/dayz-core';
+
+const entry = (ip: string, players: number, extra: Partial<SteamServerEntry> = {}): SteamServerEntry => ({
+  ip,
+  queryPort: 27016,
+  gamePort: 2302,
+  steamId: '1',
+  name: `Server ${ip}`,
+  map: 'chernarusplus',
+  players,
+  maxPlayers: 60,
+  version: '1.30',
+  keywords: ['battleye', 'no3rd', 'lqs2', 'mod', '12:30'],
+  secure: true,
+  ...extra,
+});
+
+describe('parseSteamServer', () => {
+  it('maps the Steam fields and rejects foreign apps and bad addresses', () => {
+    const raw = { addr: '1.2.3.4:27016', gameport: 2302, appid: 221100, name: 'X', map: 'enoch', players: 5, max_players: 60, version: '1.30', gametype: 'battleye,mod', steamid: '9', secure: true };
+    expect(parseSteamServer(raw)).toMatchObject({ ip: '1.2.3.4', queryPort: 27016, gamePort: 2302, keywords: ['battleye', 'mod'] });
+    expect(parseSteamServer({ ...raw, appid: 730 })).toBeNull();
+    expect(parseSteamServer({ ...raw, addr: 'evil' })).toBeNull();
+  });
+});
+
+describe('ServerStore', () => {
+  it('keeps recently populated servers, drops old ones and persists', () => {
+    let now = 1_000_000;
+    const dir = mkdtempSync(path.join(tmpdir(), 'store-'));
+    const store = new ServerStore(dir, 10_000, () => now);
+    store.applySteamList([entry('1.1.1.1', 10), entry('2.2.2.2', 3)]);
+    now += 5_000;
+    store.applySteamList([entry('1.1.1.1', 12)]);
+    expect(store.getPublic('2.2.2.2:2302')).toMatchObject({ players: 0 });
+    now += 20_000;
+    store.applySteamList([entry('1.1.1.1', 12)]);
+    expect(store.getPublic('2.2.2.2:2302')).toBeNull();
+
+    store.recordMods('1.1.1.1:2302', [{ workshopId: '1559212036', name: 'CF' }], false);
+    store.save();
+    const reloaded = new ServerStore(dir, 10_000, () => now);
+    reloaded.load();
+    expect(reloaded.getPublic('1.1.1.1:2302')).toMatchObject({ modIds: ['1559212036'], perspective: '3PP', queue: 2, gameTime: '12:30' });
+  });
+
+  it('crawls unknown servers first and backs off after failures', async () => {
+    let now = 0;
+    const store = new ServerStore(mkdtempSync(path.join(tmpdir(), 'store-')), 1e9, () => now);
+    store.applySteamList([entry('1.1.1.1', 50), entry('2.2.2.2', 5), entry('3.3.3.3', 1)]);
+    const query = async (ip: string) => {
+      if (ip === '3.3.3.3') throw new Error('timeout');
+      return ip === '1.1.1.1' ? decodeable() : [];
+    };
+    const result = await crawlRound(store, { concurrency: 2, ttlMs: 1000, query: query as never }, silentLogger);
+    expect(result).toEqual({ ok: 2, failed: 1 });
+    expect(store.getPublic('1.1.1.1:2302')!.modIds).toEqual(['1559212036']);
+    expect(store.dueForCrawl(1000, 10).map((s) => s.ip)).toEqual([]);
+    now += 1500;
+    expect(store.dueForCrawl(1000, 10).map((s) => s.ip)).toEqual(['1.1.1.1', '2.2.2.2']);
+    now += 1000;
+    expect(store.dueForCrawl(1000, 10).map((s) => s.ip)).toContain('3.3.3.3');
+  });
+});
+
+/** Escaped DayZ rules blob with one mod: CF (1559212036). */
+function decodeable(): RawRule[] {
+  const id = Buffer.alloc(4);
+  id.writeUInt32LE(1559212036);
+  const raw = Buffer.concat([Buffer.from([2, 0, 0, 0, 1]), Buffer.from([9, 9, 9, 9]), Buffer.from([0x14]), id, Buffer.from([2]), Buffer.from('CF'), Buffer.from([0])]);
+  const escaped: number[] = [];
+  for (const b of raw) {
+    if (b === 0x01) escaped.push(1, 1);
+    else if (b === 0x00) escaped.push(1, 2);
+    else if (b === 0xff) escaped.push(1, 3);
+    else escaped.push(b);
+  }
+  return [{ key: Buffer.from([1, 4]), value: Buffer.from(escaped) }];
+}
+
+describe('HTTP API', () => {
+  it('serves the list gzip-compressed with ETag revalidation', async () => {
+    const store = new ServerStore(mkdtempSync(path.join(tmpdir(), 'store-')), 1e9);
+    store.applySteamList([entry('1.1.1.1', 10)]);
+    store.recordMods('1.1.1.1:2302', [{ workshopId: '1559212036', name: 'CF' }], false);
+    const server = createHttpServer(store);
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const port = (server.address() as { port: number }).port;
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/v1/servers`);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as ServerListResponse;
+      expect(body.servers[0]).toMatchObject({ address: '1.1.1.1:2302', modIds: ['1559212036'] });
+      expect(body.modNames).toEqual({ '1559212036': 'CF' });
+
+      const again = await fetch(`http://127.0.0.1:${port}/v1/servers`, { headers: { 'If-None-Match': res.headers.get('etag')! } });
+      expect(again.status).toBe(304);
+
+      const raw = await fetch(`http://127.0.0.1:${port}/v1/servers`, { headers: { 'Accept-Encoding': 'gzip' } });
+      expect(raw.headers.get('content-encoding')).toBe('gzip');
+
+      expect((await fetch(`http://127.0.0.1:${port}/v1/servers/1.1.1.1:2302`)).status).toBe(200);
+      expect((await fetch(`http://127.0.0.1:${port}/v1/servers/9.9.9.9:1`)).status).toBe(404);
+      expect((await fetch(`http://127.0.0.1:${port}/v1/servers`, { method: 'POST' })).status).toBe(405);
+    } finally {
+      server.close();
+    }
+  });
+});

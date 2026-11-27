@@ -10,11 +10,12 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/desktop",
+    "build": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/api && npm run build -w @gamehub/desktop",
     "typecheck": "npm run build -w @gamehub/dayz-core && npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "dev": "npm run build -w @gamehub/dayz-core && npm run dev -w @gamehub/desktop",
-    "dist": "npm run build -w @gamehub/dayz-core && npm run dist -w @gamehub/desktop"
+    "dist": "npm run build -w @gamehub/dayz-core && npm run dist -w @gamehub/desktop",
+    "api": "npm run build -w @gamehub/dayz-core && npm run dev -w @gamehub/api"
   },
   "overrides": {
     "vite": "8.2.6"

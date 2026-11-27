@@ -8,7 +8,7 @@ DayZ server browser and mod launcher for Windows. Rebuild of the original GameHu
 | --- | --- |
 | `packages/dayz-core` | Steam, Workshop, A2S server query and DayZ launch logic (Node, no Electron dependency) |
 | `apps/desktop` | Electron app: local React UI, sandboxed renderer, validated IPC |
-| `apps/api` | Server list and mod cache service (planned) |
+| `apps/api` | Server list service: Steam Web API list of populated servers, A2S crawler for mod lists, gzip JSON API with ETag |
 
 ## Development
 
@@ -20,7 +20,13 @@ npm run typecheck
 npm test
 ```
 
-Run the desktop app with hot reload:
+Run the server list service (needs `STEAM_API_KEY` in `apps/api/.env`, listens on http://127.0.0.1:8787):
+
+```bash
+npm run api
+```
+
+Run the desktop app with hot reload (uses the local service unless `GAMEHUB_API_URL` is set):
 
 ```bash
 npm run dev

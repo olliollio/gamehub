@@ -14,6 +14,7 @@ import {
   libraryPaths,
   matchRequiredMods,
   queryDayZServer,
+  parseServerKeywords,
   queryInfo,
   scanInstalledMods,
   type InstalledModScan,
@@ -21,6 +22,7 @@ import {
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type {
+  BrowseList,
   DownloadProgress,
   EnvironmentStatus,
   InstalledModsReport,
@@ -34,6 +36,7 @@ import type {
 } from '../shared/ipc';
 import type { SettingsStore } from './settings';
 import { SteamWorkshop } from './steam-workshop';
+import { ServerListClient, toBrowseList } from './server-list';
 
 const DEFAULT_GAME_PORT = 2302;
 const SCAN_TTL_MS = 60_000;
@@ -45,17 +48,6 @@ export function parseAddress(address: string): { host: string; port: number } | 
   const host = match[1]!;
   const port = match[2] ? Number(match[2]) : DEFAULT_GAME_PORT;
   return isValidHost(host) && isValidPort(port) ? { host, port } : null;
-}
-
-/** Interprets DayZ's A2S keywords, e.g. `battleye,no3rd,external,lqs0,…,14:05`. */
-export function parseKeywords(keywords: string[]) {
-  const queue = keywords.find((k) => /^lqs\d+$/.test(k));
-  return {
-    battlEye: keywords.includes('battleye'),
-    perspective: keywords.length === 0 ? null : keywords.includes('no3rd') ? ('1PP' as const) : ('3PP' as const),
-    queue: queue ? Number(queue.slice(3)) : null,
-    gameTime: keywords.find((k) => /^\d{1,2}:\d{2}$/.test(k)) ?? null,
-  };
 }
 
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -76,6 +68,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 export class GameHubService {
   private readonly workshop: SteamWorkshop;
   private readonly updates: ModUpdateChecker;
+  private readonly serverList = new ServerListClient();
   private scanCache: { at: number; steamPath: string | null; scan: InstalledModScan } | null = null;
 
   constructor(
@@ -92,6 +85,17 @@ export class GameHubService {
     const s = this.settings.get();
     if (!s.steamPath || !s.dayzPath) this.detectPaths();
     this.workshop.init();
+  }
+
+  async listServers(): Promise<Result<BrowseList>> {
+    try {
+      const list = await this.serverList.fetch();
+      const installed = new Set(this.scan().mods.map((m) => m.workshopId));
+      return { ok: true, value: toBrowseList(list, installed) };
+    } catch (err) {
+      this.logger.warn('[ServerList]', (err as Error).message);
+      return { ok: false, error: 'The server list could not be loaded. Check your internet connection and try again.' };
+    }
   }
 
   getEnvironment(): EnvironmentStatus {
@@ -152,7 +156,10 @@ export class GameHubService {
     if (!parsed) return { ok: false, error: 'Enter a server address like 1.2.3.4:2302.' };
     const started = Date.now();
     try {
-      const result = await queryDayZServer(parsed.host, parsed.port, { queryPort, timeoutMs: 3000 });
+      // UDP gets dropped now and then (busy routers, rate limits) – one slower retry before giving up.
+      const result = await queryDayZServer(parsed.host, parsed.port, { queryPort, timeoutMs: 3000 }).catch(() =>
+        queryDayZServer(parsed.host, parsed.port, { queryPort, timeoutMs: 6000 }),
+      );
       const pingMs = Date.now() - started;
       const scan = this.scan(true);
       const serverMods = result.dayz?.mods ?? [];
@@ -164,7 +171,7 @@ export class GameHubService {
         fetchPublishedFileDetails(match.missing, { logger: this.logger }),
       ]);
       const outdated = new Set(report.outdated);
-      const k = parseKeywords(result.info.keywords);
+      const k = parseServerKeywords(result.info.keywords);
       return {
         ok: true,
         value: {

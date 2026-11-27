@@ -9,6 +9,7 @@ interface Props {
   onToggleFavorite: () => void;
   onRefresh: () => void;
   onJoined: () => void;
+  onClose?: () => void;
 }
 
 const statusBadge: Record<ServerMod['status'], { tone: 'good' | 'warn' | 'bad' | 'accent'; label: string }> = {
@@ -18,7 +19,7 @@ const statusBadge: Record<ServerMod['status'], { tone: 'good' | 'warn' | 'bad' |
   downloading: { tone: 'accent', label: 'Downloading' },
 };
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
@@ -120,6 +121,11 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
         <Button variant="ghost" onClick={onRefresh}>
           Refresh
         </Button>
+        {onClose && (
+          <Button variant="ghost" onClick={onClose} title="Close">
+            ✕
+          </Button>
+        )}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">

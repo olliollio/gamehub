@@ -111,7 +111,33 @@ export interface JoinRequest {
   password?: string;
 }
 
+export interface BrowseServer {
+  address: string;
+  host: string;
+  port: number;
+  queryPort: number;
+  name: string;
+  map: string;
+  players: number;
+  maxPlayers: number;
+  queue: number | null;
+  perspective: '1PP' | '3PP' | null;
+  gameTime: string | null;
+  version: string;
+  modded: boolean;
+  /** Null when the mod list is not known yet. */
+  modCount: number | null;
+  /** Mods of this server that are not installed locally; null when unknown. */
+  missingMods: number | null;
+}
+
+export interface BrowseList {
+  generatedAt: number;
+  servers: BrowseServer[];
+}
+
 export interface GameHubApi {
+  listServers(): Promise<Result<BrowseList>>;
   getEnvironment(): Promise<EnvironmentStatus>;
   getSettings(): Promise<Settings>;
   updateSettings(patch: SettingsPatch): Promise<Settings>;
@@ -128,6 +154,7 @@ export interface GameHubApi {
 }
 
 export const API_METHODS = [
+  'listServers',
   'getEnvironment',
   'getSettings',
   'updateSettings',

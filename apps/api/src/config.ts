@@ -1,0 +1,38 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+
+export interface Config {
+  steamApiKey: string;
+  port: number;
+  host: string;
+  dataDir: string;
+  /** How often the Steam server list is refreshed. */
+  listIntervalMs: number;
+  /** How long a server's mod list is considered fresh before it is crawled again. */
+  modListTtlMs: number;
+  /** Servers without players stay listed this long after they were last seen populated. */
+  retentionMs: number;
+  crawlConcurrency: number;
+}
+
+const int = (value: string | undefined, fallback: number): number => {
+  const n = value ? Number.parseInt(value, 10) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+
+/** Reads configuration from the environment; `.env` in the working directory is loaded if present. */
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  if (env === process.env && existsSync('.env')) process.loadEnvFile('.env');
+  const steamApiKey = env['STEAM_API_KEY']?.trim();
+  if (!steamApiKey) throw new Error('STEAM_API_KEY is not set (put it into apps/api/.env)');
+  return {
+    steamApiKey,
+    port: int(env['PORT'], 8787),
+    host: env['HOST'] ?? '127.0.0.1',
+    dataDir: path.resolve(env['DATA_DIR'] ?? 'data'),
+    listIntervalMs: int(env['LIST_INTERVAL_SECONDS'], 300) * 1000,
+    modListTtlMs: int(env['MOD_LIST_TTL_MINUTES'], 60) * 60_000,
+    retentionMs: int(env['RETENTION_DAYS'], 7) * 86_400_000,
+    crawlConcurrency: int(env['CRAWL_CONCURRENCY'], 16),
+  };
+}

@@ -33,6 +33,19 @@ await win.waitForSelector('text=GAME');
 
 const shot = (name) => win.screenshot({ path: path.join(outDir, `${name}.png`) });
 
+// Browse (needs the API on GAMEHUB_API_URL or 127.0.0.1:8787)
+await win.getByRole('button', { name: 'Browse' }).click();
+await win.waitForSelector('text=players online', { timeout: 30_000 }).catch(() => {});
+await win.waitForTimeout(300);
+await shot('browse');
+const firstRow = win.locator('section ul li button').first();
+if (await firstRow.count()) {
+  await firstRow.click();
+  await win.waitForSelector('text=Join server', { timeout: 30_000 }).catch(() => {});
+  await win.waitForTimeout(300);
+  await shot('browse-detail');
+}
+
 // First start without a DayZ path lands on Settings; with auto-detection it lands on Servers.
 await win.getByRole('button', { name: 'Settings' }).click();
 await win.waitForSelector('text=Game folders');
@@ -44,7 +57,7 @@ await win.waitForSelector('text=Installed mods');
 await win.waitForSelector('table', { timeout: 60_000 });
 await shot('mods');
 
-await win.getByRole('button', { name: 'Servers' }).click();
+await win.getByRole('button', { name: 'My servers' }).click();
 await win.waitForSelector('text=Direct connect');
 if (address) {
   await win.fill('#address', address);

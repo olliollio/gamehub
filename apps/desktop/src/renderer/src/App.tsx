@@ -3,19 +3,21 @@ import type { Settings } from '../../shared/ipc';
 import { api } from './lib/api';
 import { Spinner } from './components/ui';
 import { ServersPage } from './pages/ServersPage';
+import { BrowsePage } from './pages/BrowsePage';
 import { ModsPage } from './pages/ModsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
-type Page = 'servers' | 'mods' | 'settings';
+type Page = 'browse' | 'servers' | 'mods' | 'settings';
 
 const NAV: Array<{ id: Page; label: string }> = [
-  { id: 'servers', label: 'Servers' },
+  { id: 'browse', label: 'Browse' },
+  { id: 'servers', label: 'My servers' },
   { id: 'mods', label: 'Mods' },
   { id: 'settings', label: 'Settings' },
 ];
 
 export function App() {
-  const [page, setPage] = useState<Page>('servers');
+  const [page, setPage] = useState<Page>('browse');
   const [settings, setSettings] = useState<Settings | null>(null);
 
   useEffect(() => {
@@ -57,6 +59,7 @@ export function App() {
         </ul>
       </nav>
       <div className="min-w-0 flex-1 overflow-hidden">
+        {page === 'browse' && <BrowsePage settings={settings} onSettings={setSettings} />}
         {page === 'servers' && <ServersPage settings={settings} onSettings={setSettings} />}
         {page === 'mods' && <ModsPage />}
         {page === 'settings' && <SettingsPage settings={settings} onSettings={setSettings} />}

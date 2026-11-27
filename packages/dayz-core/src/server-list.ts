@@ -1,0 +1,58 @@
+/**
+ * Shared shapes and helpers for the GameHub server list, used by the API service
+ * (producer) and the desktop app (consumer).
+ */
+
+export interface ServerKeywordInfo {
+  battlEye: boolean;
+  perspective: '1PP' | '3PP' | null;
+  /** Players waiting in the login queue (`lqs<n>`). */
+  queue: number | null;
+  /** In-game time `HH:MM`. */
+  gameTime: string | null;
+  /** Server advertises mods (`mod` keyword). */
+  modded: boolean;
+}
+
+/** Interprets DayZ's A2S/Steam keywords, e.g. `battleye,no3rd,external,lqs0,etm4.000000,mod,14:05`. */
+export function parseServerKeywords(keywords: string[] | string): ServerKeywordInfo {
+  const list = Array.isArray(keywords) ? keywords : keywords.split(',').map((k) => k.trim()).filter(Boolean);
+  const queue = list.find((k) => /^lqs\d+$/.test(k));
+  return {
+    battlEye: list.includes('battleye'),
+    // Despite its name, DayZ sets `no3rd` on servers WITH third person: across the live
+    // Steam list every server named "3PP" carries it, and most "1PP" servers do not.
+    perspective: list.length === 0 ? null : list.includes('no3rd') ? '3PP' : '1PP',
+    queue: queue ? Number(queue.slice(3)) : null,
+    gameTime: list.find((k) => /^\d{1,2}:\d{2}$/.test(k)) ?? null,
+    modded: list.includes('mod'),
+  };
+}
+
+export interface PublicServer {
+  /** `ip:gamePort` – what players type and what DayZ's -connect/-port need. */
+  address: string;
+  queryPort: number;
+  name: string;
+  map: string;
+  players: number;
+  maxPlayers: number;
+  queue: number | null;
+  version: string;
+  perspective: '1PP' | '3PP' | null;
+  gameTime: string | null;
+  battlEye: boolean;
+  modded: boolean;
+  /** Workshop ids in load order; null until the crawler has read the server. */
+  modIds: string[] | null;
+  modsIncomplete: boolean;
+  /** Unix ms when the server last had players. */
+  lastPopulated: number;
+}
+
+export interface ServerListResponse {
+  generatedAt: number;
+  servers: PublicServer[];
+  /** Workshop id → mod name, for every mod referenced in `servers`. */
+  modNames: Record<string, string>;
+}
