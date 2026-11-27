@@ -65,6 +65,8 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
         dayzPath: z.string().max(260).nullable(),
         profileName: z.string().max(64),
         extraArgs: z.string().max(1000),
+        windowed: z.boolean(),
+        emptyWorld: z.boolean(),
       })
       .partial()
       .strict(),
@@ -101,6 +103,13 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   openModFolder: z.tuple([id]),
   findDzsaImport: z.tuple([]),
   runDzsaImport: z.tuple([]),
+  listProfiles: z.tuple([]),
+  cloneProfile: z.tuple([z.string().min(1).max(64), z.string().min(1).max(64)]),
+  openProfilesFolder: z.tuple([]),
+  discoverLocalServers: z.tuple([z.boolean()]),
+  getSetupStatus: z.tuple([]),
+  closeDayZ: z.tuple([]),
+  cancelDownloads: z.tuple([ids]),
 };
 
 /**

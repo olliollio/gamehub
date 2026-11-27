@@ -19,6 +19,8 @@ const STATE_DOWNLOAD_PENDING = 32;
  */
 export class SteamWorkshop {
   private client: SteamClient | null = null;
+  /** Message of the last failed Steamworks start, for the setup diagnosis. */
+  lastError: string | null = null;
   /** Dev only: simulated downloads, see fake-workshop.ts. */
   private readonly fake = !app.isPackaged && process.env['GAMEHUB_FAKE_WORKSHOP'] === '1' ? new FakeWorkshop() : null;
 
@@ -34,9 +36,11 @@ export class SteamWorkshop {
       const steamworks = require('steamworks.js') as typeof import('steamworks.js');
       this.client = steamworks.init(Number(DAYZ_APP_ID));
       this.logger.info('[Steamworks] ready');
+      this.lastError = null;
       return true;
     } catch (err) {
       this.logger.warn('[Steamworks] unavailable:', (err as Error).message);
+      this.lastError = (err as Error).message;
       this.client = null;
       return false;
     }

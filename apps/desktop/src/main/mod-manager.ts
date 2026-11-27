@@ -112,6 +112,16 @@ export class ModManager {
     return this.view();
   }
 
+  /** Cancels a join's downloads: waiting ones are dropped, running ones skipped. */
+  cancel(workshopIds: string[]): DownloadQueueView {
+    for (const id of workshopIds) {
+      const item = this.queue.get(id);
+      if (item?.state === 'queued') this.queue.act('remove', id);
+      else if (item?.state === 'downloading') this.queue.act('skip', id);
+    }
+    return this.view();
+  }
+
   /** Progress in the shape the server panel's join flow polls. */
   progress(workshopIds: string[]): DownloadProgress[] {
     const fallback = this.deps.workshop.progress(

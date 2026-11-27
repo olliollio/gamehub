@@ -41,6 +41,10 @@ export interface LaunchArgsInput {
   password?: string;
   profileName?: string;
   extraArgs?: string;
+  /** `-window`: start in a window instead of fullscreen. */
+  windowed?: boolean;
+  /** `-world=empty`: skip loading the map behind the main menu, so DayZ starts faster. */
+  emptyWorld?: boolean;
 }
 
 export function buildLaunchArgs(input: LaunchArgsInput): string[] {
@@ -51,7 +55,12 @@ export function buildLaunchArgs(input: LaunchArgsInput): string[] {
   if (input.password) args.push(`-password=${input.password}`);
   if (input.profileName) args.push(`-name=${input.profileName}`);
   // -nosplash skips the intro, -nolauncher stops DayZ from re-opening Bohemia's launcher.
-  args.push('-nosplash', '-nolauncher', ...parseExtraArgs(input.extraArgs));
+  args.push('-nosplash', '-nolauncher');
+  if (input.windowed) args.push('-window');
+  if (input.emptyWorld) args.push('-world=empty');
+  for (const extra of parseExtraArgs(input.extraArgs)) {
+    if (!args.some((a) => a.toLowerCase() === extra.toLowerCase())) args.push(extra);
+  }
   return args;
 }
 
@@ -82,6 +91,8 @@ export interface LaunchOptions {
   password?: string;
   profileName?: string;
   extraArgs?: string;
+  windowed?: boolean;
+  emptyWorld?: boolean;
 }
 
 export type LaunchResult =

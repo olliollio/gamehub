@@ -4,6 +4,7 @@ import { api } from './lib/api';
 import { Spinner } from './components/ui';
 import { DownloadDock } from './components/DownloadManager';
 import { DzsaImport } from './components/DzsaImport';
+import { SetupHint } from './components/SetupCheck';
 import { ServersPage } from './pages/ServersPage';
 import { BrowsePage } from './pages/BrowsePage';
 import { ModsPage } from './pages/ModsPage';
@@ -65,6 +66,7 @@ export function App() {
           ))}
         </ul>
         <div className="mt-auto px-5 py-4">
+          <SetupHint onOpen={() => setPage('settings')} />
           <DownloadDock />
           <PingStatus />
         </div>

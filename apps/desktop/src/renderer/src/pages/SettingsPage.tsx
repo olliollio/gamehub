@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import type { EnvironmentStatus, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
-import { Badge, Button, Card, Input, Notice } from '../components/ui';
+import { Badge, Button, Card, Input } from '../components/ui';
+import { ProfileField } from '../components/ProfileField';
+import { SetupCheck } from '../components/SetupCheck';
 
 export function SettingsPage({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
   const [env, setEnv] = useState<EnvironmentStatus | null>(null);
   const [profileName, setProfileName] = useState(settings.profileName);
   const [extraArgs, setExtraArgs] = useState(settings.extraArgs);
+  const [windowed, setWindowed] = useState(settings.windowed);
+  const [emptyWorld, setEmptyWorld] = useState(settings.emptyWorld);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -19,7 +23,7 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
   }
 
   async function save() {
-    onSettings(await api.updateSettings({ profileName: profileName.trim(), extraArgs }));
+    onSettings(await api.updateSettings({ profileName: profileName.trim(), extraArgs, windowed, emptyWorld }));
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -27,6 +31,8 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
   return (
     <div className="mx-auto max-w-3xl space-y-5 p-5">
       <h1 className="text-lg font-semibold">Settings</h1>
+
+      <SetupCheck />
 
       <Card className="space-y-4 p-5">
         <h2 className="text-sm font-semibold">Game folders</h2>
@@ -41,15 +47,25 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
             </span>
           )}
         </div>
-        {env && !env.steamApiReady && <Notice>Start Steam so GameHub can download mods for you. Without it, Workshop pages open in Steam instead.</Notice>}
       </Card>
 
       <Card className="space-y-4 p-5">
         <h2 className="text-sm font-semibold">Launch</h2>
-        <label className="block space-y-1.5">
-          <span className="text-sm text-muted">Character name (optional)</span>
-          <Input value={profileName} maxLength={64} onChange={(e) => setProfileName(e.target.value)} placeholder="Survivor" />
-        </label>
+        <ProfileField value={profileName} onChange={setProfileName} />
+        <div className="space-y-2">
+          <Toggle
+            label="Windowed mode"
+            hint="Starts DayZ in a window instead of fullscreen (-window)."
+            checked={windowed}
+            onChange={setWindowed}
+          />
+          <Toggle
+            label="Faster start"
+            hint="Skips loading the map behind the main menu (-world=empty)."
+            checked={emptyWorld}
+            onChange={setEmptyWorld}
+          />
+        </div>
         <label className="block space-y-1.5">
           <span className="text-sm text-muted">Additional launch parameters</span>
           <Input value={extraArgs} onChange={(e) => setExtraArgs(e.target.value)} placeholder="-world=empty -cpuCount=4" className="font-mono" />
@@ -65,6 +81,18 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
 
       {env && <p className="text-xs text-muted">GameHub {env.appVersion}</p>}
     </div>
+  );
+}
+
+function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3">
+      <input type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        <span className="block text-sm">{label}</span>
+        <span className="block text-xs text-muted">{hint}</span>
+      </span>
+    </label>
   );
 }
 
