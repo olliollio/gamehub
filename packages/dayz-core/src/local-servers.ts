@@ -76,7 +76,9 @@ export function describeServerProcess(
   const args = splitCommandLine(commandLine);
   const gamePort = Number(argValue(args, 'port')) || DEFAULT_GAME_PORT;
   const configArg = argValue(args, 'config') ?? 'serverDZ.cfg';
-  const configPath = path.isAbsolute(configArg) ? configArg : path.join(path.dirname(exe), configArg);
+  // Windows paths (C:\…) are resolved as Windows paths on every OS, so tests behave the same on Linux CI.
+  const p = /^[a-z]:[\\/]|^\\\\/i.test(exe) ? path.win32 : path;
+  const configPath = p.isAbsolute(configArg) ? configArg : p.join(p.dirname(exe), configArg);
   const cfgText = readFile(configPath);
   const cfg = cfgText ? parseServerCfg(cfgText) : {};
   const split = (v: string | null) => (v ? v.split(';').map((m) => m.trim()).filter(Boolean) : []);

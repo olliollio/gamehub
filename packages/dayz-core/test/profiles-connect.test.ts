@@ -84,7 +84,7 @@ steamQueryPort = 27020;
 class Missions { class DayZ { template="dayzOffline.chernarusplus"; }; };
 `;
     const proc = describeServerProcess(42, exe, `"${exe}" -config=serverDZ.cfg -port=2402 "-mod=@CF;@Expansion" -serverMod=@Admin`, (f) =>
-      f === path.join('C:\\DayZServer', 'serverDZ.cfg') ? cfg : null,
+      f === 'C:\\DayZServer\\serverDZ.cfg' ? cfg : null,
     );
     expect(proc).toMatchObject({ gamePort: 2402, queryPort: 27020, name: 'My Test Server', passwordProtected: true, mods: ['@CF', '@Expansion'], serverMods: ['@Admin'] });
 
