@@ -33,7 +33,7 @@ await win.setViewportSize({ width: 1280, height: 820 });
 await win.waitForSelector('text=GAME');
 const shot = (name) => win.screenshot({ path: path.join(outDir, `mods-${name}.png`) });
 
-await win.getByRole('button', { name: 'Mods', exact: true }).click();
+await win.locator('nav').getByRole('button', { name: 'Mods', exact: true }).click();
 await win.waitForSelector('text=/\\d+ mods · /', { timeout: 60_000 });
 await win.waitForTimeout(500);
 await shot('page');
@@ -96,7 +96,7 @@ await shot('sorted-status');
 // Optional: a modded server's detail panel, sorted, with a (simulated) download running.
 const address = process.argv[2];
 if (address) {
-  await win.getByRole('button', { name: 'My servers' }).click();
+  await win.locator('nav').getByRole('button', { name: 'My servers' }).click();
   await win.locator('#address').fill(address);
   await win.getByRole('button', { name: 'Go' }).click();
   await win.waitForSelector('text=/Mod \\(\\d+\\)/', { timeout: 20_000 });

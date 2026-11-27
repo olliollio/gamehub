@@ -5,6 +5,7 @@ import { ServerPanel } from '../components/ServerPanel';
 import { Badge, Button, Card, Notice, Spinner } from '../components/ui';
 import { groupMaps, mapId, mapLabel } from '../lib/maps';
 import { MapPicker } from '../components/MapPicker';
+import { SortArrows } from '../components/SortHeader';
 
 type ModFilter = 'all' | 'modded' | 'vanilla' | 'ready';
 type Perspective = 'all' | '1PP' | '3PP';
@@ -388,10 +389,7 @@ function SortHeader({
       className={`flex items-center gap-1.5 hover:text-ink ${align === 'right' ? 'justify-end' : ''} ${active ? 'text-ink' : ''}`}
     >
       {label}
-      <span className={`flex flex-col text-[9px] leading-[8px] ${hideArrows ? 'hidden' : ''}`}>
-        <span className={active && sort.dir === 1 ? 'text-accent' : 'opacity-40'}>▲</span>
-        <span className={active && sort.dir === -1 ? 'text-accent' : 'opacity-40'}>▼</span>
-      </span>
+      {!hideArrows && <SortArrows active={active} desc={sort.dir === -1} />}
     </button>
   );
 }

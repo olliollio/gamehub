@@ -8,7 +8,20 @@ export function nextSort<K extends string>(current: SortState<K>, key: K, descFi
   return current.key === key ? { key, desc: !current.desc } : { key, desc: descFirst };
 }
 
-/** Clickable table header cell with an arrow on the active column. */
+/**
+ * The up/down arrow pair every sortable column in GameHub uses (same look as the server list):
+ * both arrows faint when the column is not sorted, the active direction highlighted.
+ */
+export function SortArrows({ active, desc }: { active: boolean; desc: boolean }) {
+  return (
+    <span className="flex flex-col text-[9px] leading-[8px]" aria-hidden="true">
+      <span className={active && !desc ? 'text-accent' : 'opacity-40'}>▲</span>
+      <span className={active && desc ? 'text-accent' : 'opacity-40'}>▼</span>
+    </span>
+  );
+}
+
+/** Clickable table header cell with the up/down arrows. */
 export function SortHeader({
   label,
   active,
@@ -25,9 +38,15 @@ export function SortHeader({
   align?: 'left' | 'right';
 }) {
   return (
-    <th className={`${className} font-medium ${align === 'right' ? 'text-right' : ''}`} aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'}>
-      <button type="button" onClick={onClick} className={`uppercase tracking-wide ${active ? 'text-ink' : 'hover:text-ink'}`} title={`Sort by ${label.toLowerCase()}`}>
-        {label} <span className={active ? '' : 'opacity-0'}>{desc ? '↓' : '↑'}</span>
+    <th className={`${className} font-medium`} aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'}>
+      <button
+        type="button"
+        onClick={onClick}
+        title={`Sort by ${label.toLowerCase()}`}
+        className={`inline-flex items-center gap-1.5 uppercase tracking-wide hover:text-ink ${align === 'right' ? 'w-full justify-end' : ''} ${active ? 'text-ink' : ''}`}
+      >
+        {label}
+        <SortArrows active={active} desc={desc} />
       </button>
     </th>
   );
