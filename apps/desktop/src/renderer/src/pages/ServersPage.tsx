@@ -3,6 +3,7 @@ import type { SavedServer, ServerDetails, ServerSummary, Settings } from '../../
 import { api } from '../lib/api';
 import { ServerPanel } from '../components/ServerPanel';
 import { Button, Card, Input, Notice, Spinner } from '../components/ui';
+import { DzsaImportButton } from '../components/DzsaImport';
 
 const key = (s: { host: string; port: number }) => `${s.host}:${s.port}`;
 
@@ -72,6 +73,7 @@ export function ServersPage({ settings, onSettings }: { settings: Settings; onSe
         <Button variant="ghost" onClick={refreshList}>
           Refresh player counts
         </Button>
+        <DzsaImportButton />
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">

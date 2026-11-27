@@ -46,6 +46,10 @@ if (await dzsaDialog.isVisible({ timeout: 3000 }).catch(() => false)) {
   await win.getByRole('button', { name: 'Show my servers' }).click();
   await win.waitForTimeout(1500);
   await shot('dzsa-my-servers');
+  await win.getByRole('button', { name: 'Import from DZSA Launcher' }).click();
+  await win.waitForSelector('text=Servers already in GameHub are kept', { timeout: 5000 });
+  await shot('dzsa-reopen');
+  await win.getByRole('button', { name: 'Cancel' }).click();
 }
 
 // Browse (needs the API on GAMEHUB_API_URL or 127.0.0.1:8787)
