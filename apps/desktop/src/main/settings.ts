@@ -16,6 +16,8 @@ const settingsSchema = z.object({
   dayzPath: z.string().nullable().default(null),
   profileName: z.string().max(64).default(''),
   extraArgs: z.string().max(1000).default(''),
+  windowed: z.boolean().default(false),
+  emptyWorld: z.boolean().default(false),
   favorites: z.array(savedServer).max(500).default([]),
   recent: z.array(savedServer).max(50).default([]),
 });
