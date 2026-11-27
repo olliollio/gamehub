@@ -3,7 +3,9 @@ import log from 'electron-log/main';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
-import { channel, type ApiMethod } from '../shared/ipc';
+import { GAME_IDS, type GameId } from '@gamehub/games';
+import { channel, type ApiMethod, type JoinRequest } from '../shared/ipc';
+import { createAdapters, type GameAdapter } from './games';
 import { GameHubService } from './service';
 import { SettingsStore, schemas } from './settings';
 
@@ -40,14 +42,16 @@ function isTrustedSender(event: IpcMainInvokeEvent): boolean {
 }
 
 const id = z.string().regex(/^\d{1,20}$/);
+const gameId = z.enum(GAME_IDS as [GameId, ...GameId[]]);
 const ids = z.array(id).max(500);
 
 /** Argument schemas per API method; every IPC call is validated before it reaches the service. */
 const argSchemas: Record<ApiMethod, z.ZodTuple> = {
-  listServers: z.tuple([]),
+  listGames: z.tuple([]),
+  listServers: z.tuple([gameId.optional()]),
   startPingSweep: z.tuple([]),
   getPings: z.tuple([]),
-  refreshServer: z.tuple([z.string().max(300), z.number().int().min(1).max(65535)]),
+  refreshServer: z.tuple([z.string().max(300), z.number().int().min(1).max(65535), gameId.optional()]),
   pingServer: z.tuple([z.string().max(300), z.number().int().min(1).max(65535)]),
   prioritizePings: z.tuple([z.array(z.string().max(300)).max(1000)]),
   getEnvironment: z.tuple([]),
@@ -65,7 +69,7 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   ]),
   detectPaths: z.tuple([]),
   pickFolder: z.tuple([z.string().max(100)]),
-  queryServer: z.tuple([z.string().max(300), z.number().int().min(1).max(65535).optional()]),
+  queryServer: z.tuple([z.string().max(300), z.number().int().min(1).max(65535).optional(), gameId.optional()]),
   queryServers: z.tuple([z.array(schemas.savedServer).max(500)]),
   listInstalledMods: z.tuple([]),
   downloadMods: z.tuple([ids]),
@@ -81,13 +85,34 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
         password: z.string().max(128).optional(),
       })
       .strict(),
+    gameId.optional(),
   ]),
   getGameStatus: z.tuple([]),
   toggleFavorite: z.tuple([schemas.savedServer]),
   openWorkshopPage: z.tuple([id]),
 };
 
+/**
+ * Game-specific calls go to the game's adapter; the game id is their optional last
+ * argument (default DayZ). Everything else goes straight to the service.
+ */
+function gameRoutes(adapters: Partial<Record<GameId, GameAdapter>>): Partial<Record<ApiMethod, (args: unknown[]) => unknown>> {
+  const pick = (game: unknown): GameAdapter => {
+    const adapter = adapters[(game as GameId | undefined) ?? 'dayz'];
+    if (!adapter) throw new Error(`Game not available: ${String(game)}`);
+    return adapter;
+  };
+  return {
+    listGames: () => Object.values(adapters).map((a) => a!.meta),
+    listServers: ([game]) => pick(game).listServers(),
+    queryServer: ([address, queryPort, game]) => pick(game).queryServer(address as string, queryPort as number | undefined),
+    refreshServer: ([address, queryPort, game]) => pick(game).refreshServer(address as string, queryPort as number),
+    joinServer: ([request, game]) => pick(game).join(request as JoinRequest),
+  };
+}
+
 function registerIpc(service: GameHubService): void {
+  const routes = gameRoutes(createAdapters(service));
   for (const [method, schema] of Object.entries(argSchemas) as Array<[ApiMethod, z.ZodTuple]>) {
     ipcMain.handle(channel(method), async (event, ...args: unknown[]) => {
       if (!isTrustedSender(event)) {
@@ -99,7 +124,10 @@ function registerIpc(service: GameHubService): void {
         log.warn(`[IPC] invalid arguments for ${method}`, parsed.error.issues);
         throw new Error(`Invalid arguments for ${method}`);
       }
-      const fn = service[method] as (...a: unknown[]) => unknown;
+      const route = routes[method];
+      if (route) return route(parsed.data);
+      const fn = (service as unknown as Record<string, (...a: unknown[]) => unknown>)[method];
+      if (!fn) throw new Error(`No handler for ${method}`);
       return fn.apply(service, parsed.data);
     });
   }

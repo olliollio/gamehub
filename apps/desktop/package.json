@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@gamehub/dayz-core": "*",
+    "@gamehub/games": "*",
     "@tailwindcss/vite": "4.3.4",
     "@types/node": "^22.12.0",
     "@types/react": "^19.0.0",

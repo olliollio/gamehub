@@ -3,6 +3,7 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { parseServerKeywords, type PublicServer, type ServerListResponse } from '@gamehub/dayz-core';
+import { parseRustTags, type GameServer, type GameServerListResponse } from '@gamehub/games';
 import type { SteamServerEntry } from './steam-list.js';
 
 export interface ModListState {
@@ -31,16 +32,19 @@ export const serverKey = (ip: string, gamePort: number): string => `${ip}:${game
 /**
  * In-memory server state with a JSON snapshot on disk. A few thousand servers fit
  * comfortably in memory; the snapshot only exists so restarts keep crawled mod lists.
+ * Shared by all games; each game defines how a record is published.
  */
-export class ServerStore {
-  private readonly servers = new Map<string, ServerRecord>();
-  private readonly modNames = new Map<string, string>();
+export abstract class BaseStore<P> {
+  protected readonly servers = new Map<string, ServerRecord>();
+  protected readonly modNames = new Map<string, string>();
   private cache: { body: Buffer; gzip: Buffer; etag: string; generatedAt: number } | null = null;
 
   constructor(
     private readonly dataDir: string,
     private readonly retentionMs: number,
-    private readonly now: () => number = Date.now,
+    protected readonly now: () => number = Date.now,
+    /** Snapshot file name; one per game. */
+    private readonly snapshotFile = 'state.json',
   ) {}
 
   get size(): number {
@@ -103,6 +107,60 @@ export class ServerStore {
     rec.lastCrawlAttempt = this.now();
   }
 
+  abstract toPublic(rec: ServerRecord): P;
+
+  /** Response body of the list endpoint. */
+  protected abstract payload(generatedAt: number, sorted: ServerRecord[]): unknown;
+
+  /** Serialised list response, cached until the data changes. */
+  listResponse(): { body: Buffer; gzip: Buffer; etag: string; generatedAt: number } {
+    if (this.cache) return this.cache;
+    const generatedAt = this.now();
+    const sorted = [...this.servers.values()].sort((a, b) => b.players - a.players);
+    const body = Buffer.from(JSON.stringify(this.payload(generatedAt, sorted)));
+    const etag = `"${createHash('sha1').update(body).digest('base64url')}"`;
+    this.cache = { body, gzip: gzipSync(body), etag, generatedAt };
+    return this.cache;
+  }
+
+  getPublic(address: string): P | null {
+    const rec = this.servers.get(address);
+    return rec ? this.toPublic(rec) : null;
+  }
+
+  stats() {
+    const all = [...this.servers.values()];
+    return {
+      servers: all.length,
+      populated: all.filter((s) => s.players > 0).length,
+      players: all.reduce((sum, s) => sum + s.players, 0),
+      withModList: all.filter((s) => s.mods).length,
+      modNames: this.modNames.size,
+    };
+  }
+
+  save(): void {
+    mkdirSync(this.dataDir, { recursive: true });
+    const file = path.join(this.dataDir, this.snapshotFile);
+    const snapshot: Snapshot = { version: 1, servers: [...this.servers.values()], modNames: Object.fromEntries(this.modNames) };
+    writeFileSync(`${file}.tmp`, JSON.stringify(snapshot));
+    renameSync(`${file}.tmp`, file);
+  }
+
+  load(): void {
+    try {
+      const snapshot = JSON.parse(readFileSync(path.join(this.dataDir, this.snapshotFile), 'utf8')) as Snapshot;
+      if (snapshot.version !== 1) return;
+      for (const s of snapshot.servers) this.servers.set(serverKey(s.ip, s.gamePort), s);
+      for (const [id, name] of Object.entries(snapshot.modNames)) this.modNames.set(id, name);
+    } catch {
+      // first start or unreadable snapshot – start empty
+    }
+  }
+}
+
+/** DayZ: servers with crawled mod lists. Snapshot file name kept from the first version. */
+export class ServerStore extends BaseStore<PublicServer> {
   toPublic(rec: ServerRecord): PublicServer {
     const k = parseServerKeywords(rec.keywords);
     return {
@@ -124,56 +182,37 @@ export class ServerStore {
     };
   }
 
-  /** Serialised list response, cached until the data changes. */
-  listResponse(): { body: Buffer; gzip: Buffer; etag: string; generatedAt: number } {
-    if (this.cache) return this.cache;
-    const servers = [...this.servers.values()].sort((a, b) => b.players - a.players).map((s) => this.toPublic(s));
+  protected payload(generatedAt: number, sorted: ServerRecord[]): ServerListResponse {
+    const servers = sorted.map((s) => this.toPublic(s));
     const used = new Set(servers.flatMap((s) => s.modIds ?? []));
     const modNames: Record<string, string> = {};
     for (const id of used) {
       const name = this.modNames.get(id);
       if (name) modNames[id] = name;
     }
-    const generatedAt = this.now();
     const payload: ServerListResponse = { generatedAt, servers, modNames };
-    const body = Buffer.from(JSON.stringify(payload));
-    const etag = `"${createHash('sha1').update(body).digest('base64url')}"`;
-    this.cache = { body, gzip: gzipSync(body), etag, generatedAt };
-    return this.cache;
+    return payload;
   }
 
-  getPublic(address: string): PublicServer | null {
-    const rec = this.servers.get(address);
-    return rec ? this.toPublic(rec) : null;
-  }
+}
 
-  stats() {
-    const all = [...this.servers.values()];
+/** Rust: no client mods; server settings come from Steam tags (wipe, team limit, rate …). */
+export class RustStore extends BaseStore<GameServer> {
+  toPublic(rec: ServerRecord): GameServer {
     return {
-      servers: all.length,
-      populated: all.filter((s) => s.players > 0).length,
-      players: all.reduce((sum, s) => sum + s.players, 0),
-      withModList: all.filter((s) => s.mods).length,
-      modNames: this.modNames.size,
+      address: serverKey(rec.ip, rec.gamePort),
+      queryPort: rec.queryPort,
+      name: rec.name,
+      map: rec.map,
+      players: rec.players,
+      maxPlayers: rec.maxPlayers,
+      version: rec.version,
+      lastPopulated: rec.lastPopulated,
+      rust: parseRustTags(rec.keywords, rec.name),
     };
   }
 
-  save(): void {
-    mkdirSync(this.dataDir, { recursive: true });
-    const file = path.join(this.dataDir, 'state.json');
-    const snapshot: Snapshot = { version: 1, servers: [...this.servers.values()], modNames: Object.fromEntries(this.modNames) };
-    writeFileSync(`${file}.tmp`, JSON.stringify(snapshot));
-    renameSync(`${file}.tmp`, file);
-  }
-
-  load(): void {
-    try {
-      const snapshot = JSON.parse(readFileSync(path.join(this.dataDir, 'state.json'), 'utf8')) as Snapshot;
-      if (snapshot.version !== 1) return;
-      for (const s of snapshot.servers) this.servers.set(serverKey(s.ip, s.gamePort), s);
-      for (const [id, name] of Object.entries(snapshot.modNames)) this.modNames.set(id, name);
-    } catch {
-      // first start or unreadable snapshot – start empty
-    }
+  protected payload(generatedAt: number, sorted: ServerRecord[]): GameServerListResponse {
+    return { game: 'rust', generatedAt, servers: sorted.map((s) => this.toPublic(s)) };
   }
 }

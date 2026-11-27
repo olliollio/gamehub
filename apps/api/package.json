@@ -13,7 +13,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@gamehub/dayz-core": "*"
+    "@gamehub/dayz-core": "*",
+    "@gamehub/games": "*"
   },
   "devDependencies": {
     "@types/node": "^22.12.0",

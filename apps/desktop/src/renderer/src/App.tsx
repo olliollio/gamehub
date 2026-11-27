@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { PingSnapshot, Settings } from '../../shared/ipc';
+import type { GameMeta, PingSnapshot, Settings } from '../../shared/ipc';
 import { api } from './lib/api';
 import { Spinner } from './components/ui';
 import { ServersPage } from './pages/ServersPage';
@@ -19,6 +19,11 @@ const NAV: Array<{ id: Page; label: string }> = [
 export function App() {
   const [page, setPage] = useState<Page>('browse');
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [games, setGames] = useState<GameMeta[]>([]);
+
+  useEffect(() => {
+    void api.listGames().then(setGames);
+  }, []);
 
   useEffect(() => {
     void api.getSettings().then((s) => {
@@ -42,7 +47,7 @@ export function App() {
           <div className="text-xl font-bold tracking-wide">
             GAME<span className="text-accent">HUB</span>
           </div>
-          <div className="text-xs text-muted">DayZ launcher</div>
+          <div className="text-xs text-muted">{games.length === 1 ? `${games[0]!.name} launcher` : 'Game launcher'}</div>
         </div>
         <ul className="space-y-1 px-3">
           {NAV.map((item) => (

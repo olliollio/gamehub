@@ -1,3 +1,7 @@
+import type { GameId, GameMeta } from '@gamehub/games';
+
+export type { GameId, GameMeta } from '@gamehub/games';
+
 /**
  * Contract between the Electron main process and the renderer. The preload script
  * exposes exactly these methods as `window.gamehub`; every call goes through
@@ -150,12 +154,14 @@ export interface PingSnapshot {
 }
 
 export interface GameHubApi {
-  listServers(): Promise<Result<BrowseList>>;
+  /** Games this build supports, in display order. */
+  listGames(): Promise<GameMeta[]>;
+  listServers(game?: GameId): Promise<Result<BrowseList>>;
   /** Starts measuring ping to every server of the last loaded list (no-op while running or fresh). */
   startPingSweep(): Promise<void>;
   getPings(): Promise<PingSnapshot>;
   /** Re-queries one server (players, mods, ping) and updates the cached list. */
-  refreshServer(address: string, queryPort: number): Promise<Result<BrowseServer>>;
+  refreshServer(address: string, queryPort: number, game?: GameId): Promise<Result<BrowseServer>>;
   /** Fast single ping (ICMP where answered, else A2S); also stored for the list. */
   pingServer(address: string, queryPort: number): Promise<number | null>;
   /** Addresses visible in the list right now; the background sweep measures them next. */
@@ -165,12 +171,12 @@ export interface GameHubApi {
   updateSettings(patch: SettingsPatch): Promise<Settings>;
   detectPaths(): Promise<Settings>;
   pickFolder(title: string): Promise<string | null>;
-  queryServer(address: string, queryPort?: number): Promise<Result<ServerDetails>>;
+  queryServer(address: string, queryPort?: number, game?: GameId): Promise<Result<ServerDetails>>;
   queryServers(servers: SavedServer[]): Promise<ServerSummary[]>;
   listInstalledMods(): Promise<InstalledModsReport>;
   downloadMods(workshopIds: string[]): Promise<Result<{ viaSteamApp: boolean }>>;
   getDownloadProgress(workshopIds: string[]): Promise<DownloadProgress[]>;
-  joinServer(request: JoinRequest): Promise<Result<{ launchedMods: number }>>;
+  joinServer(request: JoinRequest, game?: GameId): Promise<Result<{ launchedMods: number }>>;
   /** Whether DayZ is running, and whether GameHub started it within the last few minutes. */
   getGameStatus(): Promise<GameStatus>;
   toggleFavorite(server: SavedServer): Promise<Settings>;
@@ -178,6 +184,7 @@ export interface GameHubApi {
 }
 
 export const API_METHODS = [
+  'listGames',
   'listServers',
   'startPingSweep',
   'getPings',

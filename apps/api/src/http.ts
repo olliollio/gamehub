@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import type { ServerStore } from './store.js';
+import { GAMES, isGameId, type GameId } from '@gamehub/games';
+import type { BaseStore, ServerStore } from './store.js';
 
 const RATE_LIMIT = 120; // requests per minute and client IP
 const WINDOW_MS = 60_000;
@@ -10,7 +11,11 @@ export interface HttpOptions {
   now?: () => number;
 }
 
-export function createHttpServer(store: ServerStore, options: HttpOptions = {}): Server {
+/** One store per game; `/v1/servers` without a game stays an alias for DayZ. */
+export type GameStores = Partial<Record<GameId, BaseStore<unknown>>> & { dayz: ServerStore };
+
+export function createHttpServer(storeOrStores: ServerStore | GameStores, options: HttpOptions = {}): Server {
+  const stores: GameStores = 'listResponse' in storeOrStores ? { dayz: storeOrStores } : storeOrStores;
   const now = options.now ?? Date.now;
   const buckets = new Map<string, { count: number; resetAt: number }>();
 
@@ -48,9 +53,27 @@ export function createHttpServer(store: ServerStore, options: HttpOptions = {}):
 
     const url = new URL(req.url ?? '/', 'http://localhost');
 
-    if (url.pathname === '/health') return send(res, 200, { ok: true, ...store.stats() });
+    if (url.pathname === '/health') {
+      const games = Object.fromEntries(Object.entries(stores).map(([id, s]) => [id, s!.stats()]));
+      return send(res, 200, { ok: true, ...stores.dayz.stats(), games });
+    }
 
-    if (url.pathname === '/v1/servers') {
+    if (url.pathname === '/v1/games') {
+      return send(
+        res,
+        200,
+        Object.keys(stores).map((id) => ({ ...GAMES[id as GameId], servers: stores[id as GameId]!.stats().servers })),
+      );
+    }
+
+    // /v1/servers[/addr] (DayZ, kept for older clients) or /v1/games/<game>/servers[/addr]
+    const route = url.pathname.match(/^\/v1\/(?:games\/([a-z0-9-]+)\/)?servers(?:\/([\d.]+:\d{1,5}))?$/);
+    if (!route) return send(res, 404, { error: 'not found' });
+    const gameId = route[1] ?? 'dayz';
+    const store = isGameId(gameId) ? stores[gameId] : undefined;
+    if (!store) return send(res, 404, { error: 'unknown game' });
+
+    if (!route[2]) {
       const list = store.listResponse();
       const headers: Record<string, string> = {
         'Content-Type': 'application/json; charset=utf-8',
@@ -67,12 +90,7 @@ export function createHttpServer(store: ServerStore, options: HttpOptions = {}):
       return res.end(req.method === 'HEAD' ? undefined : gzip ? list.gzip : list.body);
     }
 
-    const detail = url.pathname.match(/^\/v1\/servers\/([\d.]+:\d{1,5})$/);
-    if (detail) {
-      const server = store.getPublic(detail[1]!);
-      return server ? send(res, 200, server) : send(res, 404, { error: 'unknown server' });
-    }
-
-    return send(res, 404, { error: 'not found' });
+    const server = store.getPublic(route[2]);
+    return server ? send(res, 200, server) : send(res, 404, { error: 'unknown server' });
   });
 }

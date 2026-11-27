@@ -116,3 +116,25 @@ describe('HTTP API', () => {
     }
   });
 });
+
+describe('multi-game API', () => {
+  it('serves Rust under /v1/games/rust/servers with parsed tags', async () => {
+    const { RustStore } = await import('../src/store.js');
+    const dayz = new ServerStore(mkdtempSync(path.join(tmpdir(), 'store-')), 1e9);
+    const rust = new RustStore(mkdtempSync(path.join(tmpdir(), 'store-')), 1e9, Date.now, 'rust.json');
+    rust.applySteamList([entry('5.5.5.5', 300, { gamePort: 28015, queryPort: 28016, name: 'EU 2x Monthly', keywords: ['^m', 'ts3', 'EU', 'born1795712288'] })]);
+    const server = createHttpServer({ dayz, rust });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const port = (server.address() as { port: number }).port;
+    try {
+      const body = (await (await fetch(`http://127.0.0.1:${port}/v1/games/rust/servers`)).json()) as { game: string; servers: Array<{ rust: { teamLimit: number; wipeCycle: string; gatherRate: number } }> };
+      expect(body.game).toBe('rust');
+      expect(body.servers[0]!.rust).toMatchObject({ teamLimit: 3, wipeCycle: 'monthly', gatherRate: 2 });
+      expect((await fetch(`http://127.0.0.1:${port}/v1/games/rust/servers/5.5.5.5:28015`)).status).toBe(200);
+      expect((await fetch(`http://127.0.0.1:${port}/v1/games/arma/servers`)).status).toBe(404);
+      expect((await fetch(`http://127.0.0.1:${port}/v1/servers`)).status).toBe(200);
+    } finally {
+      server.close();
+    }
+  });
+});

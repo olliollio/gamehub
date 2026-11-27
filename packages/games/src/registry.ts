@@ -1,0 +1,22 @@
+/** Games GameHub supports. Each one gets an adapter in the desktop app and a list in the API. */
+export type GameId = 'dayz' | 'rust';
+
+export interface GameMeta {
+  id: GameId;
+  name: string;
+  /** Steam app id of the game client. */
+  steamAppId: number;
+  /** Mods are downloaded by GameHub before joining (DayZ) – otherwise the game handles content itself (Rust). */
+  clientMods: boolean;
+}
+
+export const GAMES: Record<GameId, GameMeta> = {
+  dayz: { id: 'dayz', name: 'DayZ', steamAppId: 221100, clientMods: true },
+  rust: { id: 'rust', name: 'Rust', steamAppId: 252490, clientMods: false },
+};
+
+export const GAME_IDS = Object.keys(GAMES) as GameId[];
+
+export function isGameId(value: unknown): value is GameId {
+  return typeof value === 'string' && value in GAMES;
+}

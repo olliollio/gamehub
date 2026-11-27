@@ -6,6 +6,7 @@ DayZ server browser and mod launcher for Windows. Rebuild of the original GameHu
 
 | Path | Purpose |
 | --- | --- |
+| `packages/games` | Game registry (DayZ, Rust prepared), shared server-list types, per-game tag parsers |
 | `packages/dayz-core` | Steam, Workshop, A2S server query and DayZ launch logic (Node, no Electron dependency) |
 | `apps/desktop` | Electron app: local React UI, sandboxed renderer, validated IPC |
 | `apps/api` | Server list service: Steam Web API list of populated servers, A2S crawler for mod lists, gzip JSON API with ETag |
@@ -55,3 +56,12 @@ npm run query -w @gamehub/dayz-core -- 1.2.3.4:2302
 # Inspect the local Steam install: libraries, DayZ build, installed mods, Workshop updates
 npx tsx packages/dayz-core/scripts/local-check.ts
 ```
+
+## Adding a game
+
+GameHub is built around one adapter per game.
+
+1. Register the game in `packages/games/src/registry.ts` (Steam app id, whether the client needs mods).
+2. Put tag/name parsing for its server list in `packages/games/src/<game>.ts` (see `rust.ts`).
+3. API: add a store for it in `apps/api/src/store.ts` (`BaseStore` subclass) and wire it in `apps/api/src/index.ts`. It is served at `/v1/games/<game>/servers`. Rust is prepared and enabled with `GAMES=dayz,rust`.
+4. Desktop: implement `GameAdapter` (`apps/desktop/src/main/games/types.ts`) next to `dayz.ts` and add it to `createAdapters()`. Game-specific IPC calls (`listServers`, `queryServer`, `refreshServer`, `joinServer`) take the game id as their optional last argument and are routed to the adapter.
