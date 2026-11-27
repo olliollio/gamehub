@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { GAME_IDS, type GameId } from '@gamehub/games';
 import { DOWNLOAD_QUEUE_ACTIONS, channel, type ApiMethod, type JoinRequest } from '../shared/ipc';
 import { createAdapters, type GameAdapter } from './games';
+import { WINDOW_BACKGROUND } from '../shared/theme';
 import { GameHubService } from './service';
 import { SettingsStore, schemas } from './settings';
 
@@ -147,7 +148,7 @@ function createWindow(): BrowserWindow {
     minWidth: 960,
     minHeight: 640,
     show: false,
-    backgroundColor: '#0e0f0d',
+    backgroundColor: WINDOW_BACKGROUND,
     title: 'GameHub',
     autoHideMenuBar: true,
     webPreferences: {

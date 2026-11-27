@@ -101,7 +101,7 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex justify-end bg-scrim/40" onClick={onClose}>
       <aside className="flex h-full w-[440px] max-w-full flex-col border-l border-line bg-panel shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Downloads">
         <header className="flex items-start gap-3 border-b border-line p-5">
           <div className="flex-1">

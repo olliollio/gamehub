@@ -6,7 +6,7 @@ const variants: Record<Variant, string> = {
   primary: 'bg-accent text-accent-ink hover:brightness-110 font-semibold',
   secondary: 'bg-panel-2 text-ink border border-line hover:border-muted',
   ghost: 'text-muted hover:text-ink hover:bg-panel-2',
-  danger: 'bg-bad text-white hover:brightness-110',
+  danger: 'bg-bad text-bad-ink hover:brightness-110',
 };
 
 export function Button({ variant = 'secondary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {

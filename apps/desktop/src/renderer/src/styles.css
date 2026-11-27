@@ -12,6 +12,10 @@
   --color-warn: #e0a33a;
   --color-bad: #d9584a;
   --color-good: #7fbf5a;
+  /* Text on bad-coloured buttons */
+  --color-bad-ink: #ffffff;
+  /* Dimming layer behind dialogs and drawers, used with opacity (bg-scrim/40) */
+  --color-scrim: #000000;
   --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'Cascadia Mono', Consolas, monospace;
 }

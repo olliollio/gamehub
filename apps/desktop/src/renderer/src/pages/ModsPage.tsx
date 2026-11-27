@@ -492,7 +492,7 @@ function ConfirmUnsubscribe({ rows, onCancel, onConfirm }: { rows: Row[]; onCanc
   const size = rows.reduce((s, r) => s + r.size, 0);
   const favs = rows.filter((r) => r.requiredByFavorites.length > 0);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onCancel}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={onCancel}>
       <div className="w-[460px] max-w-full rounded-lg border border-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Unsubscribe">
         <h2 className="text-lg font-semibold">
           Unsubscribe from {rows.length} mod{rows.length === 1 ? '' : 's'}?
