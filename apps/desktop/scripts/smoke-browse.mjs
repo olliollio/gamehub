@@ -45,12 +45,20 @@ await win.locator('select').filter({ hasText: 'Any players' }).selectOption('30'
 const min30 = await count();
 await win.locator('select').filter({ hasText: 'Any players' }).selectOption('0');
 
-await win.getByLabel('Only servers with this mod').fill('Expansion');
+// The mod picker: open, scroll the list, search, pick the first match with Enter.
+await win.getByLabel('Only servers with this mod').click();
+const modList = win.getByRole('listbox', { name: 'Mods' });
+await modList.evaluate((el) => (el.scrollTop = el.scrollHeight));
+const scrolled = await modList.evaluate((el) => el.scrollTop > 0);
+await shot('mod-picker');
+await win.getByPlaceholder('Search mod name or Workshop id').fill('Expansion');
+await win.keyboard.press('Enter');
 await win.waitForTimeout(300);
 const expansion = await count();
 await shot('needs-mod');
-console.log(`all ${all}, hide password ${noPw}, 30+ players ${min30}, needs "Expansion" ${expansion}`);
-await win.getByLabel('Only servers with this mod').fill('');
+console.log(`all ${all}, hide password ${noPw}, 30+ players ${min30}, needs first "Expansion" mod ${expansion}, list scrolls ${scrolled}`);
+await win.getByTitle('Clear the mod filter').click();
+if (!scrolled) errors.push('mod list does not scroll');
 
 // Note on the first server.
 await win.locator('div[role=button]').first().click();

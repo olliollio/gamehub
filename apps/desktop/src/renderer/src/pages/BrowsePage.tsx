@@ -5,6 +5,7 @@ import { ServerPanel } from '../components/ServerPanel';
 import { Badge, Button, Card, Notice, Spinner } from '../components/ui';
 import { groupMaps, mapId, mapLabel } from '../lib/maps';
 import { MapPicker } from '../components/MapPicker';
+import { ModPicker, type ModChoice } from '../components/ModPicker';
 import { SortArrows } from '../components/SortHeader';
 
 type ModFilter = 'all' | 'modded' | 'vanilla' | 'ready';
@@ -39,8 +40,6 @@ const MIN_PLAYERS: Array<[string, string]> = [
   ['30', '30+ players'],
   ['60', '60+ players'],
 ];
-/** Mod names offered in the "required mod" suggestions: the most used ones. */
-const MOD_SUGGESTIONS = 300;
 
 const key = (s: { host: string; port: number }) => `${s.host}:${s.port}`;
 
@@ -99,27 +98,23 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const favoriteSet = useMemo(() => new Set(settings.favorites.map(key)), [settings.favorites]);
   const pingOf = useCallback((s: BrowseServer) => pings?.pings[s.address], [pings]);
 
-  // Mod names by how many servers use them, for the "required mod" suggestions.
-  const modSuggestions = useMemo(() => {
+  // Every mod in the list with the number of servers using it, most used first.
+  const modChoices = useMemo((): ModChoice[] => {
     const counts = new Map<string, number>();
     for (const s of list?.servers ?? []) for (const id of s.modIds ?? []) counts.set(id, (counts.get(id) ?? 0) + 1);
     const names = list?.modNames ?? {};
     return [...counts.entries()]
-      .filter(([id]) => names[id])
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, MOD_SUGGESTIONS)
-      .map(([id]) => names[id]!);
+      .map(([id, servers]) => ({ id, name: names[id] ?? `Mod ${id}`, servers }))
+      .sort((a, b) => b.servers - a.servers || a.name.localeCompare(b.name));
   }, [list]);
 
-  // Workshop ids whose name or id matches the "required mod" text.
+  // A Workshop id picks exactly that mod; free text matches every mod whose name contains it.
   const requiredIds = useMemo(() => {
     const q = requiredMod.trim().toLowerCase();
     if (!q) return null;
-    const ids = new Set<string>();
-    for (const [id, name] of Object.entries(list?.modNames ?? {})) if (id === q || name.toLowerCase().includes(q)) ids.add(id);
-    if (/^\d+$/.test(q)) ids.add(q);
-    return ids;
-  }, [requiredMod, list]);
+    if (/^\d+$/.test(q)) return new Set([q]);
+    return new Set(modChoices.filter((m) => m.name.toLowerCase().includes(q)).map((m) => m.id));
+  }, [requiredMod, modChoices]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -252,27 +247,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           />
           <Select value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={PING_LIMITS} />
           <Select value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={MIN_PLAYERS} />
-          <div className="relative">
-            <input
-              list="required-mod-names"
-              value={requiredMod}
-              onChange={(e) => setRequiredMod(e.target.value)}
-              placeholder="Needs mod…"
-              title="Only servers that use this mod (name or Workshop id)"
-              aria-label="Only servers with this mod"
-              className={`w-40 rounded-md border bg-bg px-2.5 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent ${requiredMod ? 'border-accent pr-7' : 'border-line'}`}
-            />
-            {requiredMod && (
-              <button type="button" onClick={() => setRequiredMod('')} title="Clear" className="absolute top-1/2 right-2 -translate-y-1/2 text-muted hover:text-ink">
-                ×
-              </button>
-            )}
-            <datalist id="required-mod-names">
-              {modSuggestions.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-          </div>
+          <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
           <div className="flex-1" />
           <Check label="Hide full" checked={hideFull} onChange={setHideFull} />
           <Check label="Hide password" checked={hidePassword} onChange={setHidePassword} />
