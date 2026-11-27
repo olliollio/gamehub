@@ -29,7 +29,8 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 p-5">
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto max-w-3xl space-y-5 p-5">
       <h1 className="text-lg font-semibold">Settings</h1>
 
       <SetupCheck />
@@ -80,6 +81,7 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
       </Card>
 
       {env && <p className="text-xs text-muted">GameHub {env.appVersion}</p>}
+      </div>
     </div>
   );
 }
