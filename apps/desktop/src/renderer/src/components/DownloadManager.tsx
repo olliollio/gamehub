@@ -62,7 +62,7 @@ export function DownloadDock() {
           {open_.length > 0 ? (
             <>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-ink">Downloading {open_.length} mod{open_.length === 1 ? '' : 's'}</span>
+                <span className="whitespace-nowrap font-medium text-ink">{open_.length} downloading</span>
                 {!!view?.speed && <span className="text-muted">{formatSpeed(view.speed)}</span>}
               </div>
               <ProgressBar value={percent(got, total)} className="mt-1.5" />

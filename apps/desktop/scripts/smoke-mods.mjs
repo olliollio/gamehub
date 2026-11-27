@@ -86,7 +86,7 @@ while (Date.now() < deadline) {
   await win.waitForTimeout(1000);
 }
 console.log('final', JSON.stringify(finalQueue.items.map((i) => [i.workshopId, i.state, i.kind])));
-await win.getByRole('button', { name: /^All/ }).click();
+await win.getByRole('button', { name: /^All \d+$/ }).click();
 await shot('after-downloads');
 
 await app.close();
