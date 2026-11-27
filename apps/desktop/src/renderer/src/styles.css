@@ -45,3 +45,16 @@ textarea {
   background: var(--color-line);
   border-radius: 5px;
 }
+
+/* Indeterminate progress bar of the launch overlay. */
+@keyframes launch-bar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+.launch-bar {
+  animation: launch-bar 1.4s ease-in-out infinite;
+}

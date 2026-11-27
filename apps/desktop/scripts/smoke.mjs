@@ -46,6 +46,30 @@ if (await firstRow.count()) {
   await shot('browse-detail');
 }
 
+// Launch overlay: pick a vanilla server and join with the launcher stubbed out in main,
+// so the test never starts DayZ.
+await app.evaluate(({ ipcMain }) => {
+  ipcMain.removeHandler('gamehub:joinServer');
+  ipcMain.handle('gamehub:joinServer', () => ({ ok: true, value: { launchedMods: 0 } }));
+});
+if (await win.getByTitle('Close').count()) await win.getByTitle('Close').first().click();
+await win.locator('select').nth(2).selectOption('vanilla');
+const vanilla = win.locator('section ul li button').first();
+if (await vanilla.count()) {
+  await vanilla.click();
+  await win.waitForSelector('text=Join server', { timeout: 30_000 }).catch(() => {});
+  const join = win.getByRole('button', { name: 'Join server' });
+  if (await join.isEnabled()) {
+    await join.click();
+    await win.waitForSelector('text=Game is starting', { timeout: 5_000 });
+    await win.waitForTimeout(400);
+    await shot('launch-overlay');
+    await win.locator('[role=dialog] button').click();
+    await win.waitForSelector('[role=dialog]', { state: 'detached' });
+  }
+}
+await win.locator('select').nth(2).selectOption('all');
+
 // First start without a DayZ path lands on Settings; with auto-detection it lands on Servers.
 await win.getByRole('button', { name: 'Settings' }).click();
 await win.waitForSelector('text=Game folders');

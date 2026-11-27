@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import type { DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
 import { Badge, Button, Card, Input, Notice, Spinner } from './ui';
+import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
+
+const SLOW_AFTER_MS = 120_000;
+const CLOSE_AFTER_RUNNING_MS = 4_000;
 
 interface Props {
   server: ServerDetails;
@@ -25,6 +29,25 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
   const [password, setPassword] = useState('');
   const [joining, setJoining] = useState(false);
+  const [launch, setLaunch] = useState<LaunchPhase | null>(null);
+
+  // While the overlay is up, watch for the DayZ process to appear.
+  useEffect(() => {
+    if (launch !== 'starting' && launch !== 'slow') return;
+    const started = Date.now();
+    const timer = setInterval(async () => {
+      const status = await api.getGameStatus();
+      if (status.running) setLaunch('running');
+      else if (Date.now() - started > SLOW_AFTER_MS) setLaunch('slow');
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [launch === 'starting' || launch === 'slow']); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (launch !== 'running') return;
+    const t = setTimeout(() => setLaunch(null), CLOSE_AFTER_RUNNING_MS);
+    return () => clearTimeout(t);
+  }, [launch]);
 
   useEffect(() => {
     setProgress({});
@@ -75,7 +98,10 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   }
 
   async function join() {
+    if (joining || launch) return;
     setJoining(true);
+    setMessage(null);
+    setLaunch('starting');
     const result = await api.joinServer({
       host: server.host,
       port: server.port,
@@ -85,7 +111,10 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       password: password || undefined,
     });
     setJoining(false);
-    if (!result.ok) return setMessage({ tone: 'bad', text: result.error });
+    if (!result.ok) {
+      setLaunch(null);
+      return setMessage({ tone: 'bad', text: result.error });
+    }
     setMessage({ tone: 'good', text: `DayZ is starting with ${result.value.launchedMods} mods.` });
     onJoined();
   }
@@ -191,11 +220,12 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               Download {needed.length} mod(s)
             </Button>
           )}
-          <Button variant="primary" disabled={!ready || joining} onClick={join}>
+          <Button variant="primary" disabled={!ready || joining || launch !== null} onClick={join}>
             {joining ? <Spinner /> : null} Join server
           </Button>
         </div>
       </footer>
+      {launch && <LaunchOverlay phase={launch} serverName={server.name} onClose={() => setLaunch(null)} />}
     </Card>
   );
 }

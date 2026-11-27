@@ -9,6 +9,7 @@ import {
   isSteamDir,
   isValidHost,
   isValidPort,
+  isDayZRunning,
   isWorkshopId,
   launchDayZ,
   libraryPaths,
@@ -25,6 +26,7 @@ import type {
   BrowseList,
   DownloadProgress,
   EnvironmentStatus,
+  GameStatus,
   InstalledModsReport,
   JoinRequest,
   Result,
@@ -40,6 +42,8 @@ import { ServerListClient, toBrowseList } from './server-list';
 
 const DEFAULT_GAME_PORT = 2302;
 const SCAN_TTL_MS = 60_000;
+/** How long after a launch a new start is refused while DayZ has not shown up yet. */
+const LAUNCH_GRACE_MS = 90_000;
 
 export function parseAddress(address: string): { host: string; port: number } | null {
   const trimmed = address.trim();
@@ -69,6 +73,9 @@ export class GameHubService {
   private readonly workshop: SteamWorkshop;
   private readonly updates: ModUpdateChecker;
   private readonly serverList = new ServerListClient();
+  /** Set while a launch is in progress or DayZ was started recently; blocks double starts. */
+  private launchStartedAt = 0;
+  private launching = false;
   private scanCache: { at: number; steamPath: string | null; scan: InstalledModScan } | null = null;
 
   constructor(
@@ -253,12 +260,32 @@ export class GameHubService {
     return progress;
   }
 
+  async getGameStatus(): Promise<GameStatus> {
+    const running = await isDayZRunning();
+    const starting = !running && (this.launching || Date.now() - this.launchStartedAt < LAUNCH_GRACE_MS);
+    return { running, starting };
+  }
+
   async joinServer(req: JoinRequest): Promise<Result<{ launchedMods: number }>> {
     const s = this.settings.get();
     if (!s.dayzPath) return { ok: false, error: 'DayZ folder is not set. Open the settings and select it.' };
+    // A second DayZ start while the first one is still loading crashes with 0xc000009a.
+    // The flag is set before any await so two quick clicks cannot both get through.
+    if (this.launching) return { ok: false, error: 'DayZ is already starting. Give it a moment.' };
+    this.launching = true;
+    try {
+      if (await isDayZRunning()) return { ok: false, error: 'DayZ is already running. Close it first to join another server.' };
+      if (Date.now() - this.launchStartedAt < LAUNCH_GRACE_MS) return { ok: false, error: 'DayZ is already starting. Give it a moment.' };
+      return await this.launch(req, s, s.dayzPath);
+    } finally {
+      this.launching = false;
+    }
+  }
+
+  private async launch(req: JoinRequest, s: Settings, dayzDir: string): Promise<Result<{ launchedMods: number }>> {
     const result = await launchDayZ(
       {
-        dayzDir: s.dayzPath,
+        dayzDir,
         libraries: this.libraries(),
         host: req.host,
         port: req.port,
@@ -270,6 +297,7 @@ export class GameHubService {
       { logger: this.logger },
     );
     if (!result.ok) return { ok: false, error: result.error };
+    this.launchStartedAt = Date.now();
     this.settings.rememberJoin({ host: req.host, port: req.port, queryPort: req.queryPort, name: req.name });
     return { ok: true, value: { launchedMods: result.launchedMods.length } };
   }

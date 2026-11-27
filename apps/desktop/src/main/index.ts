@@ -76,6 +76,7 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
       })
       .strict(),
   ]),
+  getGameStatus: z.tuple([]),
   toggleFavorite: z.tuple([schemas.savedServer]),
   openWorkshopPage: z.tuple([id]),
 };

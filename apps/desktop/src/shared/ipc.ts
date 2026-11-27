@@ -136,6 +136,11 @@ export interface BrowseList {
   servers: BrowseServer[];
 }
 
+export interface GameStatus {
+  running: boolean;
+  starting: boolean;
+}
+
 export interface GameHubApi {
   listServers(): Promise<Result<BrowseList>>;
   getEnvironment(): Promise<EnvironmentStatus>;
@@ -149,6 +154,8 @@ export interface GameHubApi {
   downloadMods(workshopIds: string[]): Promise<Result<{ viaSteamApp: boolean }>>;
   getDownloadProgress(workshopIds: string[]): Promise<DownloadProgress[]>;
   joinServer(request: JoinRequest): Promise<Result<{ launchedMods: number }>>;
+  /** Whether DayZ is running, and whether GameHub started it within the last few minutes. */
+  getGameStatus(): Promise<GameStatus>;
   toggleFavorite(server: SavedServer): Promise<Settings>;
   openWorkshopPage(workshopId: string): Promise<void>;
 }
@@ -166,6 +173,7 @@ export const API_METHODS = [
   'downloadMods',
   'getDownloadProgress',
   'joinServer',
+  'getGameStatus',
   'toggleFavorite',
   'openWorkshopPage',
 ] as const satisfies ReadonlyArray<keyof GameHubApi>;
