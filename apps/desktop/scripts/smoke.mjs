@@ -36,10 +36,17 @@ const shot = (name) => win.screenshot({ path: path.join(outDir, `${name}.png`) }
 // Browse (needs the API on GAMEHUB_API_URL or 127.0.0.1:8787)
 await win.getByRole('button', { name: 'Browse' }).click();
 await win.waitForSelector('text=players online', { timeout: 30_000 }).catch(() => {});
+await win.waitForSelector('text=/Measuring ping|Refining ping/', { timeout: 10_000 }).catch(() => {});
+await shot('browse-measuring');
 await win.waitForSelector('text=/Measuring ping|Refining ping/', { state: 'detached', timeout: 150_000 }).catch(() => {});
 await win.waitForTimeout(300);
 await shot('browse');
-const firstRow = win.locator('section ul li button').first();
+await win.getByRole('button', { name: 'All maps' }).click();
+await win.keyboard.type('n');
+await win.waitForTimeout(200);
+await shot('map-picker');
+await win.keyboard.press('Escape');
+const firstRow = win.locator('section ul li [role=button]').first();
 if (await firstRow.count()) {
   await firstRow.click();
   await win.waitForSelector('text=Join server', { timeout: 30_000 }).catch(() => {});
@@ -54,8 +61,8 @@ await app.evaluate(({ ipcMain }) => {
   ipcMain.handle('gamehub:joinServer', () => ({ ok: true, value: { launchedMods: 0 } }));
 });
 if (await win.getByTitle('Close').count()) await win.getByTitle('Close').first().click();
-await win.locator('select').nth(2).selectOption('vanilla');
-const vanilla = win.locator('section ul li button').first();
+await win.locator('select').nth(1).selectOption('vanilla');
+const vanilla = win.locator('section ul li [role=button]').first();
 if (await vanilla.count()) {
   await vanilla.click();
   await win.waitForSelector('text=Join server', { timeout: 30_000 }).catch(() => {});
@@ -69,7 +76,7 @@ if (await vanilla.count()) {
     await win.waitForSelector('[role=dialog]', { state: 'detached' });
   }
 }
-await win.locator('select').nth(2).selectOption('all');
+await win.locator('select').nth(1).selectOption('all');
 
 // First start without a DayZ path lands on Settings; with auto-detection it lands on Servers.
 await win.getByRole('button', { name: 'Settings' }).click();

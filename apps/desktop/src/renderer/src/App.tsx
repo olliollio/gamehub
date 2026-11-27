@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Settings } from '../../shared/ipc';
+import type { PingSnapshot, Settings } from '../../shared/ipc';
 import { api } from './lib/api';
 import { Spinner } from './components/ui';
 import { ServersPage } from './pages/ServersPage';
@@ -57,6 +57,9 @@ export function App() {
             </li>
           ))}
         </ul>
+        <div className="mt-auto px-5 py-4">
+          <PingStatus />
+        </div>
       </nav>
       <div className="min-w-0 flex-1 overflow-hidden">
         {page === 'browse' && <BrowsePage settings={settings} onSettings={setSettings} />}
@@ -64,6 +67,31 @@ export function App() {
         {page === 'mods' && <ModsPage />}
         {page === 'settings' && <SettingsPage settings={settings} onSettings={setSettings} />}
       </div>
+    </div>
+  );
+}
+
+/** Quiet background-task note at the bottom of the sidebar. */
+function PingStatus() {
+  const [snap, setSnap] = useState<PingSnapshot | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const tick = async () => {
+      const next = await api.getPings();
+      if (alive) setSnap(next);
+    };
+    void tick();
+    const timer = setInterval(tick, 2000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, []);
+  if (!snap?.running) return null;
+  return (
+    <div className="flex items-center gap-2 text-xs text-muted">
+      <Spinner />
+      {snap.measured < snap.total ? `Measuring ping ${snap.measured}/${snap.total}` : 'Refining ping…'}
     </div>
   );
 }
