@@ -33,6 +33,21 @@ await win.waitForSelector('text=GAME');
 
 const shot = (name) => win.screenshot({ path: path.join(outDir, `${name}.png`) });
 
+// First start: DZSA welcome dialog appears when DZSA Launcher is installed (imports into the temp profile only).
+const dzsaDialog = win.getByRole('dialog', { name: 'Import from DZSA Launcher' });
+if (await dzsaDialog.isVisible({ timeout: 3000 }).catch(() => false)) {
+  await win.waitForTimeout(300);
+  await shot('dzsa-welcome');
+  const t = Date.now();
+  await win.getByRole('button', { name: 'Import servers' }).click();
+  await win.waitForSelector('text=Import finished', { timeout: 120_000 });
+  console.log('dzsa import took', Date.now() - t, 'ms');
+  await shot('dzsa-done');
+  await win.getByRole('button', { name: 'Show my servers' }).click();
+  await win.waitForTimeout(1500);
+  await shot('dzsa-my-servers');
+}
+
 // Browse (needs the API on GAMEHUB_API_URL or 127.0.0.1:8787)
 await win.getByRole('button', { name: 'Browse' }).click();
 await win.waitForSelector('text=players online', { timeout: 30_000 }).catch(() => {});

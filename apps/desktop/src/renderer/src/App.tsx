@@ -3,6 +3,7 @@ import type { GameMeta, PingSnapshot, Settings } from '../../shared/ipc';
 import { api } from './lib/api';
 import { Spinner } from './components/ui';
 import { DownloadDock } from './components/DownloadManager';
+import { DzsaImport } from './components/DzsaImport';
 import { ServersPage } from './pages/ServersPage';
 import { BrowsePage } from './pages/BrowsePage';
 import { ModsPage } from './pages/ModsPage';
@@ -74,6 +75,7 @@ export function App() {
         {page === 'mods' && <ModsPage />}
         {page === 'settings' && <SettingsPage settings={settings} onSettings={setSettings} />}
       </div>
+      <DzsaImport onImported={async () => setSettings(await api.getSettings())} onShowServers={() => setPage('servers')} />
     </div>
   );
 }

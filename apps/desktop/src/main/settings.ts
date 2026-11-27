@@ -80,6 +80,25 @@ export class SettingsStore {
     writeFileSync(tmp, JSON.stringify(this.data, null, 2));
     renameSync(tmp, this.file);
   }
+
+  /**
+   * Merges servers from another launcher (DZSA import). Existing entries win; recent
+   * servers are merged by last-join time and capped like normal history.
+   * Returns how many entries were actually new.
+   */
+  importServers(favorites: SavedServer[], recent: SavedServer[]): { favorites: number; recent: number } {
+    const favKeys = new Set(this.data.favorites.map(serverKey));
+    const newFavs = favorites.map((f) => savedServer.parse(f)).filter((f) => !favKeys.has(serverKey(f)) && favKeys.add(serverKey(f)));
+    const recentKeys = new Set(this.data.recent.map(serverKey));
+    const newRecent = recent.map((r) => savedServer.parse(r)).filter((r) => !recentKeys.has(serverKey(r)) && recentKeys.add(serverKey(r)));
+    this.data = {
+      ...this.data,
+      favorites: [...this.data.favorites, ...newFavs].slice(0, 500),
+      recent: [...this.data.recent, ...newRecent].sort((a, b) => (b.lastJoined ?? 0) - (a.lastJoined ?? 0)).slice(0, MAX_RECENT),
+    };
+    this.save();
+    return { favorites: newFavs.length, recent: newRecent.filter((r) => this.data.recent.includes(r)).length };
+  }
 }
 
 export const schemas = { savedServer };

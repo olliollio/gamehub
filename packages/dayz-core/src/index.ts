@@ -16,3 +16,4 @@ export * from './icmp.js';
 export * from './mod-downloads.js';
 export * from './mod-usage.js';
 export * from './mod-health.js';
+export * from './dzsa.js';

@@ -7,6 +7,7 @@ import { GAME_IDS, type GameId } from '@gamehub/games';
 import { DOWNLOAD_QUEUE_ACTIONS, channel, type ApiMethod, type JoinRequest } from '../shared/ipc';
 import { createAdapters, type GameAdapter } from './games';
 import { WINDOW_BACKGROUND } from '../shared/theme';
+import { DzsaImporter } from './dzsa-import';
 import { GameHubService } from './service';
 import { SettingsStore, schemas } from './settings';
 
@@ -98,6 +99,8 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   unsubscribeMods: z.tuple([ids]),
   checkMods: z.tuple([ids]),
   openModFolder: z.tuple([id]),
+  findDzsaImport: z.tuple([]),
+  runDzsaImport: z.tuple([]),
 };
 
 /**
@@ -119,8 +122,8 @@ function gameRoutes(adapters: Partial<Record<GameId, GameAdapter>>): Partial<Rec
   };
 }
 
-function registerIpc(service: GameHubService): void {
-  const routes = gameRoutes(createAdapters(service));
+function registerIpc(service: GameHubService, extra: Partial<Record<ApiMethod, (args: unknown[]) => unknown>> = {}): void {
+  const routes = { ...gameRoutes(createAdapters(service)), ...extra };
   for (const [method, schema] of Object.entries(argSchemas) as Array<[ApiMethod, z.ZodTuple]>) {
     ipcMain.handle(channel(method), async (event, ...args: unknown[]) => {
       if (!isTrustedSender(event)) {
@@ -183,7 +186,11 @@ async function start(): Promise<void> {
   const service = new GameHubService(store, log, () => mainWindow);
   serviceRef = service;
   service.initialise();
-  registerIpc(service);
+  const dzsa = new DzsaImporter(store, log, app.getPath('userData'), process.env['GAMEHUB_DZSA_DIR']);
+  registerIpc(service, {
+    findDzsaImport: () => dzsa.preview(),
+    runDzsaImport: () => dzsa.run(),
+  });
 
   mainWindow = createWindow();
   mainWindow.on('closed', () => {

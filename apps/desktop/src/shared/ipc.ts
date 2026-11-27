@@ -224,6 +224,8 @@ export const API_METHODS = [
   'unsubscribeMods',
   'checkMods',
   'openModFolder',
+  'findDzsaImport',
+  'runDzsaImport',
 ] as const satisfies ReadonlyArray<keyof GameHubApi>;
 
 export type ApiMethod = (typeof API_METHODS)[number];
@@ -306,4 +308,31 @@ export interface ModCheckResult {
   workshopId: string;
   ok: boolean;
   problems: string[];
+}
+
+// ─── DZSA import ────────────────────────────────────────────────────────────
+
+export interface DzsaImportPreview {
+  /** A DZSA Launcher installation with settings was found. */
+  found: boolean;
+  favourites: number;
+  recent: number;
+  /** Unix ms of a previous import, null if never imported. */
+  importedAt: number | null;
+}
+
+export interface DzsaImportResult {
+  /** New entries added (servers already in GameHub are not counted). */
+  favourites: number;
+  recent: number;
+  /** Servers that did not answer, so their game port is unknown. */
+  skipped: number;
+}
+
+// Declaration merging keeps these additions at the end of the file.
+export interface GameHubApi {
+  /** Looks for a DZSA Launcher installation to import from. */
+  findDzsaImport(): Promise<DzsaImportPreview>;
+  /** Imports DZSA favourites and recently played servers. */
+  runDzsaImport(): Promise<DzsaImportResult>;
 }
