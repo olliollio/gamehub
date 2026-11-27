@@ -31,6 +31,9 @@ win.on('pageerror', (e) => errors.push(e.message));
 win.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 await win.setViewportSize({ width: 1280, height: 820 });
 await win.waitForSelector('text=GAME');
+// The first start offers a DZSA Launcher import when one is installed; decline it.
+const dzsa = win.getByRole('dialog', { name: 'Import from DZSA Launcher' });
+if (await dzsa.waitFor({ timeout: 3000 }).then(() => true, () => false)) await dzsa.getByRole('button', { name: 'Not now' }).click();
 const shot = (name) => win.screenshot({ path: path.join(outDir, `mods-${name}.png`) });
 
 await win.locator('nav').getByRole('button', { name: 'Mods', exact: true }).click();
