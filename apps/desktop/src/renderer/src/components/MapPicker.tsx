@@ -63,8 +63,8 @@ export function MapPicker({ value, onChange, groups }: { value: string; onChange
           type="button"
           onMouseEnter={() => setActive(index)}
           onClick={() => pick(id)}
-          className={`flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm ${index === active ? 'bg-panel-2 text-ink' : 'text-ink/90'} ${
-            id === value ? 'font-semibold text-accent' : ''
+          className={`flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm font-normal ${index === active ? 'bg-panel-2 text-ink' : 'text-ink/90'} ${
+            id === value ? 'text-accent' : ''
           }`}
         >
           <span className="truncate">{text}</span>
@@ -85,7 +85,7 @@ export function MapPicker({ value, onChange, groups }: { value: string; onChange
         <span className="text-xs text-muted">▾</span>
       </button>
       {open && (
-        <div className="absolute top-full left-0 z-40 mt-1 w-72 overflow-hidden rounded-md border border-line bg-panel shadow-2xl" onKeyDown={onKeyDown}>
+        <div className="absolute top-full left-0 z-40 mt-1 w-72 overflow-hidden rounded-md border border-line bg-bg shadow-2xl" onKeyDown={onKeyDown}>
           <div className="border-b border-line p-2">
             <input
               ref={input}
