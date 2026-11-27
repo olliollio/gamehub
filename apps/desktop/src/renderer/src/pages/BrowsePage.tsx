@@ -8,13 +8,21 @@ import { MapPicker } from '../components/MapPicker';
 
 type ModFilter = 'all' | 'modded' | 'vanilla' | 'ready';
 type Perspective = 'all' | '1PP' | '3PP';
-type SortKey = 'fav' | 'name' | 'ping' | 'mods' | 'players';
+type SortKey = 'fav' | 'name' | 'map' | 'ping' | 'mods' | 'players';
 type Sort = { key: SortKey; dir: 1 | -1 };
 
 const PAGE = 150;
-const GRID = 'grid grid-cols-[28px_minmax(0,1fr)_72px_150px_96px_32px] items-center gap-3';
+/**
+ * Server list columns. The list sits in a size container: when the detail panel is open on a
+ * small window, the Mods column is dropped and the others shrink, so the name keeps its room.
+ */
+const GRID =
+  'grid grid-cols-[28px_minmax(0,1fr)_56px_64px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_104px_56px_64px_28px] @2xl:grid-cols-[28px_minmax(0,1fr)_minmax(0,128px)_72px_150px_96px_32px] @2xl:gap-3';
+/** The Map column needs a medium-wide list, the Mods column a wide one (see GRID). */
+const MEDIUM_UP = 'hidden @lg:block';
+const WIDE_ONLY = 'hidden @2xl:block';
 /** Direction a column sorts in when it is first clicked. */
-const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, ping: 1, mods: 1, players: -1 };
+const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, map: 1, ping: 1, mods: 1, players: -1 };
 const PING_LIMITS: Array<[string, string]> = [
   ['0', 'Any ping'],
   ['50', 'Ping ≤ 50 ms'],
@@ -102,6 +110,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           return favoriteSet.has(s.address) ? 1 : 0;
         case 'name':
           return s.name.toLowerCase();
+        case 'map':
+          return mapLabel(mapId(s.map)).toLowerCase();
         case 'ping':
           return pingOf(s) ?? null;
         case 'mods':
@@ -169,7 +179,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
 
   return (
     <div className="flex h-full gap-5 p-5">
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
+      <div className="@container flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-center gap-3">
           <input
             placeholder="Search name or address"
@@ -219,11 +229,16 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         {error && <Notice tone="bad">{error}</Notice>}
         {openError && <Notice tone="bad">{openError}</Notice>}
 
-        <div className={`${GRID} px-4 text-sm text-muted`}>
+        <div className={`${GRID} overflow-hidden px-4 text-sm text-muted`}>
           <SortHeader label={<StarIcon />} title="Favourites first" k="fav" sort={sort} onSort={toggleSort} hideArrows />
           <SortHeader label="Name" k="name" sort={sort} onSort={toggleSort} />
+          <span className={MEDIUM_UP}>
+            <SortHeader label="Map" k="map" sort={sort} onSort={toggleSort} />
+          </span>
           <SortHeader label="Ping" k="ping" sort={sort} onSort={toggleSort} align="right" />
-          <SortHeader label="Mods" k="mods" sort={sort} onSort={toggleSort} align="right" />
+          <span className="hidden justify-end @2xl:flex">
+            <SortHeader label="Mods" k="mods" sort={sort} onSort={toggleSort} align="right" />
+          </span>
           <SortHeader label="Players" k="players" sort={sort} onSort={toggleSort} align="right" />
           <span />
         </div>
@@ -263,15 +278,19 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                         </span>
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-muted">
-                        <span className="font-mono">{s.address}</span> · {mapLabel(mapId(s.map))}
+                        <span className="font-mono">{s.address}</span>
+                        <span className="@lg:hidden"> · {mapLabel(mapId(s.map))}</span>
                         {s.perspective ? ` · ${s.perspective}` : ''}
                         {s.gameTime ? ` · ${s.gameTime}` : ''}
                       </span>
                     </span>
+                    <span className={`truncate ${MEDIUM_UP}`} title={mapLabel(mapId(s.map))}>
+                      {mapLabel(mapId(s.map))}
+                    </span>
                     <span className="text-right">
                       <PingValue ms={pingOf(s)} />
                     </span>
-                    <span className="text-right">
+                    <span className={`text-right ${WIDE_ONLY}`}>
                       <ModsBadge server={s} />
                     </span>
                     <span className="text-right tabular-nums">
@@ -308,7 +327,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       </div>
 
       {selected && (
-        <div className="flex w-[480px] shrink-0 flex-col">
+        <div className="flex w-[clamp(360px,45%,480px)] shrink-0 flex-col">
           <ServerPanel
             server={selected}
             isFavorite={isFavorite}

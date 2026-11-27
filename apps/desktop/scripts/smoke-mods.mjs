@@ -89,6 +89,28 @@ console.log('final', JSON.stringify(finalQueue.items.map((i) => [i.workshopId, i
 await win.getByRole('button', { name: /^All \d+$/ }).click();
 await shot('after-downloads');
 
+await win.getByRole('button', { name: /^Status/ }).click();
+await win.waitForTimeout(300);
+await shot('sorted-status');
+
+// Optional: a modded server's detail panel, sorted, with a (simulated) download running.
+const address = process.argv[2];
+if (address) {
+  await win.getByRole('button', { name: 'My servers' }).click();
+  await win.locator('#address').fill(address);
+  await win.getByRole('button', { name: 'Go' }).click();
+  await win.waitForSelector('text=/Mod \\(\\d+\\)/', { timeout: 20_000 });
+  await win.getByRole('button', { name: /^Status/ }).click();
+  await win.waitForTimeout(300);
+  await shot('server-sorted-status');
+  const dl = win.getByRole('button', { name: /^Download \d+ mod/ });
+  if (await dl.count()) {
+    await dl.click();
+    await win.waitForTimeout(3500);
+    await shot('server-downloading');
+  }
+}
+
 await app.close();
 if (errors.length) {
   console.error('renderer errors:', errors);

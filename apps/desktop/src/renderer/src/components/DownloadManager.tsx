@@ -49,6 +49,8 @@ export function DownloadDock() {
   const done = items.filter((i) => i.state === 'done').length;
   const total = open_.reduce((s, i) => s + i.bytesTotal, 0);
   const got = open_.reduce((s, i) => s + i.bytesDone, 0);
+  // The item Steam is fetching now: bytes coming in, else the first one handed to Steam.
+  const current = open_.find((i) => i.state === 'downloading' && i.bytesDone > 0) ?? open_.find((i) => i.state === 'downloading') ?? open_[0];
 
   return (
     <>
@@ -65,6 +67,12 @@ export function DownloadDock() {
                 <span className="whitespace-nowrap font-medium text-ink">{open_.length} downloading</span>
                 {!!view?.speed && <span className="text-muted">{formatSpeed(view.speed)}</span>}
               </div>
+              {current && (
+                <div className="mt-1 truncate text-muted" title={current.name ?? current.workshopId}>
+                  {current.name ?? `Mod ${current.workshopId}`}
+                  {current.bytesTotal > 0 ? ` · ${percent(current.bytesDone, current.bytesTotal)}%` : ''}
+                </div>
+              )}
               <ProgressBar value={percent(got, total)} className="mt-1.5" />
             </>
           ) : (

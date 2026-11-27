@@ -3,6 +3,7 @@ import type { DownloadProgress, ServerDetails, ServerMod } from '../../../shared
 import { api, formatBytes } from '../lib/api';
 import { Badge, Button, Card, Input, Notice, Spinner } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
+import { SortHeader, nextSort, type SortState } from './SortHeader';
 
 const SLOW_AFTER_MS = 120_000;
 const CLOSE_AFTER_RUNNING_MS = 4_000;
@@ -23,6 +24,11 @@ const statusBadge: Record<ServerMod['status'], { tone: 'good' | 'warn' | 'bad' |
   downloading: { tone: 'accent', label: 'Downloading' },
 };
 
+type ModSortKey = 'order' | 'name' | 'size' | 'status';
+
+/** Downloads and problems first when sorting by status. */
+const statusRank: Record<ServerMod['status'], number> = { downloading: 0, missing: 1, outdated: 2, installed: 3 };
+
 export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
@@ -30,6 +36,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const [password, setPassword] = useState('');
   const [joining, setJoining] = useState(false);
   const [launch, setLaunch] = useState<LaunchPhase | null>(null);
+  // 'order' = the server's own load order.
+  const [sort, setSort] = useState<SortState<ModSortKey>>({ key: 'order', desc: false });
 
   // While the overlay is up, watch for the DayZ process to appear.
   useEffect(() => {
@@ -67,6 +75,22 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       }),
     [server.mods, progress],
   );
+
+  const sortedMods = useMemo(() => {
+    if (sort.key === 'order') return mods;
+    const dir = sort.desc ? -1 : 1;
+    const byName = (a: ServerMod, b: ServerMod) => (a.name || a.workshopId).localeCompare(b.name || b.workshopId);
+    return [...mods].sort((a, b) => {
+      if (sort.key === 'name') return byName(a, b) * dir;
+      const d = sort.key === 'size' ? (a.size ?? 0) - (b.size ?? 0) : statusRank[a.status] - statusRank[b.status];
+      return d * dir || byName(a, b);
+    });
+  }, [mods, sort]);
+
+  // Clicking the active column a third time goes back to the server's own order.
+  function sortBy(key: Exclude<ModSortKey, 'order'>) {
+    setSort((s) => (s.key === key && s.desc !== (key === 'size') ? { key: 'order', desc: false } : nextSort(s, key, key === 'size')));
+  }
 
   const needed = mods.filter((m) => m.status === 'missing' || m.status === 'outdated');
   const inFlight = mods.filter((m) => m.status === 'downloading');
@@ -121,6 +145,10 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
 
   const totalDone = inFlight.reduce((s, m) => s + (progress[m.workshopId]?.bytesDone ?? 0), 0);
   const totalAll = inFlight.reduce((s, m) => s + (progress[m.workshopId]?.bytesTotal || m.size || 0), 0);
+  // The mod Steam is fetching right now: the one with bytes coming in, else the first waiting one.
+  const current = inFlight.find((m) => progress[m.workshopId]?.state === 'downloading') ?? inFlight[0];
+  const currentProgress = current ? progress[current.workshopId] : undefined;
+  const currentPct = currentProgress && currentProgress.bytesTotal > 0 ? Math.round((currentProgress.bytesDone / currentProgress.bytesTotal) * 100) : null;
 
   return (
     <Card className="flex min-h-0 flex-1 flex-col">
@@ -164,24 +192,24 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-panel text-left text-xs uppercase tracking-wide text-muted">
               <tr>
-                <th className="px-5 py-2 font-medium">Mod ({mods.length})</th>
-                <th className="px-3 py-2 font-medium">Size</th>
-                <th className="px-5 py-2 text-right font-medium">Status</th>
+                <SortHeader label={`Mod (${mods.length})`} className="px-4 py-2" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
+                <SortHeader label="Size" active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
+                <SortHeader label="Status" className="px-4 py-2" align="right" active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
               </tr>
             </thead>
             <tbody>
-              {mods.map((m) => {
+              {sortedMods.map((m) => {
                 const p = progress[m.workshopId];
                 const pct = p && p.bytesTotal > 0 ? Math.round((p.bytesDone / p.bytesTotal) * 100) : null;
                 return (
                   <tr key={m.workshopId} className="border-t border-line/60 hover:bg-panel-2">
-                    <td className="px-5 py-2">
+                    <td className="px-4 py-2">
                       <button type="button" className="text-left hover:text-accent" onClick={() => api.openWorkshopPage(m.workshopId)}>
                         {m.name || m.workshopId}
                       </button>
                     </td>
-                    <td className="px-3 py-2 text-muted">{formatBytes(m.size)}</td>
-                    <td className="px-5 py-2 text-right">
+                    <td className="px-2 py-2 whitespace-nowrap text-muted">{formatBytes(m.size)}</td>
+                    <td className="px-4 py-2 text-right">
                       <Badge tone={statusBadge[m.status].tone}>
                         {statusBadge[m.status].label}
                         {m.status === 'downloading' && pct !== null ? ` ${pct}%` : ''}
@@ -204,10 +232,19 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           {server.passwordProtected && (
             <Input type="password" placeholder="Server password" value={password} onChange={(e) => setPassword(e.target.value)} className="max-w-56" />
           )}
-          <div className="flex-1 text-sm text-muted">
+          <div className="min-w-0 flex-1 text-sm text-muted">
             {inFlight.length > 0 ? (
-              <span className="inline-flex items-center gap-2 text-accent">
-                <Spinner /> Downloading {inFlight.length} mod(s){totalAll ? ` · ${formatBytes(totalDone)} of ${formatBytes(totalAll)}` : ''}
+              <span className="flex min-w-0 items-center gap-2 text-accent">
+                <Spinner />
+                <span className="min-w-0">
+                  <span className="block truncate" title={current?.name || current?.workshopId}>
+                    {current?.name || current?.workshopId}
+                    {currentPct !== null ? ` · ${currentPct}%` : ''}
+                  </span>
+                  <span className="block text-xs text-muted">
+                    {inFlight.length} mod(s) left{totalAll ? ` · ${formatBytes(totalDone)} of ${formatBytes(totalAll)}` : ''}
+                  </span>
+                </span>
               </span>
             ) : needed.length > 0 ? (
               `${needed.length} mod(s) to download · ${formatBytes(neededSize)}`
@@ -216,11 +253,11 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             )}
           </div>
           {needed.length > 0 && (
-            <Button variant="secondary" onClick={download}>
+            <Button variant="secondary" className="shrink-0 whitespace-nowrap" onClick={download}>
               Download {needed.length} mod(s)
             </Button>
           )}
-          <Button variant="primary" disabled={!ready || joining || launch !== null} onClick={join}>
+          <Button variant="primary" className="shrink-0 whitespace-nowrap" disabled={!ready || joining || launch !== null} onClick={join}>
             {joining ? <Spinner /> : null} Join server
           </Button>
         </div>

@@ -4,9 +4,10 @@ import { api, formatBytes, formatDate } from '../lib/api';
 import { formatAgo, openDownloads, percent } from '../lib/mod-format';
 import { Badge, Button, Card, Input, Notice, Spinner } from '../components/ui';
 import { useDownloadQueue } from '../components/DownloadManager';
+import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 
 type Filter = 'all' | 'attention' | 'recent' | 'unused90' | 'never' | 'favorites';
-type SortKey = 'name' | 'size' | 'lastUsed';
+type SortKey = 'name' | 'status' | 'size' | 'lastUsed' | 'updated';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -24,6 +25,21 @@ function needsAttention(row: Row): boolean {
   if (row.queue?.state === 'failed') return true;
   if (row.queue?.state === 'done') return false;
   return row.attention !== null;
+}
+
+/** Lower = more urgent. Sorting by status puts problems and running downloads on top. */
+function statusRank(row: Row): number {
+  const q = row.queue?.state;
+  if (q === 'failed') return 0;
+  if (q === 'downloading') return 1;
+  if (q === 'queued') return 2;
+  if (row.removalPending) return 7;
+  if (q === 'done') return 6;
+  if (row.attention === 'missing') return 3;
+  if (row.attention === 'outdated') return 4;
+  if (row.subscribed === false) return 5;
+  if (row.update === 'unknown') return 8;
+  return 9;
 }
 
 /**
@@ -53,7 +69,7 @@ export function ModsPage() {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'name', desc: false });
+  const [sort, setSort] = useState<SortState<SortKey>>({ key: 'name', desc: false });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
   const [checks, setChecks] = useState<ModCheckResult[] | null>(null);
@@ -103,10 +119,16 @@ export function ModsPage() {
       (r) => matchesFilter(r, filter, now, since) && (!q || (r.name ?? '').toLowerCase().includes(q) || r.workshopId.includes(q)),
     );
     const dir = sort.desc ? -1 : 1;
+    const byName = (a: Row, b: Row) => (a.name ?? a.workshopId).localeCompare(b.name ?? b.workshopId);
     return list.sort((a, b) => {
-      if (sort.key === 'size') return (a.size - b.size) * dir;
-      if (sort.key === 'lastUsed') return ((a.lastUsed ?? 0) - (b.lastUsed ?? 0)) * dir;
-      return (a.name ?? a.workshopId).localeCompare(b.name ?? b.workshopId) * dir;
+      let d = 0;
+      if (sort.key === 'size') d = a.size - b.size;
+      else if (sort.key === 'lastUsed') d = (a.lastUsed ?? 0) - (b.lastUsed ?? 0);
+      else if (sort.key === 'updated') d = a.timeUpdated - b.timeUpdated;
+      else if (sort.key === 'status') d = statusRank(a) - statusRank(b);
+      else return byName(a, b) * dir;
+      // Ties keep alphabetical order whatever the direction.
+      return d * dir || byName(a, b);
     });
   }, [rows, filter, search, sort, now, since]);
 
@@ -150,7 +172,8 @@ export function ModsPage() {
   }
 
   function sortBy(key: SortKey) {
-    setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: key !== 'name' }));
+    // Numbers and dates start with the biggest/newest; name and status start at the top of the list.
+    setSort((s) => nextSort(s, key, key === 'size' || key === 'lastUsed' || key === 'updated'));
   }
 
   const allVisibleSelected = visible.length > 0 && visible.every((r) => selected.has(r.workshopId));
@@ -287,11 +310,11 @@ export function ModsPage() {
                   />
                 </th>
                 <SortHeader label="Mod" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
-                <th className="px-3 py-2 font-medium">Status</th>
+                <SortHeader label="Status" active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
                 <SortHeader label="Size" active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
                 <SortHeader label="Last used" active={sort.key === 'lastUsed'} desc={sort.desc} onClick={() => sortBy('lastUsed')} />
                 <th className="px-3 py-2 font-medium">Used on</th>
-                <th className="px-3 py-2 font-medium">Updated</th>
+                <SortHeader label="Updated" active={sort.key === 'updated'} desc={sort.desc} onClick={() => sortBy('updated')} />
                 <th className="px-4 py-2 text-right font-medium">Actions</th>
               </tr>
             </thead>
@@ -443,15 +466,6 @@ function Chip({ active, onClick, label, count, tone }: { active: boolean; onClic
   );
 }
 
-function SortHeader({ label, active, desc, onClick }: { label: string; active: boolean; desc: boolean; onClick: () => void }) {
-  return (
-    <th className="px-3 py-2 font-medium">
-      <button type="button" onClick={onClick} className={`uppercase tracking-wide ${active ? 'text-ink' : 'hover:text-ink'}`}>
-        {label} {active ? (desc ? '↓' : '↑') : ''}
-      </button>
-    </th>
-  );
-}
 
 function ConfirmUnsubscribe({ rows, onCancel, onConfirm }: { rows: Row[]; onCancel: () => void; onConfirm: () => void }) {
   const size = rows.reduce((s, r) => s + r.size, 0);

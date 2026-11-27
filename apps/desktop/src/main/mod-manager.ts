@@ -165,7 +165,7 @@ export class ModManager {
     const report = await this.deps.updates.check(scan.mods);
     const outdated = new Set(report.outdated);
     const unknown = new Set(report.unknown);
-    const steamReady = this.deps.workshop.init();
+    const steamReady = this.deps.workshop.ugc() !== null;
     const subscribed = steamReady ? this.deps.workshop.subscribedItems() : null;
     const subscribedSet = subscribed ? new Set(subscribed) : null;
     const installedIds = new Set(scan.mods.map((m) => m.workshopId));
