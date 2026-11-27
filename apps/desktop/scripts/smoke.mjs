@@ -36,6 +36,7 @@ const shot = (name) => win.screenshot({ path: path.join(outDir, `${name}.png`) }
 // Browse (needs the API on GAMEHUB_API_URL or 127.0.0.1:8787)
 await win.getByRole('button', { name: 'Browse' }).click();
 await win.waitForSelector('text=players online', { timeout: 30_000 }).catch(() => {});
+await win.waitForSelector('text=/Measuring ping|Refining ping/', { state: 'detached', timeout: 150_000 }).catch(() => {});
 await win.waitForTimeout(300);
 await shot('browse');
 const firstRow = win.locator('section ul li button').first();

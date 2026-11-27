@@ -141,8 +141,19 @@ export interface GameStatus {
   starting: boolean;
 }
 
+export interface PingSnapshot {
+  /** Game address → round trip in ms; null = no answer. Missing = not measured yet. */
+  pings: Record<string, number | null>;
+  running: boolean;
+  measured: number;
+  total: number;
+}
+
 export interface GameHubApi {
   listServers(): Promise<Result<BrowseList>>;
+  /** Starts measuring ping to every server of the last loaded list (no-op while running or fresh). */
+  startPingSweep(): Promise<void>;
+  getPings(): Promise<PingSnapshot>;
   getEnvironment(): Promise<EnvironmentStatus>;
   getSettings(): Promise<Settings>;
   updateSettings(patch: SettingsPatch): Promise<Settings>;
@@ -162,6 +173,8 @@ export interface GameHubApi {
 
 export const API_METHODS = [
   'listServers',
+  'startPingSweep',
+  'getPings',
   'getEnvironment',
   'getSettings',
   'updateSettings',

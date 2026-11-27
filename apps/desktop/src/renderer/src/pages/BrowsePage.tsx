@@ -1,26 +1,42 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { BrowseList, BrowseServer, ServerDetails, Settings } from '../../../shared/ipc';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { BrowseList, BrowseServer, PingSnapshot, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { ServerPanel } from '../components/ServerPanel';
-import { Badge, Button, Card, Input, Notice, Spinner } from '../components/ui';
+import { Badge, Button, Card, Notice, Spinner } from '../components/ui';
 
 type ModFilter = 'all' | 'modded' | 'vanilla' | 'ready';
 type Perspective = 'all' | '1PP' | '3PP';
-type Sort = 'players' | 'name' | 'free';
+type SortKey = 'name' | 'ping' | 'mods' | 'players';
+type Sort = { key: SortKey; dir: 1 | -1 };
 
 const PAGE = 150;
+const GRID = 'grid grid-cols-[minmax(0,1fr)_72px_150px_96px] items-center gap-3';
+/** Direction a column sorts in when it is first clicked. */
+const DEFAULT_DIR: Record<SortKey, 1 | -1> = { name: 1, ping: 1, mods: 1, players: -1 };
+const PING_LIMITS: Array<[string, string]> = [
+  ['0', 'Any ping'],
+  ['50', 'Ping ≤ 50 ms'],
+  ['100', 'Ping ≤ 100 ms'],
+  ['150', 'Ping ≤ 150 ms'],
+  ['250', 'Ping ≤ 250 ms'],
+];
+
 const key = (s: { host: string; port: number }) => `${s.host}:${s.port}`;
 
 export function BrowsePage({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
   const [list, setList] = useState<BrowseList | null>(null);
+  const [pings, setPings] = useState<PingSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [map, setMap] = useState('all');
   const [perspective, setPerspective] = useState<Perspective>('all');
   const [mods, setMods] = useState<ModFilter>('all');
+  const [maxPing, setMaxPing] = useState(0);
   const [hideFull, setHideFull] = useState(false);
-  const [sort, setSort] = useState<Sort>('players');
+  const [playedOn, setPlayedOn] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [sort, setSort] = useState<Sort>({ key: 'players', dir: -1 });
   const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<ServerDetails | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
@@ -30,15 +46,23 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setLoading(true);
     const result = await api.listServers();
     setLoading(false);
-    if (result.ok) {
-      setList(result.value);
-      setError(null);
-    } else setError(result.error);
+    if (!result.ok) return setError(result.error);
+    setList(result.value);
+    setError(null);
+    await api.startPingSweep();
+    setPings(await api.getPings());
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Pull ping results while the background sweep is running.
+  useEffect(() => {
+    if (!pings?.running) return;
+    const timer = setInterval(async () => setPings(await api.getPings()), 1000);
+    return () => clearInterval(timer);
+  }, [pings?.running]);
 
   const maps = useMemo(() => {
     const counts = new Map<string, number>();
@@ -46,50 +70,88 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([m]) => m);
   }, [list]);
 
+  const recentSet = useMemo(() => new Set(settings.recent.map(key)), [settings.recent]);
+  const favoriteSet = useMemo(() => new Set(settings.favorites.map(key)), [settings.favorites]);
+  const pingOf = useCallback((s: BrowseServer) => pings?.pings[s.address], [pings]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const result = (list?.servers ?? []).filter(
-      (s) =>
-        (!q || s.name.toLowerCase().includes(q) || s.address.includes(q)) &&
-        (map === 'all' || s.map === map) &&
-        (perspective === 'all' || s.perspective === perspective) &&
-        (!hideFull || s.players < s.maxPlayers) &&
-        (mods === 'all' ||
-          (mods === 'vanilla' && s.modCount === 0) ||
-          (mods === 'modded' && (s.modCount ?? (s.modded ? 1 : 0)) > 0) ||
-          (mods === 'ready' && s.missingMods === 0)),
-    );
-    const sorters: Record<Sort, (a: BrowseServer, b: BrowseServer) => number> = {
-      players: (a, b) => b.players - a.players,
-      name: (a, b) => a.name.localeCompare(b.name),
-      free: (a, b) => b.maxPlayers - b.players - (a.maxPlayers - a.players),
+    const result = (list?.servers ?? []).filter((s) => {
+      if (q && !s.name.toLowerCase().includes(q) && !s.address.includes(q)) return false;
+      if (map !== 'all' && s.map !== map) return false;
+      if (perspective !== 'all' && s.perspective !== perspective) return false;
+      if (hideFull && s.players >= s.maxPlayers) return false;
+      if (playedOn && !recentSet.has(s.address)) return false;
+      if (favoritesOnly && !favoriteSet.has(s.address)) return false;
+      if (maxPing > 0) {
+        const p = pingOf(s);
+        if (p === undefined || p === null || p > maxPing) return false;
+      }
+      if (mods === 'vanilla') return s.modCount === 0;
+      if (mods === 'modded') return (s.modCount ?? (s.modded ? 1 : 0)) > 0;
+      if (mods === 'ready') return s.missingMods === 0;
+      return true;
+    });
+    // Unknown values (no ping yet, mod list not crawled) always sort last.
+    const value = (s: BrowseServer): number | string | null => {
+      switch (sort.key) {
+        case 'name':
+          return s.name.toLowerCase();
+        case 'ping':
+          return pingOf(s) ?? null;
+        case 'mods':
+          return s.missingMods === null ? null : s.missingMods * 1000 + (s.modCount ?? 0);
+        case 'players':
+          return s.players;
+      }
     };
-    return result.sort(sorters[sort]);
-  }, [list, search, map, perspective, mods, hideFull, sort]);
+    return result.sort((a, b) => {
+      const va = value(a);
+      const vb = value(b);
+      if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
+      return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
+    });
+  }, [list, search, map, perspective, mods, maxPing, hideFull, playedOn, favoritesOnly, recentSet, favoriteSet, pingOf, sort]);
 
-  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, hideFull, sort]);
+  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, maxPing, hideFull, playedOn, favoritesOnly, sort]);
 
-  async function open(s: BrowseServer) {
-    setOpening(s.address);
+  function toggleSort(k: SortKey) {
+    setSort((prev) => (prev.key === k ? { key: k, dir: (prev.dir * -1) as 1 | -1 } : { key: k, dir: DEFAULT_DIR[k] }));
+  }
+
+  async function open(address: string, queryPort: number) {
+    setOpening(address);
     setOpenError(null);
-    const result = await api.queryServer(s.address, s.queryPort);
+    const result = await api.queryServer(address, queryPort);
     setOpening(null);
     if (result.ok) setSelected(result.value);
     else setOpenError(result.error);
   }
 
-  const isFavorite = selected ? settings.favorites.some((f) => key(f) === key(selected)) : false;
+  const isFavorite = selected ? favoriteSet.has(key(selected)) : false;
   const totalPlayers = useMemo(() => (list?.servers ?? []).reduce((sum, s) => sum + s.players, 0), [list]);
 
   return (
     <div className="flex h-full gap-5 p-5">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <Input placeholder="Search name or address" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <Button variant="ghost" onClick={load} disabled={loading}>
-            {loading ? <Spinner /> : "Refresh"}
-          </Button>
+        <div className="relative">
+          <input
+            placeholder="Search name or address"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full rounded-md border border-line bg-bg py-2.5 pr-12 pl-3 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
+          />
+          <button
+            type="button"
+            onClick={load}
+            disabled={loading}
+            title="Reload server list"
+            className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-accent hover:bg-panel-2 disabled:opacity-50"
+          >
+            {loading ? <Spinner /> : <RefreshIcon />}
+          </button>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <Select value={map} onChange={setMap} options={[['all', 'All maps'], ...maps.map((m) => [m, m] as [string, string])]} />
           <Select value={perspective} onChange={(v) => setPerspective(v as Perspective)} options={[['all', '1PP + 3PP'], ['1PP', '1PP only'], ['3PP', '3PP only']]} />
@@ -103,57 +165,71 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
               ['ready', 'All mods installed'],
             ]}
           />
-          <Select value={sort} onChange={(v) => setSort(v as Sort)} options={[['players', 'Most players'], ['free', 'Most free slots'], ['name', 'Name']]} />
-          <label className="flex items-center gap-2 text-sm text-muted">
-            <input type="checkbox" checked={hideFull} onChange={(e) => setHideFull(e.target.checked)} className="accent-[var(--color-accent)]" /> Hide full
-          </label>
+          <Select value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={PING_LIMITS} />
+          <div className="flex-1" />
+          <Check label="Hide full" checked={hideFull} onChange={setHideFull} />
+          <Check label="Played on" checked={playedOn} onChange={setPlayedOn} />
+          <Check label="Only favourites" checked={favoritesOnly} onChange={setFavoritesOnly} />
+        </div>
+
+        <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
+          {list && (
+            <span>
+              {filtered.length} servers · {totalPlayers.toLocaleString()} players online
+            </span>
+          )}
+          {pings?.running && (
+            <span className="flex items-center gap-1.5 normal-case tracking-normal text-accent">
+              <Spinner /> {pings.measured < pings.total ? `Measuring ping ${pings.measured}/${pings.total}` : 'Refining ping…'}
+            </span>
+          )}
         </div>
 
         {error && <Notice tone="bad">{error}</Notice>}
         {openError && <Notice tone="bad">{openError}</Notice>}
 
-        <div className="text-xs uppercase tracking-wide text-muted">
-          {list ? `${filtered.length} servers · ${totalPlayers.toLocaleString()} players online` : null}
+        <div className={`${GRID} px-4 text-sm text-muted`}>
+          <SortHeader label="Name" k="name" sort={sort} onSort={toggleSort} />
+          <SortHeader label="Ping" k="ping" sort={sort} onSort={toggleSort} align="right" />
+          <SortHeader label="Mods" k="mods" sort={sort} onSort={toggleSort} align="right" />
+          <SortHeader label="Players" k="players" sort={sort} onSort={toggleSort} align="right" />
         </div>
+
         <Card className="min-h-0 flex-1 overflow-y-auto">
           {!list ? (
-            <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> Loading servers…</> : "No server list."}</div>
+            <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> Loading servers…</> : 'No server list.'}</div>
           ) : (
             <ul>
               {filtered.slice(0, limit).map((s) => (
                 <li key={s.address}>
                   <button
                     type="button"
-                    onClick={() => open(s)}
-                    className={`flex w-full items-center gap-3 border-b border-line/60 px-4 py-2 text-left text-sm hover:bg-panel-2 ${selected && key(selected) === s.address ? "bg-panel-2" : ""}`}
+                    onClick={() => open(s.address, s.queryPort)}
+                    className={`${GRID} w-full border-b border-line/60 px-4 py-2 text-left text-sm hover:bg-panel-2 ${
+                      selected && key(selected) === s.address ? 'bg-panel-2' : ''
+                    }`}
                   >
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0">
                       <span className="flex items-center gap-2">
                         {opening === s.address && <Spinner />}
+                        {favoriteSet.has(s.address) && <span className="text-accent">★</span>}
                         <span className="truncate" title={s.name}>
                           {s.name}
                         </span>
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-muted">
                         <span className="font-mono">{s.address}</span> · {s.map}
-                        {s.perspective ? ` · ${s.perspective}` : ""}
-                        {s.gameTime ? ` · ${s.gameTime}` : ""}
+                        {s.perspective ? ` · ${s.perspective}` : ''}
+                        {s.gameTime ? ` · ${s.gameTime}` : ''}
                       </span>
                     </span>
-                    <span className="shrink-0">
-                      {s.modCount === null ? (
-                        <span className="text-xs text-muted">{s.modded ? "mods ?" : ""}</span>
-                      ) : s.modCount === 0 ? (
-                        <Badge>Vanilla</Badge>
-                      ) : s.missingMods === 0 ? (
-                        <Badge tone="good">{s.modCount} mods ready</Badge>
-                      ) : (
-                        <Badge tone="warn">
-                          {s.missingMods}/{s.modCount} missing
-                        </Badge>
-                      )}
+                    <span className="text-right">
+                      <PingValue ms={pingOf(s)} />
                     </span>
-                    <span className="w-20 shrink-0 text-right tabular-nums">
+                    <span className="text-right">
+                      <ModsBadge server={s} />
+                    </span>
+                    <span className="text-right tabular-nums">
                       {s.players}/{s.maxPlayers}
                       {s.queue ? <span className="block text-xs text-warn">+{s.queue} queue</span> : null}
                     </span>
@@ -180,13 +256,57 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
             onToggleFavorite={async () =>
               onSettings(await api.toggleFavorite({ host: selected.host, port: selected.port, queryPort: selected.queryPort, name: selected.name }))
             }
-            onRefresh={() => open({ address: key(selected), queryPort: selected.queryPort } as BrowseServer)}
+            onRefresh={() => open(key(selected), selected.queryPort)}
             onJoined={async () => onSettings(await api.getSettings())}
             onClose={() => setSelected(null)}
           />
         </div>
       )}
     </div>
+  );
+}
+
+function PingValue({ ms }: { ms: number | null | undefined }) {
+  if (ms === undefined) return <span className="text-muted/50">…</span>;
+  if (ms === null) return <span className="text-muted">–</span>;
+  const tone = ms <= 60 ? 'text-good' : ms <= 120 ? 'text-ink' : ms <= 200 ? 'text-warn' : 'text-bad';
+  return <span className={`tabular-nums ${tone}`}>{ms} ms</span>;
+}
+
+function ModsBadge({ server: s }: { server: BrowseServer }) {
+  if (s.modCount === null) return <span className="text-xs text-muted">{s.modded ? 'mods ?' : ''}</span>;
+  if (s.modCount === 0) return <Badge>Vanilla</Badge>;
+  if (s.missingMods === 0) return <Badge tone="good">{s.modCount} mods ready</Badge>;
+  return (
+    <Badge tone="warn">
+      {s.missingMods}/{s.modCount} missing
+    </Badge>
+  );
+}
+
+function SortHeader({ label, k, sort, onSort, align }: { label: string; k: SortKey; sort: Sort; onSort: (k: SortKey) => void; align?: 'right' }) {
+  const active = sort.key === k;
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(k)}
+      className={`flex items-center gap-1.5 hover:text-ink ${align === 'right' ? 'justify-end' : ''} ${active ? 'text-ink' : ''}`}
+    >
+      {label}
+      <span className="flex flex-col text-[9px] leading-[8px]">
+        <span className={active && sort.dir === 1 ? 'text-accent' : 'opacity-40'}>▲</span>
+        <span className={active && sort.dir === -1 ? 'text-accent' : 'opacity-40'}>▼</span>
+      </span>
+    </button>
+  );
+}
+
+function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 px-1 text-sm text-muted hover:text-ink">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" />
+      {label}
+    </label>
   );
 }
 
@@ -203,5 +323,16 @@ function Select({ value, onChange, options }: { value: string; onChange: (v: str
         </option>
       ))}
     </select>
+  );
+}
+
+function RefreshIcon(): ReactNode {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" />
+      <path d="M3 21v-5h5" />
+      <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" />
+      <path d="M21 3v5h-5" />
+    </svg>
   );
 }

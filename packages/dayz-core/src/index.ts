@@ -11,3 +11,5 @@ export * from './rpt.js';
 export * from './a2s.js';
 export * from './server-list.js';
 export * from './process.js';
+export * from './ping.js';
+export * from './icmp.js';

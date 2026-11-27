@@ -24,6 +24,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type {
   BrowseList,
+  PingSnapshot,
   DownloadProgress,
   EnvironmentStatus,
   GameStatus,
@@ -39,6 +40,7 @@ import type {
 import type { SettingsStore } from './settings';
 import { SteamWorkshop } from './steam-workshop';
 import { ServerListClient, toBrowseList } from './server-list';
+import { PingSweeper } from './ping-sweeper';
 
 const DEFAULT_GAME_PORT = 2302;
 const SCAN_TTL_MS = 60_000;
@@ -73,6 +75,8 @@ export class GameHubService {
   private readonly workshop: SteamWorkshop;
   private readonly updates: ModUpdateChecker;
   private readonly serverList = new ServerListClient();
+  private readonly pinger: PingSweeper;
+  private lastBrowse: BrowseList | null = null;
   /** Set while a launch is in progress or DayZ was started recently; blocks double starts. */
   private launchStartedAt = 0;
   private launching = false;
@@ -84,6 +88,7 @@ export class GameHubService {
     private readonly getWindow: () => BrowserWindow | null,
   ) {
     this.workshop = new SteamWorkshop(logger);
+    this.pinger = new PingSweeper(logger);
     this.updates = new ModUpdateChecker({ stampsPath: path.join(app.getPath('userData'), 'mod-update-stamps.json'), logger });
   }
 
@@ -98,11 +103,20 @@ export class GameHubService {
     try {
       const list = await this.serverList.fetch();
       const installed = new Set(this.scan().mods.map((m) => m.workshopId));
-      return { ok: true, value: toBrowseList(list, installed) };
+      this.lastBrowse = toBrowseList(list, installed);
+      return { ok: true, value: this.lastBrowse };
     } catch (err) {
       this.logger.warn('[ServerList]', (err as Error).message);
       return { ok: false, error: 'The server list could not be loaded. Check your internet connection and try again.' };
     }
+  }
+
+  startPingSweep(): void {
+    if (this.lastBrowse) this.pinger.start(this.lastBrowse.servers);
+  }
+
+  getPings(): PingSnapshot {
+    return this.pinger.snapshot();
   }
 
   getEnvironment(): EnvironmentStatus {

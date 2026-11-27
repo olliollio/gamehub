@@ -44,6 +44,8 @@ const ids = z.array(id).max(500);
 /** Argument schemas per API method; every IPC call is validated before it reaches the service. */
 const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   listServers: z.tuple([]),
+  startPingSweep: z.tuple([]),
+  getPings: z.tuple([]),
   getEnvironment: z.tuple([]),
   getSettings: z.tuple([]),
   updateSettings: z.tuple([
