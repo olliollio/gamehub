@@ -9,6 +9,7 @@ import {
   isSteamDir,
   isValidHost,
   isValidPort,
+  IcmpPinger,
   isDayZRunning,
   isWorkshopId,
   launchDayZ,
@@ -24,6 +25,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type {
   BrowseList,
+  BrowseServer,
   PingSnapshot,
   DownloadProgress,
   EnvironmentStatus,
@@ -76,6 +78,7 @@ export class GameHubService {
   private readonly updates: ModUpdateChecker;
   private readonly serverList = new ServerListClient();
   private readonly pinger: PingSweeper;
+  private readonly icmp = new IcmpPinger();
   private lastBrowse: BrowseList | null = null;
   /** Set while a launch is in progress or DayZ was started recently; blocks double starts. */
   private launchStartedAt = 0;
@@ -88,7 +91,7 @@ export class GameHubService {
     private readonly getWindow: () => BrowserWindow | null,
   ) {
     this.workshop = new SteamWorkshop(logger);
-    this.pinger = new PingSweeper(logger);
+    this.pinger = new PingSweeper(logger, this.icmp);
     this.updates = new ModUpdateChecker({ stampsPath: path.join(app.getPath('userData'), 'mod-update-stamps.json'), logger });
   }
 
@@ -97,6 +100,11 @@ export class GameHubService {
     const s = this.settings.get();
     if (!s.steamPath || !s.dayzPath) this.detectPaths();
     this.workshop.init();
+    this.icmp.warmUp();
+  }
+
+  dispose(): void {
+    this.icmp.dispose();
   }
 
   async listServers(): Promise<Result<BrowseList>> {
@@ -117,6 +125,49 @@ export class GameHubService {
 
   getPings(): PingSnapshot {
     return this.pinger.snapshot();
+  }
+
+  async pingServer(address: string, queryPort: number): Promise<number | null> {
+    const parsed = parseAddress(address);
+    if (!parsed) return null;
+    return this.pinger.pingOne(`${parsed.host}:${parsed.port}`, parsed.host, queryPort);
+  }
+
+  prioritizePings(addresses: string[]): void {
+    this.pinger.prioritize(addresses);
+  }
+
+  async refreshServer(address: string, queryPort: number): Promise<Result<BrowseServer>> {
+    const parsed = parseAddress(address);
+    if (!parsed) return { ok: false, error: 'Invalid server address.' };
+    const query = await queryDayZServer(parsed.host, parsed.port, { queryPort, timeoutMs: 3000 }).catch(() => null);
+    const key = `${parsed.host}:${parsed.port}`;
+    if (!query) return { ok: false, error: 'The server did not answer.' };
+
+    const k = parseServerKeywords(query.info.keywords);
+    const modIds = query.dayz?.mods.map((m) => m.workshopId) ?? [];
+    const installed = new Set(this.scan().mods.map((m) => m.workshopId));
+    const server: BrowseServer = {
+      address: key,
+      host: parsed.host,
+      port: parsed.port,
+      queryPort: query.queryPort,
+      name: query.info.name,
+      map: query.info.map,
+      players: query.info.players,
+      maxPlayers: query.info.maxPlayers,
+      queue: k.queue,
+      perspective: k.perspective,
+      gameTime: k.gameTime,
+      version: query.info.version,
+      modded: k.modded || modIds.length > 0,
+      modCount: modIds.length,
+      missingMods: modIds.filter((id) => !installed.has(id)).length,
+    };
+    if (this.lastBrowse) {
+      this.lastBrowse = { ...this.lastBrowse, servers: this.lastBrowse.servers.map((s) => (s.address === key ? server : s)) };
+    }
+    return { ok: true, value: server };
   }
 
   getEnvironment(): EnvironmentStatus {

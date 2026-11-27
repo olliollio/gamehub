@@ -154,6 +154,12 @@ export interface GameHubApi {
   /** Starts measuring ping to every server of the last loaded list (no-op while running or fresh). */
   startPingSweep(): Promise<void>;
   getPings(): Promise<PingSnapshot>;
+  /** Re-queries one server (players, mods, ping) and updates the cached list. */
+  refreshServer(address: string, queryPort: number): Promise<Result<BrowseServer>>;
+  /** Fast single ping (ICMP where answered, else A2S); also stored for the list. */
+  pingServer(address: string, queryPort: number): Promise<number | null>;
+  /** Addresses visible in the list right now; the background sweep measures them next. */
+  prioritizePings(addresses: string[]): Promise<void>;
   getEnvironment(): Promise<EnvironmentStatus>;
   getSettings(): Promise<Settings>;
   updateSettings(patch: SettingsPatch): Promise<Settings>;
@@ -175,6 +181,9 @@ export const API_METHODS = [
   'listServers',
   'startPingSweep',
   'getPings',
+  'refreshServer',
+  'pingServer',
+  'prioritizePings',
   'getEnvironment',
   'getSettings',
   'updateSettings',

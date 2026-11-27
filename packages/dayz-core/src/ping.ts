@@ -7,6 +7,11 @@ export interface PingTarget {
   queryPort: number;
 }
 
+/** Pull-based target supply, so callers can re-prioritise while a sweep is running. */
+export interface PingSource {
+  next(): PingTarget | undefined;
+}
+
 export interface PingOptions {
   /** Packets per second; keeps home routers from dropping a burst of thousands of UDP packets. */
   rate?: number;
@@ -19,24 +24,31 @@ export interface PingOptions {
 
 const keyOf = (host: string, port: number) => `${host}:${port}`;
 
+function toSource(targets: PingTarget[] | PingSource): PingSource {
+  if (!Array.isArray(targets)) return targets;
+  let i = 0;
+  return { next: () => targets[i++] };
+}
+
 /**
  * Measures round-trip time to many servers through one UDP socket: an A2S_INFO request
  * goes out to each target at a fixed rate and the first answer (info or challenge) is
- * timed. One round trip, no handshake, so the numbers match what players feel in game.
+ * timed. One round trip, no handshake.
  */
-export function pingServers(targets: PingTarget[], options: PingOptions = {}): Promise<Map<string, number | null>> {
+export function pingServers(targets: PingTarget[] | PingSource, options: PingOptions = {}): Promise<Map<string, number | null>> {
   const rate = options.rate ?? 250;
   const timeoutMs = options.timeoutMs ?? 2000;
+  const source = toSource(targets);
   const results = new Map<string, number | null>();
   const sentAt = new Map<string, number>();
-  const byKey = new Map(targets.map((t) => [keyOf(t.host, t.queryPort), t]));
+  const sent = new Map<string, PingTarget>();
   const packet = buildRequest(0x54);
 
   return new Promise((resolve) => {
     const socket = dgram.createSocket('udp4');
-    let index = 0;
     let sender: NodeJS.Timeout | undefined;
     let finisher: NodeJS.Timeout | undefined;
+    let exhausted = false;
     let done = false;
 
     const finish = () => {
@@ -45,7 +57,7 @@ export function pingServers(targets: PingTarget[], options: PingOptions = {}): P
       clearInterval(sender);
       clearTimeout(finisher);
       socket.close();
-      for (const [key, target] of byKey) {
+      for (const [key, target] of sent) {
         if (!results.has(key)) {
           results.set(key, null);
           options.onResult?.(target, null);
@@ -61,25 +73,37 @@ export function pingServers(targets: PingTarget[], options: PingOptions = {}): P
       if (start === undefined || results.has(key) || msg.length < 5 || msg.readInt32LE(0) !== -1) return;
       const ms = Math.max(1, Math.round(performance.now() - start));
       results.set(key, ms);
-      options.onResult?.(byKey.get(key)!, ms);
-      if (results.size === byKey.size) finish();
+      options.onResult?.(sent.get(key)!, ms);
+      if (exhausted && results.size === sent.size) finish();
     });
     options.signal?.addEventListener('abort', finish, { once: true });
 
+    const sendOne = (): boolean => {
+      const t = source.next();
+      if (!t) return false;
+      const key = keyOf(t.host, t.queryPort);
+      if (sent.has(key)) return true;
+      sent.set(key, t);
+      sentAt.set(key, performance.now());
+      socket.send(packet, t.queryPort, t.host);
+      return true;
+    };
+
     socket.bind(() => {
-      if (targets.length === 0) return finish();
       const perTick = Math.max(1, Math.round(rate / 50));
-      sender = setInterval(() => {
-        for (let i = 0; i < perTick && index < targets.length; i++, index++) {
-          const t = targets[index]!;
-          sentAt.set(keyOf(t.host, t.queryPort), performance.now());
-          socket.send(packet, t.queryPort, t.host);
+      const tick = () => {
+        for (let i = 0; i < perTick; i++) {
+          if (!sendOne()) {
+            exhausted = true;
+            clearInterval(sender);
+            if (sent.size === 0 || results.size === sent.size) return finish();
+            finisher = setTimeout(finish, timeoutMs);
+            return;
+          }
         }
-        if (index >= targets.length) {
-          clearInterval(sender);
-          finisher = setTimeout(finish, timeoutMs);
-        }
-      }, 20);
+      };
+      tick();
+      if (!exhausted) sender = setInterval(tick, 20);
     });
   });
 }

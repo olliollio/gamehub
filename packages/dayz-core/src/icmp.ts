@@ -86,3 +86,87 @@ export function icmpPing(ips: string[], options: IcmpOptions = {}): Promise<Map<
     child.stdin.end(unique.join('\n'));
   });
 }
+
+/** Script for the long-lived worker: one `ip timeoutMs` request per stdin line, one answer line each. */
+const WORKER_SCRIPT = [
+  "$ErrorActionPreference = 'SilentlyContinue'",
+  'while ($null -ne ($line = [Console]::In.ReadLine())) {',
+  "  $parts = $line.Trim() -split ' '",
+  '  if ($parts.Count -lt 2) { continue }',
+  "  try { $r = (New-Object System.Net.NetworkInformation.Ping).Send($parts[0], [int]$parts[1]); if ($r.Status -eq 'Success') { [Console]::Out.WriteLine(\"$($parts[0]) $($r.RoundtripTime)\") } else { [Console]::Out.WriteLine(\"$($parts[0]) -\") } }",
+  '  catch { [Console]::Out.WriteLine("$($parts[0]) -") }',
+  '  [Console]::Out.Flush()',
+  '}',
+].join('\n');
+
+/**
+ * Persistent ICMP pinger for single, interactive measurements. Starting PowerShell costs
+ * about a second, so the process is started once and kept; each request then takes one
+ * round trip. Requests are answered in order. Windows only; elsewhere every ping is null.
+ */
+export class IcmpPinger {
+  private child: ReturnType<typeof spawn> | null = null;
+  private buffer = '';
+  private readonly queue: Array<{ ip: string; resolve: (ms: number | null) => void; timer: NodeJS.Timeout }> = [];
+
+  ping(ip: string, timeoutMs = 1000): Promise<number | null> {
+    if (process.platform !== 'win32' || !IPV4.test(ip)) return Promise.resolve(null);
+    const child = this.ensure();
+    return new Promise((resolve) => {
+      // Safety net in case the worker stalls: give up a little after the ICMP timeout.
+      const timer = setTimeout(() => this.settle(ip, null), timeoutMs + 1500);
+      this.queue.push({ ip, resolve, timer });
+      child.stdin?.write(`${ip} ${Math.round(timeoutMs)}\n`);
+    });
+  }
+
+  /** Starts the worker ahead of the first request. */
+  warmUp(): void {
+    if (process.platform === 'win32') this.ensure();
+  }
+
+  dispose(): void {
+    this.child?.kill();
+    this.child = null;
+    for (const q of this.queue.splice(0)) {
+      clearTimeout(q.timer);
+      q.resolve(null);
+    }
+  }
+
+  private ensure() {
+    if (this.child) return this.child;
+    const encoded = Buffer.from(WORKER_SCRIPT, 'utf16le').toString('base64');
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], {
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
+    child.stdout?.setEncoding('utf8');
+    child.stdout?.on('data', (chunk: string) => {
+      this.buffer += chunk;
+      const lines = this.buffer.split(/\r?\n/);
+      this.buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        const m = line.trim().match(/^(\S+)\s+(\d+|-)$/);
+        if (m) this.settle(m[1]!, m[2] === '-' ? null : Math.max(1, Number(m[2])));
+      }
+    });
+    child.on('exit', () => {
+      if (this.child === child) this.child = null;
+      for (const q of this.queue.splice(0)) {
+        clearTimeout(q.timer);
+        q.resolve(null);
+      }
+    });
+    this.child = child;
+    return child;
+  }
+
+  private settle(ip: string, ms: number | null): void {
+    const i = this.queue.findIndex((q) => q.ip === ip);
+    if (i === -1) return;
+    const [q] = this.queue.splice(i, 1);
+    clearTimeout(q!.timer);
+    q!.resolve(ms);
+  }
+}

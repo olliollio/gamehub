@@ -19,6 +19,7 @@ const rendererFile = path.join(__dirname, '../renderer/index.html');
 const rendererUrl = devServerUrl ?? pathToFileURL(rendererFile).toString();
 
 let mainWindow: BrowserWindow | null = null;
+let serviceRef: GameHubService | null = null;
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -46,6 +47,9 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   listServers: z.tuple([]),
   startPingSweep: z.tuple([]),
   getPings: z.tuple([]),
+  refreshServer: z.tuple([z.string().max(300), z.number().int().min(1).max(65535)]),
+  pingServer: z.tuple([z.string().max(300), z.number().int().min(1).max(65535)]),
+  prioritizePings: z.tuple([z.array(z.string().max(300)).max(1000)]),
   getEnvironment: z.tuple([]),
   getSettings: z.tuple([]),
   updateSettings: z.tuple([
@@ -141,6 +145,7 @@ function createWindow(): BrowserWindow {
 async function start(): Promise<void> {
   const store = new SettingsStore(app.getPath('userData'));
   const service = new GameHubService(store, log, () => mainWindow);
+  serviceRef = service;
   service.initialise();
   registerIpc(service);
 
@@ -152,3 +157,4 @@ async function start(): Promise<void> {
 }
 
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => serviceRef?.dispose());

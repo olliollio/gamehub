@@ -1,5 +1,5 @@
 import type log from 'electron-log';
-import { icmpPing, pingServers, type PingTarget } from '@gamehub/dayz-core';
+import { icmpPing, pingServers, type IcmpPinger, type PingSource, type PingTarget } from '@gamehub/dayz-core';
 import type { BrowseServer, PingSnapshot } from '../shared/ipc';
 
 /** Re-measure at most this often; ping rarely changes within minutes. */
@@ -10,15 +10,18 @@ const RETRY_RATE = 60;
 /** ICMP: 12 echoes in flight stayed within ~5 ms of ping.exe; 48 at once added 20–40 ms. */
 const ICMP_CONCURRENCY = 12;
 const ICMP_TIMEOUT_MS = 800;
+/** For a single ping: how long to wait for ICMP after the A2S answer before showing A2S. */
+const ICMP_GRACE_MS = 250;
 
 /**
- * Pings every server in the list in the background, most populated first.
+ * Pings every server in the list in the background.
  *
  * 1. Steam query (A2S) round trip for every server, with a gentler retry pass. Fast and
- *    answered by almost all servers.
+ *    answered by almost all servers. Servers the user is looking at go first
+ *    (prioritize()), the rest by player count.
  * 2. ICMP echo per IP. Servers behind DDoS proxies answer A2S at a nearby edge, which can
  *    show 20 ms for a server on another continent; ICMP reaches the origin, so where it
- *    answers it replaces the A2S value. Results are read with snapshot().
+ *    answers it replaces the A2S value.
  */
 export class PingSweeper {
   private readonly pings = new Map<string, number | null>();
@@ -27,14 +30,28 @@ export class PingSweeper {
   private total = 0;
   /** Targets with a final result in the current run (progress). */
   private done = 0;
+  private priority: string[] = [];
 
-  constructor(private readonly logger: typeof log) {}
+  constructor(
+    private readonly logger: typeof log,
+    private readonly icmp: IcmpPinger,
+  ) {}
 
   start(servers: BrowseServer[]): void {
     if (this.running) return;
     const missing = servers.filter((s) => !this.pings.has(s.address));
     if (Date.now() - this.finishedAt < FRESH_MS && missing.length === 0) return;
     void this.run([...servers].sort((a, b) => b.players - a.players));
+  }
+
+  /** Addresses currently visible in the UI; they are measured next. */
+  prioritize(addresses: string[]): void {
+    this.priority = addresses.slice(0, 300);
+  }
+
+  /** Stores a single measurement, e.g. from a manual refresh. */
+  set(address: string, ms: number | null): void {
+    this.pings.set(address, ms);
   }
 
   snapshot(): PingSnapshot {
@@ -46,30 +63,78 @@ export class PingSweeper {
     };
   }
 
+  /**
+   * One server, as fast as possible: A2S and ICMP start together. ICMP wins when it
+   * answers; if only A2S answers, its value is shown after a short grace period.
+   */
+  async pingOne(address: string, host: string, queryPort: number): Promise<number | null> {
+    const icmp = this.icmp.ping(host, ICMP_TIMEOUT_MS);
+    const a2s = pingServers([{ host, queryPort }], { timeoutMs: 1500 }).then((r) => r.get(`${host}:${queryPort}`) ?? null);
+    const first = await Promise.race([icmp.then((ms) => ({ src: 'icmp' as const, ms })), a2s.then((ms) => ({ src: 'a2s' as const, ms }))]);
+    let ms: number | null;
+    if (first.src === 'icmp' && first.ms !== null) {
+      ms = first.ms;
+    } else {
+      const a2sMs = first.src === 'a2s' ? first.ms : await a2s;
+      const late = await Promise.race([icmp, new Promise<null>((r) => setTimeout(() => r(null), ICMP_GRACE_MS))]);
+      ms = late ?? a2sMs;
+    }
+    this.pings.set(address, ms);
+    return ms;
+  }
+
   private async run(servers: BrowseServer[]): Promise<void> {
     this.running = true;
     this.total = servers.length;
     this.done = 0;
-    // Old values stay visible until this run replaces them.
-    const answeredNow = new Set<string>();
     const started = Date.now();
+    const byAddress = new Map(servers.map((s) => [s.address, s]));
     const byQuery = new Map(servers.map((s) => [`${s.host}:${s.queryPort}`, s.address]));
-    const targets: PingTarget[] = servers.map((s) => ({ host: s.host, queryPort: s.queryPort }));
+    const answeredNow = new Set<string>();
+    const handed = new Set<string>();
     const record = (t: PingTarget, ms: number | null) => {
       const address = byQuery.get(`${t.host}:${t.queryPort}`);
       if (!address) return;
       if (ms !== null) answeredNow.add(address);
       this.done++;
-      this.pings.set(address, ms);
+      this.pings.set(address, ms); // old values stay visible until replaced
     };
+    const target = (s: BrowseServer): PingTarget => ({ host: s.host, queryPort: s.queryPort });
+
+    // Pull source: visible servers first, then by player count.
+    let cursor = 0;
+    const source: PingSource = {
+      next: () => {
+        for (const address of this.priority) {
+          const s = byAddress.get(address);
+          if (s && !handed.has(address)) {
+            handed.add(address);
+            return target(s);
+          }
+        }
+        while (cursor < servers.length) {
+          const s = servers[cursor++]!;
+          if (!handed.has(s.address)) {
+            handed.add(s.address);
+            return target(s);
+          }
+        }
+        return undefined;
+      },
+    };
+
     try {
-      await pingServers(targets, { rate: FIRST_PASS_RATE, timeoutMs: 2000, onResult: (t, ms) => ms !== null && record(t, ms) });
-      const retry = targets.filter((t) => !answeredNow.has(byQuery.get(`${t.host}:${t.queryPort}`)!));
+      await pingServers(source, { rate: FIRST_PASS_RATE, timeoutMs: 2000, onResult: (t, ms) => ms !== null && record(t, ms) });
+      const retry = servers.filter((s) => !answeredNow.has(s.address)).map(target);
       await pingServers(retry, { rate: RETRY_RATE, timeoutMs: 2500, onResult: record });
-      const answered = answeredNow.size;
-      // Pass 2: refine with ICMP where hosts answer it.
+
+      const order = [...this.priority.map((a) => byAddress.get(a)).filter((s): s is BrowseServer => !!s), ...servers];
       const addressesByIp = new Map<string, string[]>();
-      for (const s of servers) addressesByIp.set(s.host, [...(addressesByIp.get(s.host) ?? []), s.address]);
+      for (const s of order) {
+        const list = addressesByIp.get(s.host) ?? [];
+        if (!list.includes(s.address)) list.push(s.address);
+        addressesByIp.set(s.host, list);
+      }
       let icmpAnswered = 0;
       await icmpPing([...addressesByIp.keys()], {
         concurrency: ICMP_CONCURRENCY,
@@ -80,7 +145,9 @@ export class PingSweeper {
           for (const address of addressesByIp.get(ip) ?? []) this.pings.set(address, ms);
         },
       });
-      this.logger.info(`[Ping] ${answered}/${servers.length} answered A2S, ${icmpAnswered} IPs refined by ICMP, ${Math.round((Date.now() - started) / 1000)} s`);
+      this.logger.info(
+        `[Ping] ${answeredNow.size}/${servers.length} answered A2S, ${icmpAnswered} IPs refined by ICMP, ${Math.round((Date.now() - started) / 1000)} s`,
+      );
     } catch (err) {
       this.logger.warn('[Ping] sweep failed:', (err as Error).message);
     } finally {

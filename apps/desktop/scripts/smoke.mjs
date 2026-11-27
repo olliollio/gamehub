@@ -41,6 +41,22 @@ await shot('browse-measuring');
 await win.waitForSelector('text=/Measuring ping|Refining ping/', { state: 'detached', timeout: 150_000 }).catch(() => {});
 await win.waitForTimeout(300);
 await shot('browse');
+const pingTiming = await win.evaluate(async () => {
+  const list = await window.gamehub.listServers();
+  if (!list.ok) return null;
+  const out = [];
+  for (const s of list.value.servers.slice(0, 5)) {
+    const t = performance.now();
+    const ms = await window.gamehub.pingServer(s.address, s.queryPort);
+    out.push({ address: s.address, ms, tookMs: Math.round(performance.now() - t) });
+  }
+  return out;
+});
+console.log('single ping timing', JSON.stringify(pingTiming));
+await win.locator('[title="Refresh this server"]').first().click();
+await win.waitForTimeout(300);
+await shot('row-refreshing');
+await win.waitForTimeout(4000);
 await win.getByRole('button', { name: 'All maps' }).click();
 await win.keyboard.type('n');
 await win.waitForTimeout(200);

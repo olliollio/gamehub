@@ -12,7 +12,7 @@ type SortKey = 'fav' | 'name' | 'ping' | 'mods' | 'players';
 type Sort = { key: SortKey; dir: 1 | -1 };
 
 const PAGE = 150;
-const GRID = 'grid grid-cols-[28px_minmax(0,1fr)_72px_150px_96px] items-center gap-3';
+const GRID = 'grid grid-cols-[28px_minmax(0,1fr)_72px_150px_96px_32px] items-center gap-3';
 /** Direction a column sorts in when it is first clicked. */
 const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, ping: 1, mods: 1, players: -1 };
 const PING_LIMITS: Array<[string, string]> = [
@@ -43,6 +43,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [selected, setSelected] = useState<ServerDetails | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -119,8 +120,35 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
 
   useEffect(() => setLimit(PAGE), [search, map, perspective, mods, maxPing, hideFull, playedOn, favoritesOnly, sort]);
 
+  // Tell the background sweep which servers are on screen so they get measured first.
+  const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
+  useEffect(() => {
+    if (!visibleKey || !pings?.running) return;
+    const t = setTimeout(() => void api.prioritizePings(filtered.slice(0, limit).map((s) => s.address)), 200);
+    return () => clearTimeout(t);
+  }, [visibleKey, limit, pings?.running]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function toggleSort(k: SortKey) {
     setSort((prev) => (prev.key === k ? { key: k, dir: (prev.dir * -1) as 1 | -1 } : { key: k, dir: DEFAULT_DIR[k] }));
+  }
+
+  async function refreshOne(s: BrowseServer) {
+    setRefreshing((prev) => new Set(prev).add(s.address));
+    // Ping first – it is back after one round trip; players and mods follow.
+    const pingDone = api.pingServer(s.address, s.queryPort).then((ping) =>
+      setPings((prev) => ({ ...(prev ?? { running: false, measured: 0, total: 0 }), pings: { ...(prev?.pings ?? {}), [s.address]: ping } })),
+    );
+    const result = await api.refreshServer(s.address, s.queryPort);
+    if (result.ok) {
+      const server = result.value;
+      setList((prev) => (prev ? { ...prev, servers: prev.servers.map((x) => (x.address === server.address ? server : x)) } : prev));
+    }
+    await pingDone;
+    setRefreshing((prev) => {
+      const next = new Set(prev);
+      next.delete(s.address);
+      return next;
+    });
   }
 
   async function toggleFavorite(s: BrowseServer) {
@@ -197,6 +225,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           <SortHeader label="Ping" k="ping" sort={sort} onSort={toggleSort} align="right" />
           <SortHeader label="Mods" k="mods" sort={sort} onSort={toggleSort} align="right" />
           <SortHeader label="Players" k="players" sort={sort} onSort={toggleSort} align="right" />
+          <span />
         </div>
 
         <Card className="min-h-0 flex-1 overflow-y-auto">
@@ -249,6 +278,20 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                       {s.players}/{s.maxPlayers}
                       {s.queue ? <span className="block text-xs text-warn">+{s.queue} queue</span> : null}
                     </span>
+                    <button
+                      type="button"
+                      title="Refresh this server"
+                      disabled={refreshing.has(s.address)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void refreshOne(s);
+                      }}
+                      className="flex h-7 w-7 items-center justify-center rounded text-muted hover:bg-bg/60 hover:text-accent disabled:text-accent"
+                    >
+                      <span className={refreshing.has(s.address) ? 'animate-spin' : ''}>
+                        <RefreshIcon size={15} />
+                      </span>
+                    </button>
                   </div>
                 </li>
               ))}
@@ -359,9 +402,9 @@ function Select({ value, onChange, options }: { value: string; onChange: (v: str
   );
 }
 
-function RefreshIcon(): ReactNode {
+function RefreshIcon({ size = 18 }: { size?: number }): ReactNode {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" />
       <path d="M3 21v-5h5" />
       <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" />
