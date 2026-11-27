@@ -283,7 +283,7 @@ export interface ModOverviewEntry {
   /** Unix ms of the last join through GameHub that loaded this mod. */
   lastUsed: number | null;
   joins: number;
-  /** Names of servers that need this mod, most recently joined first (max 3). */
+  /** Names of servers that need this mod (joined or opened in GameHub), most recently joined first (max 10). */
   usedOn: string[];
   /** Favourite servers whose last known mod list contains this mod. */
   requiredByFavorites: string[];

@@ -329,6 +329,7 @@ export function ModsPage() {
                       {r.name ?? <span className="text-muted">Unnamed mod</span>}
                     </div>
                     <div className="font-mono text-xs text-muted">{r.workshopId}</div>
+                    {needsAttention(r) && <NeededFor row={r} />}
                   </td>
                   <td className="px-3 py-2">
                     <StatusCell row={r} />
@@ -365,6 +366,26 @@ export function ModsPage() {
           onConfirm={() => unsubscribe(confirmUnsub)}
         />
       )}
+    </div>
+  );
+}
+
+/** Servers a mod is needed for: favourites first, then servers joined or opened in GameHub. */
+function neededFor(row: Row): string[] {
+  return [...new Set([...row.requiredByFavorites, ...row.usedOn])];
+}
+
+/** Shown under mods that need attention, so it is clear which server the fix is for. */
+function NeededFor({ row }: { row: Row }) {
+  const servers = neededFor(row);
+  if (servers.length === 0) {
+    return <div className="mt-0.5 text-xs text-muted">Not needed by any server you opened in GameHub</div>;
+  }
+  const shown = servers.slice(0, 2);
+  return (
+    <div className="mt-0.5 truncate text-xs text-warn" title={servers.join(', ')}>
+      Needed for {shown.join(', ')}
+      {servers.length > shown.length ? ` +${servers.length - shown.length} more` : ''}
     </div>
   );
 }

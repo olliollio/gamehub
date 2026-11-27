@@ -26,7 +26,7 @@ import type { SteamWorkshop } from './steam-workshop';
 import { serverKey } from './settings';
 
 const TICK_MS = 1000;
-const MAX_USED_ON = 3;
+const MAX_USED_ON = 10;
 
 export interface ModManagerDeps {
   workshop: SteamWorkshop;
