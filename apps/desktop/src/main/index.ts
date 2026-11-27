@@ -110,6 +110,7 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   getSetupStatus: z.tuple([]),
   closeDayZ: z.tuple([]),
   cancelDownloads: z.tuple([ids]),
+  setServerNote: z.tuple([z.string().min(3).max(300), z.string().max(500)]),
 };
 
 /**

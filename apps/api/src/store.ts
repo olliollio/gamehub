@@ -19,6 +19,8 @@ export interface ServerRecord extends SteamServerEntry {
   /** Consecutive failed crawl attempts; used for back-off. */
   crawlFailures: number;
   lastCrawlAttempt: number;
+  /** From the crawler's A2S_INFO; null/absent until known (older snapshots lack it). */
+  password?: boolean | null;
 }
 
 interface Snapshot {
@@ -64,6 +66,7 @@ export abstract class BaseStore<P> {
         mods: prev?.mods ?? null,
         crawlFailures: prev?.crawlFailures ?? 0,
         lastCrawlAttempt: prev?.lastCrawlAttempt ?? 0,
+        password: prev?.password ?? null,
       });
     }
     const seen = new Set(entries.map((e) => serverKey(e.ip, e.gamePort)));
@@ -89,10 +92,12 @@ export abstract class BaseStore<P> {
       .slice(0, max);
   }
 
-  recordMods(key: string, mods: Array<{ workshopId: string; name: string }>, incomplete: boolean): void {
+  /** `password` is only overwritten when the crawl could read it (undefined/null keeps the old value). */
+  recordMods(key: string, mods: Array<{ workshopId: string; name: string }>, incomplete: boolean, password?: boolean | null): void {
     const rec = this.servers.get(key);
     if (!rec) return;
     const now = this.now();
+    if (typeof password === 'boolean') rec.password = password;
     rec.mods = { ids: mods.map((m) => m.workshopId), incomplete, checkedAt: now };
     rec.crawlFailures = 0;
     rec.lastCrawlAttempt = now;
@@ -179,6 +184,7 @@ export class ServerStore extends BaseStore<PublicServer> {
       modIds: rec.mods?.ids ?? null,
       modsIncomplete: rec.mods?.incomplete ?? false,
       lastPopulated: rec.lastPopulated,
+      passwordProtected: rec.password ?? null,
     };
   }
 

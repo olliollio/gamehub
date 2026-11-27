@@ -61,9 +61,16 @@ describe('ServerStore', () => {
       if (ip === '3.3.3.3') throw new Error('timeout');
       return ip === '1.1.1.1' ? decodeable() : [];
     };
-    const result = await crawlRound(store, { concurrency: 2, ttlMs: 1000, query: query as never }, silentLogger);
+    const queryInfo = async (ip: string) => {
+      if (ip === '2.2.2.2') throw new Error('info lost');
+      return { passwordProtected: true } as never;
+    };
+    const result = await crawlRound(store, { concurrency: 2, ttlMs: 1000, query: query as never, queryInfo: queryInfo as never }, silentLogger);
     expect(result).toEqual({ ok: 2, failed: 1 });
     expect(store.getPublic('1.1.1.1:2302')!.modIds).toEqual(['1559212036']);
+    expect(store.getPublic('1.1.1.1:2302')!.passwordProtected).toBe(true);
+    // A lost info packet keeps the crawl successful and leaves the flag unknown.
+    expect(store.getPublic('2.2.2.2:2302')!.passwordProtected).toBeNull();
     expect(store.dueForCrawl(1000, 10).map((s) => s.ip)).toEqual([]);
     now += 1500;
     expect(store.dueForCrawl(1000, 10).map((s) => s.ip)).toEqual(['1.1.1.1', '2.2.2.2']);

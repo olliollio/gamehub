@@ -188,6 +188,8 @@ export class GameHubService {
       modded: k.modded || modIds.length > 0,
       modCount: modIds.length,
       missingMods: modIds.filter((id) => !installed.has(id)).length,
+      modIds,
+      passwordProtected: query.info.passwordProtected,
     };
     if (this.lastBrowse) {
       this.lastBrowse = { ...this.lastBrowse, servers: this.lastBrowse.servers.map((s) => (s.address === key ? server : s)) };
@@ -456,5 +458,11 @@ export class GameHubService {
 
   cancelDownloads(ids: string[]): DownloadQueueView {
     return this.mods.cancel(ids);
+  }
+
+  setServerNote(address: string, text: string): Settings {
+    const parsed = parseAddress(address);
+    if (!parsed) return this.settings.get();
+    return this.settings.setNote(`${parsed.host}:${parsed.port}`, text);
   }
 }

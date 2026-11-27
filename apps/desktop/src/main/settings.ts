@@ -17,6 +17,7 @@ const settingsSchema = z.object({
   profileName: z.string().max(64).default(''),
   extraArgs: z.string().max(1000).default(''),
   windowed: z.boolean().default(false),
+  notes: z.record(z.string().max(300), z.string().max(500)).default({}),
   emptyWorld: z.boolean().default(false),
   favorites: z.array(savedServer).max(500).default([]),
   recent: z.array(savedServer).max(50).default([]),
@@ -66,6 +67,19 @@ export class SettingsStore {
       favorites: this.data.favorites.map((f) => (serverKey(f) === key ? { ...f, name: entry.name ?? f.name, lastJoined: entry.lastJoined } : f)),
     };
     this.save();
+  }
+
+  /** Personal note for a server; empty text removes it. At most 500 notes are kept. */
+  setNote(address: string, text: string): Settings {
+    const notes = { ...this.data.notes };
+    const trimmed = text.trim().slice(0, 500);
+    if (trimmed) notes[address] = trimmed;
+    else delete notes[address];
+    const keys = Object.keys(notes);
+    if (keys.length > 500) for (const k of keys.slice(0, keys.length - 500)) delete notes[k];
+    this.data = { ...this.data, notes };
+    this.save();
+    return this.get();
   }
 
   private load(): Settings {

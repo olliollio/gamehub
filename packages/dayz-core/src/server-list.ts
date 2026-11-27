@@ -48,6 +48,8 @@ export interface PublicServer {
   modsIncomplete: boolean;
   /** Unix ms when the server last had players. */
   lastPopulated: number;
+  /** Join needs a password; null until the crawler has asked the server. */
+  passwordProtected: boolean | null;
 }
 
 export interface ServerListResponse {

@@ -32,6 +32,8 @@ export interface Settings {
   emptyWorld: boolean;
   favorites: SavedServer[];
   recent: SavedServer[];
+  /** Personal notes per server, keyed by `host:port`. */
+  notes: Record<string, string>;
 }
 
 export type SettingsPatch = Partial<Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld'>>;
@@ -137,11 +139,17 @@ export interface BrowseServer {
   modCount: number | null;
   /** Mods of this server that are not installed locally; null when unknown. */
   missingMods: number | null;
+  /** Workshop ids in load order; null when the mod list is not known yet. */
+  modIds: string[] | null;
+  /** Join needs a password; null when not known yet. */
+  passwordProtected: boolean | null;
 }
 
 export interface BrowseList {
   generatedAt: number;
   servers: BrowseServer[];
+  /** Workshop id → mod name for the mods in `servers`. */
+  modNames: Record<string, string>;
 }
 
 export interface GameStatus {
@@ -210,6 +218,9 @@ export interface GameHubApi {
   closeDayZ(): Promise<Result<{ closed: boolean }>>;
   /** Drops waiting downloads and skips running ones (cancelling a join's downloads). */
   cancelDownloads(workshopIds: string[]): Promise<DownloadQueueView>;
+  // --- Browse extras ---
+  /** Saves (or with empty text removes) the personal note for a server. */
+  setServerNote(address: string, text: string): Promise<Settings>;
 }
 
 export const API_METHODS = [
@@ -250,6 +261,7 @@ export const API_METHODS = [
   'getSetupStatus',
   'closeDayZ',
   'cancelDownloads',
+  'setServerNote',
 ] as const satisfies ReadonlyArray<keyof GameHubApi>;
 
 export type ApiMethod = (typeof API_METHODS)[number];

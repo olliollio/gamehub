@@ -62,6 +62,8 @@ export function ServersPage({ settings, onSettings }: { settings: Settings; onSe
             onToggleFavorite={toggleFavorite}
             onRefresh={() => query(key(selected), selected.queryPort)}
             onJoined={async () => onSettings(await api.getSettings())}
+            note={settings.notes[key(selected)] ?? ''}
+            onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
           />
         ) : (
           <Card className="flex flex-1 items-center justify-center p-10 text-center text-muted">

@@ -36,6 +36,7 @@ export class ServerListClient {
 export function toBrowseList(list: ServerListResponse, installed: Set<string>): BrowseList {
   return {
     generatedAt: list.generatedAt,
+    modNames: list.modNames ?? {},
     servers: list.servers.flatMap((s) => {
       const m = s.address.match(/^(.+):(\d+)$/);
       if (!m) return [];
@@ -56,6 +57,9 @@ export function toBrowseList(list: ServerListResponse, installed: Set<string>): 
           modded: s.modded,
           modCount: s.modIds ? s.modIds.length : null,
           missingMods: s.modIds ? s.modIds.filter((id) => !installed.has(id)).length : null,
+          modIds: s.modIds,
+          // Older API versions do not send the flag.
+          passwordProtected: s.passwordProtected ?? null,
         },
       ];
     }),

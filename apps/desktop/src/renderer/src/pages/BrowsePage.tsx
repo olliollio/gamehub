@@ -32,6 +32,16 @@ const PING_LIMITS: Array<[string, string]> = [
   ['250', 'Ping ≤ 250 ms'],
 ];
 
+const MIN_PLAYERS: Array<[string, string]> = [
+  ['0', 'Any players'],
+  ['1', '1+ players'],
+  ['10', '10+ players'],
+  ['30', '30+ players'],
+  ['60', '60+ players'],
+];
+/** Mod names offered in the "required mod" suggestions: the most used ones. */
+const MOD_SUGGESTIONS = 300;
+
 const key = (s: { host: string; port: number }) => `${s.host}:${s.port}`;
 
 export function BrowsePage({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
@@ -45,6 +55,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [mods, setMods] = useState<ModFilter>('all');
   const [maxPing, setMaxPing] = useState(0);
   const [hideFull, setHideFull] = useState(false);
+  const [hidePassword, setHidePassword] = useState(false);
+  const [minPlayers, setMinPlayers] = useState(0);
+  const [requiredMod, setRequiredMod] = useState('');
   const [playedOn, setPlayedOn] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [sort, setSort] = useState<Sort>({ key: 'players', dir: -1 });
@@ -86,6 +99,28 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const favoriteSet = useMemo(() => new Set(settings.favorites.map(key)), [settings.favorites]);
   const pingOf = useCallback((s: BrowseServer) => pings?.pings[s.address], [pings]);
 
+  // Mod names by how many servers use them, for the "required mod" suggestions.
+  const modSuggestions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of list?.servers ?? []) for (const id of s.modIds ?? []) counts.set(id, (counts.get(id) ?? 0) + 1);
+    const names = list?.modNames ?? {};
+    return [...counts.entries()]
+      .filter(([id]) => names[id])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, MOD_SUGGESTIONS)
+      .map(([id]) => names[id]!);
+  }, [list]);
+
+  // Workshop ids whose name or id matches the "required mod" text.
+  const requiredIds = useMemo(() => {
+    const q = requiredMod.trim().toLowerCase();
+    if (!q) return null;
+    const ids = new Set<string>();
+    for (const [id, name] of Object.entries(list?.modNames ?? {})) if (id === q || name.toLowerCase().includes(q)) ids.add(id);
+    if (/^\d+$/.test(q)) ids.add(q);
+    return ids;
+  }, [requiredMod, list]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const result = (list?.servers ?? []).filter((s) => {
@@ -93,6 +128,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (map !== 'all' && mapId(s.map) !== map) return false;
       if (perspective !== 'all' && s.perspective !== perspective) return false;
       if (hideFull && s.players >= s.maxPlayers) return false;
+      if (hidePassword && s.passwordProtected === true) return false;
+      if (minPlayers > 0 && s.players < minPlayers) return false;
+      if (requiredIds && !(s.modIds ?? []).some((id) => requiredIds.has(id))) return false;
       if (playedOn && !recentSet.has(s.address)) return false;
       if (favoritesOnly && !favoriteSet.has(s.address)) return false;
       if (maxPing > 0) {
@@ -127,9 +165,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, maxPing, hideFull, playedOn, favoritesOnly, recentSet, favoriteSet, pingOf, sort]);
+  }, [list, search, map, perspective, mods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, recentSet, favoriteSet, pingOf, sort]);
 
-  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, maxPing, hideFull, playedOn, favoritesOnly, sort]);
+  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, sort]);
 
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
@@ -213,8 +251,31 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
             ]}
           />
           <Select value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={PING_LIMITS} />
+          <Select value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={MIN_PLAYERS} />
+          <div className="relative">
+            <input
+              list="required-mod-names"
+              value={requiredMod}
+              onChange={(e) => setRequiredMod(e.target.value)}
+              placeholder="Needs mod…"
+              title="Only servers that use this mod (name or Workshop id)"
+              aria-label="Only servers with this mod"
+              className={`w-40 rounded-md border bg-bg px-2.5 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent ${requiredMod ? 'border-accent pr-7' : 'border-line'}`}
+            />
+            {requiredMod && (
+              <button type="button" onClick={() => setRequiredMod('')} title="Clear" className="absolute top-1/2 right-2 -translate-y-1/2 text-muted hover:text-ink">
+                ×
+              </button>
+            )}
+            <datalist id="required-mod-names">
+              {modSuggestions.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          </div>
           <div className="flex-1" />
           <Check label="Hide full" checked={hideFull} onChange={setHideFull} />
+          <Check label="Hide password" checked={hidePassword} onChange={setHidePassword} />
           <Check label="Played on" checked={playedOn} onChange={setPlayedOn} />
           <Check label="Only favourites" checked={favoritesOnly} onChange={setFavoritesOnly} />
         </div>
@@ -277,6 +338,12 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                         <span className="truncate" title={s.name}>
                           {s.name}
                         </span>
+                        {s.passwordProtected && <LockIcon />}
+                        {settings.notes[s.address] && (
+                          <span className="shrink-0 text-xs text-accent" title={`Your note: ${settings.notes[s.address]}`}>
+                            ✎
+                          </span>
+                        )}
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-muted">
                         <span className="font-mono">{s.address}</span>
@@ -338,6 +405,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
             onRefresh={() => open(key(selected), selected.queryPort)}
             onJoined={async () => onSettings(await api.getSettings())}
             onClose={() => setSelected(null)}
+            note={settings.notes[key(selected)] ?? ''}
+            onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
           />
         </div>
       )}
@@ -391,6 +460,15 @@ function SortHeader({
       {label}
       {!hideArrows && <SortArrows active={active} desc={sort.dir === -1} />}
     </button>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="12" height="12" className="shrink-0 text-warn" aria-label="Password" role="img">
+      <title>Needs a password</title>
+      <path fill="currentColor" d="M5 7V5a3 3 0 1 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5A1.5 1.5 0 0 1 11.5 15h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z" />
+    </svg>
   );
 }
 

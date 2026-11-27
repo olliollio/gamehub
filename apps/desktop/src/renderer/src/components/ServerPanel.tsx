@@ -15,6 +15,9 @@ interface Props {
   onRefresh: () => void;
   onJoined: () => void;
   onClose?: () => void;
+  /** The player's own note for this server. */
+  note?: string;
+  onSaveNote?: (text: string) => void;
 }
 
 const statusBadge: Record<ServerMod['status'], { tone: 'good' | 'warn' | 'bad' | 'accent'; label: string }> = {
@@ -29,7 +32,7 @@ type ModSortKey = 'order' | 'name' | 'size' | 'status';
 /** Downloads and problems first when sorting by status. */
 const statusRank: Record<ServerMod['status'], number> = { downloading: 0, missing: 1, outdated: 2, installed: 3 };
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
@@ -248,6 +251,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       </div>
 
       <footer className="space-y-3 border-t border-line p-5">
+        {onSaveNote && <NoteField key={`${server.host}:${server.port}`} note={note} onSave={onSaveNote} />}
         {server.modListIncomplete && (
           <Notice>This server publishes an incomplete mod list. Some mods may still be missing after the download.</Notice>
         )}
@@ -304,5 +308,36 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       </footer>
       {launch && <LaunchOverlay phase={launch} serverName={server.name} onClose={() => setLaunch(null)} />}
     </Card>
+  );
+}
+
+/** A personal note on a server ("base near Zelen", "good admins"); saved when the field loses focus. */
+function NoteField({ note, onSave }: { note: string; onSave: (text: string) => void }) {
+  const [text, setText] = useState(note);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => setText(note), [note]);
+
+  function save() {
+    if (text.trim() === note.trim()) return;
+    onSave(text);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1500);
+  }
+
+  return (
+    <label className="block">
+      <span className="mb-1 flex items-center gap-2 text-xs uppercase tracking-wide text-muted">
+        Your note {saved && <span className="normal-case text-good">saved</span>}
+      </span>
+      <textarea
+        value={text}
+        maxLength={500}
+        rows={text.includes('\n') || text.length > 60 ? 3 : 1}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={save}
+        placeholder="Only you see this, e.g. base near Zelenogorsk, good admins"
+        className="w-full resize-none rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
+      />
+    </label>
   );
 }
