@@ -48,7 +48,7 @@ import type {
 } from '../shared/ipc';
 import type { SettingsStore } from './settings';
 import { SteamWorkshop } from './steam-workshop';
-import { ServerListClient, toBrowseList } from './server-list';
+import { ServerListClient, apiBaseUrl, toBrowseList } from './server-list';
 import { PingSweeper } from './ping-sweeper';
 import { ModManager } from './mod-manager';
 import { PlaySetup } from './play-setup';
@@ -133,6 +133,9 @@ export class GameHubService {
   }
 
   async listServers(): Promise<Result<BrowseList>> {
+    if (!apiBaseUrl()) {
+      return { ok: false, error: 'The server browser is not available in this test version yet. Use My servers to connect by address or to import your DZSA favourites.' };
+    }
     try {
       const list = await this.serverList.fetch();
       const installed = new Set(this.scan().mods.map((m) => m.workshopId));

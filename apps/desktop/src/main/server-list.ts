@@ -6,10 +6,15 @@ import type { BrowseList } from '../shared/ipc';
  * Base URL of the GameHub server list service. Overridable with GAMEHUB_API_URL;
  * the production URL is set once the domain is decided.
  */
+declare const __GAMEHUB_RELEASE_API_URL__: string;
+
 export function apiBaseUrl(): string | null {
   const fromEnv = process.env['GAMEHUB_API_URL']?.trim();
   if (fromEnv) return fromEnv.replace(/\/+$/, '');
-  return app.isPackaged ? null : 'http://127.0.0.1:8787';
+  if (!app.isPackaged) return 'http://127.0.0.1:8787';
+  // Release builds get the URL baked in at build time (electron.vite.config.ts); https only.
+  const baked = typeof __GAMEHUB_RELEASE_API_URL__ === 'string' ? __GAMEHUB_RELEASE_API_URL__.trim() : '';
+  return /^https:\/\//.test(baked) ? baked.replace(/\/+$/, '') : null;
 }
 
 /** Fetches the server list with ETag revalidation so unchanged lists cost almost nothing. */
