@@ -181,6 +181,18 @@ export interface GameHubApi {
   getGameStatus(): Promise<GameStatus>;
   toggleFavorite(server: SavedServer): Promise<Settings>;
   openWorkshopPage(workshopId: string): Promise<void>;
+  // --- DayZ mod manager ---
+  /** Every installed or subscribed mod with update, download and usage state. */
+  getModOverview(): Promise<ModOverview>;
+  getDownloadQueue(): Promise<DownloadQueueView>;
+  controlDownloads(action: DownloadQueueAction, workshopId?: string): Promise<DownloadQueueView>;
+  /** Adds mods to the end of the download queue (updates, missing subscriptions, repairs). */
+  queueModDownloads(workshopIds: string[]): Promise<Result<{ viaSteamApp: boolean }>>;
+  /** Unsubscribes in Steam; Steam deletes the files once GameHub closes. */
+  unsubscribeMods(workshopIds: string[]): Promise<Result<{ unsubscribed: number }>>;
+  /** Quick file check of installed mods (addons folder, non-empty .pbo files). */
+  checkMods(workshopIds: string[]): Promise<ModCheckResult[]>;
+  openModFolder(workshopId: string): Promise<void>;
 }
 
 export const API_METHODS = [
@@ -205,8 +217,93 @@ export const API_METHODS = [
   'getGameStatus',
   'toggleFavorite',
   'openWorkshopPage',
+  'getModOverview',
+  'getDownloadQueue',
+  'controlDownloads',
+  'queueModDownloads',
+  'unsubscribeMods',
+  'checkMods',
+  'openModFolder',
 ] as const satisfies ReadonlyArray<keyof GameHubApi>;
 
 export type ApiMethod = (typeof API_METHODS)[number];
 
 export const channel = (method: ApiMethod): string => `gamehub:${method}`;
+
+// --- DayZ mod manager ---
+
+export type DownloadQueueState = 'queued' | 'downloading' | 'done' | 'failed' | 'skipped';
+
+export interface DownloadQueueItem {
+  workshopId: string;
+  name: string | null;
+  /** `install` = new on this PC, `update` = files replaced. Null until it starts. */
+  kind: 'install' | 'update' | null;
+  /** Needed for a join; jumps the queue. */
+  priority: boolean;
+  state: DownloadQueueState;
+  bytesDone: number;
+  bytesTotal: number;
+  /** Bytes per second. */
+  speed: number;
+  etaSeconds: number | null;
+  addedAt: number;
+  startedAt: number | null;
+  finishedAt: number | null;
+  message: string | null;
+}
+
+export interface DownloadQueueView {
+  items: DownloadQueueItem[];
+  active: number;
+  queued: number;
+  failed: number;
+  bytesRemaining: number;
+  speed: number;
+  steamReady: boolean;
+}
+
+export const DOWNLOAD_QUEUE_ACTIONS = ['skip', 'remove', 'retry', 'retryFailed', 'prioritize', 'clearFinished', 'clearQueue'] as const;
+export type DownloadQueueAction = (typeof DOWNLOAD_QUEUE_ACTIONS)[number];
+
+export interface ModOverviewEntry {
+  workshopId: string;
+  name: string | null;
+  /** Bytes on disk (Workshop size when not installed). */
+  size: number;
+  /** Workshop update time of the installed copy, unix seconds. */
+  timeUpdated: number;
+  /** Files are on disk. */
+  installed: boolean;
+  /** Subscribed in Steam; null when Steam is not available. */
+  subscribed: boolean | null;
+  update: 'up-to-date' | 'outdated' | 'unknown';
+  download: DownloadQueueState | null;
+  downloadMessage: string | null;
+  /** Unix ms of the last join through GameHub that loaded this mod. */
+  lastUsed: number | null;
+  joins: number;
+  /** Names of servers that need this mod, most recently joined first (max 3). */
+  usedOn: string[];
+  /** Favourite servers whose last known mod list contains this mod. */
+  requiredByFavorites: string[];
+  /** Why the mod needs the player, or null. */
+  attention: 'outdated' | 'missing' | 'failed' | null;
+  /** Unsubscribed but still on disk: Steam removes it when GameHub closes. */
+  removalPending: boolean;
+}
+
+export interface ModOverview {
+  mods: ModOverviewEntry[];
+  totalSize: number;
+  updateCheckFailed: boolean;
+  steamReady: boolean;
+  /** Unix ms since when GameHub records mod usage. */
+  usageSince: number;
+}
+
+export interface ModCheckResult {
+  workshopId: string;
+  ok: boolean;
+  problems: string[];
+}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { GameMeta, PingSnapshot, Settings } from '../../shared/ipc';
 import { api } from './lib/api';
 import { Spinner } from './components/ui';
+import { DownloadDock } from './components/DownloadManager';
 import { ServersPage } from './pages/ServersPage';
 import { BrowsePage } from './pages/BrowsePage';
 import { ModsPage } from './pages/ModsPage';
@@ -63,6 +64,7 @@ export function App() {
           ))}
         </ul>
         <div className="mt-auto px-5 py-4">
+          <DownloadDock />
           <PingStatus />
         </div>
       </nav>

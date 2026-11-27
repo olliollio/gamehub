@@ -1,7 +1,8 @@
-import { shell } from 'electron';
+import { app, shell } from 'electron';
 import type log from 'electron-log';
-import { DAYZ_APP_ID, getModFsState } from '@gamehub/dayz-core';
+import { DAYZ_APP_ID, getModFsState, type UgcClient } from '@gamehub/dayz-core';
 import type { DownloadProgress } from '../shared/ipc';
+import { FakeWorkshop } from './fake-workshop';
 
 type SteamClient = ReturnType<typeof import('steamworks.js').init>;
 
@@ -18,6 +19,8 @@ const STATE_DOWNLOAD_PENDING = 32;
  */
 export class SteamWorkshop {
   private client: SteamClient | null = null;
+  /** Dev only: simulated downloads, see fake-workshop.ts. */
+  private readonly fake = !app.isPackaged && process.env['GAMEHUB_FAKE_WORKSHOP'] === '1' ? new FakeWorkshop() : null;
 
   constructor(private readonly logger: typeof log) {}
 
@@ -40,7 +43,7 @@ export class SteamWorkshop {
   }
 
   get ready(): boolean {
-    return this.client !== null;
+    return this.client !== null || this.fake !== null;
   }
 
   async download(workshopIds: string[]): Promise<{ viaSteamApp: boolean }> {
@@ -91,5 +94,56 @@ export class SteamWorkshop {
         return fallback();
       }
     });
+  }
+
+  /** The Steamworks UGC calls the download queue needs, or null while Steam is unavailable. */
+  ugc(): UgcClient | null {
+    if (this.fake) return this.fake;
+    if (!this.init() || !this.client) return null;
+    const w = this.client.workshop;
+    return {
+      subscribe: (id) => w.subscribe(id),
+      download: (id, high) => w.download(id, high),
+      state: (id) => w.state(id),
+      downloadInfo: (id) => w.downloadInfo(id),
+      installInfo: (id) => w.installInfo(id),
+    };
+  }
+
+  /** Workshop ids the Steam user is subscribed to for DayZ, or null without Steam. */
+  subscribedItems(): string[] | null {
+    if (!this.client) return null;
+    try {
+      return this.client.workshop.getSubscribedItems().map(String);
+    } catch (err) {
+      this.logger.warn('[Steamworks] getSubscribedItems failed:', (err as Error).message);
+      return null;
+    }
+  }
+
+  /** EItemState flags of one item, or null without Steam. */
+  itemState(workshopId: string): number | null {
+    if (!this.client) return null;
+    try {
+      return this.client.workshop.state(BigInt(workshopId));
+    } catch {
+      return null;
+    }
+  }
+
+  /** Unsubscribes; returns the ids Steam accepted. Steam deletes the files after GameHub quits. */
+  async unsubscribe(workshopIds: string[]): Promise<string[]> {
+    if (!this.init() || !this.client) return [];
+    const workshop = this.client.workshop;
+    const done: string[] = [];
+    for (const id of workshopIds) {
+      try {
+        await workshop.unsubscribe(BigInt(id));
+        done.push(id);
+      } catch (err) {
+        this.logger.warn(`[Steamworks] unsubscribe ${id} failed:`, (err as Error).message);
+      }
+    }
+    return done;
   }
 }

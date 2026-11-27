@@ -13,3 +13,6 @@ export * from './server-list.js';
 export * from './process.js';
 export * from './ping.js';
 export * from './icmp.js';
+export * from './mod-downloads.js';
+export * from './mod-usage.js';
+export * from './mod-health.js';

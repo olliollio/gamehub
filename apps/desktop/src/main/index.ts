@@ -4,7 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import { GAME_IDS, type GameId } from '@gamehub/games';
-import { channel, type ApiMethod, type JoinRequest } from '../shared/ipc';
+import { DOWNLOAD_QUEUE_ACTIONS, channel, type ApiMethod, type JoinRequest } from '../shared/ipc';
 import { createAdapters, type GameAdapter } from './games';
 import { GameHubService } from './service';
 import { SettingsStore, schemas } from './settings';
@@ -90,6 +90,13 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   getGameStatus: z.tuple([]),
   toggleFavorite: z.tuple([schemas.savedServer]),
   openWorkshopPage: z.tuple([id]),
+  getModOverview: z.tuple([]),
+  getDownloadQueue: z.tuple([]),
+  controlDownloads: z.tuple([z.enum(DOWNLOAD_QUEUE_ACTIONS), id.optional()]),
+  queueModDownloads: z.tuple([ids]),
+  unsubscribeMods: z.tuple([ids]),
+  checkMods: z.tuple([ids]),
+  openModFolder: z.tuple([id]),
 };
 
 /**

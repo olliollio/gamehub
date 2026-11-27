@@ -24,6 +24,10 @@ import {
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type {
+  DownloadQueueAction,
+  DownloadQueueView,
+  ModCheckResult,
+  ModOverview,
   BrowseList,
   BrowseServer,
   PingSnapshot,
@@ -43,6 +47,7 @@ import type { SettingsStore } from './settings';
 import { SteamWorkshop } from './steam-workshop';
 import { ServerListClient, toBrowseList } from './server-list';
 import { PingSweeper } from './ping-sweeper';
+import { ModManager } from './mod-manager';
 
 const DEFAULT_GAME_PORT = 2302;
 const SCAN_TTL_MS = 60_000;
@@ -84,6 +89,7 @@ export class GameHubService {
   private launchStartedAt = 0;
   private launching = false;
   private scanCache: { at: number; steamPath: string | null; scan: InstalledModScan } | null = null;
+  private readonly mods: ModManager;
 
   constructor(
     private readonly settings: SettingsStore,
@@ -93,6 +99,18 @@ export class GameHubService {
     this.workshop = new SteamWorkshop(logger);
     this.pinger = new PingSweeper(logger, this.icmp);
     this.updates = new ModUpdateChecker({ stampsPath: path.join(app.getPath('userData'), 'mod-update-stamps.json'), logger });
+    this.mods = new ModManager({
+      workshop: this.workshop,
+      updates: this.updates,
+      logger,
+      userDataDir: app.getPath('userData'),
+      scan: (force) => this.scan(force),
+      invalidateScan: () => {
+        this.scanCache = null;
+      },
+      libraries: () => this.libraries(),
+      settings: () => this.settings.get(),
+    });
   }
 
   /** Fills in Steam and DayZ paths on first start. */
@@ -105,6 +123,7 @@ export class GameHubService {
 
   dispose(): void {
     this.icmp.dispose();
+    this.mods.dispose();
   }
 
   async listServers(): Promise<Result<BrowseList>> {
@@ -244,6 +263,7 @@ export class GameHubService {
       ]);
       const outdated = new Set(report.outdated);
       const k = parseServerKeywords(result.info.keywords);
+      this.mods.rememberServerMods(parsed.host, parsed.port, result.info.name, serverMods.map((m) => m.workshopId));
       return {
         ok: true,
         value: {
@@ -307,22 +327,13 @@ export class GameHubService {
     return { mods, totalSize: mods.reduce((sum, m) => sum + m.size, 0), updateCheckFailed: report.apiError };
   }
 
+  /** Mods a join needs: they jump the download queue. */
   async downloadMods(ids: string[]): Promise<Result<{ viaSteamApp: boolean }>> {
-    const valid = ids.filter(isWorkshopId);
-    if (valid.length === 0) return { ok: false, error: 'No valid Workshop ids.' };
-    const result = await this.workshop.download(valid);
-    this.scanCache = null;
-    return { ok: true, value: result };
+    return this.mods.download(ids, true);
   }
 
   getDownloadProgress(ids: string[]): DownloadProgress[] {
-    const progress = this.workshop.progress(ids.filter(isWorkshopId), this.libraries());
-    const finished = progress.filter((p) => p.state === 'installed').map((p) => p.workshopId);
-    if (finished.length > 0) {
-      this.updates.markUpdated(finished);
-      this.scanCache = null;
-    }
-    return progress;
+    return this.mods.progress(ids.filter(isWorkshopId));
   }
 
   async getGameStatus(): Promise<GameStatus> {
@@ -364,6 +375,7 @@ export class GameHubService {
     if (!result.ok) return { ok: false, error: result.error };
     this.launchStartedAt = Date.now();
     this.settings.rememberJoin({ host: req.host, port: req.port, queryPort: req.queryPort, name: req.name });
+    this.mods.recordJoin(req.host, req.port, req.name ?? null, result.launchedMods);
     return { ok: true, value: { launchedMods: result.launchedMods.length } };
   }
 
@@ -373,5 +385,35 @@ export class GameHubService {
 
   async openWorkshopPage(id: string): Promise<void> {
     if (isWorkshopId(id)) await shell.openExternal(`https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`);
+  }
+
+  // --- DayZ mod manager (logic lives in mod-manager.ts) ---
+
+  getModOverview(): Promise<ModOverview> {
+    return this.mods.overview();
+  }
+
+  getDownloadQueue(): DownloadQueueView {
+    return this.mods.view();
+  }
+
+  controlDownloads(action: DownloadQueueAction, workshopId?: string): DownloadQueueView {
+    return this.mods.control(action, workshopId);
+  }
+
+  queueModDownloads(ids: string[]): Promise<Result<{ viaSteamApp: boolean }>> {
+    return this.mods.download(ids, false);
+  }
+
+  unsubscribeMods(ids: string[]): Promise<Result<{ unsubscribed: number }>> {
+    return this.mods.unsubscribe(ids);
+  }
+
+  checkMods(ids: string[]): ModCheckResult[] {
+    return this.mods.check(ids);
+  }
+
+  openModFolder(id: string): Promise<void> {
+    return this.mods.openFolder(id);
   }
 }

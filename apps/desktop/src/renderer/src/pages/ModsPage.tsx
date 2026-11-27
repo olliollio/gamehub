@@ -1,87 +1,332 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { InstalledModsReport } from '../../../shared/ipc';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { DownloadQueueItem, ModCheckResult, ModOverview, ModOverviewEntry } from '../../../shared/ipc';
 import { api, formatBytes, formatDate } from '../lib/api';
+import { formatAgo, openDownloads, percent } from '../lib/mod-format';
 import { Badge, Button, Card, Input, Notice, Spinner } from '../components/ui';
+import { useDownloadQueue } from '../components/DownloadManager';
+
+type Filter = 'all' | 'attention' | 'recent' | 'unused90' | 'never' | 'favorites';
+type SortKey = 'name' | 'size' | 'lastUsed';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+interface Row extends ModOverviewEntry {
+  queue: DownloadQueueItem | undefined;
+}
+
+/** Download state from the live queue wins over the (slower) overview. */
+function isBusy(row: Row): boolean {
+  return row.queue?.state === 'queued' || row.queue?.state === 'downloading';
+}
+
+function needsAttention(row: Row): boolean {
+  if (isBusy(row) || row.removalPending) return false;
+  if (row.queue?.state === 'failed') return true;
+  if (row.queue?.state === 'done') return false;
+  return row.attention !== null;
+}
+
+/**
+ * GameHub only sees joins made through GameHub. A mod counts as unused for 90 days when its last
+ * join is that old, or when it was never used and GameHub has been watching for 90 days. Without
+ * the second condition every mod would look unused on the first day.
+ */
+function matchesFilter(row: Row, filter: Filter, now: number, usageSince: number): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'attention':
+      return needsAttention(row);
+    case 'recent':
+      return row.lastUsed !== null && now - row.lastUsed < 7 * DAY;
+    case 'unused90':
+      return row.installed && (row.lastUsed !== null ? now - row.lastUsed >= 90 * DAY : now - usageSince >= 90 * DAY);
+    case 'never':
+      return row.installed && row.lastUsed === null;
+    case 'favorites':
+      return row.requiredByFavorites.length > 0;
+  }
+}
 
 export function ModsPage() {
-  const [report, setReport] = useState<InstalledModsReport | null>(null);
-  const [filter, setFilter] = useState('');
-  const [message, setMessage] = useState<string | null>(null);
+  const [overview, setOverview] = useState<ModOverview | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'name', desc: false });
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
+  const [checks, setChecks] = useState<ModCheckResult[] | null>(null);
+  const [confirmUnsub, setConfirmUnsub] = useState<string[] | null>(null);
+  const [queue] = useDownloadQueue();
 
-  async function load() {
-    setReport(null);
-    setReport(await api.listInstalledMods());
-  }
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setOverview(await api.getModOverview());
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [load]);
+
+  // Re-read the overview when a download finishes, so sizes and update states are fresh.
+  const doneCount = queue?.items.filter((i) => i.state === 'done').length ?? 0;
+  const lastDone = useRef(doneCount);
+  useEffect(() => {
+    if (doneCount > lastDone.current) void load();
+    lastDone.current = doneCount;
+  }, [doneCount, load]);
+
+  const now = Date.now();
+  const since = overview?.usageSince ?? now;
+  const rows: Row[] = useMemo(() => {
+    const byId = new Map((queue?.items ?? []).map((i) => [i.workshopId, i]));
+    return (overview?.mods ?? []).map((m) => ({ ...m, queue: byId.get(m.workshopId) }));
+  }, [overview, queue]);
+
+  const counts = useMemo(() => {
+    const c = { all: rows.length, attention: 0, recent: 0, unused90: 0, never: 0, favorites: 0, unused90Size: 0 };
+    for (const r of rows) {
+      for (const f of ['attention', 'recent', 'unused90', 'never', 'favorites'] as const) if (matchesFilter(r, f, now, since)) c[f]++;
+      if (matchesFilter(r, 'unused90', now, since)) c.unused90Size += r.size;
+    }
+    return c;
+  }, [rows, now, since]);
 
   const visible = useMemo(() => {
-    const f = filter.trim().toLowerCase();
-    const mods = report?.mods ?? [];
-    return f ? mods.filter((m) => (m.name ?? '').toLowerCase().includes(f) || m.workshopId.includes(f)) : mods;
-  }, [report, filter]);
+    const q = search.trim().toLowerCase();
+    const list = rows.filter(
+      (r) => matchesFilter(r, filter, now, since) && (!q || (r.name ?? '').toLowerCase().includes(q) || r.workshopId.includes(q)),
+    );
+    const dir = sort.desc ? -1 : 1;
+    return list.sort((a, b) => {
+      if (sort.key === 'size') return (a.size - b.size) * dir;
+      if (sort.key === 'lastUsed') return ((a.lastUsed ?? 0) - (b.lastUsed ?? 0)) * dir;
+      return (a.name ?? a.workshopId).localeCompare(b.name ?? b.workshopId) * dir;
+    });
+  }, [rows, filter, search, sort, now, since]);
 
-  const outdated = report?.mods.filter((m) => m.status === 'outdated') ?? [];
+  const attentionRows = rows.filter(needsAttention);
+  const selectedRows = rows.filter((r) => selected.has(r.workshopId));
 
-  async function updateAll() {
-    const result = await api.downloadMods(outdated.map((m) => m.workshopId));
-    setMessage(result.ok ? 'Updates were queued in Steam. They finish in the background.' : result.error);
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }
+
+  async function queueDownloads(ids: string[], what: string) {
+    if (ids.length === 0) return;
+    const result = await api.queueModDownloads(ids);
+    if (!result.ok) return setMessage({ tone: 'bad', text: result.error });
+    if (result.value.viaSteamApp) {
+      setMessage({ tone: 'warn', text: 'Steam is not running, so the Workshop pages were opened in Steam. Subscribe there, then reload.' });
+    } else {
+      setMessage({ tone: 'good', text: `${ids.length} ${what} added to the downloads.` });
+      openDownloads();
+    }
+  }
+
+  async function runChecks(ids: string[]) {
+    setChecks(null);
+    const results = await api.checkMods(ids);
+    setChecks(results);
+  }
+
+  async function unsubscribe(ids: string[]) {
+    setConfirmUnsub(null);
+    const result = await api.unsubscribeMods(ids);
+    if (!result.ok) return setMessage({ tone: 'bad', text: result.error });
+    setSelected(new Set());
+    setMessage({ tone: 'good', text: `Unsubscribed from ${result.value.unsubscribed} mod(s). Steam removes the files when you close GameHub.` });
+    await load();
+  }
+
+  function sortBy(key: SortKey) {
+    setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: key !== 'name' }));
+  }
+
+  const allVisibleSelected = visible.length > 0 && visible.every((r) => selected.has(r.workshopId));
+  const failedChecks = checks?.filter((c) => !c.ok) ?? [];
 
   return (
     <div className="flex h-full flex-col gap-4 p-5">
-      <div className="flex items-center gap-3">
-        <h1 className="text-lg font-semibold">Installed mods</h1>
-        {report && (
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-lg font-semibold">Mods</h1>
+        {overview && (
           <span className="text-sm text-muted">
-            {report.mods.length} mods · {formatBytes(report.totalSize)}
+            {overview.mods.length} mods · {formatBytes(overview.totalSize)} on disk
           </span>
         )}
         <div className="flex-1" />
-        <Input placeholder="Filter by name or id" value={filter} onChange={(e) => setFilter(e.target.value)} className="max-w-64" />
-        {outdated.length > 0 && (
-          <Button variant="primary" onClick={updateAll}>
-            Update {outdated.length} mod(s)
-          </Button>
-        )}
-        <Button variant="ghost" onClick={load}>
-          Rescan
+        <Input placeholder="Search name or Workshop id" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-64" />
+        <Button variant="ghost" onClick={openDownloads}>
+          Downloads
+        </Button>
+        <Button variant="ghost" onClick={load} disabled={loading}>
+          {loading ? <Spinner /> : null} Reload
         </Button>
       </div>
-      {report?.updateCheckFailed && <Notice>The Steam Workshop could not be reached, so update states are unknown.</Notice>}
-      {message && <Notice tone="good">{message}</Notice>}
+
+      {overview && !overview.steamReady && (
+        <Notice>Steam is not running. GameHub can show your installed mods, but cannot download, update or unsubscribe until Steam is open.</Notice>
+      )}
+      {overview?.updateCheckFailed && <Notice>The Steam Workshop could not be reached, so update states are unknown.</Notice>}
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
+
+      {attentionRows.length > 0 && (
+        <div className="flex items-center gap-3 rounded-md border border-warn/40 bg-warn/10 px-4 py-2.5 text-sm">
+          <span className="flex-1 text-warn">
+            {attentionRows.length} mod{attentionRows.length === 1 ? ' needs' : 's need'} attention: {summarizeAttention(attentionRows)}.
+          </span>
+          <Button variant="primary" onClick={() => queueDownloads(attentionRows.map((r) => r.workshopId), 'mods')}>
+            Fix all ({attentionRows.length})
+          </Button>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <Chip active={filter === 'all'} onClick={() => setFilter('all')} label="All" count={counts.all} />
+        <Chip active={filter === 'attention'} onClick={() => setFilter('attention')} label="Needs attention" count={counts.attention} tone="warn" />
+        <Chip active={filter === 'recent'} onClick={() => setFilter('recent')} label="Used this week" count={counts.recent} />
+        <Chip active={filter === 'unused90'} onClick={() => setFilter('unused90')} label="Unused 90+ days" count={counts.unused90} />
+        <Chip active={filter === 'never'} onClick={() => setFilter('never')} label="Not used via GameHub" count={counts.never} />
+        <Chip active={filter === 'favorites'} onClick={() => setFilter('favorites')} label="Needed by favourites" count={counts.favorites} />
+      </div>
+
+      {(filter === 'unused90' || filter === 'never') && overview && (
+        <p className="-mt-2 text-xs text-muted">
+          GameHub counts joins through GameHub since {new Date(overview.usageSince).toLocaleDateString()}. Mods you used with another launcher count as never used here.
+          {filter === 'unused90' && now - overview.usageSince < 90 * DAY && ' Mods never used through GameHub show up here once GameHub has watched for 90 days.'}
+          {filter === 'unused90' && counts.unused90 > 0 && ` Removing all ${counts.unused90} would free ${formatBytes(counts.unused90Size)}.`}
+        </p>
+      )}
+
+      {checks && (
+        <Notice tone={failedChecks.length > 0 ? 'bad' : 'good'}>
+          <div className="flex items-start gap-3">
+            <div className="flex-1">
+              {failedChecks.length === 0 ? (
+                `${checks.length} mod(s) checked, no problems found.`
+              ) : (
+                <>
+                  <div>
+                    {failedChecks.length} of {checks.length} checked mod(s) have problems:
+                  </div>
+                  <ul className="mt-1 list-disc pl-5">
+                    {failedChecks.slice(0, 8).map((c) => (
+                      <li key={c.workshopId}>
+                        {rows.find((r) => r.workshopId === c.workshopId)?.name ?? c.workshopId}: {c.problems.join(' ')}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+            {failedChecks.length > 0 && (
+              <Button variant="primary" onClick={() => queueDownloads(failedChecks.map((c) => c.workshopId), 'mods to repair')}>
+                Repair ({failedChecks.length})
+              </Button>
+            )}
+            <Button variant="ghost" onClick={() => setChecks(null)}>
+              Dismiss
+            </Button>
+          </div>
+        </Notice>
+      )}
+
+      {selectedRows.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-panel-2 px-4 py-2 text-sm">
+          <span className="mr-2">
+            {selectedRows.length} selected · {formatBytes(selectedRows.reduce((s, r) => s + r.size, 0))}
+          </span>
+          <Button onClick={() => queueDownloads(selectedRows.map((r) => r.workshopId), 'mods')}>Download / update</Button>
+          <Button onClick={() => runChecks(selectedRows.filter((r) => r.installed).map((r) => r.workshopId))}>Check files</Button>
+          <Button variant="danger" onClick={() => setConfirmUnsub(selectedRows.map((r) => r.workshopId))}>
+            Unsubscribe ({selectedRows.length})
+          </Button>
+          <div className="flex-1" />
+          <Button variant="ghost" onClick={() => setSelected(new Set())}>
+            Clear selection
+          </Button>
+        </div>
+      )}
 
       <Card className="min-h-0 flex-1 overflow-y-auto">
-        {!report ? (
+        {!overview ? (
           <div className="flex items-center gap-2 p-5 text-muted">
             <Spinner /> Scanning Steam libraries…
           </div>
+        ) : visible.length === 0 ? (
+          <div className="p-8 text-center text-sm text-muted">
+            {rows.length === 0 ? 'No mods yet. Join a modded server or subscribe on the Steam Workshop.' : 'No mods match this search or filter.'}
+          </div>
         ) : (
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-panel text-left text-xs uppercase tracking-wide text-muted">
+            <thead className="sticky top-0 z-10 bg-panel text-left text-xs uppercase tracking-wide text-muted">
               <tr>
-                <th className="px-5 py-2 font-medium">Name</th>
-                <th className="px-3 py-2 font-medium">Workshop id</th>
-                <th className="px-3 py-2 font-medium">Size</th>
+                <th className="w-10 py-2 pl-4">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all shown mods"
+                    checked={allVisibleSelected}
+                    onChange={() =>
+                      setSelected((prev) => {
+                        const next = new Set(prev);
+                        for (const r of visible) allVisibleSelected ? next.delete(r.workshopId) : next.add(r.workshopId);
+                        return next;
+                      })
+                    }
+                  />
+                </th>
+                <SortHeader label="Mod" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
+                <th className="px-3 py-2 font-medium">Status</th>
+                <SortHeader label="Size" active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
+                <SortHeader label="Last used" active={sort.key === 'lastUsed'} desc={sort.desc} onClick={() => sortBy('lastUsed')} />
+                <th className="px-3 py-2 font-medium">Used on</th>
                 <th className="px-3 py-2 font-medium">Updated</th>
-                <th className="px-5 py-2 text-right font-medium">Status</th>
+                <th className="px-4 py-2 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {visible.map((m) => (
-                <tr key={m.workshopId} className="border-t border-line/60 hover:bg-panel-2">
-                  <td className="px-5 py-2">
-                    <button type="button" className="text-left hover:text-accent" onClick={() => api.openWorkshopPage(m.workshopId)}>
-                      {m.name ?? <span className="text-muted">Unnamed mod</span>}
-                    </button>
+              {visible.map((r) => (
+                <tr key={r.workshopId} className={`border-t border-line/60 hover:bg-panel-2 ${selected.has(r.workshopId) ? 'bg-panel-2' : ''}`}>
+                  <td className="py-2 pl-4">
+                    <input type="checkbox" aria-label={`Select ${r.name ?? r.workshopId}`} checked={selected.has(r.workshopId)} onChange={() => toggle(r.workshopId)} />
                   </td>
-                  <td className="px-3 py-2 font-mono text-xs text-muted">{m.workshopId}</td>
-                  <td className="px-3 py-2 text-muted">{formatBytes(m.size)}</td>
-                  <td className="px-3 py-2 text-muted">{formatDate(m.timeUpdated)}</td>
-                  <td className="px-5 py-2 text-right">
-                    {m.status === 'outdated' ? <Badge tone="warn">Update available</Badge> : m.status === 'unknown' ? <Badge>Unknown</Badge> : <Badge tone="good">Up to date</Badge>}
+                  <td className="max-w-72 px-3 py-2">
+                    <div className="truncate" title={r.name ?? r.workshopId}>
+                      {r.name ?? <span className="text-muted">Unnamed mod</span>}
+                    </div>
+                    <div className="font-mono text-xs text-muted">{r.workshopId}</div>
+                  </td>
+                  <td className="px-3 py-2">
+                    <StatusCell row={r} />
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap text-muted">{formatBytes(r.size)}</td>
+                  <td className="px-3 py-2 whitespace-nowrap text-muted" title={r.joins ? `${r.joins} join(s) through GameHub` : undefined}>
+                    {formatAgo(r.lastUsed, now)}
+                  </td>
+                  <td className="max-w-56 px-3 py-2 text-xs text-muted">
+                    {r.requiredByFavorites.length > 0 && <div className="truncate text-accent" title={r.requiredByFavorites.join(', ')}>★ {r.requiredByFavorites.join(', ')}</div>}
+                    {r.usedOn.length > 0 && <div className="truncate" title={r.usedOn.join(', ')}>{r.usedOn.join(', ')}</div>}
+                    {r.usedOn.length === 0 && r.requiredByFavorites.length === 0 && '–'}
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap text-muted">{formatDate(r.timeUpdated)}</td>
+                  <td className="px-4 py-2 text-right">
+                    <RowActions
+                      row={r}
+                      onDownload={() => queueDownloads([r.workshopId], r.installed ? 'mod' : 'mod')}
+                      onCheck={() => runChecks([r.workshopId])}
+                      onUnsubscribe={() => setConfirmUnsub([r.workshopId])}
+                    />
                   </td>
                 </tr>
               ))}
@@ -89,6 +334,158 @@ export function ModsPage() {
           </table>
         )}
       </Card>
+
+      {confirmUnsub && (
+        <ConfirmUnsubscribe
+          rows={rows.filter((r) => confirmUnsub.includes(r.workshopId))}
+          onCancel={() => setConfirmUnsub(null)}
+          onConfirm={() => unsubscribe(confirmUnsub)}
+        />
+      )}
+    </div>
+  );
+}
+
+function summarizeAttention(rows: Row[]): string {
+  const outdated = rows.filter((r) => r.queue?.state !== 'failed' && r.attention === 'outdated').length;
+  const missing = rows.filter((r) => r.queue?.state !== 'failed' && r.attention === 'missing').length;
+  const failed = rows.filter((r) => r.queue?.state === 'failed' || r.attention === 'failed').length;
+  return [outdated && `${outdated} to update`, missing && `${missing} not installed`, failed && `${failed} failed`].filter(Boolean).join(', ');
+}
+
+function StatusCell({ row }: { row: Row }) {
+  const q = row.queue;
+  if (row.removalPending) return <Badge>Removed when GameHub closes</Badge>;
+  if (q?.state === 'downloading') {
+    return <Badge tone="accent">{q.bytesTotal > 0 ? `Downloading ${percent(q.bytesDone, q.bytesTotal)}%` : 'Starting…'}</Badge>;
+  }
+  if (q?.state === 'queued') return <Badge tone="accent">Queued</Badge>;
+  if (q?.state === 'failed') {
+    return (
+      <span title={q.message ?? undefined}>
+        <Badge tone="bad">Download failed</Badge>
+      </span>
+    );
+  }
+  if (q?.state === 'done') return <Badge tone="good">{q.kind === 'update' ? 'Updated' : 'Installed'}</Badge>;
+  if (row.attention === 'missing') return <Badge tone="bad">Not installed</Badge>;
+  if (row.attention === 'outdated') return <Badge tone="warn">Update available</Badge>;
+  if (row.subscribed === false) return <Badge>Not subscribed</Badge>;
+  if (row.update === 'unknown') return <Badge>Unknown</Badge>;
+  return <Badge tone="good">Up to date</Badge>;
+}
+
+function RowActions({ row, onDownload, onCheck, onUnsubscribe }: { row: Row; onDownload: () => void; onCheck: () => void; onUnsubscribe: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    window.addEventListener('mousedown', close);
+    return () => window.removeEventListener('mousedown', close);
+  }, [open]);
+
+  const primary = isBusy(row)
+    ? null
+    : row.queue?.state === 'failed'
+      ? 'Retry'
+      : row.attention === 'missing'
+        ? 'Download'
+        : row.attention === 'outdated'
+          ? 'Update'
+          : null;
+
+  return (
+    <div ref={ref} className="relative inline-flex items-center gap-1">
+      {primary && (
+        <Button variant="primary" className="px-2.5 py-1 text-xs" onClick={onDownload}>
+          {primary}
+        </Button>
+      )}
+      <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setOpen((o) => !o)} aria-label="More actions" title="More actions">
+        •••
+      </Button>
+      {open && (
+        <div className="absolute right-0 top-full z-20 mt-1 w-52 rounded-md border border-line bg-panel py-1 text-left shadow-xl" onClick={() => setOpen(false)}>
+          {row.installed && <MenuItem onClick={onCheck}>Check files</MenuItem>}
+          {row.installed && <MenuItem onClick={onDownload}>Re-download from Steam</MenuItem>}
+          {row.installed && <MenuItem onClick={() => api.openModFolder(row.workshopId)}>Open mod folder</MenuItem>}
+          <MenuItem onClick={() => api.openWorkshopPage(row.workshopId)}>Open Workshop page</MenuItem>
+          <MenuItem onClick={() => void navigator.clipboard.writeText(row.workshopId)}>Copy Workshop id</MenuItem>
+          {!row.removalPending && row.subscribed !== false && (
+            <MenuItem onClick={onUnsubscribe} danger>
+              Unsubscribe
+            </MenuItem>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MenuItem({ onClick, danger, children }: { onClick: () => void; danger?: boolean; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className={`block w-full px-3 py-1.5 text-left text-sm hover:bg-panel-2 ${danger ? 'text-bad' : 'text-ink'}`}>
+      {children}
+    </button>
+  );
+}
+
+function Chip({ active, onClick, label, count, tone }: { active: boolean; onClick: () => void; label: string; count: number; tone?: 'warn' }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full border px-3 py-1 transition ${active ? 'border-accent bg-accent/10 text-ink' : 'border-line text-muted hover:text-ink'}`}
+    >
+      {label} <span className={tone === 'warn' && count > 0 ? 'text-warn' : 'text-muted'}>{count}</span>
+    </button>
+  );
+}
+
+function SortHeader({ label, active, desc, onClick }: { label: string; active: boolean; desc: boolean; onClick: () => void }) {
+  return (
+    <th className="px-3 py-2 font-medium">
+      <button type="button" onClick={onClick} className={`uppercase tracking-wide ${active ? 'text-ink' : 'hover:text-ink'}`}>
+        {label} {active ? (desc ? '↓' : '↑') : ''}
+      </button>
+    </th>
+  );
+}
+
+function ConfirmUnsubscribe({ rows, onCancel, onConfirm }: { rows: Row[]; onCancel: () => void; onConfirm: () => void }) {
+  const size = rows.reduce((s, r) => s + r.size, 0);
+  const favs = rows.filter((r) => r.requiredByFavorites.length > 0);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onCancel}>
+      <div className="w-[460px] max-w-full rounded-lg border border-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Unsubscribe">
+        <h2 className="text-lg font-semibold">
+          Unsubscribe from {rows.length} mod{rows.length === 1 ? '' : 's'}?
+        </h2>
+        <p className="mt-2 text-sm text-muted">
+          They are removed from your Steam Workshop subscriptions. Steam deletes the files ({formatBytes(size)}) when you close GameHub. You can download them again any time.
+        </p>
+        {rows.length <= 6 && (
+          <ul className="mt-3 list-disc pl-5 text-sm">
+            {rows.map((r) => (
+              <li key={r.workshopId}>{r.name ?? r.workshopId}</li>
+            ))}
+          </ul>
+        )}
+        {favs.length > 0 && (
+          <Notice tone="warn">
+            {favs.length} of them {favs.length === 1 ? 'is' : 'are'} needed by your favourite servers. GameHub downloads {favs.length === 1 ? 'it' : 'them'} again when you join.
+          </Notice>
+        )}
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button variant="danger" onClick={onConfirm}>
+            Unsubscribe
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
