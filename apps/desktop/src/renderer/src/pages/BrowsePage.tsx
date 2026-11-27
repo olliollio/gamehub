@@ -5,7 +5,7 @@ import { ServerPanel } from '../components/ServerPanel';
 import { Badge, Button, Card, Notice, Spinner } from '../components/ui';
 import { groupMaps, mapId, mapLabel } from '../lib/maps';
 import { MapPicker } from '../components/MapPicker';
-import { ModPicker, type ModChoice } from '../components/ModPicker';
+import { ModPicker, normalizeModName, type ModChoice } from '../components/ModPicker';
 import { SortArrows } from '../components/SortHeader';
 
 type ModFilter = 'all' | 'modded' | 'vanilla' | 'ready';
@@ -113,7 +113,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     const q = requiredMod.trim().toLowerCase();
     if (!q) return null;
     if (/^\d+$/.test(q)) return new Set([q]);
-    return new Set(modChoices.filter((m) => m.name.toLowerCase().includes(q)).map((m) => m.id));
+    const norm = normalizeModName(q);
+    return new Set(modChoices.filter((m) => normalizeModName(m.name).includes(norm)).map((m) => m.id));
   }, [requiredMod, modChoices]);
 
   const filtered = useMemo(() => {

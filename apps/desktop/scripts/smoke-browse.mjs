@@ -51,6 +51,10 @@ const modList = win.getByRole('listbox', { name: 'Mods' });
 await modList.evaluate((el) => (el.scrollTop = el.scrollHeight));
 const scrolled = await modList.evaluate((el) => el.scrollTop > 0);
 await shot('mod-picker');
+// Spaces, dashes and underscores do not matter: "community framework" finds "CommunityFramework"-style names.
+await win.getByPlaceholder('Search mod name or Workshop id').fill('community frame work');
+const looseHits = await modList.locator('li[data-index]').count();
+if (looseHits === 0) errors.push('loose mod search found nothing');
 await win.getByPlaceholder('Search mod name or Workshop id').fill('Expansion');
 await win.keyboard.press('Enter');
 await win.waitForTimeout(300);
