@@ -7,6 +7,14 @@ export interface ModChoice {
   servers: number;
 }
 
+/**
+ * Mod names are written every which way ("PlantableFlora", "Plantable_Flora", "plantable flora"):
+ * compare without case, spaces, dashes, underscores and dots.
+ */
+export function normalizeModName(text: string): string {
+  return text.toLowerCase().replace(/[\s_.-]+/g, '');
+}
+
 /** How many matches are drawn at once; the search narrows the rest down. */
 const MAX_SHOWN = 200;
 
@@ -23,8 +31,8 @@ export function ModPicker({ value, onChange, mods }: { value: string; onChange: 
   const list = useRef<HTMLUListElement>(null);
 
   const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (q ? mods.filter((m) => m.name.toLowerCase().includes(q) || m.id === q) : mods).slice(0, MAX_SHOWN);
+    const q = normalizeModName(query);
+    return (q ? mods.filter((m) => normalizeModName(m.name).includes(q) || m.id === q) : mods).slice(0, MAX_SHOWN);
   }, [mods, query]);
 
   const label = useMemo(() => {
