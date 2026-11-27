@@ -26,11 +26,15 @@ export interface Settings {
   profileName: string;
   /** Extra DayZ launch parameters, e.g. `-world=empty -cpuCount=4`. */
   extraArgs: string;
+  /** Start DayZ in a window (`-window`). */
+  windowed: boolean;
+  /** Skip the map behind the main menu (`-world=empty`) for a faster start. */
+  emptyWorld: boolean;
   favorites: SavedServer[];
   recent: SavedServer[];
 }
 
-export type SettingsPatch = Partial<Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs'>>;
+export type SettingsPatch = Partial<Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld'>>;
 
 export interface EnvironmentStatus {
   steamPath: string | null;
@@ -193,6 +197,19 @@ export interface GameHubApi {
   /** Quick file check of installed mods (addons folder, non-empty .pbo files). */
   checkMods(workshopIds: string[]): Promise<ModCheckResult[]>;
   openModFolder(workshopId: string): Promise<void>;
+  // --- DayZ profiles, Direct Connect discovery, setup help ---
+  listProfiles(): Promise<ProfilesView>;
+  /** Copies a profile (keybinds, presets, options) under a new name. */
+  cloneProfile(sourceName: string, newName: string): Promise<Result<ProfilesView>>;
+  openProfilesFolder(): Promise<void>;
+  /** DayZ servers on this PC, plus the home network when `includeLan` is true. */
+  discoverLocalServers(includeLan: boolean): Promise<LocalServer[]>;
+  /** What keeps Steam or DayZ from working, with fixes and a copyable report. */
+  getSetupStatus(): Promise<SetupStatus>;
+  /** Ends a running DayZ client (for "close DayZ and join"). */
+  closeDayZ(): Promise<Result<{ closed: boolean }>>;
+  /** Drops waiting downloads and skips running ones (cancelling a join's downloads). */
+  cancelDownloads(workshopIds: string[]): Promise<DownloadQueueView>;
 }
 
 export const API_METHODS = [
@@ -226,6 +243,13 @@ export const API_METHODS = [
   'openModFolder',
   'findDzsaImport',
   'runDzsaImport',
+  'listProfiles',
+  'cloneProfile',
+  'openProfilesFolder',
+  'discoverLocalServers',
+  'getSetupStatus',
+  'closeDayZ',
+  'cancelDownloads',
 ] as const satisfies ReadonlyArray<keyof GameHubApi>;
 
 export type ApiMethod = (typeof API_METHODS)[number];
@@ -335,4 +359,52 @@ export interface GameHubApi {
   findDzsaImport(): Promise<DzsaImportPreview>;
   /** Imports DZSA favourites and recently played servers. */
   runDzsaImport(): Promise<DzsaImportResult>;
+}
+
+// --- DayZ profiles, Direct Connect discovery, setup help ---
+
+export interface ProfileInfo {
+  name: string;
+  /** `main` = the Windows account's profile in Documents\DayZ. */
+  location: 'main' | 'other';
+  hasKeybinds: boolean;
+  /** Unix ms of the newest profile file. */
+  lastModified: number;
+}
+
+export interface ProfilesView {
+  /** Folder DayZ keeps profiles in (Documents\DayZ). */
+  profilesDir: string;
+  profiles: ProfileInfo[];
+}
+
+export interface LocalServer {
+  /** `host:gamePort`, the value Direct Connect and joins use. */
+  address: string;
+  host: string;
+  port: number;
+  queryPort: number;
+  /** `pc` = runs on this computer, `lan` = another computer in the home network. */
+  source: 'pc' | 'lan';
+  name: string;
+  map: string | null;
+  players: number | null;
+  maxPlayers: number | null;
+  passwordProtected: boolean;
+  version: string | null;
+  /** False for a server process on this PC that does not answer queries (yet). */
+  answering: boolean;
+}
+
+export interface SetupProblemView {
+  code: string;
+  severity: 'error' | 'warning';
+  title: string;
+  fix: string;
+}
+
+export interface SetupStatus {
+  problems: SetupProblemView[];
+  /** Plain text for a support chat; user name and home folder removed. */
+  report: string;
 }

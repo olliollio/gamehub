@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { SavedServer, ServerDetails, ServerSummary, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { ServerPanel } from '../components/ServerPanel';
-import { Button, Card, Input, Notice, Spinner } from '../components/ui';
+import { Button, Card } from '../components/ui';
+import { DirectConnect } from '../components/DirectConnect';
 
 const key = (s: { host: string; port: number }) => `${s.host}:${s.port}`;
 
 export function ServersPage({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
-  const [address, setAddress] = useState('');
   const [selected, setSelected] = useState<ServerDetails | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,11 +33,6 @@ export function ServersPage({ settings, onSettings }: { settings: Settings; onSe
     void refreshList();
   }, [refreshList]);
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (address.trim()) void query(address);
-  }
-
   const isFavorite = selected ? settings.favorites.some((f) => key(f) === key(selected)) : false;
 
   async function toggleFavorite() {
@@ -47,25 +42,8 @@ export function ServersPage({ settings, onSettings }: { settings: Settings; onSe
 
   return (
     <div className="flex h-full gap-5 p-5">
-      <aside className="flex w-80 shrink-0 flex-col gap-4">
-        <Card className="p-4">
-          <form onSubmit={submit} className="space-y-2">
-            <label className="text-xs uppercase tracking-wide text-muted" htmlFor="address">
-              Direct connect
-            </label>
-            <div className="flex gap-2">
-              <Input id="address" placeholder="IP:Port, e.g. 1.2.3.4:2302" value={address} onChange={(e) => setAddress(e.target.value)} />
-              <Button type="submit" variant="primary" disabled={loading}>
-                {loading ? <Spinner /> : 'Go'}
-              </Button>
-            </div>
-          </form>
-          {error && (
-            <div className="mt-3">
-              <Notice tone="bad">{error}</Notice>
-            </div>
-          )}
-        </Card>
+      <aside className="flex min-h-0 w-80 shrink-0 flex-col gap-4 overflow-y-auto">
+        <DirectConnect loading={loading} error={error} onQuery={(addr, queryPort) => void query(addr, queryPort)} />
 
         <ServerList title="Favorites" servers={settings.favorites} summaries={summaries} onPick={(s) => query(key(s), s.queryPort)} empty="Star a server to keep it here." />
         <ServerList title="Recently played" servers={settings.recent} summaries={summaries} onPick={(s) => query(key(s), s.queryPort)} empty="Servers you join appear here." />

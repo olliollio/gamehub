@@ -36,6 +36,9 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const [password, setPassword] = useState('');
   const [joining, setJoining] = useState(false);
   const [launch, setLaunch] = useState<LaunchPhase | null>(null);
+  /** DayZ is already running: ask before closing it for this join. */
+  const [askClose, setAskClose] = useState(false);
+  const [closing, setClosing] = useState(false);
   // 'order' = the server's own load order.
   const [sort, setSort] = useState<SortState<ModSortKey>>({ key: 'order', desc: false });
 
@@ -62,6 +65,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setDownloading([]);
     setMessage(null);
     setPassword('');
+    setAskClose(false);
   }, [server.host, server.port]);
 
   const mods = useMemo(
@@ -121,10 +125,30 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     }
   }
 
-  async function join() {
-    if (joining || launch) return;
-    setJoining(true);
+  async function cancelDownloads() {
+    await api.cancelDownloads(downloading);
+    setProgress((prev) => Object.fromEntries(Object.entries(prev).filter(([id, p]) => !downloading.includes(id) || p.state === 'installed')));
+    setDownloading([]);
+    setMessage({ tone: 'warn', text: 'Downloads cancelled. Mods Steam had already started may still finish in the background.' });
+  }
+
+  async function closeDayZAndJoin() {
+    setAskClose(false);
+    setClosing(true);
+    const closed = await api.closeDayZ();
+    setClosing(false);
+    if (!closed.ok) return setMessage({ tone: 'bad', text: closed.error });
+    await join(true);
+  }
+
+  async function join(dayzClosed = false) {
+    if (joining || launch || closing) return;
     setMessage(null);
+    if (!dayzClosed && (await api.getGameStatus()).running) {
+      setAskClose(true);
+      return;
+    }
+    setJoining(true);
     setLaunch('starting');
     const result = await api.joinServer({
       host: server.host,
@@ -228,6 +252,17 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <Notice>This server publishes an incomplete mod list. Some mods may still be missing after the download.</Notice>
         )}
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
+        {askClose && (
+          <div className="flex items-center gap-3 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
+            <span className="min-w-0 flex-1 text-warn">DayZ is already running. Close it and join this server?</span>
+            <Button variant="ghost" className="shrink-0" onClick={() => setAskClose(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" className="shrink-0 whitespace-nowrap" onClick={closeDayZAndJoin}>
+              Close DayZ and join
+            </Button>
+          </div>
+        )}
         <div className="flex items-center gap-3">
           {server.passwordProtected && (
             <Input type="password" placeholder="Server password" value={password} onChange={(e) => setPassword(e.target.value)} className="max-w-56" />
@@ -252,13 +287,18 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               'All mods are ready.'
             )}
           </div>
+          {inFlight.length > 0 && downloading.length > 0 && (
+            <Button variant="ghost" className="shrink-0" onClick={cancelDownloads}>
+              Cancel
+            </Button>
+          )}
           {needed.length > 0 && (
             <Button variant="secondary" className="shrink-0 whitespace-nowrap" onClick={download}>
               Download {needed.length} mod(s)
             </Button>
           )}
-          <Button variant="primary" className="shrink-0 whitespace-nowrap" disabled={!ready || joining || launch !== null} onClick={join}>
-            {joining ? <Spinner /> : null} Join server
+          <Button variant="primary" className="shrink-0 whitespace-nowrap" disabled={!ready || joining || closing || launch !== null} onClick={() => join()}>
+            {joining || closing ? <Spinner /> : null} {closing ? 'Closing DayZ…' : 'Join server'}
           </Button>
         </div>
       </footer>

@@ -24,6 +24,9 @@ import {
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type {
+  LocalServer,
+  ProfilesView,
+  SetupStatus,
   DownloadQueueAction,
   DownloadQueueView,
   ModCheckResult,
@@ -48,6 +51,7 @@ import { SteamWorkshop } from './steam-workshop';
 import { ServerListClient, toBrowseList } from './server-list';
 import { PingSweeper } from './ping-sweeper';
 import { ModManager } from './mod-manager';
+import { PlaySetup } from './play-setup';
 
 const DEFAULT_GAME_PORT = 2302;
 const SCAN_TTL_MS = 60_000;
@@ -90,6 +94,7 @@ export class GameHubService {
   private launching = false;
   private scanCache: { at: number; steamPath: string | null; scan: InstalledModScan } | null = null;
   private readonly mods: ModManager;
+  private readonly setup: PlaySetup;
 
   constructor(
     private readonly settings: SettingsStore,
@@ -111,6 +116,7 @@ export class GameHubService {
       libraries: () => this.libraries(),
       settings: () => this.settings.get(),
     });
+    this.setup = new PlaySetup({ logger, workshop: this.workshop, settings: () => this.settings.get() });
   }
 
   /** Fills in Steam and DayZ paths on first start. */
@@ -369,6 +375,8 @@ export class GameHubService {
         password: req.password,
         profileName: s.profileName || undefined,
         extraArgs: s.extraArgs,
+        windowed: s.windowed,
+        emptyWorld: s.emptyWorld,
       },
       { logger: this.logger },
     );
@@ -415,5 +423,38 @@ export class GameHubService {
 
   openModFolder(id: string): Promise<void> {
     return this.mods.openFolder(id);
+  }
+
+  // --- profiles, local servers, setup help (logic lives in play-setup.ts) ---
+
+  listProfiles(): ProfilesView {
+    return this.setup.listProfiles();
+  }
+
+  cloneProfile(sourceName: string, newName: string): Result<ProfilesView> {
+    return this.setup.cloneProfile(sourceName, newName);
+  }
+
+  openProfilesFolder(): Promise<void> {
+    return this.setup.openProfilesFolder();
+  }
+
+  discoverLocalServers(includeLan: boolean): Promise<LocalServer[]> {
+    return this.setup.discoverLocalServers(includeLan);
+  }
+
+  getSetupStatus(): Promise<SetupStatus> {
+    return this.setup.setupStatus();
+  }
+
+  async closeDayZ(): Promise<Result<{ closed: boolean }>> {
+    const result = await this.setup.closeDayZ();
+    // The grace period after GameHub's own start no longer applies once DayZ is gone.
+    if (result.ok) this.launchStartedAt = 0;
+    return result;
+  }
+
+  cancelDownloads(ids: string[]): DownloadQueueView {
+    return this.mods.cancel(ids);
   }
 }
