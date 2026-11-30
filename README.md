@@ -65,4 +65,7 @@ GameHub is built around one adapter per game.
 1. Register the game in `packages/games/src/registry.ts` (Steam app id, whether the client needs mods).
 2. Put tag/name parsing for its server list in `packages/games/src/<game>.ts` (see `rust.ts`).
 3. API: add a store for it in `apps/api/src/store.ts` (`BaseStore` subclass) and wire it in `apps/api/src/index.ts`. It is served at `/v1/games/<game>/servers`. Rust is prepared and enabled with `GAMES=dayz,rust`.
+   Browse filters for Rust (wipe, cycle, team size, gather rate, mode, region) live in `packages/games/src/rust-filter.ts`.
 4. Desktop: implement `GameAdapter` (`apps/desktop/src/main/games/types.ts`) next to `dayz.ts` and add it to `createAdapters()`. Game-specific IPC calls (`listServers`, `queryServer`, `refreshServer`, `joinServer`) take the game id as their optional last argument and are routed to the adapter.
+
+Rust has its adapter (`games/rust.ts`, join via `steam://connect`) and its own browse page (`RustBrowsePage.tsx`). It is off in release builds; try it in development with `GAMES=dayz,rust` for `npm run api` and `GAMEHUB_GAMES=dayz,rust` for `npm run dev`. A game switch then appears in the sidebar.

@@ -1,7 +1,8 @@
 import { app } from 'electron';
 import type { ServerListResponse } from '@gamehub/dayz-core';
-import type { BrowseList } from '../shared/ipc';
-import { parseServerList } from './server-list-schema';
+import type { GameServerListResponse } from '@gamehub/games';
+import type { BrowseList, BrowseServer } from '../shared/ipc';
+import { parseGameServerList, parseServerList } from './server-list-schema';
 
 /**
  * Base URL of the GameHub server list service. Overridable with GAMEHUB_API_URL in development;
@@ -20,24 +21,77 @@ export function apiBaseUrl(): string | null {
   return /^https:\/\//.test(baked) ? baked.replace(/\/+$/, '') : null;
 }
 
-/** Fetches the server list with ETag revalidation so unchanged lists cost almost nothing. */
-export class ServerListClient {
+/** Fetches a server list with ETag revalidation so unchanged lists cost almost nothing. */
+class CachedListClient<T> {
   private etag: string | null = null;
-  private cached: ServerListResponse | null = null;
+  private cached: T | null = null;
 
-  async fetch(): Promise<ServerListResponse> {
+  constructor(
+    private readonly path: string,
+    private readonly parse: (raw: unknown) => T,
+  ) {}
+
+  async fetch(): Promise<T> {
     const base = apiBaseUrl();
     if (!base) throw new Error('The server list is not available in this build yet.');
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (this.etag && this.cached) headers['If-None-Match'] = this.etag;
-    const res = await fetch(`${base}/v1/servers`, { headers, signal: AbortSignal.timeout(15_000) });
+    const res = await fetch(`${base}${this.path}`, { headers, signal: AbortSignal.timeout(15_000) });
     if (res.status === 304 && this.cached) return this.cached;
     if (!res.ok) throw new Error(`Server list returned HTTP ${res.status}`);
-    const body = parseServerList(await res.json());
+    const body = this.parse(await res.json());
     this.cached = body;
     this.etag = res.headers.get('etag');
     return body;
   }
+}
+
+/** DayZ server list (`/v1/servers`, with mod lists). */
+export class ServerListClient extends CachedListClient<ServerListResponse> {
+  constructor() {
+    super('/v1/servers', parseServerList);
+  }
+}
+
+/** Server list of a game without client mods, e.g. Rust (`/v1/games/<game>/servers`). */
+export class GameServerListClient extends CachedListClient<GameServerListResponse> {
+  constructor(game: string) {
+    super(`/v1/games/${encodeURIComponent(game)}/servers`, parseGameServerList);
+  }
+}
+
+/** Browse rows for a game without client mods; DayZ-only columns stay empty. */
+export function toGameBrowseList(list: GameServerListResponse): BrowseList {
+  return {
+    generatedAt: list.generatedAt,
+    modNames: {},
+    servers: list.servers.flatMap((s): BrowseServer[] => {
+      const m = s.address.match(/^(.+):(\d+)$/);
+      if (!m) return [];
+      return [
+        {
+          address: s.address,
+          host: m[1]!,
+          port: Number(m[2]),
+          queryPort: s.queryPort,
+          name: s.name,
+          map: s.map,
+          players: s.players,
+          maxPlayers: s.maxPlayers,
+          queue: s.rust?.queue || null,
+          perspective: null,
+          gameTime: null,
+          version: s.version,
+          modded: s.rust?.modes.includes('modded') ?? false,
+          modCount: null,
+          missingMods: null,
+          modIds: null,
+          passwordProtected: null,
+          rust: s.rust,
+        },
+      ];
+    }),
+  };
 }
 
 export function toBrowseList(list: ServerListResponse, installed: Set<string>): BrowseList {

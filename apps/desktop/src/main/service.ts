@@ -151,6 +151,11 @@ export class GameHubService {
     }
   }
 
+  /** Another game's list (e.g. Rust) becomes the one pings and refreshes work on. */
+  rememberBrowse(list: BrowseList): void {
+    this.lastBrowse = list;
+  }
+
   startPingSweep(): void {
     if (this.lastBrowse) this.pinger.start(this.lastBrowse.servers);
   }
