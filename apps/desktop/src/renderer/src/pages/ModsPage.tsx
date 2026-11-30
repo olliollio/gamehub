@@ -184,7 +184,7 @@ export function ModsPage() {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-lg font-semibold">Mods</h1>
         {overview && (
-          <span className="text-sm text-muted">
+          <span className="font-ui text-[11px] uppercase tracking-wide text-muted">
             {overview.mods.length} mods · {formatBytes(overview.totalSize)} on disk
           </span>
         )}
@@ -205,7 +205,7 @@ export function ModsPage() {
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
       {attentionRows.length > 0 && (
-        <div className="flex items-center gap-3 rounded-md border border-warn/40 bg-warn/10 px-4 py-2.5 text-sm">
+        <div className="flex items-center gap-3 rounded-md border border-warn/40 bg-warn/10 px-4 py-2.5 font-ui text-[13px]">
           <span className="flex-1 text-warn">
             {attentionRows.length} mod{attentionRows.length === 1 ? ' needs' : 's need'} attention: {summarizeAttention(attentionRows)}.
           </span>
@@ -215,7 +215,7 @@ export function ModsPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 font-ui text-[13px]">
         <Chip active={filter === 'all'} onClick={() => setFilter('all')} label="All" count={counts.all} />
         <Chip active={filter === 'attention'} onClick={() => setFilter('attention')} label="Needs attention" count={counts.attention} tone="warn" />
         <Chip active={filter === 'recent'} onClick={() => setFilter('recent')} label="Used this week" count={counts.recent} />
@@ -266,7 +266,7 @@ export function ModsPage() {
       )}
 
       {selectedRows.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-box border border-box-line bg-panel-2 px-4 py-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 rounded-box border border-box-line bg-panel-2 px-4 py-2 font-ui text-[13px]">
           <span className="mr-2">
             {selectedRows.length} selected · {formatBytes(selectedRows.reduce((s, r) => s + r.size, 0))}
           </span>
@@ -293,7 +293,7 @@ export function ModsPage() {
           </div>
         ) : (
           <table className="w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-panel text-left text-xs uppercase tracking-wide text-muted">
+            <thead className="sticky top-0 z-10 bg-panel text-left font-ui text-[11px] uppercase tracking-wide text-muted">
               <tr>
                 <th className="w-10 py-2 pl-4">
                   <input
@@ -328,14 +328,14 @@ export function ModsPage() {
                     <div className="truncate" title={r.name ?? r.workshopId}>
                       {r.name ?? <span className="text-muted">Unnamed mod</span>}
                     </div>
-                    <div className="font-mono text-xs text-muted">{r.workshopId}</div>
+                    <div className="font-mono text-[11px] text-muted">{r.workshopId}</div>
                     {needsAttention(r) && <NeededFor row={r} />}
                   </td>
                   <td className="px-3 py-2">
                     <StatusCell row={r} />
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap text-muted">{formatBytes(r.size)}</td>
-                  <td className="px-3 py-2 whitespace-nowrap text-muted" title={r.joins ? `${r.joins} join(s) through GameHub` : undefined}>
+                  <td className="px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatBytes(r.size)}</td>
+                  <td className="px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums" title={r.joins ? `${r.joins} join(s) through GameHub` : undefined}>
                     {formatAgo(r.lastUsed, now)}
                   </td>
                   <td className="max-w-56 px-3 py-2 text-xs text-muted">
@@ -343,7 +343,7 @@ export function ModsPage() {
                     {r.usedOn.length > 0 && <div className="truncate" title={r.usedOn.join(', ')}>{r.usedOn.join(', ')}</div>}
                     {r.usedOn.length === 0 && r.requiredByFavorites.length === 0 && '–'}
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap text-muted">{formatDate(r.timeUpdated)}</td>
+                  <td className="px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatDate(r.timeUpdated)}</td>
                   <td className="px-4 py-2 text-right">
                     <RowActions
                       row={r}
@@ -469,7 +469,7 @@ function RowActions({ row, onDownload, onCheck, onUnsubscribe }: { row: Row; onD
 
 function MenuItem({ onClick, danger, children }: { onClick: () => void; danger?: boolean; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className={`block w-full px-3 py-1.5 text-left text-sm hover:bg-panel-2 ${danger ? 'text-bad' : 'text-ink'}`}>
+    <button type="button" onClick={onClick} className={`block w-full px-3 py-1.5 text-left font-ui text-[13px] hover:bg-panel-2 ${danger ? 'text-bad' : 'text-ink'}`}>
       {children}
     </button>
   );
