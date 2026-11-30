@@ -78,6 +78,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [sort, setSort] = useState<Sort>({ key: 'players', dir: -1 });
   const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<ServerDetails | null>(null);
+  const [enterFrom, setEnterFrom] = useState<'above' | 'below' | undefined>(undefined);
   const [opening, setOpening] = useState<string | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState<Set<string>>(new Set());
@@ -221,8 +222,12 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setOpenError(null);
     const result = await api.queryServer(address, queryPort);
     setOpening(null);
-    if (result.ok) setSelected(result.value);
-    else setOpenError(result.error);
+    if (!result.ok) return setOpenError(result.error);
+    // Slide direction: the new server is further down or further up the list than the open one.
+    const before = selected ? filtered.findIndex((s) => s.address === key(selected)) : -1;
+    const after = filtered.findIndex((s) => s.address === address);
+    setEnterFrom(before < 0 || after < 0 || before === after ? undefined : after > before ? 'below' : 'above');
+    setSelected(result.value);
   }
 
   const isFavorite = selected ? favoriteSet.has(key(selected)) : false;
@@ -339,7 +344,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                       onClick={() => open(s.address, s.queryPort)}
                       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(s.address, s.queryPort)}
                       className={`${GRID} w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none hover:bg-panel-2 focus-visible:bg-panel-2 ${
-                        selected && key(selected) === s.address ? 'bg-panel-2' : ''
+                        selected && key(selected) === s.address ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
                       }`}
                     >
                       <button
@@ -428,6 +433,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
               onClose={() => setSelected(null)}
               note={settings.notes[key(selected)] ?? ''}
               onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
+              enterFrom={enterFrom}
             />
           </div>
         )}
