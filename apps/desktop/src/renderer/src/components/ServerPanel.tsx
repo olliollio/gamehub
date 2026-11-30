@@ -373,7 +373,7 @@ export function CopyAddress({ address }: { address: string }) {
     >
       {address}
       {copied ? (
-        <span className="flex items-center gap-1 font-sans text-xs text-accent">
+        <span className="flex items-center gap-1 font-ui text-xs text-accent">
           <Check className="size-3.5" aria-hidden />
           Copied
         </span>
