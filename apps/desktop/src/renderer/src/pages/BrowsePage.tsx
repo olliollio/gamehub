@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, SearchX } from 'lucide-react';
 import type { BrowseList, BrowseServer, PingSnapshot, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { ServerPanel } from '../components/ServerPanel';
@@ -306,6 +306,22 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         <Card className="min-h-0 flex-1 overflow-y-auto">
           {!list ? (
             <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> Loading servers…</> : 'No server list.'}</div>
+          ) : filtered.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 px-5 py-16 text-center">
+              <SearchX className="size-8 text-muted/60" aria-hidden />
+              <div className="text-ink">{search.trim() || filtersActive ? 'No servers match your filters.' : 'The server list is empty.'}</div>
+              {(search.trim() || filtersActive) && (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {filtersActive && (
+                    <Button variant="primary" onClick={resetFilters}>
+                      <RotateCcw className="size-4" aria-hidden />
+                      Reset filter
+                    </Button>
+                  )}
+                  {search.trim() && <Button onClick={() => setSearch('')}>Clear search</Button>}
+                </div>
+              )}
+            </div>
           ) : (
             <ul>
               {filtered.slice(0, limit).map((s) => (
