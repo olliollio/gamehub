@@ -6,6 +6,13 @@ directories:
 files:
   - out/**/*
   - package.json
+  # steamworks.js ships its native module for Linux and macOS too; GameHub only needs Windows.
+  - '!node_modules/steamworks.js/dist/linux64/**'
+  - '!node_modules/steamworks.js/dist/osx/**'
+  - '!node_modules/steamworks.js/dist/win64/*.lib'
+  # Type definitions are only needed while compiling.
+  - '!node_modules/@types/**'
+  - '!node_modules/undici-types/**'
 asarUnpack:
   - node_modules/steamworks.js/**/*
 win:
