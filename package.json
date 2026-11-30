@@ -15,6 +15,7 @@
     "test": "npm run test --workspaces --if-present",
     "dev": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run dev -w @gamehub/desktop",
     "dist": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run dist -w @gamehub/desktop",
+    "web": "npm --prefix website install --no-audit --no-fund && npm --prefix website run dev",
     "api": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run dev -w @gamehub/api"
   },
   "overrides": {

@@ -1,0 +1,130 @@
+---
+const links = [
+  { href: '#features', label: 'Features' },
+  { href: '#games', label: 'Games' },
+  { href: '#faq', label: 'FAQ' },
+  { href: '#download', label: 'Download' },
+];
+---
+
+<header class="nav" data-nav>
+  <div class="nav-inner">
+    <a class="logo" href="#top" aria-label="GameHub, back to top">GAME<span>HUB</span></a>
+    <nav aria-label="Sections">
+      <ul>
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} data-nav-link>
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <a class="btn nav-cta" href="#download">Get GameHub</a>
+  </div>
+  <div class="progress" aria-hidden="true"><span data-progress></span></div>
+</header>
+
+<style>
+  .nav {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    height: var(--nav-h);
+    background: linear-gradient(to bottom, rgb(14 15 13 / 0.92), rgb(14 15 13 / 0.6));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: transform 0.5s var(--ease-out);
+  }
+  /* Slides away while scrolling down, comes back when scrolling up (set by motion.ts). */
+  :global(.nav-hidden) .nav {
+    transform: translateY(-100%);
+  }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+  }
+  .logo {
+    font: 800 22px/1 var(--font-sans);
+    letter-spacing: 0.02em;
+    text-decoration: none;
+  }
+  .logo span {
+    color: var(--accent);
+  }
+  nav {
+    margin-left: auto;
+  }
+  ul {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  ul a {
+    position: relative;
+    display: block;
+    padding: 10px 14px;
+    font: 500 13px/1 var(--font-ui);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--muted);
+    transition: color 0.3s;
+  }
+  /* Underline grows from the left on hover and on the active section */
+  ul a::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 4px;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.45s var(--ease-out);
+  }
+  ul a:hover,
+  ul a.is-active {
+    color: var(--ink);
+  }
+  ul a:hover::after,
+  ul a.is-active::after {
+    transform: scaleX(1);
+  }
+  .nav-cta {
+    padding: 12px 18px;
+    font-size: 13px;
+  }
+  .progress {
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: rgb(255 255 255 / 0.04);
+  }
+  .progress span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  @media (max-width: 720px) {
+    nav {
+      display: none;
+    }
+    .nav-cta {
+      margin-left: auto;
+    }
+  }
+</style>

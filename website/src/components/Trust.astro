@@ -1,0 +1,109 @@
+---
+// Why people can trust the app. Only list things that are true for the current build.
+const points = [
+  {
+    title: 'No account',
+    text: 'Install it and play. No sign-up, no login, no e-mail address.',
+  },
+  {
+    title: 'Your stuff stays home',
+    text: 'Favourites, notes and settings are saved on your own PC.',
+  },
+  {
+    title: 'Mods from Steam',
+    text: 'Mods come straight from the Steam Workshop, the same way DayZ itself gets them.',
+  },
+  {
+    title: 'Always up to date',
+    text: 'New versions download quietly in the background and install when you close GameHub.',
+  },
+];
+---
+
+<section class="trust">
+  <div class="wrap">
+    <p class="eyebrow" data-reveal>Plays fair</p>
+    <h2 class="display title" data-reveal>No strings<br /><span class="accent">attached.</span></h2>
+    <ul class="cards">
+      {
+        points.map((p, i) => (
+          <li class="card" data-reveal>
+            <span class="num">/{String(i + 1).padStart(2, '0')}</span>
+            <h3>{p.title}</h3>
+            <p>{p.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .trust {
+    padding: clamp(60px, 10vh, 120px) 0 clamp(90px, 16vh, 180px);
+  }
+  .accent {
+    color: var(--accent);
+  }
+  .title {
+    margin-top: 24px;
+    font-size: clamp(56px, 9vw, 150px);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin: clamp(48px, 8vh, 88px) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .card {
+    position: relative;
+    padding: 28px 26px 32px;
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    overflow: hidden;
+    transition:
+      background 0.4s,
+      transform 0.5s var(--ease-out);
+  }
+  /* Accent line grows along the top edge on hover */
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.6s var(--ease-out);
+  }
+  .card:hover {
+    background: var(--panel-2);
+    transform: translateY(-4px);
+  }
+  .card:hover::before {
+    transform: scaleX(1);
+  }
+  .num {
+    font: 500 13px/1 var(--font-ui);
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+  h3 {
+    margin: 48px 0 0;
+    font: 700 clamp(24px, 2.2vw, 32px) / 1.05 var(--font-display);
+    text-transform: uppercase;
+  }
+  .card p {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 16px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card,
+    .card::before {
+      transition: none;
+    }
+  }
+</style>
