@@ -14,7 +14,7 @@ export function Button({ variant = 'secondary', className = '', ...props }: Butt
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 font-ui text-[13px] transition disabled:cursor-not-allowed disabled:opacity-40 ${variants[variant]} ${className}`}
       {...props}
     />
   );
@@ -43,11 +43,11 @@ const tones: Record<Tone, string> = {
 };
 
 export function Badge({ tone = 'muted', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs whitespace-nowrap ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded border px-1.5 py-0.5 font-ui text-[11px] whitespace-nowrap ${tones[tone]}`}>{children}</span>;
 }
 
 export function Notice({ tone = 'warn', children }: { tone?: Tone; children: ReactNode }) {
-  return <div className={`rounded-md border px-3 py-2 text-sm ${tones[tone]}`}>{children}</div>;
+  return <div className={`rounded-md border px-3 py-2 font-ui text-[13px] ${tones[tone]}`}>{children}</div>;
 }
 
 export function Spinner() {
@@ -67,7 +67,7 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={`group flex items-center gap-2.5 rounded-md py-1 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${checked ? 'text-ink' : 'text-muted hover:text-ink'}`}
+      className={`group flex items-center gap-2.5 rounded-md py-1 font-ui text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${checked ? 'text-ink' : 'text-muted hover:text-ink'}`}
     >
       <span
         className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${checked ? 'justify-end bg-toggle-track-on' : 'justify-start bg-toggle-track'}`}

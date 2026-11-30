@@ -281,7 +281,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           </Button>
         </div>
       </div>
-      <div className="-mt-1 flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
+      <div className="-mt-1 flex items-center gap-3 font-ui text-[11px] uppercase tracking-wide text-muted">
         {list && (
           <span>
             {filtered.length} servers · {totalPlayers.toLocaleString()} players online
