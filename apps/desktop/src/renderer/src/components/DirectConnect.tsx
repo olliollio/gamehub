@@ -104,7 +104,7 @@ function LocalRow({ server, onPick }: { server: LocalServer; onPick: () => void 
         <span className={`h-2 w-2 shrink-0 rounded-full ${server.answering ? 'bg-good' : 'bg-warn'}`} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm">{server.name}</span>
-          <span className="block truncate text-xs text-muted">
+          <span className="block truncate font-mono text-[11px] text-muted">
             {server.address}
             {server.answering ? ` · ${server.players}/${server.maxPlayers}${server.map ? ` · ${server.map}` : ''}` : ' · not answering yet'}
           </span>
