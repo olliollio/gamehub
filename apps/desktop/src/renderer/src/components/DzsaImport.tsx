@@ -26,6 +26,8 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<DzsaImportResult | null>(null);
   const [manual, setManual] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [pickError, setPickError] = useState<string | null>(null);
 
   useEffect(() => {
     void api.findDzsaImport().then((p) => {
@@ -36,8 +38,9 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
       void api.findDzsaImport().then((p) => {
         setPreview(p);
         setResult(null);
+        setPickError(null);
         setManual(true);
-        setOpen(p.found);
+        setOpen(true);
       });
     window.addEventListener(OPEN_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_EVENT, onOpen);
@@ -54,6 +57,25 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
     setOpen(false);
   }
 
+  async function chooseFolder() {
+    setPicking(true);
+    setPickError(null);
+    const r = await api.pickDzsaFolder();
+    setPicking(false);
+    if (r.status === 'ok') setPreview(r.preview);
+    else if (r.status === 'invalid') setPickError(`No DZSA Launcher data in ${r.dir}. Pick the folder that contains settings.json.`);
+  }
+
+  const folderHint = (
+    <div className="mt-4 text-xs text-muted">
+      {pickError ? <p className="mb-1 text-bad">{pickError}</p> : null}
+      {preview.found && preview.dir ? <span className="break-all">From {preview.dir} · </span> : null}
+      <button type="button" className="text-accent hover:underline disabled:opacity-50" onClick={chooseFolder} disabled={picking || running}>
+        {preview.found ? 'Choose another folder…' : 'Choose folder…'}
+      </button>
+    </div>
+  );
+
   async function runImport() {
     setRunning(true);
     const r = await api.runDzsaImport();
@@ -65,7 +87,25 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
   return (
     <div role="dialog" aria-modal="true" aria-label="Import from DZSA Launcher" className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/60 backdrop-blur-[2px]">
       <div className="w-[500px] rounded-xl border border-line bg-panel p-7 shadow-2xl">
-        {!result ? (
+        {!result && !preview.found ? (
+          <>
+            <div className="text-xs uppercase tracking-wide text-accent">Import</div>
+            <h2 className="mt-1 text-xl font-semibold">DZSA Launcher data not found</h2>
+            <p className="mt-3 text-sm text-muted">
+              GameHub looked in the usual places (Documents\dzsalauncher and AppData\Local\DZSALauncher\data). If DZSA Launcher keeps its data
+              somewhere else on this PC, choose that folder. It contains a file called settings.json.
+            </p>
+            {pickError ? <p className="mt-3 text-sm text-bad">{pickError}</p> : null}
+            <div className="mt-6 flex justify-end gap-3">
+              <Button variant="ghost" onClick={close} disabled={picking}>
+                Cancel
+              </Button>
+              <Button variant="primary" onClick={chooseFolder} disabled={picking}>
+                Choose folder…
+              </Button>
+            </div>
+          </>
+        ) : !result ? (
           <>
             <div className="text-xs uppercase tracking-wide text-accent">{manual ? 'Import' : 'Welcome to GameHub'}</div>
             <h2 className="mt-1 text-xl font-semibold">Bring your servers from DZSA Launcher</h2>
@@ -83,6 +123,7 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
                 <span className="font-semibold tabular-nums text-accent">{preview.recent}</span>
               </li>
             </ul>
+            {folderHint}
             <div className="mt-6 flex items-center justify-end gap-3">
               {running ? (
                 <span className="mr-auto flex items-center gap-2 text-sm text-muted">
@@ -129,13 +170,11 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
   );
 }
 
-/** Opens the import dialog again later. Renders nothing when DZSA Launcher is not installed. */
+/**
+ * Opens the import dialog again later. Always shown, so users whose DZSA data is in an
+ * unusual folder can still pick it by hand.
+ */
 export function DzsaImportButton() {
-  const [found, setFound] = useState(false);
-  useEffect(() => {
-    void api.findDzsaImport().then((p) => setFound(p.found && p.favourites + p.recent > 0));
-  }, []);
-  if (!found) return null;
   return (
     <Button variant="secondary" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}>
       Import from DZSA Launcher
