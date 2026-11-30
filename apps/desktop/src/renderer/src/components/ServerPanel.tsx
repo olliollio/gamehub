@@ -228,7 +228,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <p className="p-5 text-muted">This server runs without mods.</p>
         ) : (
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-panel text-left text-xs uppercase tracking-wide text-muted">
+            <thead className="sticky top-0 bg-panel text-left font-ui text-[11px] uppercase tracking-wide text-muted">
               <tr>
                 <SortHeader label={`Mod (${mods.length})`} className="px-4 py-2" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
                 <SortHeader label="Size" active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
