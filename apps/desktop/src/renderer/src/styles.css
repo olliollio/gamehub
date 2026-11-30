@@ -1,4 +1,12 @@
 @import 'tailwindcss';
+/* Fonts ship with the app (no download at runtime). Licence: SIL Open Font License 1.1. */
+@import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/oxanium';
+@import '@fontsource/rajdhani/600.css';
+@import '@fontsource/rajdhani/700.css';
 
 @theme {
   --color-bg: #0e0f0d;
@@ -46,8 +54,14 @@
   /* Filter bar on the Browse page. */
   --spacing-filter-y: 0.625rem; /* py-filter-y: inner height of dropdowns */
   --spacing-filter-gap: 0.875rem; /* gap-filter-gap: space between the filter rows */
-  --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'Cascadia Mono', Consolas, monospace;
+  /*
+   * Fonts: a theme (later one per game) brings its own three. Test: JetBrains Mono everywhere.
+   * --font-sans: running text and controls; --font-mono: addresses, ping, player counts;
+   * --font-display: logo and headings.
+   */
+  --font-sans: 'JetBrains Mono Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'Cascadia Mono', Consolas, monospace;
+  --font-display: var(--font-sans);
 }
 
 html,

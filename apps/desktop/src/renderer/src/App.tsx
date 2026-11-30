@@ -49,7 +49,7 @@ export function App() {
     <div className="flex h-full">
       <nav className="flex w-52 shrink-0 flex-col border-r border-line bg-panel">
         <div className="px-5 py-5">
-          <div className="text-xl font-bold tracking-wide">
+          <div className="font-display text-xl font-bold tracking-wide">
             GAME<span className="text-accent">HUB</span>
           </div>
           <div className="text-xs text-muted">{games.length === 1 ? `${games[0]!.name} launcher` : 'Game launcher'}</div>

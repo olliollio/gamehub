@@ -194,7 +194,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             >
               <StarIcon />
             </button>
-            <h2 className="truncate text-lg font-semibold" title={server.name}>
+            <h2 className="truncate font-display text-lg font-semibold" title={server.name}>
               {server.name}
             </h2>
           </div>
