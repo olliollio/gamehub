@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { RotateCcw, SearchX } from 'lucide-react';
+import { Eye, Gauge, Puzzle, RotateCcw, SearchX, Users } from 'lucide-react';
 import type { BrowseList, BrowseServer, PingSnapshot, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { ServerPanel } from '../components/ServerPanel';
 import { Badge, Button, Card, Notice, Spinner, Toggle } from '../components/ui';
 import { groupMaps, mapId, mapLabel } from '../lib/maps';
 import { MapPicker } from '../components/MapPicker';
+import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { ModPicker, normalizeModName, type ModChoice } from '../components/ModPicker';
 import { SortArrows } from '../components/SortHeader';
 
@@ -251,19 +252,22 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         <div className="flex flex-col gap-filter-gap">
           <div className="flex flex-wrap items-center gap-2">
             <MapPicker value={map} onChange={setMap} groups={mapGroups} />
-            <Select value={perspective} onChange={(v) => setPerspective(v as Perspective)} options={[['all', '1PP + 3PP'], ['1PP', '1PP only'], ['3PP', '3PP only']]} />
-            <Select
+            <Dropdown label="Perspective" className="w-36" icon={Eye} value={perspective} onChange={setPerspective} options={opts<Perspective>([['all', '1PP + 3PP'], ['1PP', '1PP only'], ['3PP', '3PP only']])} />
+            <Dropdown
+              label="Mods"
+              icon={Puzzle}
               value={mods}
-              onChange={(v) => setMods(v as ModFilter)}
-              options={[
+              onChange={setMods}
+              className="w-48"
+              options={opts<ModFilter>([
                 ['all', 'Modded + vanilla'],
                 ['modded', 'Modded'],
                 ['vanilla', 'Vanilla'],
                 ['ready', 'All mods installed'],
-              ]}
+              ])}
             />
-            <Select value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={PING_LIMITS} />
-            <Select value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={MIN_PLAYERS} />
+            <Dropdown label="Ping" className="w-40" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
+            <Dropdown label="Players" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
             <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -486,20 +490,9 @@ function LockIcon() {
   );
 }
 
-function Select({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: Array<[string, string]> }) {
-  return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="rounded-md border border-line bg-bg px-2.5 py-filter-y text-sm text-ink outline-none focus:border-accent"
-    >
-      {options.map(([v, label]) => (
-        <option key={v} value={v}>
-          {label}
-        </option>
-      ))}
-    </select>
-  );
+/** [value, label] pairs as dropdown options. */
+function opts<V extends string>(pairs: Array<[V, string]>): Array<DropdownOption<V>> {
+  return pairs.map(([value, label]) => ({ value, label }));
 }
 
 function RefreshIcon({ size = 18 }: { size?: number }): ReactNode {

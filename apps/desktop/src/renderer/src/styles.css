@@ -32,6 +32,17 @@
   --color-toggle-track-on: var(--color-accent);
   --color-toggle-thumb: var(--color-muted);
   --color-toggle-thumb-on: var(--color-accent-ink);
+  /* Dropdowns (components/Dropdown.tsx). */
+  --color-dropdown-trigger: var(--color-panel); /* closed button */
+  --color-dropdown-trigger-open: var(--color-panel-2);
+  --color-dropdown: var(--color-panel); /* the menu that folds out */
+  --color-dropdown-line: var(--color-line);
+  --color-dropdown-highlight: var(--color-panel-2); /* gliding highlight behind the pointed item */
+  --color-dropdown-selected: var(--color-accent);
+  --radius-dropdown-trigger: 0.625rem; /* rounded-dropdown-trigger */
+  --radius-dropdown: 0.875rem; /* rounded-dropdown */
+  --radius-dropdown-item: 0.5rem; /* rounded-dropdown-item */
+  --shadow-dropdown: 0 18px 40px -12px rgb(0 0 0 / 0.75), 0 4px 12px -4px rgb(0 0 0 / 0.5); /* shadow-dropdown */
   /* Filter bar on the Browse page. */
   --spacing-filter-y: 0.625rem; /* py-filter-y: inner height of dropdowns */
   --spacing-filter-gap: 0.875rem; /* gap-filter-gap: space between the filter rows */

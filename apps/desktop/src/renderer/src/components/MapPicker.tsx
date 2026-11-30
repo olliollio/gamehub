@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Map as MapIcon } from 'lucide-react';
 import type { MapGroup } from '../lib/maps';
+import { DropdownHeading, DropdownItem, DropdownPanel, DropdownSearch, DropdownSeparator, DropdownTrigger, listKeys, useDropdown } from './Dropdown';
 
-/** Map filter: dropdown with a search box, grouped like the native select it replaces. */
+/** Map filter: dropdown with a search box, maps grouped (official, community, …). */
 export function MapPicker({ value, onChange, groups }: { value: string; onChange: (v: string) => void; groups: MapGroup[] }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const [open, setOpen] = useDropdown(root);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -29,84 +32,57 @@ export function MapPicker({ value, onChange, groups }: { value: string; onChange
     if (!open) return;
     setQuery('');
     setActive(0);
-    input.current?.focus();
-    const onDown = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    // The panel mounts in this render; focus once it is in the page.
+    requestAnimationFrame(() => input.current?.focus());
   }, [open]);
 
   useEffect(() => setActive(0), [query]);
+
+  // Keep the highlighted row visible while moving with the arrow keys.
+  useEffect(() => {
+    list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
 
   function pick(id: string) {
     onChange(id);
     setOpen(false);
   }
 
-  function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Escape') setOpen(false);
-    else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setActive((i) => Math.min(i + 1, flat.length - 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setActive((i) => Math.max(i - 1, 0));
-    } else if (e.key === 'Enter' && flat[active]) pick(flat[active]!);
-  }
-
   const option = (id: string, text: string, count?: number) => {
     const index = flat.indexOf(id);
     return (
-      <li key={id}>
-        <button
-          type="button"
-          onMouseEnter={() => setActive(index)}
-          onClick={() => pick(id)}
-          className={`flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm font-normal ${index === active ? 'bg-panel-2 text-ink' : 'text-ink/90'} ${
-            id === value ? 'text-accent' : ''
-          }`}
-        >
-          <span className="truncate">{text}</span>
-          {count !== undefined && <span className="shrink-0 text-xs text-muted tabular-nums">{count.toLocaleString()}</span>}
-        </button>
-      </li>
+      <DropdownItem
+        key={id}
+        index={index}
+        label={text}
+        meta={count?.toLocaleString()}
+        selected={id === value}
+        active={index === active}
+        onPoint={() => setActive(index)}
+        onSelect={() => pick(id)}
+      />
     );
   };
 
   return (
     <div ref={root} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex w-52 items-center justify-between gap-2 rounded-md border border-line bg-bg px-2.5 py-filter-y text-left text-sm text-ink outline-none focus:border-accent"
-      >
-        <span className="truncate">{label}</span>
-        <span className="text-xs text-muted">▾</span>
-      </button>
-      {open && (
-        <div className="absolute top-full left-0 z-40 mt-1 w-72 overflow-hidden rounded-md border border-line bg-bg shadow-2xl" onKeyDown={onKeyDown}>
-          <div className="border-b border-line p-2">
-            <input
-              ref={input}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search map"
-              className="w-full rounded border border-line bg-bg px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
-            />
-          </div>
-          <ul className="max-h-80 overflow-y-auto py-1">
-            {!query && option('all', 'All maps')}
-            {filtered.map((g) => (
-              <li key={g.label}>
-                <div className="px-3 pt-2 pb-1 text-[11px] uppercase tracking-wide text-muted">{g.label}</div>
-                <ul>{g.maps.map((m) => option(m.id, m.label, m.count))}</ul>
-              </li>
-            ))}
-            {flat.length === 0 && <li className="px-3 py-2 text-sm text-muted">No map found</li>}
-          </ul>
-        </div>
-      )}
+      <DropdownTrigger open={open} onToggle={() => setOpen((o) => !o)} icon={MapIcon} label={label} highlighted={value !== 'all'} title="Map" className="w-40" />
+      <DropdownPanel open={open} className="w-72" onKeyDown={(e) => listKeys(e, flat.length, setActive, () => flat[active] && pick(flat[active]!), () => setOpen(false))}>
+        <DropdownSearch inputRef={input} value={query} onChange={setQuery} placeholder="Search map" />
+        <ul ref={list} role="listbox" aria-label="Maps" className="max-h-80 overflow-y-auto p-1.5">
+          {!query && option('all', 'All maps')}
+          {filtered.map((g, i) => (
+            <li key={g.label}>
+              <ul>
+                {(i > 0 || !query) && <DropdownSeparator />}
+                <DropdownHeading>{g.label}</DropdownHeading>
+                {g.maps.map((m) => option(m.id, m.label, m.count))}
+              </ul>
+            </li>
+          ))}
+          {flat.length === 0 && <li className="px-2.5 py-2 text-sm text-muted">No map found</li>}
+        </ul>
+      </DropdownPanel>
     </div>
   );
 }
