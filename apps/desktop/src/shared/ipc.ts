@@ -254,6 +254,7 @@ export const API_METHODS = [
   'openModFolder',
   'findDzsaImport',
   'runDzsaImport',
+  'pickDzsaFolder',
   'listProfiles',
   'cloneProfile',
   'openProfilesFolder',
@@ -351,6 +352,8 @@ export interface ModCheckResult {
 export interface DzsaImportPreview {
   /** A DZSA Launcher installation with settings was found. */
   found: boolean;
+  /** Folder the data is read from, null when nothing was found. */
+  dir: string | null;
   favourites: number;
   recent: number;
   /** Unix ms of a previous import, null if never imported. */
@@ -365,12 +368,21 @@ export interface DzsaImportResult {
   skipped: number;
 }
 
+/** Outcome of choosing the DZSA data folder by hand. */
+export type DzsaFolderPick =
+  | { status: 'canceled' }
+  /** The chosen folder holds no DZSA settings.json. */
+  | { status: 'invalid'; dir: string }
+  | { status: 'ok'; preview: DzsaImportPreview };
+
 // Declaration merging keeps these additions at the end of the file.
 export interface GameHubApi {
   /** Looks for a DZSA Launcher installation to import from. */
   findDzsaImport(): Promise<DzsaImportPreview>;
   /** Imports DZSA favourites and recently played servers. */
   runDzsaImport(): Promise<DzsaImportResult>;
+  /** Lets the user choose DZSA's data folder when it is not found automatically. */
+  pickDzsaFolder(): Promise<DzsaFolderPick>;
 }
 
 // --- DayZ profiles, Direct Connect discovery, setup help ---

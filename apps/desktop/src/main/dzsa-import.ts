@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type log from 'electron-log';
 import { endpointKey, queryInfo, readDzsaData, type DzsaEndpoint } from '@gamehub/dayz-core';
-import type { DzsaImportPreview, DzsaImportResult, SavedServer } from '../shared/ipc';
+import type { DzsaData } from '@gamehub/dayz-core';
+import type { DzsaFolderPick, DzsaImportPreview, DzsaImportResult, SavedServer } from '../shared/ipc';
 import type { SettingsStore } from './settings';
 import { ServerListClient } from './server-list';
 
@@ -16,28 +17,68 @@ import { ServerListClient } from './server-list';
  */
 export class DzsaImporter {
   private readonly markerFile: string;
+  /** Folder the user picked by hand, remembered across starts. */
+  private readonly folderFile: string;
 
   constructor(
     private readonly settings: SettingsStore,
     private readonly logger: typeof log,
     userDataDir: string,
-    private readonly dzsaDir?: string,
+    /** Folder(s) to look for DZSA data in; the one with the newest settings.json wins. */
+    private readonly dzsaDir: string | readonly string[] | undefined,
+    /** Opens a folder picker; null when cancelled. */
+    private readonly pickFolder: (title: string) => Promise<string | null>,
   ) {
     this.markerFile = path.join(userDataDir, 'dzsa-import.json');
+    this.folderFile = path.join(userDataDir, 'dzsa-folder.json');
   }
 
   preview(): DzsaImportPreview {
-    const data = readDzsaData(this.dzsaDir);
+    const data = this.read();
     return {
       found: data.found,
+      dir: data.found ? data.dir : null,
       favourites: data.favourites.length,
       recent: data.recent.length,
       importedAt: this.importedAt(),
     };
   }
 
+  /**
+   * Lets the user point at DZSA's data folder when it is not in a usual place. The DZSA
+   * program folder or the folder above `data`/`dzsalauncher` is accepted too.
+   */
+  async choose(): Promise<DzsaFolderPick> {
+    const picked = await this.pickFolder('Choose the DZSA Launcher data folder (contains settings.json)');
+    if (!picked) return { status: 'canceled' };
+    const data = readDzsaData([picked, path.join(picked, 'data'), path.join(picked, 'dzsalauncher')]);
+    if (!data.found || !data.dir) return { status: 'invalid', dir: picked };
+    this.writeJson(this.folderFile, { dir: data.dir });
+    this.logger.info('[DZSA] using folder picked by the user:', data.dir);
+    return { status: 'ok', preview: this.preview() };
+  }
+
+  /** The picked folder wins while it still holds DZSA data; otherwise the usual places. */
+  private read(): DzsaData {
+    const custom = this.customDir();
+    if (custom) {
+      const data = readDzsaData(custom);
+      if (data.found) return data;
+    }
+    return readDzsaData(this.dzsaDir);
+  }
+
+  private customDir(): string | null {
+    try {
+      const v = JSON.parse(readFileSync(this.folderFile, 'utf8')) as { dir?: unknown };
+      return typeof v.dir === 'string' && v.dir ? v.dir : null;
+    } catch {
+      return null;
+    }
+  }
+
   async run(): Promise<DzsaImportResult> {
-    const data = readDzsaData(this.dzsaDir);
+    const data = this.read();
     if (!data.found) return { favourites: 0, recent: 0, skipped: 0 };
 
     // GameHub's own list knows the game port of most populated servers.
@@ -105,7 +146,11 @@ export class DzsaImporter {
   }
 
   private markImported(): void {
-    if (!existsSync(path.dirname(this.markerFile))) mkdirSync(path.dirname(this.markerFile), { recursive: true });
-    writeFileSync(this.markerFile, JSON.stringify({ importedAt: Date.now() }));
+    this.writeJson(this.markerFile, { importedAt: Date.now() });
+  }
+
+  private writeJson(file: string, value: unknown): void {
+    if (!existsSync(path.dirname(file))) mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify(value));
   }
 }

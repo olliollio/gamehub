@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 /**
  * Reader for DZSA Launcher data, so players can bring their favourites and history.
  *
- * DZSA keeps everything in %LOCALAPPDATA%\DZSALauncher\data:
+ * DZSA keeps everything in %LOCALAPPDATA%\DZSALauncher\data, or on some installs in
+ * Documents\dzsalauncher (see defaultDzsaDirs):
  * - settings.json: `favourites` [{ip, port}], `latestjoined` [{joined, endpoint:{ip, port}}],
  *   `ingamename`. The ports there are Steam QUERY ports, not game ports.
  * - dayz-servers.json: DZSA's cached server list with `endpoint` (query) and `gamePort`,
@@ -36,9 +37,26 @@ const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]
 
 export const endpointKey = (ip: string, port: number): string => `${ip}:${port}`;
 
-export function defaultDzsaDir(): string | null {
-  const base = process.env['LOCALAPPDATA'];
-  return base ? path.join(base, 'DZSALauncher', 'data') : null;
+/**
+ * Folders DZSA Launcher may keep its data in. Pass the real Documents folder when known
+ * (it can be moved, e.g. to OneDrive); otherwise %USERPROFILE%\Documents is assumed.
+ */
+export function defaultDzsaDirs(documentsDir?: string): string[] {
+  const dirs: string[] = [];
+  const local = process.env['LOCALAPPDATA'];
+  if (local) dirs.push(path.join(local, 'DZSALauncher', 'data'));
+  const profile = process.env['USERPROFILE'];
+  const docs = documentsDir ?? (profile ? path.join(profile, 'Documents') : undefined);
+  if (docs) dirs.push(path.join(docs, 'dzsalauncher'));
+  return dirs;
+}
+
+function mtimeMs(file: string): number {
+  try {
+    return statSync(file).mtimeMs;
+  } catch {
+    return -1;
+  }
 }
 
 function readJson(file: string): unknown {
@@ -98,7 +116,21 @@ export function parseDzsaServerCache(raw: unknown): DzsaData['known'] {
   return known;
 }
 
-export function readDzsaData(dir: string | null = defaultDzsaDir()): DzsaData {
+/**
+ * Reads DZSA data from `dirs` (one folder or several candidates). With several, the folder
+ * whose settings.json changed last wins, since that is the one DZSA currently uses.
+ */
+export function readDzsaData(dirs: string | readonly string[] | null = defaultDzsaDirs()): DzsaData {
+  const candidates = dirs === null ? [] : typeof dirs === 'string' ? [dirs] : dirs;
+  let dir: string | null = candidates[0] ?? null;
+  let newest = -1;
+  for (const d of candidates) {
+    const t = mtimeMs(path.join(d, 'settings.json'));
+    if (t > newest) {
+      newest = t;
+      dir = d;
+    }
+  }
   const empty: DzsaData = { found: false, dir, favourites: [], recent: [], profileName: null, known: new Map() };
   if (!dir) return empty;
   const settings = readJson(path.join(dir, 'settings.json'));
