@@ -129,7 +129,6 @@ export class GameHubService {
     const s = this.settings.get();
     if (!s.steamPath || !s.dayzPath) this.detectPaths();
     this.workshop.init();
-    this.icmp.warmUp();
   }
 
   dispose(): void {
