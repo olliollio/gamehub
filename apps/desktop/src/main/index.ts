@@ -1,3 +1,4 @@
+import { autoUpdater } from 'electron-updater';
 import { app, BrowserWindow, ipcMain, session, shell, type IpcMainInvokeEvent } from 'electron';
 import log from 'electron-log/main';
 import path from 'node:path';
@@ -11,6 +12,8 @@ import { WINDOW_BACKGROUND } from '../shared/theme';
 import { DzsaImporter } from './dzsa-import';
 import { GameHubService } from './service';
 import { SettingsStore, schemas } from './settings';
+import { apiBaseUrl } from './server-list';
+import { AppUpdater, updateFeedUrl } from './updater';
 
 // Test hooks for automated smoke tests; development builds only, never in an installed GameHub.
 const testEnv = (name: string): string | undefined => (app.isPackaged ? undefined : process.env[name] || undefined);
@@ -27,6 +30,7 @@ const rendererUrl = devServerUrl ?? pathToFileURL(rendererFile).toString();
 
 let mainWindow: BrowserWindow | null = null;
 let serviceRef: GameHubService | null = null;
+let updaterRef: AppUpdater | null = null;
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -117,6 +121,9 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   cancelDownloads: z.tuple([ids]),
   setServerNote: z.tuple([z.string().min(3).max(300), z.string().max(500)]),
   removeRecent: z.tuple([z.string().min(3).max(300)]),
+  getUpdateStatus: z.tuple([]),
+  checkForUpdates: z.tuple([]),
+  installUpdate: z.tuple([]),
 };
 
 /**
@@ -219,11 +226,17 @@ async function start(): Promise<void> {
     testEnv('GAMEHUB_DZSA_DIR') ?? defaultDzsaDirs(app.getPath('documents')),
     (title) => service.pickFolder(title),
   );
+  const updater = createUpdater();
+  updaterRef = updater;
   registerIpc(service, {
     findDzsaImport: () => dzsa.preview(),
     runDzsaImport: () => dzsa.run(),
     pickDzsaFolder: () => dzsa.choose(),
+    getUpdateStatus: () => updater.get(),
+    checkForUpdates: () => updater.check(),
+    installUpdate: () => updater.install(),
   });
+  updater.start();
 
   mainWindow = createWindow();
   mainWindow.on('closed', () => {
@@ -232,5 +245,16 @@ async function start(): Promise<void> {
   log.info('[App] started', app.getVersion());
 }
 
+/** Updates only run in installed builds that have an https server address baked in. */
+function createUpdater(): AppUpdater {
+  if (!app.isPackaged) return new AppUpdater(null, app.getVersion(), null, log, 'Updates are off in development builds.');
+  const feed = updateFeedUrl(apiBaseUrl());
+  autoUpdater.logger = log;
+  return new AppUpdater(feed ? autoUpdater : null, app.getVersion(), feed, log);
+}
+
 app.on('window-all-closed', () => app.quit());
-app.on('will-quit', () => serviceRef?.dispose());
+app.on('will-quit', () => {
+  updaterRef?.stop();
+  serviceRef?.dispose();
+});

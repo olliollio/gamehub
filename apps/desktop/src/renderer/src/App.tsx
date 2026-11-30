@@ -6,6 +6,7 @@ import { Spinner } from './components/ui';
 import { DownloadDock } from './components/DownloadManager';
 import { DzsaImport } from './components/DzsaImport';
 import { SetupHint } from './components/SetupCheck';
+import { UpdateHint } from './components/AppUpdate';
 import { SideNav, type NavItem } from './components/SideNav';
 import { ServersPage } from './pages/ServersPage';
 import { BrowsePage } from './pages/BrowsePage';
@@ -57,6 +58,7 @@ export function App() {
         <SideNav items={NAV} active={page} onSelect={setPage} />
         <div className="mt-auto px-5 py-4">
           <SetupHint onOpen={() => setPage('settings')} />
+          <UpdateHint onOpen={() => setPage('settings')} />
           <DownloadDock />
           <PingStatus />
         </div>

@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { Badge, Button, Card, Input } from '../components/ui';
 import { ProfileField } from '../components/ProfileField';
 import { SetupCheck } from '../components/SetupCheck';
+import { UpdateCard } from '../components/AppUpdate';
 
 export function SettingsPage({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
   const [env, setEnv] = useState<EnvironmentStatus | null>(null);
@@ -80,7 +81,7 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
         </div>
       </Card>
 
-      {env && <p className="text-xs text-muted">GameHub {env.appVersion}</p>}
+      <UpdateCard />
       </div>
     </div>
   );

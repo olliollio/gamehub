@@ -237,6 +237,30 @@ export interface GameHubApi {
   setServerNote(address: string, text: string): Promise<Settings>;
   /** Drops a server from "Recently played" ("host:port"). */
   removeRecent(address: string): Promise<Settings>;
+  // --- App updates ---
+  getUpdateStatus(): Promise<UpdateStatus>;
+  /** Checks the update server now. */
+  checkForUpdates(): Promise<UpdateStatus>;
+  /** Closes GameHub and installs a downloaded update; false when none is ready. */
+  installUpdate(): Promise<boolean>;
+}
+
+/**
+ * GameHub's own updates. `downloading` covers "found a newer version"; it then downloads in
+ * the background and becomes `ready`. A ready update installs on the next close at the latest.
+ */
+export type UpdateState = 'disabled' | 'idle' | 'checking' | 'up-to-date' | 'downloading' | 'ready' | 'error';
+
+export interface UpdateStatus {
+  state: UpdateState;
+  currentVersion: string;
+  /** The newer version, once one was found. */
+  version: string | null;
+  percent: number | null;
+  /** Why updates are off (`disabled`) or what went wrong (`error`). */
+  error: string | null;
+  /** Unix ms of the last finished check. */
+  checkedAt: number | null;
 }
 
 export const API_METHODS = [
@@ -281,6 +305,9 @@ export const API_METHODS = [
   'cancelDownloads',
   'setServerNote',
   'removeRecent',
+  'getUpdateStatus',
+  'checkForUpdates',
+  'installUpdate',
 ] as const satisfies ReadonlyArray<keyof GameHubApi>;
 
 export type ApiMethod = (typeof API_METHODS)[number];

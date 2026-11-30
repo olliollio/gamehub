@@ -20,7 +20,16 @@ win:
     - target: nsis
       arch: [x64]
   # icon: build/icon.ico  (add before the first public release)
+# Auto-update: electron-builder writes latest.yml and GameHub-Setup-<version>.exe.blockmap next
+# to the installer only when a publish target is set. The address installed builds actually ask
+# is set at runtime from GAMEHUB_RELEASE_API_URL (<that address>/updates/win/, see
+# src/main/updater.ts), so the URL below is never contacted. Upload the three files to that
+# folder on the server to ship an update.
+publish:
+  provider: generic
+  url: https://localhost/updates/win/
 nsis:
+  artifactName: GameHub-Setup-${version}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
