@@ -221,6 +221,8 @@ export interface GameHubApi {
   // --- Browse extras ---
   /** Saves (or with empty text removes) the personal note for a server. */
   setServerNote(address: string, text: string): Promise<Settings>;
+  /** Drops a server from "Recently played" ("host:port"). */
+  removeRecent(address: string): Promise<Settings>;
 }
 
 export const API_METHODS = [
@@ -263,6 +265,7 @@ export const API_METHODS = [
   'closeDayZ',
   'cancelDownloads',
   'setServerNote',
+  'removeRecent',
 ] as const satisfies ReadonlyArray<keyof GameHubApi>;
 
 export type ApiMethod = (typeof API_METHODS)[number];

@@ -323,7 +323,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
 }
 
 /** A personal note on a server ("base near Zelen", "good admins"); saved when the field loses focus. */
-function NoteField({ note, onSave }: { note: string; onSave: (text: string) => void }) {
+export function NoteField({ note, onSave }: { note: string; onSave: (text: string) => void }) {
   const [text, setText] = useState(note);
   const [saved, setSaved] = useState(false);
   useEffect(() => setText(note), [note]);
@@ -354,7 +354,7 @@ function NoteField({ note, onSave }: { note: string; onSave: (text: string) => v
 }
 
 /** Server address that copies itself on click (and can still be selected by hand). */
-function CopyAddress({ address }: { address: string }) {
+export function CopyAddress({ address }: { address: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;

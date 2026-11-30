@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SavedServer, ServerDetails, ServerSummary, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
-import { ServerPanel } from '../components/ServerPanel';
-import { Button, Card } from '../components/ui';
+import { RefreshCw, WifiOff } from 'lucide-react';
+import { CopyAddress, NoteField, ServerPanel } from '../components/ServerPanel';
+import { Badge, Button, Card, Notice, Spinner, StarIcon } from '../components/ui';
 import { DirectConnect } from '../components/DirectConnect';
 import { DzsaImportButton } from '../components/DzsaImport';
 
@@ -14,13 +15,30 @@ export function ServersPage({ settings, onSettings }: { settings: Settings; onSe
   const [error, setError] = useState<string | null>(null);
   const [summaries, setSummaries] = useState<Record<string, ServerSummary>>({});
 
-  const query = useCallback(async (addr: string, queryPort?: number) => {
+  // Only the last click counts: an offline server takes seconds to time out, and its late answer
+  // must not land on top of a server picked after it.
+  const latest = useRef(0);
+  const [pending, setPending] = useState<string | null>(null);
+  const [offline, setOffline] = useState<{ server: SavedServer; error: string } | null>(null);
+
+  /** Opens a server. `saved` is set when it was picked from Favorites / Recently played. */
+  const query = useCallback(async (addr: string, queryPort?: number, saved?: SavedServer) => {
+    const id = ++latest.current;
     setLoading(true);
+    setPending(saved ? key(saved) : null);
     setError(null);
     const result = await api.queryServer(addr, queryPort);
+    if (id !== latest.current) return;
     setLoading(false);
-    if (result.ok) setSelected(result.value);
-    else setError(result.error);
+    setPending(null);
+    if (result.ok) {
+      setSelected(result.value);
+      setOffline(null);
+    } else if (saved) {
+      // A saved server that does not answer gets the short offline view instead of an error up in Direct Connect.
+      setSelected(null);
+      setOffline({ server: saved, error: result.error });
+    } else setError(result.error);
   }, []);
 
   const refreshList = useCallback(async () => {
@@ -46,8 +64,8 @@ export function ServersPage({ settings, onSettings }: { settings: Settings; onSe
       <aside className="flex min-h-0 w-80 shrink-0 flex-col gap-4 overflow-y-auto">
         <DirectConnect loading={loading} error={error} onQuery={(addr, queryPort) => void query(addr, queryPort)} />
 
-        <ServerList title="Favorites" servers={settings.favorites} summaries={summaries} onPick={(s) => query(key(s), s.queryPort)} empty="Star a server to keep it here." />
-        <ServerList title="Recently played" servers={settings.recent} summaries={summaries} onPick={(s) => query(key(s), s.queryPort)} empty="Servers you join appear here." />
+        <ServerList title="Favorites" servers={settings.favorites} summaries={summaries} pending={pending} onPick={(s) => query(key(s), s.queryPort, s)} empty="Star a server to keep it here." />
+        <ServerList title="Recently played" servers={settings.recent} summaries={summaries} pending={pending} onPick={(s) => query(key(s), s.queryPort, s)} empty="Servers you join appear here." />
         <Button variant="ghost" onClick={refreshList}>
           Refresh player counts
         </Button>
@@ -64,6 +82,19 @@ export function ServersPage({ settings, onSettings }: { settings: Settings; onSe
             onJoined={async () => onSettings(await api.getSettings())}
             note={settings.notes[key(selected)] ?? ''}
             onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
+          />
+        ) : offline ? (
+          <OfflinePanel
+            server={offline.server}
+            error={offline.error}
+            busy={pending === key(offline.server)}
+            isFavorite={settings.favorites.some((f) => key(f) === key(offline.server))}
+            isRecent={settings.recent.some((r) => key(r) === key(offline.server))}
+            onRetry={() => query(key(offline.server), offline.server.queryPort, offline.server)}
+            onToggleFavorite={async () => onSettings(await api.toggleFavorite(offline.server))}
+            onRemoveRecent={async () => onSettings(await api.removeRecent(key(offline.server)))}
+            note={settings.notes[key(offline.server)] ?? ''}
+            onSaveNote={async (text) => onSettings(await api.setServerNote(key(offline.server), text))}
           />
         ) : (
           <Card className="flex flex-1 items-center justify-center p-10 text-center text-muted">
@@ -82,12 +113,15 @@ function ServerList({
   title,
   servers,
   summaries,
+  pending,
   onPick,
   empty,
 }: {
   title: string;
   servers: SavedServer[];
   summaries: Record<string, ServerSummary>;
+  /** Server being asked right now: shows a spinner instead of its dot. */
+  pending: string | null;
   onPick: (s: SavedServer) => void;
   empty: string;
 }) {
@@ -103,7 +137,13 @@ function ServerList({
             return (
               <li key={key(s)}>
                 <button type="button" onClick={() => onPick(s)} className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-panel-2">
-                  <span className={`h-2 w-2 shrink-0 rounded-full ${sum ? (sum.online ? 'bg-good' : 'bg-bad') : 'bg-line'}`} />
+                  {pending === key(s) ? (
+                    <span className="-mx-1 flex shrink-0 text-muted">
+                      <Spinner />
+                    </span>
+                  ) : (
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${sum ? (sum.online ? 'bg-good' : 'bg-bad') : 'bg-line'}`} />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{sum?.name ?? s.name ?? key(s)}</span>
                     <span className="block truncate text-xs text-muted">
@@ -116,6 +156,80 @@ function ServerList({
           })}
         </ul>
       )}
+    </Card>
+  );
+}
+
+/**
+ * A saved server that does not answer (restart, wipe, gone): no mods or join button, but the
+ * address, the player's note and a way to try again or tidy the lists.
+ */
+function OfflinePanel({
+  server,
+  error,
+  busy,
+  isFavorite,
+  isRecent,
+  onRetry,
+  onToggleFavorite,
+  onRemoveRecent,
+  note,
+  onSaveNote,
+}: {
+  server: SavedServer;
+  error: string;
+  busy: boolean;
+  isFavorite: boolean;
+  isRecent: boolean;
+  onRetry: () => void;
+  onToggleFavorite: () => void;
+  onRemoveRecent: () => void;
+  note: string;
+  onSaveNote: (text: string) => void;
+}) {
+  const address = key(server);
+  return (
+    <Card className="flex min-h-0 flex-1 flex-col">
+      <header className="border-b border-line p-5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleFavorite}
+            title={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
+            className={`-ml-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded hover:bg-bg/60 ${isFavorite ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
+          >
+            <StarIcon />
+          </button>
+          <h2 className="truncate text-lg font-semibold" title={server.name ?? address}>
+            {server.name ?? address}
+          </h2>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+          <CopyAddress address={address} />
+          <Badge tone="bad">Offline</Badge>
+        </div>
+      </header>
+      <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-5">
+        <div className="flex items-start gap-3">
+          <WifiOff className="mt-0.5 size-5 shrink-0 text-bad" aria-hidden />
+          <div className="space-y-1">
+            <p className="text-ink">This server is not answering right now.</p>
+            <p className="text-sm text-muted">It may be restarting or wiping. Mods and the join button appear as soon as it answers again.</p>
+          </div>
+        </div>
+        <Notice tone="bad">{error}</Notice>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={onRetry} disabled={busy}>
+            {busy ? <Spinner /> : <RefreshCw className="size-4" aria-hidden />}
+            Try again
+          </Button>
+          {isFavorite && <Button onClick={onToggleFavorite}>Remove from favourites</Button>}
+          {isRecent && <Button onClick={onRemoveRecent}>Remove from recently played</Button>}
+        </div>
+        <div className="mt-auto">
+          <NoteField key={address} note={note} onSave={onSaveNote} />
+        </div>
+      </div>
     </Card>
   );
 }

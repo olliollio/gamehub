@@ -468,4 +468,10 @@ export class GameHubService {
     if (!parsed) return this.settings.get();
     return this.settings.setNote(`${parsed.host}:${parsed.port}`, text);
   }
+
+  removeRecent(address: string): Settings {
+    const parsed = parseAddress(address);
+    if (!parsed) return this.settings.get();
+    return this.settings.removeRecent(`${parsed.host}:${parsed.port}`);
+  }
 }
