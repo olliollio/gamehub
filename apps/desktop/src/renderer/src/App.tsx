@@ -47,7 +47,7 @@ export function App() {
 
   return (
     <div className="flex h-full">
-      <nav className="flex w-52 shrink-0 flex-col border-r border-line bg-panel">
+      <nav className="flex w-52 shrink-0 flex-col border-r border-box-line bg-panel">
         <div className="px-5 py-5">
           <div className="font-display text-xl font-bold tracking-wide">
             GAME<span className="text-accent">HUB</span>

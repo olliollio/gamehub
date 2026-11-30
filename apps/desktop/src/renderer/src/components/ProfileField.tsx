@@ -47,7 +47,7 @@ export function ProfileField({ value, onChange }: { value: string; onChange: (na
       <div className="flex gap-2">
         <select
           aria-label="DayZ profile"
-          className="min-w-0 flex-1 rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+          className="min-w-0 flex-1 rounded-md border border-line bg-field px-3 py-2 text-sm text-ink outline-none focus:border-accent"
           value={selectValue}
           onChange={(e) => {
             const v = e.target.value;
@@ -86,7 +86,7 @@ export function ProfileField({ value, onChange }: { value: string; onChange: (na
       <p className="text-xs text-muted">Other players see this name. Changing it here is safer than in-game, because DayZ keeps keybinds per profile.</p>
 
       {copySource && (
-        <div className="rounded-md border border-line bg-panel-2 p-3">
+        <div className="rounded-box border border-box-line bg-panel-2 p-3">
           <div className="text-sm">
             Copy <span className="font-medium">{copySource.name}</span> under a new name
           </div>

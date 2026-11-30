@@ -58,7 +58,7 @@ export function DownloadDock() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="mb-3 w-full rounded-md border border-line bg-panel-2 px-3 py-2 text-left text-xs hover:border-muted"
+          className="mb-3 w-full rounded-box border border-box-line bg-panel-2 px-3 py-2 text-left text-xs hover:bg-line"
           title="Open the download manager"
         >
           {open_.length > 0 ? (
