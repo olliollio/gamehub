@@ -70,6 +70,12 @@ export class SettingsStore {
   }
 
   /** Personal note for a server; empty text removes it. At most 500 notes are kept. */
+  removeRecent(address: string): Settings {
+    this.data = { ...this.data, recent: this.data.recent.filter((r) => serverKey(r) !== address) };
+    this.save();
+    return this.get();
+  }
+
   setNote(address: string, text: string): Settings {
     const notes = { ...this.data.notes };
     const trimmed = text.trim().slice(0, 500);
