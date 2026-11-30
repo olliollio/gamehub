@@ -1,4 +1,4 @@
-import type { GameId, GameMeta } from '@gamehub/games';
+import type { GameId, GameMeta, RustServerInfo } from '@gamehub/games';
 
 export type { GameId, GameMeta } from '@gamehub/games';
 
@@ -78,6 +78,8 @@ export interface ServerDetails {
   /** The server did not publish its full mod list. */
   modListIncomplete: boolean;
   pingMs: number;
+  /** Rust servers only. */
+  rust?: RustServerInfo;
 }
 
 export interface ServerSummary {
@@ -143,6 +145,8 @@ export interface BrowseServer {
   modIds: string[] | null;
   /** Join needs a password; null when not known yet. */
   passwordProtected: boolean | null;
+  /** Rust servers: wipe, team limit, gather rate, modes and region from the Steam tags. */
+  rust?: RustServerInfo;
 }
 
 export interface BrowseList {

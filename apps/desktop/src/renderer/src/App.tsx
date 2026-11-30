@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Compass, Puzzle, Settings as SettingsIcon, Star } from 'lucide-react';
-import type { GameMeta, PingStatus as PingProgress, Settings } from '../../shared/ipc';
+import type { GameId, GameMeta, PingStatus as PingProgress, Settings } from '../../shared/ipc';
 import { api } from './lib/api';
 import { Spinner } from './components/ui';
 import { DownloadDock } from './components/DownloadManager';
@@ -10,6 +10,7 @@ import { UpdateHint } from './components/AppUpdate';
 import { SideNav, type NavItem } from './components/SideNav';
 import { ServersPage } from './pages/ServersPage';
 import { BrowsePage } from './pages/BrowsePage';
+import { RustBrowsePage } from './pages/RustBrowsePage';
 import { ModsPage } from './pages/ModsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -26,6 +27,7 @@ export function App() {
   const [page, setPage] = useState<Page>('browse');
   const [settings, setSettings] = useState<Settings | null>(null);
   const [games, setGames] = useState<GameMeta[]>([]);
+  const [game, setGame] = useState<GameId>('dayz');
 
   useEffect(() => {
     void api.listGames().then(setGames);
@@ -55,7 +57,8 @@ export function App() {
           </div>
           <div className="text-xs text-muted">{games.length === 1 ? `${games[0]!.name} launcher` : 'Game launcher'}</div>
         </div>
-        <SideNav items={NAV} active={page} onSelect={setPage} />
+        {games.length > 1 && <GameSwitch games={games} value={game} onChange={(g) => { setGame(g); setPage('browse'); }} />}
+        <SideNav items={game === 'dayz' ? NAV : NAV.filter((n) => n.id === 'browse' || n.id === 'settings')} active={page} onSelect={setPage} />
         <div className="mt-auto px-5 py-4">
           <SetupHint onOpen={() => setPage('settings')} />
           <UpdateHint onOpen={() => setPage('settings')} />
@@ -64,9 +67,10 @@ export function App() {
         </div>
       </nav>
       <div className="min-w-0 flex-1 overflow-hidden">
-        {page === 'browse' && <BrowsePage settings={settings} onSettings={setSettings} />}
-        {page === 'servers' && <ServersPage settings={settings} onSettings={setSettings} />}
-        {page === 'mods' && <ModsPage />}
+        {page === 'browse' && game === 'dayz' && <BrowsePage settings={settings} onSettings={setSettings} />}
+        {page === 'browse' && game === 'rust' && <RustBrowsePage />}
+        {page === 'servers' && game === 'dayz' && <ServersPage settings={settings} onSettings={setSettings} />}
+        {page === 'mods' && game === 'dayz' && <ModsPage />}
         {page === 'settings' && <SettingsPage settings={settings} onSettings={setSettings} />}
       </div>
       <DzsaImport onImported={async () => setSettings(await api.getSettings())} onShowServers={() => setPage('servers')} />
@@ -95,6 +99,26 @@ function PingStatus() {
     <div className="flex items-center gap-2 text-xs text-muted">
       <Spinner />
       {snap.measured < snap.total ? `Measuring ping ${snap.measured}/${snap.total}` : 'Refining ping…'}
+    </div>
+  );
+}
+
+/** Picks the game the browser shows; only there when more than one game is switched on. */
+function GameSwitch({ games, value, onChange }: { games: GameMeta[]; value: GameId; onChange: (g: GameId) => void }) {
+  return (
+    <div className="mx-3 mb-4 flex rounded-md bg-bg/60 p-1" role="tablist" aria-label="Game">
+      {games.map((g) => (
+        <button
+          key={g.id}
+          type="button"
+          role="tab"
+          aria-selected={g.id === value}
+          onClick={() => onChange(g.id)}
+          className={`flex-1 rounded px-2 py-1.5 font-ui text-xs transition-colors ${g.id === value ? 'bg-panel-2 text-ink' : 'text-muted hover:text-ink'}`}
+        >
+          {g.name}
+        </button>
+      ))}
     </div>
   );
 }

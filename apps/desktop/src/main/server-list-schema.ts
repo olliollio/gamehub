@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { PublicServer, ServerListResponse } from '@gamehub/dayz-core';
+import { GAME_IDS, type GameServer, type GameServerListResponse, type RustServerInfo } from '@gamehub/games';
 
 /** Upper bound for one list; DayZ has a few thousand populated servers. */
 export const MAX_SERVERS = 50_000;
@@ -84,4 +85,45 @@ export function parseServerList(raw: unknown): ServerListResponse {
 
   const generatedAt = typeof body['generatedAt'] === 'number' && Number.isFinite(body['generatedAt']) ? body['generatedAt'] : 0;
   return { generatedAt, servers, modNames };
+}
+
+const RUST_MODES = ['vanilla', 'pve', 'hardcore', 'softcore', 'roleplay', 'creative', 'modded', 'premium'] as const;
+
+const rustInfo = z.object({
+  lastWipe: z.number().nullable().catch(null),
+  wipeCycle: z.enum(['weekly', 'biweekly', 'monthly']).nullable().catch(null),
+  teamLimit: z.number().int().min(0).max(1000).nullable().catch(null),
+  gatherRate: z.number().min(0).max(100_000).nullable().catch(null),
+  modes: z.array(z.string()).max(20).transform((m) => m.filter((x): x is RustServerInfo['modes'][number] => (RUST_MODES as readonly string[]).includes(x))).catch([]),
+  region: z.string().regex(/^[A-Z]{2}$/).nullable().catch(null),
+  queue: z.number().int().min(0).max(10_000).catch(0),
+});
+
+const gameServer = z.object({
+  address: publicServer.shape.address,
+  queryPort: port,
+  name: z.string().transform((s) => s.slice(0, 256)),
+  map: z.string().transform((s) => s.slice(0, 64)),
+  players: z.number().int().min(0).max(10_000),
+  maxPlayers: z.number().int().min(0).max(10_000),
+  version: z.string().transform((s) => s.slice(0, 32)),
+  lastPopulated: z.number().catch(0),
+  rust: rustInfo.optional().catch(undefined),
+});
+
+/** Like parseServerList, for games without client mods (`/v1/games/<game>/servers`). */
+export function parseGameServerList(raw: unknown): GameServerListResponse {
+  if (typeof raw !== 'object' || raw === null) throw new Error('Server list has an unexpected format');
+  const body = raw as Record<string, unknown>;
+  if (!Array.isArray(body['servers']) || !GAME_IDS.includes(body['game'] as never)) throw new Error('Server list has an unexpected format');
+  const servers: GameServer[] = [];
+  const seen = new Set<string>();
+  for (const entry of body['servers'].slice(0, MAX_SERVERS)) {
+    const parsed = gameServer.safeParse(entry);
+    if (!parsed.success || seen.has(parsed.data.address)) continue;
+    seen.add(parsed.data.address);
+    servers.push(parsed.data as GameServer);
+  }
+  const generatedAt = typeof body['generatedAt'] === 'number' && Number.isFinite(body['generatedAt']) ? body['generatedAt'] : 0;
+  return { game: body['game'] as GameServerListResponse['game'], generatedAt, servers };
 }
