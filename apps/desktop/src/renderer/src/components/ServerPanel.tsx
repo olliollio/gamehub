@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
 import { Check, Copy, RefreshCw, X } from 'lucide-react';
+import { useAnimate, useReducedMotion } from 'motion/react';
 import { Badge, Button, Card, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
@@ -19,6 +20,8 @@ interface Props {
   /** The player's own note for this server. */
   note?: string;
   onSaveNote?: (text: string) => void;
+  /** Where the new server sits in the list relative to the previous one; the panel slides in from there. */
+  enterFrom?: 'above' | 'below';
 }
 
 const statusBadge: Record<ServerMod['status'], { tone: 'good' | 'warn' | 'bad' | 'accent'; label: string }> = {
@@ -36,7 +39,7 @@ const statusRank: Record<ServerMod['status'], number> = { downloading: 0, missin
 /** Icon buttons in the header (refresh, close): square tile, accent on hover. */
 const SQUARE_BUTTON = 'flex size-9 items-center justify-center rounded-md bg-panel-2 text-ink transition-colors hover:bg-accent hover:text-accent-ink';
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote, enterFrom }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
@@ -74,6 +77,25 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setPassword('');
     setAskClose(false);
   }, [server.host, server.port]);
+
+  // Make a server change visible: the panel slides in from where the new server sits in the list
+  // (from the right when that is unknown) and the header lights up in the accent colour.
+  // With "reduce motion" switched on in Windows only the fade and the light-up stay.
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+  const reduceMotion = useReducedMotion();
+  // Layout effect: start before the browser paints, so the new content never flashes up unanimated.
+  useLayoutEffect(() => {
+    const el = scope.current;
+    if (!el) return;
+    el.style.opacity = '0';
+    const y = reduceMotion ? 0 : enterFrom === 'above' ? -12 : enterFrom === 'below' ? 12 : 0;
+    const x = reduceMotion || enterFrom ? 0 : 12;
+    // Clear the transform afterwards: a transformed parent would pin the fixed launch overlay to the panel.
+    void animate(el, { opacity: [0, 1], x: [x, 0], y: [y, 0] }, { duration: reduceMotion ? 0.12 : 0.2, ease: 'easeOut' }).then(() => {
+      el.style.transform = '';
+    });
+    void animate('[data-flash]', { opacity: [1, 0] }, { duration: 0.9, ease: 'easeOut' });
+  }, [server.host, server.port]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mods = useMemo(
     () =>
@@ -182,8 +204,10 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const currentPct = currentProgress && currentProgress.bytesTotal > 0 ? Math.round((currentProgress.bytesDone / currentProgress.bytesTotal) * 100) : null;
 
   return (
+    <div ref={scope} className="flex min-h-0 flex-1 flex-col">
     <Card className="flex min-h-0 flex-1 flex-col">
-      <header className="flex items-start gap-4 border-b border-line p-5">
+      <header className="relative flex items-start gap-4 border-b border-line p-5">
+        <span data-flash aria-hidden className="pointer-events-none absolute inset-0 rounded-t-box bg-accent/15 opacity-0" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <button
@@ -319,6 +343,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       </footer>
       {launch && <LaunchOverlay phase={launch} serverName={server.name} onClose={() => setLaunch(null)} />}
     </Card>
+    </div>
   );
 }
 
