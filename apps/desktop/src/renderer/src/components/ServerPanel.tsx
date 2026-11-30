@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { RefreshCw, X } from 'lucide-react';
+import { Check, Copy, RefreshCw, X } from 'lucide-react';
 import { Badge, Button, Card, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
@@ -199,9 +199,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             </h2>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
-            <span className="font-mono">
-              {server.host}:{server.port}
-            </span>
+            <CopyAddress address={`${server.host}:${server.port}`} />
             <Badge>{server.map}</Badge>
             <Badge tone={server.players >= server.maxPlayers ? 'warn' : 'muted'}>
               {server.players}/{server.maxPlayers} players{server.queue ? ` · ${server.queue} in queue` : ''}
@@ -352,5 +350,36 @@ function NoteField({ note, onSave }: { note: string; onSave: (text: string) => v
         className="w-full resize-none rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
       />
     </label>
+  );
+}
+
+/** Server address that copies itself on click (and can still be selected by hand). */
+function CopyAddress({ address }: { address: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await navigator.clipboard.writeText(address);
+        setCopied(true);
+      }}
+      title="Copy address"
+      className="group -ml-1 inline-flex items-center gap-1.5 rounded px-1 py-0.5 font-mono select-text hover:bg-panel-2 hover:text-ink"
+    >
+      {address}
+      {copied ? (
+        <span className="flex items-center gap-1 font-sans text-xs text-accent">
+          <Check className="size-3.5" aria-hidden />
+          Copied
+        </span>
+      ) : (
+        <Copy className="size-3.5 opacity-50 group-hover:opacity-100" aria-hidden />
+      )}
+    </button>
   );
 }
