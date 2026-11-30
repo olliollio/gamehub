@@ -1,8 +1,8 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseDzsaServerCache, parseDzsaSettings, readDzsaData } from '../src/dzsa.js';
+import { defaultDzsaDirs, parseDzsaServerCache, parseDzsaSettings, readDzsaData } from '../src/dzsa.js';
 
 const settings = {
   guid: 'x',
@@ -50,5 +50,28 @@ describe('readDzsaData', () => {
     expect(data.found).toBe(true);
     expect(data.favourites).toHaveLength(2);
     expect(data.known.size).toBe(0);
+  });
+
+  it('picks the candidate folder whose settings.json changed last', () => {
+    const missing = mkdtempSync(path.join(tmpdir(), 'dzsa-none-'));
+    const older = mkdtempSync(path.join(tmpdir(), 'dzsa-old-'));
+    const newer = mkdtempSync(path.join(tmpdir(), 'dzsa-new-'));
+    writeFileSync(path.join(older, 'settings.json'), JSON.stringify({ favourites: [] }));
+    writeFileSync(path.join(newer, 'settings.json'), JSON.stringify(settings));
+    utimesSync(path.join(older, 'settings.json'), new Date(2020, 0, 1), new Date(2020, 0, 1));
+    const data = readDzsaData([missing, older, newer]);
+    expect(data.found).toBe(true);
+    expect(data.dir).toBe(newer);
+    expect(data.favourites).toHaveLength(2);
+    expect(readDzsaData([missing]).found).toBe(false);
+    expect(readDzsaData([]).found).toBe(false);
+  });
+});
+
+describe('defaultDzsaDirs', () => {
+  it('lists the AppData folder and the Documents folder', () => {
+    const dirs = defaultDzsaDirs('D:\\Docs');
+    expect(dirs.at(-1)).toBe(path.join('D:\\Docs', 'dzsalauncher'));
+    if (process.env['LOCALAPPDATA']) expect(dirs[0]).toBe(path.join(process.env['LOCALAPPDATA'], 'DZSALauncher', 'data'));
   });
 });

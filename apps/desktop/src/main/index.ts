@@ -3,6 +3,7 @@ import log from 'electron-log/main';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
+import { defaultDzsaDirs } from '@gamehub/dayz-core';
 import { GAME_IDS, type GameId } from '@gamehub/games';
 import { DOWNLOAD_QUEUE_ACTIONS, channel, type ApiMethod, type JoinRequest } from '../shared/ipc';
 import { createAdapters, type GameAdapter } from './games';
@@ -196,7 +197,7 @@ async function start(): Promise<void> {
   const service = new GameHubService(store, log, () => mainWindow);
   serviceRef = service;
   service.initialise();
-  const dzsa = new DzsaImporter(store, log, app.getPath('userData'), process.env['GAMEHUB_DZSA_DIR']);
+  const dzsa = new DzsaImporter(store, log, app.getPath('userData'), process.env['GAMEHUB_DZSA_DIR'] || defaultDzsaDirs(app.getPath('documents')));
   registerIpc(service, {
     findDzsaImport: () => dzsa.preview(),
     runDzsaImport: () => dzsa.run(),

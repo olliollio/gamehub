@@ -21,7 +21,8 @@ export class DzsaImporter {
     private readonly settings: SettingsStore,
     private readonly logger: typeof log,
     userDataDir: string,
-    private readonly dzsaDir?: string,
+    /** Folder(s) to look for DZSA data in; the first with the newest settings.json wins. */
+    private readonly dzsaDir?: string | readonly string[],
   ) {
     this.markerFile = path.join(userDataDir, 'dzsa-import.json');
   }
