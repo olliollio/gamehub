@@ -56,3 +56,19 @@ jobs:
           ACME_EMAIL: ci@example.com
           STEAM_API_KEY: x
           POSTGRES_PASSWORD: x
+
+  website:
+    # The marketing site (website/, Astro). Only checks that it still builds.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run build

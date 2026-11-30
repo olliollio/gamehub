@@ -1,0 +1,36 @@
+---
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="wrap inner">
+    <a class="logo" href="#top">GAME<span>HUB</span></a>
+    <p class="meta">GameHub is not affiliated with Bohemia Interactive, Facepunch or Valve.</p>
+    <p class="meta">© {year} GameHub</p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    padding: 40px 0;
+    border-top: 1px solid var(--line);
+    background: var(--bg-deep);
+  }
+  .inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .logo {
+    font: 800 20px/1 var(--font-sans);
+    text-decoration: none;
+  }
+  .logo span {
+    color: var(--accent);
+  }
+  p {
+    margin: 0;
+  }
+</style>

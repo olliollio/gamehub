@@ -1,0 +1,43 @@
+---
+// A big sentence whose words light up one after another as you scroll past.
+// Words wrapped in *stars* are drawn in the accent colour.
+const text =
+  'No more hunting for mod lists. No more failed joins. Pick a server and *GameHub* *does* *the* *rest:* mods, updates, launch.';
+const words = text.split(' ').map((w) => ({ accent: w.startsWith('*'), text: w.replaceAll('*', '') }));
+---
+
+<section class="statement" data-statement>
+  <div class="wrap">
+    <p class="eyebrow">Why GameHub</p>
+    <p class="text">
+      {
+        words.map((w) => (
+          <>
+            <span class:list={['w', { accent: w.accent }]} data-word>
+              {w.text}
+            </span>{' '}
+          </>
+        ))
+      }
+    </p>
+  </div>
+</section>
+
+<style>
+  .statement {
+    padding: clamp(100px, 20vh, 220px) 0;
+  }
+  .text {
+    max-width: 1280px;
+    margin: 32px 0 0;
+    font: 600 clamp(34px, 5.4vw, 88px) / 1.05 var(--font-display);
+    letter-spacing: -0.015em;
+  }
+  .accent {
+    color: var(--accent);
+  }
+  /* Dimmed until scrolled into view (only when animations are on) */
+  :global(.motion) .w {
+    opacity: 0.14;
+  }
+</style>

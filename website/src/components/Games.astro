@@ -1,0 +1,152 @@
+---
+import { Image } from 'astro:assets';
+import rust from '../assets/shots/rust-preview.png';
+
+const games = [
+  { name: 'DayZ', state: 'Available', live: true },
+  { name: 'Rust', state: 'In development', live: false },
+  { name: 'Arma 3', state: 'Planned', live: false },
+  { name: 'Project Zomboid', state: 'Planned', live: false },
+  { name: 'ARK', state: 'Planned', live: false },
+];
+---
+
+<section class="games" id="games">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow" data-reveal>More than one game</p>
+      <h2 class="display title" data-reveal>One hub.<br /><span class="accent">Many</span> worlds.</h2>
+      <p class="intro" data-reveal>
+        GameHub starts with DayZ, but it is built for every game that lives on community servers. Each game
+        gets its own filters, like wipe day and team size for Rust.
+      </p>
+    </div>
+
+    <div class="body">
+      <ol class="list">
+        {
+          games.map((g, i) => (
+            <li class:list={['row', { live: g.live }]} data-game-row>
+              <span class="idx meta">{String(i + 1).padStart(2, '0')}</span>
+              <span class="name">{g.name}</span>
+              <span class="state">{g.state}</span>
+            </li>
+          ))
+        }
+      </ol>
+      <figure class="preview" data-reveal>
+        <div class="frame" data-parallax>
+          <Image
+            src={rust}
+            alt="Preview of the Rust server list in GameHub with filters for wipe, team size, rate and region."
+            widths={[640, 1024, 1400]}
+            sizes="(min-width: 1000px) 45vw, 100vw"
+          />
+        </div>
+        <figcaption class="meta">Rust in GameHub, early preview</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<style>
+  .games {
+    padding: clamp(90px, 16vh, 180px) 0;
+  }
+  .accent {
+    color: var(--accent);
+  }
+  .title {
+    margin-top: 24px;
+    font-size: clamp(56px, 9vw, 150px);
+  }
+  .intro {
+    max-width: 600px;
+    margin: 28px 0 0;
+    font-size: 19px;
+    color: var(--muted);
+  }
+  .body {
+    display: grid;
+    gap: 56px;
+    margin-top: clamp(56px, 9vh, 100px);
+  }
+  @media (min-width: 1000px) {
+    .body {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px 1fr auto;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 8px;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  /* Accent wash slides in from the left on hover */
+  .row::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--panel);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s var(--ease-out);
+  }
+  .row:hover::before {
+    transform: scaleX(1);
+  }
+  .name {
+    font: 700 clamp(30px, 3.6vw, 56px) / 1 var(--font-display);
+    text-transform: uppercase;
+    color: var(--muted);
+    transition:
+      color 0.3s,
+      transform 0.5s var(--ease-out);
+  }
+  .row:hover .name {
+    transform: translateX(10px);
+    color: var(--ink);
+  }
+  .live .name {
+    color: var(--ink);
+  }
+  .state {
+    font: 500 12px/1 var(--font-ui);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 7px 10px;
+    border-radius: var(--radius);
+    background: var(--panel-2);
+  }
+  .live .state {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .preview {
+    margin: 0;
+  }
+  .frame {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1px rgb(231 229 220 / 0.06),
+      0 40px 80px -30px rgb(0 0 0 / 0.9);
+  }
+  figcaption {
+    margin-top: 14px;
+  }
+</style>

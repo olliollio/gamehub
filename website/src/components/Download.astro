@@ -1,0 +1,80 @@
+---
+import DownloadButton from './DownloadButton.astro';
+---
+
+<section class="download" id="download" data-download-section>
+  <div class="glow" aria-hidden="true" data-download-glow></div>
+  <div class="wrap inner">
+    <p class="eyebrow" data-reveal>Free for Windows</p>
+    <h2 class="display title" data-download-title>
+      <span>Ready</span>
+      <span class="accent">to play?</span>
+    </h2>
+    <div class="cta" data-reveal>
+      <DownloadButton big />
+      <ul class="facts meta">
+        <li>No account needed</li>
+        <li>Updates itself in the background</li>
+        <li>Steam and DayZ required</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .download {
+    position: relative;
+    padding: clamp(120px, 22vh, 240px) 0;
+    overflow: hidden;
+    border-top: 1px solid var(--line);
+  }
+  .glow {
+    position: absolute;
+    left: 50%;
+    bottom: -40%;
+    width: min(1600px, 160vw);
+    aspect-ratio: 2 / 1;
+    translate: -50% 0;
+    background: radial-gradient(closest-side, rgb(181 196 90 / 0.28), transparent);
+    filter: blur(30px);
+    pointer-events: none;
+  }
+  .inner {
+    position: relative;
+    text-align: center;
+  }
+  .title {
+    margin-top: 28px;
+    font-size: clamp(72px, 16vw, 280px);
+    line-height: 0.85;
+  }
+  .title span {
+    display: block;
+  }
+  .accent {
+    color: var(--accent);
+  }
+  .cta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    margin-top: clamp(40px, 7vh, 72px);
+  }
+  .cta :global(.dl) {
+    align-items: center;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 28px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .facts li::before {
+    content: '✓ ';
+    color: var(--accent);
+  }
+</style>

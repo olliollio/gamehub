@@ -1,0 +1,50 @@
+# GameHub website
+
+One long page with jump links: hero, features, numbers, "plays fair", games, FAQ, download.
+Built with [Astro](https://astro.build) (plain HTML/CSS at the end, very little JavaScript).
+
+## Start it locally
+
+From the repository root:
+
+```bash
+npm run web
+```
+
+Then open http://localhost:4321. Changes to files in `src/` show up right away.
+
+## Build for the server
+
+```bash
+cd website
+npm install
+npm run build      # writes the finished site to website/dist/
+npm run preview    # optional: look at the built version on http://localhost:4321
+```
+
+`dist/` can be served by any web server. On the VPS, Caddy serves `deploy/site/` today (the small
+placeholder page); switching it to this site is a later step.
+
+## Where things are
+
+| Path | What |
+| --- | --- |
+| `src/pages/index.astro` | The page: order of the sections |
+| `src/components/` | One file per section (`Hero`, `Features`, `Faq`, …) with its own styles |
+| `src/styles/tokens.css` | Colours, fonts, sizes. Same values as the launcher |
+| `src/scripts/motion.ts` | Smooth scrolling ([Lenis](https://lenis.darkroom.engineering)) and all scroll animations ([GSAP ScrollTrigger](https://gsap.com/docs/v3/Plugins/ScrollTrigger/)) |
+| `src/assets/shots/` | Launcher screenshots (placeholders). Astro turns them into small WebP files |
+
+## Motion and accessibility
+
+- Visitors whose system is set to "reduce motion" get normal scrolling and no animations;
+  everything is visible right away. Same without JavaScript.
+- The sideways feature section only runs on screens 900 px and wider; phones get a plain list.
+- Fonts (Inter, JetBrains Mono, Oxanium) are bundled with the site, so no requests to Google.
+
+## Placeholders
+
+- Numbers in the hero and the stats section are fixed values from late November 2026. They can later
+  come live from the server API.
+- The download button asks `/v1/app/latest` on the same domain (like the old page); until the server
+  is online it says "Coming soon".

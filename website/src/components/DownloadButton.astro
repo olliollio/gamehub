@@ -1,0 +1,44 @@
+---
+interface Props {
+  big?: boolean;
+}
+const { big = false } = Astro.props;
+---
+
+<div class="dl">
+  <a class:list={['btn', { 'btn--big': big }]} href="/download/windows" data-download aria-disabled="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"></path>
+    </svg>
+    Download for Windows
+  </a>
+  <span class="meta" data-version>Checking the latest version…</span>
+</div>
+
+<script>
+  // The server (deploy/, /v1/app/latest) knows the newest installer. Until it is online the
+  // button stays dimmed and says "Coming soon".
+  type Release = { version: string; releaseDate?: string };
+
+  const buttons = document.querySelectorAll<HTMLAnchorElement>('[data-download]');
+  const labels = document.querySelectorAll<HTMLElement>('[data-version]');
+  const show = (text: string) => labels.forEach((l) => (l.textContent = text));
+
+  fetch('/v1/app/latest')
+    .then((r) => (r.ok ? (r.json() as Promise<Release>) : null))
+    .then((release) => {
+      if (!release?.version) return show('Coming soon · Windows 10 and 11');
+      buttons.forEach((b) => b.removeAttribute('aria-disabled'));
+      const date = release.releaseDate ? ' · ' + new Date(release.releaseDate).toLocaleDateString() : '';
+      show(`Version ${release.version}${date} · Windows 10 and 11`);
+    })
+    .catch(() => show('Coming soon · Windows 10 and 11'));
+</script>
+
+<style>
+  .dl {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+</style>

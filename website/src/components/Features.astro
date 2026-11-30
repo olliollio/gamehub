@@ -1,0 +1,240 @@
+---
+import { Image } from 'astro:assets';
+import detail from '../assets/shots/detail-1600.png';
+import mods from '../assets/shots/mods-after-downloads.png';
+import launch from '../assets/shots/launch-overlay.png';
+import dzsa from '../assets/shots/dzsa-welcome.png';
+
+const features = [
+  {
+    title: 'Every server. Filtered.',
+    text: 'Thousands of servers, sorted by players. Filter by map, 1PP or 3PP, ping, mods and more. Open one and see its mods, version and time of day at a glance.',
+    tags: ['Map', '1PP / 3PP', 'Ping', 'Mods', 'Favourites'],
+    img: detail,
+    alt: 'Server list with the detail panel of a server: address, players, ping and the list of its mods with size and status.',
+  },
+  {
+    title: 'Mods, handled.',
+    text: 'GameHub knows which mods a server needs and which you already have. Missing or outdated ones download through Steam before you join. Clean up old mods in one place.',
+    tags: ['Steam Workshop', 'Auto update', 'Clean up'],
+    img: mods,
+    alt: 'Mods page: hundreds of installed mods with status, size, last use and buttons to update or unsubscribe.',
+  },
+  {
+    title: 'One click to join.',
+    text: 'Press Join and DayZ starts with exactly the right mods, straight onto the server. No launch parameters, no copy and paste.',
+    tags: ['Direct connect', 'Right mods', 'Queue info'],
+    img: launch,
+    alt: 'Overlay "Game is starting" while DayZ loads and connects to the chosen server.',
+  },
+  {
+    title: 'Bring your servers.',
+    text: 'Coming from DZSA Launcher? GameHub finds it and imports your favourite and recently played servers. DZSA Launcher itself stays untouched.',
+    tags: ['DZSA import', 'Favourites', 'Notes'],
+    img: dzsa,
+    alt: 'Welcome dialog offering to import 95 favourite and 30 recently played servers from DZSA Launcher.',
+  },
+];
+---
+
+<section class="features" id="features" data-features>
+  <div class="track" data-features-track>
+    <div class="intro panel">
+      <p class="eyebrow">What it does</p>
+      <h2 class="display big">
+        Built<br />for <span class="accent">the</span><br />grind.
+      </h2>
+      <p class="hint meta" aria-hidden="true">Scroll <span>→</span></p>
+    </div>
+
+    {
+      features.map((f, i) => (
+        <article class="panel feature" data-feature>
+          <div class="copy">
+            <span class="num">{String(i + 1).padStart(2, '0')}</span>
+            <h3 class="display title">{f.title}</h3>
+            <p class="text">{f.text}</p>
+            <ul class="tags">
+              {f.tags.map((t) => (
+                <li>{t}</li>
+              ))}
+            </ul>
+          </div>
+          <div class="frame">
+            <div class="img" data-feature-img>
+              <Image src={f.img} alt={f.alt} widths={[640, 1024, 1600]} sizes="(min-width: 900px) 55vw, 100vw" />
+            </div>
+          </div>
+        </article>
+      ))
+    }
+  </div>
+  <div class="bar" aria-hidden="true"><span data-features-bar></span></div>
+</section>
+
+<style>
+  .features {
+    position: relative;
+    background: var(--bg-deep);
+    border-block: 1px solid var(--line);
+  }
+  .accent {
+    color: var(--accent);
+  }
+
+  /* Phones, tablets and reduced motion: a plain vertical list. */
+  .track {
+    display: flex;
+    flex-direction: column;
+  }
+  .panel {
+    padding: clamp(72px, 12vh, 120px) var(--gutter);
+  }
+  .big {
+    margin-top: 24px;
+    font-size: clamp(72px, 13vw, 200px);
+  }
+  .hint {
+    display: none;
+  }
+  .feature {
+    display: grid;
+    gap: 40px;
+    border-top: 1px solid var(--line);
+  }
+  .num {
+    display: block;
+    font: 500 15px/1 var(--font-ui);
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+  .title {
+    margin-top: 18px;
+    font-size: clamp(44px, 5.6vw, 96px);
+  }
+  .text {
+    max-width: 520px;
+    margin: 24px 0 0;
+    font-size: 18px;
+    color: var(--muted);
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tags li {
+    padding: 7px 12px;
+    border-radius: var(--radius);
+    background: var(--panel-2);
+    font: 500 12px/1 var(--font-ui);
+    letter-spacing: 0.04em;
+  }
+  .frame {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--panel);
+    box-shadow:
+      0 0 0 1px rgb(231 229 220 / 0.06),
+      0 40px 80px -30px rgb(0 0 0 / 0.9);
+  }
+  .img {
+    will-change: transform;
+  }
+
+  .bar {
+    display: none;
+  }
+
+  /*
+   * Wide screens with animations on: the section sticks to the screen and the panels slide
+   * sideways while you scroll down (motion.ts moves the track).
+   */
+  @media (min-width: 900px) {
+    :global(.motion) .features {
+      height: 100vh;
+      overflow: hidden;
+    }
+    :global(.motion) .track {
+      flex-direction: row;
+      height: 100%;
+      width: max-content;
+      will-change: transform;
+    }
+    :global(.motion) .panel {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 100%;
+      padding-top: calc(var(--nav-h) + 24px);
+    }
+    :global(.motion) .intro {
+      width: min(58vw, 860px);
+    }
+    :global(.motion) .hint {
+      display: block;
+      margin-top: 40px;
+    }
+    :global(.motion) .hint span {
+      display: inline-block;
+      animation: nudge 1.6s ease-in-out infinite;
+    }
+    :global(.motion) .feature {
+      width: 92vw;
+      max-width: 1600px;
+      display: grid;
+      grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+      align-items: center;
+      gap: clamp(32px, 4vw, 72px);
+      border-top: 0;
+      border-left: 1px solid var(--line);
+    }
+    :global(.motion) .frame {
+      aspect-ratio: 16 / 10;
+    }
+    :global(.motion) .img {
+      height: 100%;
+    }
+    :global(.motion) .img :global(img) {
+      height: 100%;
+      width: 100%;
+      object-fit: cover;
+      object-position: left top;
+    }
+    :global(.motion) .bar {
+      display: block;
+      position: absolute;
+      left: var(--gutter);
+      right: var(--gutter);
+      bottom: 32px;
+      height: 2px;
+      background: var(--line);
+    }
+    :global(.motion) .bar span {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+  }
+  @media (min-width: 900px) and (max-width: 1200px) {
+    :global(.motion) .feature {
+      grid-template-columns: 1fr;
+      width: 80vw;
+      gap: 28px;
+    }
+    :global(.motion) .frame {
+      max-height: 46vh;
+    }
+  }
+  @keyframes nudge {
+    50% {
+      transform: translateX(8px);
+    }
+  }
+</style>

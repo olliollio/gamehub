@@ -1,0 +1,54 @@
+---
+// Numbers count up when they scroll into view. Placeholder values from the launcher's own
+// server list (end of November 2026); later they can come live from the server API.
+const stats = [
+  { value: 3500, suffix: '+', label: 'DayZ servers in the list' },
+  { value: 16000, suffix: '+', label: 'Players online in the evening' },
+  { value: 1, suffix: '', label: 'Click from the list into the game' },
+];
+const fmt = (n: number) => n.toLocaleString('en-US');
+---
+
+<section class="stats" data-stats>
+  <div class="wrap grid">
+    {
+      stats.map((s) => (
+        <div class="stat" data-reveal>
+          <p class="display value">
+            <span data-count={s.value}>{fmt(s.value)}</span>
+            <span class="suffix">{s.suffix}</span>
+          </p>
+          <p class="label meta">{s.label}</p>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .stats {
+    padding: clamp(90px, 16vh, 180px) 0;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 48px 32px;
+  }
+  .stat {
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+  .value {
+    font-size: clamp(64px, 8vw, 136px);
+    font-variant-numeric: tabular-nums;
+  }
+  .suffix {
+    color: var(--accent);
+  }
+  .label {
+    margin: 16px 0 0;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+</style>
