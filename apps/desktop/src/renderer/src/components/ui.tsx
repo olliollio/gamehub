@@ -41,9 +41,17 @@ const tones: Record<Tone, string> = {
   muted: 'text-muted border-line bg-panel-2',
   accent: 'text-accent border-accent/40 bg-accent/10',
 };
+const badgeTones: Record<Tone, string> = {
+  good: 'text-good bg-good/15',
+  warn: 'text-warn bg-warn/15',
+  bad: 'text-bad bg-bad/15',
+  muted: 'text-muted bg-panel-2',
+  accent: 'text-accent bg-accent/15',
+};
 
 export function Badge({ tone = 'muted', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`inline-flex items-center rounded border px-1.5 py-0.5 font-ui text-[11px] whitespace-nowrap ${tones[tone]}`}>{children}</span>;
+  // Test: pills without a frame; the tone's fill carries the colour (border-box-line is transparent).
+  return <span className={`inline-flex items-center rounded border border-box-line px-1.5 py-0.5 font-ui text-[11px] whitespace-nowrap ${badgeTones[tone]}`}>{children}</span>;
 }
 
 export function Notice({ tone = 'warn', children }: { tone?: Tone; children: ReactNode }) {
