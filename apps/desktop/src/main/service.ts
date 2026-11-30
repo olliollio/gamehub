@@ -18,6 +18,7 @@ import {
   queryDayZServer,
   parseServerKeywords,
   queryInfo,
+  installedModsFingerprint,
   scanInstalledMods,
   type InstalledModScan,
 } from '@gamehub/dayz-core';
@@ -34,6 +35,7 @@ import type {
   BrowseList,
   BrowseServer,
   PingSnapshot,
+  PingStatus,
   DownloadProgress,
   EnvironmentStatus,
   GameStatus,
@@ -54,7 +56,10 @@ import { ModManager } from './mod-manager';
 import { PlaySetup } from './play-setup';
 
 const DEFAULT_GAME_PORT = 2302;
+/** A scan is reused without any disk access for this long. */
 const SCAN_TTL_MS = 60_000;
+/** After this a scan is redone even when the change marker looks the same. */
+const SCAN_MAX_AGE_MS = 5 * 60_000;
 /** How long after a launch a new start is refused while DayZ has not shown up yet. */
 const LAUNCH_GRACE_MS = 90_000;
 
@@ -92,7 +97,7 @@ export class GameHubService {
   /** Set while a launch is in progress or DayZ was started recently; blocks double starts. */
   private launchStartedAt = 0;
   private launching = false;
-  private scanCache: { at: number; steamPath: string | null; scan: InstalledModScan } | null = null;
+  private scanCache: { at: number; steamPath: string | null; fingerprint: string; scan: InstalledModScan } | null = null;
   private readonly mods: ModManager;
   private readonly setup: PlaySetup;
 
@@ -151,8 +156,12 @@ export class GameHubService {
     if (this.lastBrowse) this.pinger.start(this.lastBrowse.servers);
   }
 
-  getPings(): PingSnapshot {
-    return this.pinger.snapshot();
+  getPings(since?: number): PingSnapshot {
+    return this.pinger.snapshot(since);
+  }
+
+  getPingStatus(): PingStatus {
+    return this.pinger.status();
   }
 
   async pingServer(address: string, queryPort: number): Promise<number | null> {
@@ -243,13 +252,21 @@ export class GameHubService {
     return libraryPaths(this.settings.get().steamPath);
   }
 
+  /**
+   * Installed mods. Reading every mod folder blocks the main process, so a scan is reused:
+   * without `force` for up to a minute, and with `force` as long as Steam's workshop files
+   * show no change (two stat calls per library instead of a full rescan).
+   */
   private scan(force = false): InstalledModScan {
     const steamPath = this.settings.get().steamPath;
-    if (!force && this.scanCache && this.scanCache.steamPath === steamPath && Date.now() - this.scanCache.at < SCAN_TTL_MS) {
-      return this.scanCache.scan;
-    }
-    const scan = scanInstalledMods(this.libraries());
-    this.scanCache = { at: Date.now(), steamPath, scan };
+    const cache = this.scanCache;
+    const age = cache ? Date.now() - cache.at : Infinity;
+    if (cache && cache.steamPath === steamPath && !force && age < SCAN_TTL_MS) return cache.scan;
+    const libraries = this.libraries();
+    const fingerprint = installedModsFingerprint(libraries);
+    if (cache && cache.steamPath === steamPath && cache.fingerprint === fingerprint && age < SCAN_MAX_AGE_MS) return cache.scan;
+    const scan = scanInstalledMods(libraries);
+    this.scanCache = { at: Date.now(), steamPath, fingerprint, scan };
     return scan;
   }
 

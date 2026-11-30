@@ -157,12 +157,23 @@ export interface GameStatus {
   starting: boolean;
 }
 
-export interface PingSnapshot {
-  /** Game address → round trip in ms; null = no answer. Missing = not measured yet. */
-  pings: Record<string, number | null>;
+/** Progress of the background ping sweep, without the values (cheap to poll). */
+export interface PingStatus {
   running: boolean;
   measured: number;
   total: number;
+}
+
+export interface PingSnapshot extends PingStatus {
+  /**
+   * Game address → round trip in ms; null = no answer. Missing = not measured yet.
+   * With `since`, only the values that changed after that version.
+   */
+  pings: Record<string, number | null>;
+  /** Pass as `since` next time to receive only newer values. */
+  version: number;
+  /** True when `pings` holds every value, false when it only holds changes. */
+  full: boolean;
 }
 
 export interface GameHubApi {
@@ -171,7 +182,10 @@ export interface GameHubApi {
   listServers(game?: GameId): Promise<Result<BrowseList>>;
   /** Starts measuring ping to every server of the last loaded list (no-op while running or fresh). */
   startPingSweep(): Promise<void>;
-  getPings(): Promise<PingSnapshot>;
+  /** Ping values; with `since` (a previous `version`) only the ones that changed since then. */
+  getPings(since?: number): Promise<PingSnapshot>;
+  /** Sweep progress only, for the sidebar. */
+  getPingStatus(): Promise<PingStatus>;
   /** Re-queries one server (players, mods, ping) and updates the cached list. */
   refreshServer(address: string, queryPort: number, game?: GameId): Promise<Result<BrowseServer>>;
   /** Fast single ping (ICMP where answered, else A2S); also stored for the list. */
@@ -230,6 +244,7 @@ export const API_METHODS = [
   'listServers',
   'startPingSweep',
   'getPings',
+  'getPingStatus',
   'refreshServer',
   'pingServer',
   'prioritizePings',

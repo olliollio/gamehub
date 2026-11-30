@@ -1,17 +1,20 @@
 import { app } from 'electron';
 import type { ServerListResponse } from '@gamehub/dayz-core';
 import type { BrowseList } from '../shared/ipc';
+import { parseServerList } from './server-list-schema';
 
 /**
- * Base URL of the GameHub server list service. Overridable with GAMEHUB_API_URL;
+ * Base URL of the GameHub server list service. Overridable with GAMEHUB_API_URL in development;
  * the production URL is set once the domain is decided.
  */
 declare const __GAMEHUB_RELEASE_API_URL__: string;
 
 export function apiBaseUrl(): string | null {
-  const fromEnv = process.env['GAMEHUB_API_URL']?.trim();
-  if (fromEnv) return fromEnv.replace(/\/+$/, '');
-  if (!app.isPackaged) return 'http://127.0.0.1:8787';
+  if (!app.isPackaged) {
+    // Development only: installed builds always use the address baked in at build time.
+    const fromEnv = process.env['GAMEHUB_API_URL']?.trim();
+    return fromEnv ? fromEnv.replace(/\/+$/, '') : 'http://127.0.0.1:8787';
+  }
   // Release builds get the URL baked in at build time (electron.vite.config.ts); https only.
   const baked = typeof __GAMEHUB_RELEASE_API_URL__ === 'string' ? __GAMEHUB_RELEASE_API_URL__.trim() : '';
   return /^https:\/\//.test(baked) ? baked.replace(/\/+$/, '') : null;
@@ -30,8 +33,7 @@ export class ServerListClient {
     const res = await fetch(`${base}/v1/servers`, { headers, signal: AbortSignal.timeout(15_000) });
     if (res.status === 304 && this.cached) return this.cached;
     if (!res.ok) throw new Error(`Server list returned HTTP ${res.status}`);
-    const body = (await res.json()) as ServerListResponse;
-    if (!Array.isArray(body.servers)) throw new Error('Server list has an unexpected format');
+    const body = parseServerList(await res.json());
     this.cached = body;
     this.etag = res.headers.get('etag');
     return body;

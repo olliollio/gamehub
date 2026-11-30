@@ -19,6 +19,16 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   shortcutName: GameHub
+# Electron fuses: switches baked into GameHub.exe that turn off features an installed app
+# never needs. Without them the signed exe could be misused as a general Node.js runtime
+# (ELECTRON_RUN_AS_NODE, NODE_OPTIONS, --inspect), and app code could be swapped next to it.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableCookieEncryption: true
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 # Only ship the UI languages we support; saves ~45 MB of Chromium locales.
 electronLanguages:
   - en-US

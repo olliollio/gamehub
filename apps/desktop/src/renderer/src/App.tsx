@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Compass, Puzzle, Settings as SettingsIcon, Star } from 'lucide-react';
-import type { GameMeta, PingSnapshot, Settings } from '../../shared/ipc';
+import type { GameMeta, PingStatus as PingProgress, Settings } from '../../shared/ipc';
 import { api } from './lib/api';
 import { Spinner } from './components/ui';
 import { DownloadDock } from './components/DownloadManager';
@@ -74,11 +74,11 @@ export function App() {
 
 /** Quiet background-task note at the bottom of the sidebar. */
 function PingStatus() {
-  const [snap, setSnap] = useState<PingSnapshot | null>(null);
+  const [snap, setSnap] = useState<PingProgress | null>(null);
   useEffect(() => {
     let alive = true;
     const tick = async () => {
-      const next = await api.getPings();
+      const next = await api.getPingStatus();
       if (alive) setSnap(next);
     };
     void tick();
