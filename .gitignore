@@ -11,3 +11,9 @@ coverage/
 Thumbs.db
 smoke-out/
 apps/api/data/
+
+# Server deployment
+deploy/.env
+deploy/updates/**
+!deploy/updates/win/
+!deploy/updates/win/.gitkeep

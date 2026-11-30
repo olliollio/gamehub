@@ -13,6 +13,10 @@ export interface Config {
   /** Servers without players stay listed this long after they were last seen populated. */
   retentionMs: number;
   crawlConcurrency: number;
+  /** Postgres connection; without it snapshots are JSON files in dataDir. */
+  databaseUrl: string | null;
+  /** Folder with the desktop app's update files (`win/latest.yml` …); enables /download/windows. */
+  updatesDir: string | null;
 }
 
 const int = (value: string | undefined, fallback: number): number => {
@@ -34,5 +38,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     modListTtlMs: int(env['MOD_LIST_TTL_MINUTES'], 60) * 60_000,
     retentionMs: int(env['RETENTION_DAYS'], 7) * 86_400_000,
     crawlConcurrency: int(env['CRAWL_CONCURRENCY'], 16),
+    databaseUrl: env['DATABASE_URL']?.trim() || null,
+    updatesDir: env['UPDATES_DIR']?.trim() ? path.resolve(env['UPDATES_DIR'].trim()) : null,
   };
 }

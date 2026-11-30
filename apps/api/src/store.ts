@@ -23,7 +23,7 @@ export interface ServerRecord extends SteamServerEntry {
   password?: boolean | null;
 }
 
-interface Snapshot {
+export interface Snapshot {
   version: 1;
   servers: ServerRecord[];
   modNames: Record<string, string>;
@@ -144,20 +144,31 @@ export abstract class BaseStore<P> {
     };
   }
 
+  /** Everything needed to pick up after a restart (servers, crawled mod lists, mod names). */
+  snapshot(): Snapshot {
+    return { version: 1, servers: [...this.servers.values()], modNames: Object.fromEntries(this.modNames) };
+  }
+
+  /** Loads a snapshot from {@link snapshot}; anything unexpected is ignored. */
+  restore(snapshot: unknown): void {
+    const s = snapshot as Partial<Snapshot> | null;
+    if (!s || s.version !== 1 || !Array.isArray(s.servers)) return;
+    for (const rec of s.servers) this.servers.set(serverKey(rec.ip, rec.gamePort), rec);
+    for (const [id, name] of Object.entries(s.modNames ?? {})) this.modNames.set(id, name);
+    this.cache = null;
+  }
+
+  /** File snapshot in the data folder (used when no database is configured). */
   save(): void {
     mkdirSync(this.dataDir, { recursive: true });
     const file = path.join(this.dataDir, this.snapshotFile);
-    const snapshot: Snapshot = { version: 1, servers: [...this.servers.values()], modNames: Object.fromEntries(this.modNames) };
-    writeFileSync(`${file}.tmp`, JSON.stringify(snapshot));
+    writeFileSync(`${file}.tmp`, JSON.stringify(this.snapshot()));
     renameSync(`${file}.tmp`, file);
   }
 
   load(): void {
     try {
-      const snapshot = JSON.parse(readFileSync(path.join(this.dataDir, this.snapshotFile), 'utf8')) as Snapshot;
-      if (snapshot.version !== 1) return;
-      for (const s of snapshot.servers) this.servers.set(serverKey(s.ip, s.gamePort), s);
-      for (const [id, name] of Object.entries(snapshot.modNames)) this.modNames.set(id, name);
+      this.restore(JSON.parse(readFileSync(path.join(this.dataDir, this.snapshotFile), 'utf8')));
     } catch {
       // first start or unreadable snapshot – start empty
     }
