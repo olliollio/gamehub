@@ -266,7 +266,7 @@ export function ModsPage() {
       )}
 
       {selectedRows.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-panel-2 px-4 py-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 rounded-box border border-box-line bg-panel-2 px-4 py-2 text-sm">
           <span className="mr-2">
             {selectedRows.length} selected · {formatBytes(selectedRows.reduce((s, r) => s + r.size, 0))}
           </span>
@@ -493,7 +493,7 @@ function ConfirmUnsubscribe({ rows, onCancel, onConfirm }: { rows: Row[]; onCanc
   const favs = rows.filter((r) => r.requiredByFavorites.length > 0);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={onCancel}>
-      <div className="w-[460px] max-w-full rounded-lg border border-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Unsubscribe">
+      <div className="w-[460px] max-w-full rounded-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Unsubscribe">
         <h2 className="text-lg font-semibold">
           Unsubscribe from {rows.length} mod{rows.length === 1 ? '' : 's'}?
         </h2>

@@ -236,7 +236,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           placeholder="Search name or address"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="min-w-0 flex-1 rounded-md border border-line bg-bg px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
+          className="min-w-0 flex-1 rounded-md border border-line bg-field px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
         />
         <button
           type="button"

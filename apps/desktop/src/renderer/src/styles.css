@@ -21,15 +21,20 @@
   --color-scrim: #000000;
   /* Sidebar navigation. A theme can restyle the menu by overriding only these. */
   --color-nav-indicator: var(--color-panel-2); /* gliding pill behind the active item */
-  --color-nav-indicator-line: var(--color-line); /* thin edge of that pill */
+  --color-nav-indicator-line: var(--color-box-line); /* thin edge of that pill */
   --color-nav-text: var(--color-muted);
   --color-nav-text-active: var(--color-ink);
   --color-nav-icon-active: var(--color-accent);
-  --radius-nav: 0.625rem; /* rounded-nav */
+  --radius-nav: 0.375rem; /* rounded-nav */
   --spacing-nav-icon: 1.125rem; /* size-nav-icon */
   --spacing-nav-item-x: 0.75rem; /* px-nav-item-x */
   --spacing-nav-item-y: 0.5625rem; /* py-nav-item-y */
   --spacing-nav-gap: 0.25rem; /* gap between items */
+  /* Boxes (Card, dialogs, panels inside boxes): no visible frame, small corners. */
+  --color-box-line: transparent; /* border-box-line: a theme can bring frames back */
+  --radius-box: 0.375rem; /* rounded-box */
+  /* Text fields (search, address, notes) */
+  --color-field: #080907; /* bg-field: a touch darker than the page */
   /* On/off switches (Toggle in components/ui.tsx). */
   --color-toggle-track: var(--color-line);
   --color-toggle-track-on: var(--color-accent);
@@ -42,9 +47,9 @@
   --color-dropdown-line: var(--color-line);
   --color-dropdown-highlight: var(--color-panel-2); /* gliding highlight behind the pointed item */
   --color-dropdown-selected: var(--color-accent);
-  --radius-dropdown-trigger: 0.625rem; /* rounded-dropdown-trigger */
-  --radius-dropdown: 0.875rem; /* rounded-dropdown */
-  --radius-dropdown-item: 0.5rem; /* rounded-dropdown-item */
+  --radius-dropdown-trigger: 0.375rem; /* rounded-dropdown-trigger */
+  --radius-dropdown: 0.5rem; /* rounded-dropdown */
+  --radius-dropdown-item: 0.25rem; /* rounded-dropdown-item */
   --shadow-dropdown: 0 18px 40px -12px rgb(0 0 0 / 0.75), 0 4px 12px -4px rgb(0 0 0 / 0.5); /* shadow-dropdown */
   /* Filter bar on the Browse page. */
   --spacing-filter-y: 0.625rem; /* py-filter-y: inner height of dropdowns */

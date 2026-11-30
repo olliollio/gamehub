@@ -102,7 +102,7 @@ function PathRow({ label, value, ok, onPick }: { label: string; value: string | 
   return (
     <div className="flex items-center gap-3">
       <span className="w-16 text-sm text-muted">{label}</span>
-      <code className="min-w-0 flex-1 truncate rounded-md border border-line bg-bg px-3 py-2 text-xs">{value ?? 'Not found'}</code>
+      <code className="min-w-0 flex-1 truncate rounded-md border border-line bg-field px-3 py-2 text-xs">{value ?? 'Not found'}</code>
       {ok === undefined ? null : ok ? <Badge tone="good">Found</Badge> : <Badge tone="bad">Missing</Badge>}
       <Button onClick={onPick}>Browse</Button>
     </div>

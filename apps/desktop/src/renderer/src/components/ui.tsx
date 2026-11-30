@@ -23,14 +23,14 @@ export function Button({ variant = 'secondary', className = '', ...props }: Butt
 export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`w-full rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent ${className}`}
+      className={`w-full rounded-md border border-line bg-field px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent ${className}`}
       {...props}
     />
   );
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-lg border border-line bg-panel ${className}`}>{children}</section>;
+  return <section className={`rounded-box border border-box-line bg-panel ${className}`}>{children}</section>;
 }
 
 type Tone = 'good' | 'warn' | 'bad' | 'muted' | 'accent';

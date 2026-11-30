@@ -60,7 +60,7 @@ export function DropdownTrigger({
       aria-haspopup="listbox"
       aria-expanded={open}
       className={`flex items-center gap-2 rounded-dropdown-trigger border px-2.5 py-filter-y text-left text-sm outline-none transition-colors focus-visible:border-accent ${
-        open ? 'border-muted/50 bg-dropdown-trigger-open' : 'border-line bg-dropdown-trigger hover:border-muted/50'
+        open ? 'border-box-line bg-dropdown-trigger-open' : 'border-box-line bg-dropdown-trigger hover:bg-dropdown-trigger-open'
       } ${highlighted ? 'text-ink' : 'text-ink/90'} ${className}`}
     >
       {Icon && <Icon className={`size-4 shrink-0 ${highlighted ? 'text-dropdown-selected' : 'text-muted'}`} aria-hidden />}
@@ -185,7 +185,7 @@ export function DropdownSearch({ inputRef, value, onChange, placeholder }: { inp
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-dropdown-item border border-line bg-bg px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
+        className="w-full rounded-dropdown-item border border-line bg-field px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
       />
     </div>
   );

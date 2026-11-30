@@ -347,7 +347,7 @@ export function NoteField({ note, onSave }: { note: string; onSave: (text: strin
         onChange={(e) => setText(e.target.value)}
         onBlur={save}
         placeholder="Only you see this, e.g. base near Zelenogorsk, good admins"
-        className="w-full resize-none rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
+        className="w-full resize-none rounded-md border border-line bg-field px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
       />
     </label>
   );
