@@ -229,205 +229,206 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const totalPlayers = useMemo(() => (list?.servers ?? []).reduce((sum, s) => sum + s.players, 0), [list]);
 
   return (
-    <div className="flex h-full gap-5 p-5">
-      <div className="@container flex min-w-0 flex-1 flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <input
-            placeholder="Search name or address"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="min-w-0 flex-1 rounded-md border border-line bg-bg px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
-          />
-          <button
-            type="button"
-            onClick={load}
-            disabled={loading}
-            title="Reload server list"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink transition hover:brightness-110 disabled:opacity-50"
-          >
-            {loading ? <Spinner /> : <RefreshIcon />}
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-filter-gap">
-          <div className="flex flex-wrap items-center gap-2">
-            <MapPicker value={map} onChange={setMap} groups={mapGroups} />
-            <Dropdown label="Perspective" className="w-36" icon={Eye} value={perspective} onChange={setPerspective} options={opts<Perspective>([['all', '1PP + 3PP'], ['1PP', '1PP only'], ['3PP', '3PP only']])} />
-            <Dropdown
-              label="Mods"
-              icon={Puzzle}
-              value={mods}
-              onChange={setMods}
-              className="w-48"
-              options={opts<ModFilter>([
-                ['all', 'Modded + vanilla'],
-                ['modded', 'Modded'],
-                ['vanilla', 'Vanilla'],
-                ['ready', 'All mods installed'],
-              ])}
-            />
-            <Dropdown label="Ping" className="w-40" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
-            <Dropdown label="Players" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
-            <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Toggle label="Hide full" checked={hideFull} onChange={setHideFull} />
-            <Toggle label="Hide password" checked={hidePassword} onChange={setHidePassword} />
-            <Toggle label="Played on" checked={playedOn} onChange={setPlayedOn} />
-            <Toggle label="Only favourites" checked={favoritesOnly} onChange={setFavoritesOnly} />
-            <Button variant="ghost" className="ml-auto" onClick={resetFilters} disabled={!filtersActive} title="Set all filters back to their defaults">
-              <RotateCcw className="size-4" aria-hidden />
-              Reset filter
-            </Button>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
-          {list && (
-            <span>
-              {filtered.length} servers · {totalPlayers.toLocaleString()} players online
-            </span>
-          )}
-        </div>
-
-        {error && <Notice tone="bad">{error}</Notice>}
-        {openError && <Notice tone="bad">{openError}</Notice>}
-
-        <div className={`${GRID} overflow-hidden px-4 text-sm text-muted`}>
-          <SortHeader label={<StarIcon />} title="Favourites first" k="fav" sort={sort} onSort={toggleSort} hideArrows />
-          <SortHeader label="Name" k="name" sort={sort} onSort={toggleSort} />
-          <span className={MEDIUM_UP}>
-            <SortHeader label="Map" k="map" sort={sort} onSort={toggleSort} />
-          </span>
-          <SortHeader label="Ping" k="ping" sort={sort} onSort={toggleSort} align="right" />
-          <span className="hidden justify-end @2xl:flex">
-            <SortHeader label="Mods" k="mods" sort={sort} onSort={toggleSort} align="right" />
-          </span>
-          <SortHeader label="Players" k="players" sort={sort} onSort={toggleSort} align="right" />
-          <span />
-        </div>
-
-        <Card className="min-h-0 flex-1 overflow-y-auto">
-          {!list ? (
-            <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> Loading servers…</> : 'No server list.'}</div>
-          ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 px-5 py-16 text-center">
-              <SearchX className="size-8 text-muted/60" aria-hidden />
-              <div className="text-ink">{search.trim() || filtersActive ? 'No servers match your filters.' : 'The server list is empty.'}</div>
-              {(search.trim() || filtersActive) && (
-                <div className="flex flex-wrap justify-center gap-2">
-                  {filtersActive && (
-                    <Button variant="primary" onClick={resetFilters}>
-                      <RotateCcw className="size-4" aria-hidden />
-                      Reset filter
-                    </Button>
-                  )}
-                  {search.trim() && <Button onClick={() => setSearch('')}>Clear search</Button>}
-                </div>
-              )}
-            </div>
-          ) : (
-            <ul>
-              {filtered.slice(0, limit).map((s) => (
-                <li key={s.address}>
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => open(s.address, s.queryPort)}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(s.address, s.queryPort)}
-                    className={`${GRID} w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none hover:bg-panel-2 focus-visible:bg-panel-2 ${
-                      selected && key(selected) === s.address ? 'bg-panel-2' : ''
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      title={favoriteSet.has(s.address) ? 'Remove from favourites' : 'Add to favourites'}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void toggleFavorite(s);
-                      }}
-                      className={`flex h-7 w-7 items-center justify-center rounded hover:bg-bg/60 ${favoriteSet.has(s.address) ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
-                    >
-                      <StarIcon />
-                    </button>
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-2">
-                        {opening === s.address && <Spinner />}
-                        <span className="truncate" title={s.name}>
-                          {s.name}
-                        </span>
-                        {s.passwordProtected && <LockIcon />}
-                        {settings.notes[s.address] && (
-                          <span className="shrink-0 text-xs text-accent" title={`Your note: ${settings.notes[s.address]}`}>
-                            ✎
-                          </span>
-                        )}
-                      </span>
-                      <span className="mt-0.5 block truncate text-xs text-muted">
-                        <span className="font-mono">{s.address}</span>
-                        <span className="@lg:hidden"> · {mapLabel(mapId(s.map))}</span>
-                        {s.perspective ? ` · ${s.perspective}` : ''}
-                        {s.gameTime ? ` · ${s.gameTime}` : ''}
-                      </span>
-                    </span>
-                    <span className={`truncate ${MEDIUM_UP}`} title={mapLabel(mapId(s.map))}>
-                      {mapLabel(mapId(s.map))}
-                    </span>
-                    <span className="text-right">
-                      <PingValue ms={pingOf(s)} />
-                    </span>
-                    <span className={`text-right ${WIDE_ONLY}`}>
-                      <ModsBadge server={s} />
-                    </span>
-                    <span className="text-right tabular-nums">
-                      {s.players}/{s.maxPlayers}
-                      {s.queue ? <span className="block text-xs text-warn">+{s.queue} queue</span> : null}
-                    </span>
-                    <button
-                      type="button"
-                      title="Refresh this server"
-                      disabled={refreshing.has(s.address)}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void refreshOne(s);
-                      }}
-                      className="flex h-7 w-7 items-center justify-center rounded text-muted hover:bg-bg/60 hover:text-accent disabled:text-accent"
-                    >
-                      <span className={refreshing.has(s.address) ? 'animate-spin' : ''}>
-                        <RefreshIcon size={15} />
-                      </span>
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          {filtered.length > limit && (
-            <div className="p-3 text-center">
-              <Button variant="ghost" onClick={() => setLimit((l) => l + PAGE)}>
-                Show more ({filtered.length - limit} left)
-              </Button>
-            </div>
-          )}
-        </Card>
+    <div className="flex h-full flex-col gap-4 p-5">
+      {/* Search and filters span the full width; the server list and its detail panel share the room below. */}
+      <div className="flex items-center gap-3">
+        <input
+          placeholder="Search name or address"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="min-w-0 flex-1 rounded-md border border-line bg-bg px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
+        />
+        <button
+          type="button"
+          onClick={load}
+          disabled={loading}
+          title="Reload server list"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink transition hover:brightness-110 disabled:opacity-50"
+        >
+          {loading ? <Spinner /> : <RefreshIcon />}
+        </button>
       </div>
 
-      {selected && (
-        <div className="flex w-[clamp(360px,45%,480px)] shrink-0 flex-col">
-          <ServerPanel
-            server={selected}
-            isFavorite={isFavorite}
-            onToggleFavorite={async () =>
-              onSettings(await api.toggleFavorite({ host: selected.host, port: selected.port, queryPort: selected.queryPort, name: selected.name }))
-            }
-            onRefresh={() => open(key(selected), selected.queryPort)}
-            onJoined={async () => onSettings(await api.getSettings())}
-            onClose={() => setSelected(null)}
-            note={settings.notes[key(selected)] ?? ''}
-            onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
+      <div className="flex flex-col gap-filter-gap">
+        <div className="flex flex-wrap items-center gap-2">
+          <MapPicker value={map} onChange={setMap} groups={mapGroups} />
+          <Dropdown label="Perspective" className="w-36" icon={Eye} value={perspective} onChange={setPerspective} options={opts<Perspective>([['all', '1PP + 3PP'], ['1PP', '1PP only'], ['3PP', '3PP only']])} />
+          <Dropdown
+            label="Mods"
+            icon={Puzzle}
+            value={mods}
+            onChange={setMods}
+            className="w-48"
+            options={opts<ModFilter>([
+              ['all', 'Modded + vanilla'],
+              ['modded', 'Modded'],
+              ['vanilla', 'Vanilla'],
+              ['ready', 'All mods installed'],
+            ])}
           />
+          <Dropdown label="Ping" className="w-40" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
+          <Dropdown label="Players" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
+          <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
         </div>
-      )}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Toggle label="Hide full" checked={hideFull} onChange={setHideFull} />
+          <Toggle label="Hide password" checked={hidePassword} onChange={setHidePassword} />
+          <Toggle label="Played on" checked={playedOn} onChange={setPlayedOn} />
+          <Toggle label="Only favourites" checked={favoritesOnly} onChange={setFavoritesOnly} />
+          <Button variant="ghost" className="ml-auto" onClick={resetFilters} disabled={!filtersActive} title="Set all filters back to their defaults">
+            <RotateCcw className="size-4" aria-hidden />
+            Reset filter
+          </Button>
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1 gap-5">
+        <div className="@container flex min-w-0 flex-1 flex-col gap-4">
+          <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
+            {list && (
+              <span>
+                {filtered.length} servers · {totalPlayers.toLocaleString()} players online
+              </span>
+            )}
+          </div>
+
+          {error && <Notice tone="bad">{error}</Notice>}
+          {openError && <Notice tone="bad">{openError}</Notice>}
+
+          <div className={`${GRID} overflow-hidden px-4 text-sm text-muted`}>
+            <SortHeader label={<StarIcon />} title="Favourites first" k="fav" sort={sort} onSort={toggleSort} hideArrows />
+            <SortHeader label="Name" k="name" sort={sort} onSort={toggleSort} />
+            <span className={MEDIUM_UP}>
+              <SortHeader label="Map" k="map" sort={sort} onSort={toggleSort} />
+            </span>
+            <SortHeader label="Ping" k="ping" sort={sort} onSort={toggleSort} align="right" />
+            <span className="hidden justify-end @2xl:flex">
+              <SortHeader label="Mods" k="mods" sort={sort} onSort={toggleSort} align="right" />
+            </span>
+            <SortHeader label="Players" k="players" sort={sort} onSort={toggleSort} align="right" />
+            <span />
+          </div>
+
+          <Card className="min-h-0 flex-1 overflow-y-auto">
+            {!list ? (
+              <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> Loading servers…</> : 'No server list.'}</div>
+            ) : filtered.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 px-5 py-16 text-center">
+                <SearchX className="size-8 text-muted/60" aria-hidden />
+                <div className="text-ink">{search.trim() || filtersActive ? 'No servers match your filters.' : 'The server list is empty.'}</div>
+                {(search.trim() || filtersActive) && (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {filtersActive && (
+                      <Button variant="primary" onClick={resetFilters}>
+                        <RotateCcw className="size-4" aria-hidden />
+                        Reset filter
+                      </Button>
+                    )}
+                    {search.trim() && <Button onClick={() => setSearch('')}>Clear search</Button>}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <ul>
+                {filtered.slice(0, limit).map((s) => (
+                  <li key={s.address}>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => open(s.address, s.queryPort)}
+                      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(s.address, s.queryPort)}
+                      className={`${GRID} w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none hover:bg-panel-2 focus-visible:bg-panel-2 ${
+                        selected && key(selected) === s.address ? 'bg-panel-2' : ''
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        title={favoriteSet.has(s.address) ? 'Remove from favourites' : 'Add to favourites'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void toggleFavorite(s);
+                        }}
+                        className={`flex h-7 w-7 items-center justify-center rounded hover:bg-bg/60 ${favoriteSet.has(s.address) ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
+                      >
+                        <StarIcon />
+                      </button>
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2">
+                          {opening === s.address && <Spinner />}
+                          <span className="truncate" title={s.name}>
+                            {s.name}
+                          </span>
+                          {s.passwordProtected && <LockIcon />}
+                          {settings.notes[s.address] && (
+                            <span className="shrink-0 text-xs text-accent" title={`Your note: ${settings.notes[s.address]}`}>
+                              ✎
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-0.5 block truncate text-xs text-muted">
+                          <span className="font-mono">{s.address}</span>
+                          <span className="@lg:hidden"> · {mapLabel(mapId(s.map))}</span>
+                          {s.perspective ? ` · ${s.perspective}` : ''}
+                          {s.gameTime ? ` · ${s.gameTime}` : ''}
+                        </span>
+                      </span>
+                      <span className={`truncate ${MEDIUM_UP}`} title={mapLabel(mapId(s.map))}>
+                        {mapLabel(mapId(s.map))}
+                      </span>
+                      <span className="text-right">
+                        <PingValue ms={pingOf(s)} />
+                      </span>
+                      <span className={`text-right ${WIDE_ONLY}`}>
+                        <ModsBadge server={s} />
+                      </span>
+                      <span className="text-right tabular-nums">
+                        {s.players}/{s.maxPlayers}
+                        {s.queue ? <span className="block text-xs text-warn">+{s.queue} queue</span> : null}
+                      </span>
+                      <button
+                        type="button"
+                        title="Refresh this server"
+                        disabled={refreshing.has(s.address)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void refreshOne(s);
+                        }}
+                        className="flex h-7 w-7 items-center justify-center rounded text-muted hover:bg-bg/60 hover:text-accent disabled:text-accent"
+                      >
+                        <span className={refreshing.has(s.address) ? 'animate-spin' : ''}>
+                          <RefreshIcon size={15} />
+                        </span>
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {filtered.length > limit && (
+              <div className="p-3 text-center">
+                <Button variant="ghost" onClick={() => setLimit((l) => l + PAGE)}>
+                  Show more ({filtered.length - limit} left)
+                </Button>
+              </div>
+            )}
+          </Card>
+        </div>
+        {selected && (
+          <div className="flex w-[clamp(360px,45%,480px)] shrink-0 flex-col">
+            <ServerPanel
+              server={selected}
+              isFavorite={isFavorite}
+              onToggleFavorite={async () =>
+                onSettings(await api.toggleFavorite({ host: selected.host, port: selected.port, queryPort: selected.queryPort, name: selected.name }))
+              }
+              onRefresh={() => open(key(selected), selected.queryPort)}
+              onJoined={async () => onSettings(await api.getSettings())}
+              onClose={() => setSelected(null)}
+              note={settings.notes[key(selected)] ?? ''}
+              onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
