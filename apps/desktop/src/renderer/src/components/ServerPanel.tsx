@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Badge, Button, Card, Input, Notice, Spinner } from './ui';
+import { RefreshCw, X } from 'lucide-react';
+import { Badge, Button, Card, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
 
@@ -31,6 +32,9 @@ type ModSortKey = 'order' | 'name' | 'size' | 'status';
 
 /** Downloads and problems first when sorting by status. */
 const statusRank: Record<ServerMod['status'], number> = { downloading: 0, missing: 1, outdated: 2, installed: 3 };
+
+/** Icon buttons in the header (refresh, close): square tile, accent on hover. */
+const SQUARE_BUTTON = 'flex size-9 items-center justify-center rounded-md bg-panel-2 text-ink transition-colors hover:bg-accent hover:text-accent-ink';
 
 export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
@@ -181,9 +185,19 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     <Card className="flex min-h-0 flex-1 flex-col">
       <header className="flex items-start gap-4 border-b border-line p-5">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-semibold" title={server.name}>
-            {server.name}
-          </h2>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onToggleFavorite}
+              title={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
+              className={`-ml-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded hover:bg-bg/60 ${isFavorite ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
+            >
+              <StarIcon />
+            </button>
+            <h2 className="truncate text-lg font-semibold" title={server.name}>
+              {server.name}
+            </h2>
+          </div>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
             <span className="font-mono">
               {server.host}:{server.port}
@@ -199,17 +213,16 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             <Badge>v{server.version}</Badge>
           </div>
         </div>
-        <Button variant="ghost" onClick={onToggleFavorite} title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}>
-          {isFavorite ? '★' : '☆'}
-        </Button>
-        <Button variant="ghost" onClick={onRefresh}>
-          Refresh
-        </Button>
-        {onClose && (
-          <Button variant="ghost" onClick={onClose} title="Close">
-            ✕
-          </Button>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={SQUARE_BUTTON}>
+            <RefreshCw className="size-4" aria-hidden />
+          </button>
+          {onClose && (
+            <button type="button" onClick={onClose} title="Close" aria-label="Close" className={SQUARE_BUTTON}>
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+        </div>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">

@@ -3,7 +3,7 @@ import { Eye, Gauge, Puzzle, RotateCcw, SearchX, Users } from 'lucide-react';
 import type { BrowseList, BrowseServer, PingSnapshot, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { ServerPanel } from '../components/ServerPanel';
-import { Badge, Button, Card, Notice, Spinner, Toggle } from '../components/ui';
+import { Badge, Button, Card, Notice, Spinner, StarIcon, Toggle } from '../components/ui';
 import { groupMaps, mapId, mapLabel } from '../lib/maps';
 import { MapPicker } from '../components/MapPicker';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
@@ -506,14 +506,6 @@ function RefreshIcon({ size = 18 }: { size?: number }): ReactNode {
       <path d="M3 21v-5h5" />
       <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" />
       <path d="M21 3v5h-5" />
-    </svg>
-  );
-}
-
-function StarIcon(): ReactNode {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" />
     </svg>
   );
 }

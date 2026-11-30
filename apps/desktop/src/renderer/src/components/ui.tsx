@@ -83,3 +83,12 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
     </button>
   );
 }
+
+/** Filled favourites star, the same in the server list and the server details. */
+export function StarIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" />
+    </svg>
+  );
+}
