@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Eye, Gauge, Puzzle, RotateCcw, SearchX, Users } from 'lucide-react';
-import type { BrowseList, BrowseServer, PingSnapshot, ServerDetails, Settings } from '../../../shared/ipc';
+import type { BrowseList, BrowseServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { ServerPanel } from '../components/ServerPanel';
 import { Badge, Button, Card, Notice, Spinner, StarIcon, Toggle } from '../components/ui';
@@ -47,7 +47,10 @@ const key = (s: { host: string; port: number }) => `${s.host}:${s.port}`;
 
 export function BrowsePage({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
   const [list, setList] = useState<BrowseList | null>(null);
-  const [pings, setPings] = useState<PingSnapshot | null>(null);
+  const [pings, setPings] = useState<Record<string, number | null>>({});
+  const [pingRunning, setPingRunning] = useState(false);
+  /** Version of the last ping values received; the next poll only asks for newer ones. */
+  const pingVersion = useRef<number | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
@@ -83,6 +86,15 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [openError, setOpenError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState<Set<string>>(new Set());
 
+  /** Fetches the ping values that changed since the last call and merges them in. */
+  const pullPings = useCallback(async () => {
+    const snap = await api.getPings(pingVersion.current);
+    pingVersion.current = snap.version;
+    setPingRunning(snap.running);
+    if (snap.full) setPings(snap.pings);
+    else if (Object.keys(snap.pings).length > 0) setPings((prev) => ({ ...prev, ...snap.pings }));
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     const result = await api.listServers();
@@ -91,8 +103,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setList(result.value);
     setError(null);
     await api.startPingSweep();
-    setPings(await api.getPings());
-  }, []);
+    await pullPings();
+  }, [pullPings]);
 
   useEffect(() => {
     void load();
@@ -100,10 +112,10 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
 
   // Pull ping results while the background sweep is running.
   useEffect(() => {
-    if (!pings?.running) return;
-    const timer = setInterval(async () => setPings(await api.getPings()), 1000);
+    if (!pingRunning) return;
+    const timer = setInterval(() => void pullPings(), 1000);
     return () => clearInterval(timer);
-  }, [pings?.running]);
+  }, [pingRunning, pullPings]);
 
   const mapGroups = useMemo(() => {
     const counts = new Map<string, number>();
@@ -113,7 +125,11 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
 
   const recentSet = useMemo(() => new Set(settings.recent.map(key)), [settings.recent]);
   const favoriteSet = useMemo(() => new Set(settings.favorites.map(key)), [settings.favorites]);
-  const pingOf = useCallback((s: BrowseServer) => pings?.pings[s.address], [pings]);
+  const pingOf = useCallback((s: BrowseServer) => pings[s.address], [pings]);
+  // Filtering and sorting only depend on ping when a ping filter or the ping column is used;
+  // otherwise new ping values just update the visible rows instead of re-sorting the list.
+  const pingMatters = maxPing > 0 || sort.key === 'ping';
+  const filterPingOf = useMemo(() => (pingMatters ? pingOf : null), [pingMatters, pingOf]);
 
   // Every mod in the list with the number of servers using it, most used first.
   const modChoices = useMemo((): ModChoice[] => {
@@ -147,7 +163,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (playedOn && !recentSet.has(s.address)) return false;
       if (favoritesOnly && !favoriteSet.has(s.address)) return false;
       if (maxPing > 0) {
-        const p = pingOf(s);
+        const p = filterPingOf?.(s);
         if (p === undefined || p === null || p > maxPing) return false;
       }
       if (mods === 'vanilla') return s.modCount === 0;
@@ -165,7 +181,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         case 'map':
           return mapLabel(mapId(s.map)).toLowerCase();
         case 'ping':
-          return pingOf(s) ?? null;
+          return filterPingOf?.(s) ?? null;
         case 'mods':
           return s.missingMods === null ? null : s.missingMods * 1000 + (s.modCount ?? 0);
         case 'players':
@@ -178,17 +194,17 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, recentSet, favoriteSet, pingOf, sort]);
+  }, [list, search, map, perspective, mods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, recentSet, favoriteSet, filterPingOf, sort]);
 
   useEffect(() => setLimit(PAGE), [search, map, perspective, mods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, sort]);
 
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
   useEffect(() => {
-    if (!visibleKey || !pings?.running) return;
+    if (!visibleKey || !pingRunning) return;
     const t = setTimeout(() => void api.prioritizePings(filtered.slice(0, limit).map((s) => s.address)), 200);
     return () => clearTimeout(t);
-  }, [visibleKey, limit, pings?.running]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [visibleKey, limit, pingRunning]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggleSort(k: SortKey) {
     setSort((prev) => (prev.key === k ? { key: k, dir: (prev.dir * -1) as 1 | -1 } : { key: k, dir: DEFAULT_DIR[k] }));
@@ -198,7 +214,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setRefreshing((prev) => new Set(prev).add(s.address));
     // Ping first – it is back after one round trip; players and mods follow.
     const pingDone = api.pingServer(s.address, s.queryPort).then((ping) =>
-      setPings((prev) => ({ ...(prev ?? { running: false, measured: 0, total: 0 }), pings: { ...(prev?.pings ?? {}), [s.address]: ping } })),
+      setPings((prev) => ({ ...prev, [s.address]: ping })),
     );
     const result = await api.refreshServer(s.address, s.queryPort);
     if (result.ok) {

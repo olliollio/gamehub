@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, readlinkSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { DAYZ_APP_ID } from './constants.js';
 import { readVdf, vdfObject, vdfInt, isVdfObject } from './vdf.js';
@@ -162,6 +162,25 @@ export function scanInstalledMods(libraries: string[]): InstalledModScan {
   }
 
   return { mods: [...byId.values()], junctionMap: buildJunctionNameMap(libraries) };
+}
+
+/**
+ * Cheap change marker for `scanInstalledMods`: modification times of each library's
+ * workshop ACF (Steam rewrites it when a mod is installed, updated or removed) and of the
+ * content folder (changes when a mod folder appears or disappears). Two stat calls per
+ * library instead of reading every mod, so callers can skip a rescan when nothing changed.
+ */
+export function installedModsFingerprint(libraries: string[]): string {
+  const mtime = (file: string): string => {
+    try {
+      return String(statSync(file).mtimeMs);
+    } catch {
+      return '-';
+    }
+  };
+  return libraries
+    .map((lib) => `${lib}|${mtime(path.join(lib, 'steamapps', 'workshop', `appworkshop_${DAYZ_APP_ID}.acf`))}|${mtime(workshopContentDir(lib))}`)
+    .join(';');
 }
 
 /** Lower-case, drop `@`, whitespace, `_`, `-` and a trailing version suffix like `v2.1`. */

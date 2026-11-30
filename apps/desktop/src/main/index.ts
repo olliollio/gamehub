@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, ipcMain, session, shell, type IpcMainInvokeEvent } from 'electron';
 import log from 'electron-log/main';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,8 +12,10 @@ import { DzsaImporter } from './dzsa-import';
 import { GameHubService } from './service';
 import { SettingsStore, schemas } from './settings';
 
-// Test hook: isolated profile for automated smoke tests.
-if (process.env['GAMEHUB_USER_DATA']) app.setPath('userData', process.env['GAMEHUB_USER_DATA']);
+// Test hooks for automated smoke tests; development builds only, never in an installed GameHub.
+const testEnv = (name: string): string | undefined => (app.isPackaged ? undefined : process.env[name] || undefined);
+const testUserData = testEnv('GAMEHUB_USER_DATA');
+if (testUserData) app.setPath('userData', testUserData);
 
 log.initialize();
 log.transports.file.level = 'info';
@@ -53,7 +55,8 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   listGames: z.tuple([]),
   listServers: z.tuple([gameId.optional()]),
   startPingSweep: z.tuple([]),
-  getPings: z.tuple([]),
+  getPings: z.tuple([z.number().int().min(0).optional()]),
+  getPingStatus: z.tuple([]),
   refreshServer: z.tuple([z.string().max(300), z.number().int().min(1).max(65535), gameId.optional()]),
   pingServer: z.tuple([z.string().max(300), z.number().int().min(1).max(65535)]),
   prioritizePings: z.tuple([z.array(z.string().max(300)).max(1000)]),
@@ -194,7 +197,17 @@ function createWindow(): BrowserWindow {
   return win;
 }
 
+/** Browser permissions GameHub's own pages use: copying an address or report to the clipboard. */
+const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write']);
+
+/** Camera, microphone, location, notifications and the like are refused without asking. */
+function restrictPermissions(): void {
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => callback(ALLOWED_PERMISSIONS.has(permission)));
+  session.defaultSession.setPermissionCheckHandler((_webContents, permission) => ALLOWED_PERMISSIONS.has(permission));
+}
+
 async function start(): Promise<void> {
+  restrictPermissions();
   const store = new SettingsStore(app.getPath('userData'));
   const service = new GameHubService(store, log, () => mainWindow);
   serviceRef = service;
@@ -203,7 +216,7 @@ async function start(): Promise<void> {
     store,
     log,
     app.getPath('userData'),
-    process.env['GAMEHUB_DZSA_DIR'] || defaultDzsaDirs(app.getPath('documents')),
+    testEnv('GAMEHUB_DZSA_DIR') ?? defaultDzsaDirs(app.getPath('documents')),
     (title) => service.pickFolder(title),
   );
   registerIpc(service, {

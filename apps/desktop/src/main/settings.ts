@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import type { SavedServer, Settings, SettingsPatch } from '../shared/ipc';
@@ -89,10 +89,27 @@ export class SettingsStore {
   }
 
   private load(): Settings {
+    let raw: unknown;
     try {
-      return settingsSchema.parse(JSON.parse(readFileSync(this.file, 'utf8')));
-    } catch {
+      raw = JSON.parse(readFileSync(this.file, 'utf8'));
+    } catch (err) {
+      // No file yet (first start) is normal; an unreadable one is kept for the player.
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') this.keepBrokenCopy();
       return settingsSchema.parse({});
+    }
+    const parsed = settingsSchema.safeParse(raw);
+    if (parsed.success) return parsed.data;
+    // One bad entry must not cost the player all favourites: keep everything that is valid.
+    this.keepBrokenCopy();
+    return salvageSettings(raw);
+  }
+
+  /** Copies a settings file that could not be read completely to settings.broken.json. */
+  private keepBrokenCopy(): void {
+    try {
+      copyFileSync(this.file, path.join(path.dirname(this.file), 'settings.broken.json'));
+    } catch {
+      // nothing to keep
     }
   }
 
@@ -121,6 +138,37 @@ export class SettingsStore {
     this.save();
     return { favorites: newFavs.length, recent: newRecent.filter((r) => this.data.recent.includes(r)).length };
   }
+}
+
+/**
+ * Rebuilds settings from a file that does not pass the schema as a whole: every field and
+ * every saved server or note that is valid on its own is kept, the rest falls back to defaults.
+ */
+export function salvageSettings(raw: unknown): Settings {
+  const input = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const out: Record<string, unknown> = {};
+  for (const [key, field] of Object.entries(settingsSchema.shape)) {
+    const value = input[key];
+    if (key === 'favorites' || key === 'recent') {
+      const list = Array.isArray(value) ? value : [];
+      out[key] = list.flatMap((entry) => {
+        const r = savedServer.safeParse(entry);
+        return r.success ? [r.data] : [];
+      }).slice(0, key === 'favorites' ? 500 : 50);
+    } else if (key === 'notes') {
+      const notes: Record<string, string> = {};
+      if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+        for (const [address, text] of Object.entries(value)) {
+          if (address.length <= 300 && typeof text === 'string') notes[address] = text.slice(0, 500);
+        }
+      }
+      out[key] = notes;
+    } else {
+      const r = field.safeParse(value);
+      if (r.success) out[key] = r.data;
+    }
+  }
+  return settingsSchema.parse(out);
 }
 
 export const schemas = { savedServer };

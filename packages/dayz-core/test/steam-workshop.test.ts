@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { findDayZPath, getLocalDayZBuild, getSteamLibraries } from '../src/steam.js';
-import { getModFsState, matchRequiredMods, normaliseModName, scanInstalledMods } from '../src/workshop-local.js';
+import { getModFsState, installedModsFingerprint, matchRequiredMods, normaliseModName, scanInstalledMods, workshopContentDir } from '../src/workshop-local.js';
 import { ModUpdateChecker } from '../src/mod-updates.js';
 import type { PublishedFileDetails } from '../src/workshop-api.js';
 
@@ -95,6 +95,18 @@ describe('installed mods', () => {
     expect(Object.keys(byId).sort()).toEqual(['1559212036', '2545327648', '3000000001']);
     expect(byId['1559212036']).toMatchObject({ size: 1000, timeUpdated: 1700000000, timeTouched: 1700000500, name: 'Community Framework' });
     expect(byId['3000000001']).toMatchObject({ size: 0, name: null });
+  });
+
+  it('fingerprint changes when the workshop ACF or the set of mod folders changes', () => {
+    const { steam } = fakeSteam();
+    const libs = getSteamLibraries(steam).map((l) => l.path);
+    const before = installedModsFingerprint(libs);
+    expect(installedModsFingerprint(libs)).toBe(before);
+    const content = workshopContentDir(libs[libs.length - 1]!);
+    mkdirSync(content, { recursive: true });
+    const later = new Date(Date.now() + 60_000);
+    utimesSync(content, later, later);
+    expect(installedModsFingerprint(libs)).not.toBe(before);
   });
 
   it('matches requirements by id, meta.cpp name and junction name', () => {

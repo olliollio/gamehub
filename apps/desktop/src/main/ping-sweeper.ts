@@ -1,6 +1,6 @@
 import type log from 'electron-log';
 import { icmpPing, pingServers, type IcmpPinger, type PingSource, type PingTarget } from '@gamehub/dayz-core';
-import type { BrowseServer, PingSnapshot } from '../shared/ipc';
+import type { BrowseServer, PingSnapshot, PingStatus } from '../shared/ipc';
 
 /** Re-measure at most this often; ping rarely changes within minutes. */
 const FRESH_MS = 10 * 60_000;
@@ -25,6 +25,9 @@ const ICMP_GRACE_MS = 250;
  */
 export class PingSweeper {
   private readonly pings = new Map<string, number | null>();
+  /** Version at which each value last changed, so the UI can fetch only what is new. */
+  private readonly changedAt = new Map<string, number>();
+  private version = 0;
   private running = false;
   private finishedAt = 0;
   private total = 0;
@@ -51,16 +54,26 @@ export class PingSweeper {
 
   /** Stores a single measurement, e.g. from a manual refresh. */
   set(address: string, ms: number | null): void {
+    if (this.pings.get(address) === ms && this.pings.has(address)) return;
     this.pings.set(address, ms);
+    this.changedAt.set(address, ++this.version);
   }
 
-  snapshot(): PingSnapshot {
-    return {
-      pings: Object.fromEntries(this.pings),
-      running: this.running,
-      measured: this.running ? this.done : this.total,
-      total: this.total,
-    };
+  status(): PingStatus {
+    return { running: this.running, measured: this.running ? this.done : this.total, total: this.total };
+  }
+
+  /** Every value, or with `since` only those that changed after that version. */
+  snapshot(since?: number): PingSnapshot {
+    const full = since === undefined || since > this.version;
+    let pings: Record<string, number | null>;
+    if (full) {
+      pings = Object.fromEntries(this.pings);
+    } else {
+      pings = {};
+      for (const [address, v] of this.changedAt) if (v > since) pings[address] = this.pings.get(address) ?? null;
+    }
+    return { ...this.status(), pings, version: this.version, full };
   }
 
   /**
@@ -79,7 +92,7 @@ export class PingSweeper {
       const late = await Promise.race([icmp, new Promise<null>((r) => setTimeout(() => r(null), ICMP_GRACE_MS))]);
       ms = late ?? a2sMs;
     }
-    this.pings.set(address, ms);
+    this.set(address, ms);
     return ms;
   }
 
@@ -97,7 +110,7 @@ export class PingSweeper {
       if (!address) return;
       if (ms !== null) answeredNow.add(address);
       this.done++;
-      this.pings.set(address, ms); // old values stay visible until replaced
+      this.set(address, ms); // old values stay visible until replaced
     };
     const target = (s: BrowseServer): PingTarget => ({ host: s.host, queryPort: s.queryPort });
 
@@ -142,7 +155,7 @@ export class PingSweeper {
         onResult: (ip, ms) => {
           if (ms === null) return;
           icmpAnswered++;
-          for (const address of addressesByIp.get(ip) ?? []) this.pings.set(address, ms);
+          for (const address of addressesByIp.get(ip) ?? []) this.set(address, ms);
         },
       });
       this.logger.info(
