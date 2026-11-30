@@ -79,7 +79,7 @@ export function MapPicker({ value, onChange, groups }: { value: string; onChange
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-52 items-center justify-between gap-2 rounded-md border border-line bg-bg px-2.5 py-2 text-left text-sm text-ink outline-none focus:border-accent"
+        className="flex w-52 items-center justify-between gap-2 rounded-md border border-line bg-bg px-2.5 py-filter-y text-left text-sm text-ink outline-none focus:border-accent"
       >
         <span className="truncate">{label}</span>
         <span className="text-xs text-muted">▾</span>

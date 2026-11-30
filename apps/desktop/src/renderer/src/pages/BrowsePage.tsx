@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { RotateCcw } from 'lucide-react';
 import type { BrowseList, BrowseServer, PingSnapshot, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { ServerPanel } from '../components/ServerPanel';
-import { Badge, Button, Card, Notice, Spinner } from '../components/ui';
+import { Badge, Button, Card, Notice, Spinner, Toggle } from '../components/ui';
 import { groupMaps, mapId, mapLabel } from '../lib/maps';
 import { MapPicker } from '../components/MapPicker';
 import { ModPicker, normalizeModName, type ModChoice } from '../components/ModPicker';
@@ -59,6 +60,20 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [requiredMod, setRequiredMod] = useState('');
   const [playedOn, setPlayedOn] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  // The search box is left alone: it is not one of the filters below it.
+  const filtersActive = map !== 'all' || perspective !== 'all' || mods !== 'all' || maxPing !== 0 || minPlayers !== 0 || requiredMod !== '' || hideFull || hidePassword || playedOn || favoritesOnly;
+  const resetFilters = () => {
+    setMap('all');
+    setPerspective('all');
+    setMods('all');
+    setMaxPing(0);
+    setMinPlayers(0);
+    setRequiredMod('');
+    setHideFull(false);
+    setHidePassword(false);
+    setPlayedOn(false);
+    setFavoritesOnly(false);
+  };
   const [sort, setSort] = useState<Sort>({ key: 'players', dir: -1 });
   const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<ServerDetails | null>(null);
@@ -214,7 +229,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
 
   return (
     <div className="flex h-full gap-5 p-5">
-      <div className="@container flex min-w-0 flex-1 flex-col gap-3">
+      <div className="@container flex min-w-0 flex-1 flex-col gap-4">
         <div className="flex items-center gap-3">
           <input
             placeholder="Search name or address"
@@ -233,27 +248,34 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <MapPicker value={map} onChange={setMap} groups={mapGroups} />
-          <Select value={perspective} onChange={(v) => setPerspective(v as Perspective)} options={[['all', '1PP + 3PP'], ['1PP', '1PP only'], ['3PP', '3PP only']]} />
-          <Select
-            value={mods}
-            onChange={(v) => setMods(v as ModFilter)}
-            options={[
-              ['all', 'Modded + vanilla'],
-              ['modded', 'Modded'],
-              ['vanilla', 'Vanilla'],
-              ['ready', 'All mods installed'],
-            ]}
-          />
-          <Select value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={PING_LIMITS} />
-          <Select value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={MIN_PLAYERS} />
-          <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
-          <div className="flex-1" />
-          <Check label="Hide full" checked={hideFull} onChange={setHideFull} />
-          <Check label="Hide password" checked={hidePassword} onChange={setHidePassword} />
-          <Check label="Played on" checked={playedOn} onChange={setPlayedOn} />
-          <Check label="Only favourites" checked={favoritesOnly} onChange={setFavoritesOnly} />
+        <div className="flex flex-col gap-filter-gap">
+          <div className="flex flex-wrap items-center gap-2">
+            <MapPicker value={map} onChange={setMap} groups={mapGroups} />
+            <Select value={perspective} onChange={(v) => setPerspective(v as Perspective)} options={[['all', '1PP + 3PP'], ['1PP', '1PP only'], ['3PP', '3PP only']]} />
+            <Select
+              value={mods}
+              onChange={(v) => setMods(v as ModFilter)}
+              options={[
+                ['all', 'Modded + vanilla'],
+                ['modded', 'Modded'],
+                ['vanilla', 'Vanilla'],
+                ['ready', 'All mods installed'],
+              ]}
+            />
+            <Select value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={PING_LIMITS} />
+            <Select value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={MIN_PLAYERS} />
+            <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Toggle label="Hide full" checked={hideFull} onChange={setHideFull} />
+            <Toggle label="Hide password" checked={hidePassword} onChange={setHidePassword} />
+            <Toggle label="Played on" checked={playedOn} onChange={setPlayedOn} />
+            <Toggle label="Only favourites" checked={favoritesOnly} onChange={setFavoritesOnly} />
+            <Button variant="ghost" className="ml-auto" onClick={resetFilters} disabled={!filtersActive} title="Set all filters back to their defaults">
+              <RotateCcw className="size-4" aria-hidden />
+              Reset filter
+            </Button>
+          </div>
         </div>
 
         <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
@@ -448,21 +470,12 @@ function LockIcon() {
   );
 }
 
-function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2 px-1 text-sm text-muted hover:text-ink">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" />
-      {label}
-    </label>
-  );
-}
-
 function Select({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: Array<[string, string]> }) {
   return (
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="rounded-md border border-line bg-bg px-2.5 py-2 text-sm text-ink outline-none focus:border-accent"
+      className="rounded-md border border-line bg-bg px-2.5 py-filter-y text-sm text-ink outline-none focus:border-accent"
     >
       {options.map(([v, label]) => (
         <option key={v} value={v}>
