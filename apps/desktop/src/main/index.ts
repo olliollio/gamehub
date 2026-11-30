@@ -3,6 +3,7 @@ import log from 'electron-log/main';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
+import { defaultDzsaDirs } from '@gamehub/dayz-core';
 import { GAME_IDS, type GameId } from '@gamehub/games';
 import { DOWNLOAD_QUEUE_ACTIONS, channel, type ApiMethod, type JoinRequest } from '../shared/ipc';
 import { createAdapters, type GameAdapter } from './games';
@@ -103,6 +104,7 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   openModFolder: z.tuple([id]),
   findDzsaImport: z.tuple([]),
   runDzsaImport: z.tuple([]),
+  pickDzsaFolder: z.tuple([]),
   listProfiles: z.tuple([]),
   cloneProfile: z.tuple([z.string().min(1).max(64), z.string().min(1).max(64)]),
   openProfilesFolder: z.tuple([]),
@@ -196,10 +198,17 @@ async function start(): Promise<void> {
   const service = new GameHubService(store, log, () => mainWindow);
   serviceRef = service;
   service.initialise();
-  const dzsa = new DzsaImporter(store, log, app.getPath('userData'), process.env['GAMEHUB_DZSA_DIR']);
+  const dzsa = new DzsaImporter(
+    store,
+    log,
+    app.getPath('userData'),
+    process.env['GAMEHUB_DZSA_DIR'] || defaultDzsaDirs(app.getPath('documents')),
+    (title) => service.pickFolder(title),
+  );
   registerIpc(service, {
     findDzsaImport: () => dzsa.preview(),
     runDzsaImport: () => dzsa.run(),
+    pickDzsaFolder: () => dzsa.choose(),
   });
 
   mainWindow = createWindow();
