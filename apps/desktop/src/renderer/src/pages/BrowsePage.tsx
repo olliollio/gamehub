@@ -21,10 +21,10 @@ const PAGE = 150;
  * small window, the Mods column is dropped and the others shrink, so the name keeps its room.
  */
 const GRID =
-  'grid grid-cols-[28px_minmax(0,1fr)_56px_64px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_104px_56px_64px_28px] @2xl:grid-cols-[28px_minmax(0,1fr)_minmax(0,128px)_72px_150px_96px_32px] @2xl:gap-3';
+  'grid grid-cols-[28px_minmax(0,1fr)_56px_64px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_88px_56px_64px_28px] @3xl:grid-cols-[28px_minmax(0,1fr)_minmax(0,120px)_72px_120px_96px_32px] @3xl:gap-3';
 /** The Map column needs a medium-wide list, the Mods column a wide one (see GRID). */
 const MEDIUM_UP = 'hidden @lg:block';
-const WIDE_ONLY = 'hidden @2xl:block';
+const WIDE_ONLY = 'hidden @3xl:block';
 /** Direction a column sorts in when it is first clicked. */
 const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, map: 1, ping: 1, mods: 1, players: -1 };
 const PING_LIMITS: Array<[string, string]> = [
@@ -304,7 +304,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 <SortHeader label="Map" k="map" sort={sort} onSort={toggleSort} />
               </span>
               <SortHeader label="Ping" k="ping" sort={sort} onSort={toggleSort} align="right" />
-              <span className="hidden justify-end @2xl:flex">
+              <span className="hidden justify-end @3xl:flex">
                 <SortHeader label="Mods" k="mods" sort={sort} onSort={toggleSort} align="right" />
               </span>
               <SortHeader label="Players" k="players" sort={sort} onSort={toggleSort} align="right" />
@@ -477,7 +477,7 @@ function SortHeader({
       type="button"
       onClick={() => onSort(k)}
       title={title}
-      className={`flex items-center gap-1.5 hover:text-ink ${align === 'right' ? 'justify-end' : ''} ${active ? 'text-ink' : ''}`}
+      className={`flex items-center gap-1.5 hover:text-ink ${align === 'right' ? 'justify-end' : ''} ${hideArrows ? 'h-7 w-7 justify-center' : ''} ${active ? 'text-ink' : ''}`}
     >
       {label}
       {!hideArrows && <SortArrows active={active} desc={sort.dir === -1} />}
