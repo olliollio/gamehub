@@ -18,5 +18,7 @@ export default defineConfig({
       alias: { '@renderer': resolve(__dirname, 'src/renderer/src') },
     },
     plugins: [react(), tailwindcss()],
+    // Fonts stay real files: the page's Content-Security-Policy blocks fonts inlined as data: URLs.
+    build: { assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined) },
   },
 });

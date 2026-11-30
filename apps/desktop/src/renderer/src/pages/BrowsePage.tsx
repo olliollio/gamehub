@@ -382,7 +382,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                       <span className={`text-right ${WIDE_ONLY}`}>
                         <ModsBadge server={s} />
                       </span>
-                      <span className="text-right tabular-nums">
+                      <span className="text-right font-mono text-[13px] tabular-nums">
                         {s.players}/{s.maxPlayers}
                         {s.queue ? <span className="block text-xs text-warn">+{s.queue} queue</span> : null}
                       </span>
@@ -440,7 +440,7 @@ function PingValue({ ms }: { ms: number | null | undefined }) {
   if (ms === undefined) return <span className="text-muted/50">…</span>;
   if (ms === null) return <span className="text-muted">–</span>;
   const tone = ms <= 60 ? 'text-good' : ms <= 120 ? 'text-ink' : ms <= 200 ? 'text-warn' : 'text-bad';
-  return <span className={`tabular-nums ${tone}`}>{ms} ms</span>;
+  return <span className={`font-mono text-[13px] tabular-nums ${tone}`}>{ms} ms</span>;
 }
 
 function ModsBadge({ server: s }: { server: BrowseServer }) {

@@ -200,7 +200,7 @@ function OfflinePanel({
           >
             <StarIcon />
           </button>
-          <h2 className="truncate text-lg font-semibold" title={server.name ?? address}>
+          <h2 className="truncate font-display text-lg font-semibold" title={server.name ?? address}>
             {server.name ?? address}
           </h2>
         </div>
