@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Compass, Puzzle, Settings as SettingsIcon, Star } from 'lucide-react';
 import type { GameMeta, PingSnapshot, Settings } from '../../shared/ipc';
 import { api } from './lib/api';
 import { Spinner } from './components/ui';
 import { DownloadDock } from './components/DownloadManager';
 import { DzsaImport } from './components/DzsaImport';
 import { SetupHint } from './components/SetupCheck';
+import { SideNav, type NavItem } from './components/SideNav';
 import { ServersPage } from './pages/ServersPage';
 import { BrowsePage } from './pages/BrowsePage';
 import { ModsPage } from './pages/ModsPage';
@@ -12,11 +14,11 @@ import { SettingsPage } from './pages/SettingsPage';
 
 type Page = 'browse' | 'servers' | 'mods' | 'settings';
 
-const NAV: Array<{ id: Page; label: string }> = [
-  { id: 'browse', label: 'Browse' },
-  { id: 'servers', label: 'My servers' },
-  { id: 'mods', label: 'Mods' },
-  { id: 'settings', label: 'Settings' },
+const NAV: Array<NavItem<Page>> = [
+  { id: 'browse', label: 'Browse', icon: Compass, pop: { rotate: [0, -35, 15, 0], scale: [1, 1.12, 1] } },
+  { id: 'servers', label: 'My servers', icon: Star, pop: { scale: [1, 1.35, 1], rotate: [0, 18, 0] } },
+  { id: 'mods', label: 'Mods', icon: Puzzle, pop: { rotate: [0, -14, 10, 0], y: [0, -2, 0] } },
+  { id: 'settings', label: 'Settings', icon: SettingsIcon, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
 ];
 
 export function App() {
@@ -52,19 +54,7 @@ export function App() {
           </div>
           <div className="text-xs text-muted">{games.length === 1 ? `${games[0]!.name} launcher` : 'Game launcher'}</div>
         </div>
-        <ul className="space-y-1 px-3">
-          {NAV.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                onClick={() => setPage(item.id)}
-                className={`w-full rounded-md px-3 py-2 text-left text-sm transition ${page === item.id ? 'bg-panel-2 text-ink' : 'text-muted hover:text-ink'}`}
-              >
-                {item.label}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <SideNav items={NAV} active={page} onSelect={setPage} />
         <div className="mt-auto px-5 py-4">
           <SetupHint onOpen={() => setPage('settings')} />
           <DownloadDock />

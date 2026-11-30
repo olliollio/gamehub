@@ -16,6 +16,17 @@
   --color-bad-ink: #ffffff;
   /* Dimming layer behind dialogs and drawers, used with opacity (bg-scrim/40) */
   --color-scrim: #000000;
+  /* Sidebar navigation. A theme can restyle the menu by overriding only these. */
+  --color-nav-indicator: var(--color-panel-2); /* gliding pill behind the active item */
+  --color-nav-indicator-line: var(--color-line); /* thin edge of that pill */
+  --color-nav-text: var(--color-muted);
+  --color-nav-text-active: var(--color-ink);
+  --color-nav-icon-active: var(--color-accent);
+  --radius-nav: 0.625rem; /* rounded-nav */
+  --spacing-nav-icon: 1.125rem; /* size-nav-icon */
+  --spacing-nav-item-x: 0.75rem; /* px-nav-item-x */
+  --spacing-nav-item-y: 0.5625rem; /* py-nav-item-y */
+  --spacing-nav-gap: 0.25rem; /* gap between items */
   --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'Cascadia Mono', Consolas, monospace;
 }
