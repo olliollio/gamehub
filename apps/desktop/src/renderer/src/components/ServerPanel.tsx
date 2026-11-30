@@ -246,7 +246,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
                         {m.name || m.workshopId}
                       </button>
                     </td>
-                    <td className="px-2 py-2 whitespace-nowrap text-muted">{formatBytes(m.size)}</td>
+                    <td className="px-2 py-2 font-mono text-[11px] whitespace-nowrap text-muted">{formatBytes(m.size)}</td>
                     <td className="px-4 py-2 text-right">
                       <Badge tone={statusBadge[m.status].tone}>
                         {statusBadge[m.status].label}
