@@ -88,7 +88,7 @@ export function ModPicker({ value, onChange, mods }: { value: string; onChange: 
           onClick={() => setOpen((o) => !o)}
           title="Only servers that use this mod"
           aria-label="Only servers with this mod"
-          className={`flex w-48 items-center justify-between gap-2 rounded-md border bg-bg px-2.5 py-2 text-left text-sm outline-none focus:border-accent ${
+          className={`flex w-48 items-center justify-between gap-2 rounded-md border bg-bg px-2.5 py-filter-y text-left text-sm outline-none focus:border-accent ${
             value ? 'border-accent text-ink' : 'border-line text-muted'
           }`}
         >

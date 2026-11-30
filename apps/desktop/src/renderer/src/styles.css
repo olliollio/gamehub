@@ -27,6 +27,14 @@
   --spacing-nav-item-x: 0.75rem; /* px-nav-item-x */
   --spacing-nav-item-y: 0.5625rem; /* py-nav-item-y */
   --spacing-nav-gap: 0.25rem; /* gap between items */
+  /* On/off switches (Toggle in components/ui.tsx). */
+  --color-toggle-track: var(--color-line);
+  --color-toggle-track-on: var(--color-accent);
+  --color-toggle-thumb: var(--color-muted);
+  --color-toggle-thumb-on: var(--color-accent-ink);
+  /* Filter bar on the Browse page. */
+  --spacing-filter-y: 0.625rem; /* py-filter-y: inner height of dropdowns */
+  --spacing-filter-gap: 0.875rem; /* gap-filter-gap: space between the filter rows */
   --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'Cascadia Mono', Consolas, monospace;
 }

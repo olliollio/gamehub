@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import { motion } from 'motion/react';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -51,4 +52,34 @@ export function Notice({ tone = 'warn', children }: { tone?: Tone; children: Rea
 
 export function Spinner() {
   return <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />;
+}
+
+const THUMB_SPRING = { type: 'spring', stiffness: 700, damping: 40 } as const;
+
+/**
+ * On/off switch with its label in front. The knob springs across and stretches a little while
+ * pressed. Colours are the --color-toggle-* theme tokens.
+ */
+export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`group flex items-center gap-2.5 rounded-md py-1 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${checked ? 'text-ink' : 'text-muted hover:text-ink'}`}
+    >
+      <span
+        className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${checked ? 'justify-end bg-toggle-track-on' : 'justify-start bg-toggle-track'}`}
+        aria-hidden
+      >
+        <motion.span
+          layout="position"
+          transition={THUMB_SPRING}
+          className={`block h-4 w-4 rounded-full transition-[width,background-color] duration-150 group-active:w-5 ${checked ? 'bg-toggle-thumb-on' : 'bg-toggle-thumb'}`}
+        />
+      </span>
+      {label}
+    </button>
+  );
 }
