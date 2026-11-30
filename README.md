@@ -9,7 +9,8 @@ DayZ server browser and mod launcher for Windows. Rebuild of the original GameHu
 | `packages/games` | Game registry (DayZ, Rust prepared), shared server-list types, per-game tag parsers |
 | `packages/dayz-core` | Steam, Workshop, A2S server query and DayZ launch logic (Node, no Electron dependency) |
 | `apps/desktop` | Electron app: local React UI, sandboxed renderer, validated IPC |
-| `apps/api` | Server list service: Steam Web API list of populated servers, A2S crawler for mod lists, gzip JSON API with ETag |
+| `apps/api` | Server list service: Steam Web API list of populated servers, A2S crawler for mod lists, gzip JSON API with ETag, release info for the download page |
+| `deploy` | Docker setup for the VPS: api + Postgres + Caddy (HTTPS, update files, download page). See `deploy/README.md` |
 
 ## Development
 

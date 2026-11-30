@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/out
+**/release
+**/smoke-out
+**/.env
+**/.env.*
+apps/api/data
+deploy
+.git

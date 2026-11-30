@@ -1,0 +1,36 @@
+# HTTPS certificates come from Let's Encrypt automatically once the domain points here.
+{
+	email {$ACME_EMAIL}
+}
+
+{$GAMEHUB_DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Server list service (the Steam key never leaves it)
+	@api path /v1/* /health /download/*
+	handle @api {
+		reverse_proxy api:8787
+	}
+
+	# Update files for the desktop app: latest.yml, installer and blockmap from `npm run dist`
+	handle_path /updates/* {
+		root * /srv/updates
+		@meta path *.yml
+		header @meta Cache-Control "no-cache"
+		@files path *.exe *.blockmap
+		header @files Cache-Control "public, max-age=604800"
+		file_server
+	}
+
+	# Download page
+	handle {
+		root * /srv/site
+		encode zstd gzip
+		file_server
+	}
+}

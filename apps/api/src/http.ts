@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { GAMES, isGameId, type GameId } from '@gamehub/games';
+import type { ReleaseReader } from './releases.js';
 import type { BaseStore, ServerStore } from './store.js';
 
 const RATE_LIMIT = 120; // requests per minute and client IP
@@ -9,6 +10,8 @@ export interface HttpOptions {
   /** Read the client IP from X-Forwarded-For (only behind a trusted reverse proxy). */
   trustProxy?: boolean;
   now?: () => number;
+  /** Serves the latest desktop release (`/v1/app/latest`, `/download/windows`). */
+  releases?: ReleaseReader;
 }
 
 /** One store per game; `/v1/servers` without a game stays an alias for DayZ. */
@@ -56,6 +59,19 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
     if (url.pathname === '/health') {
       const games = Object.fromEntries(Object.entries(stores).map(([id, s]) => [id, s!.stats()]));
       return send(res, 200, { ok: true, ...stores.dayz.stats(), games });
+    }
+
+    if (url.pathname === '/v1/app/latest' || url.pathname === '/download/windows') {
+      void (options.releases?.latest() ?? Promise.resolve(null)).then(
+        (release) => {
+          if (!release) return send(res, 404, { error: 'no release yet' });
+          if (url.pathname === '/v1/app/latest') return send(res, 200, release, { 'Cache-Control': 'public, max-age=60' });
+          res.writeHead(302, { Location: release.url, 'Cache-Control': 'no-store' });
+          res.end();
+        },
+        () => send(res, 500, { error: 'internal error' }),
+      );
+      return;
     }
 
     if (url.pathname === '/v1/games') {

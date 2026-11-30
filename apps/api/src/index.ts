@@ -2,9 +2,11 @@ import type { Logger } from '@gamehub/dayz-core';
 import { GAMES } from '@gamehub/games';
 import { loadConfig } from './config.js';
 import { crawlRound } from './crawler.js';
+import { Database } from './db.js';
 import { createHttpServer } from './http.js';
+import { ReleaseReader } from './releases.js';
 import { fetchPopulatedServers } from './steam-list.js';
-import { RustStore, ServerStore } from './store.js';
+import { RustStore, ServerStore, type BaseStore } from './store.js';
 
 const log: Logger = {
   debug: () => {},
@@ -19,9 +21,30 @@ const dayz = new ServerStore(config.dataDir, config.retentionMs);
 // Further games are prepared but switched off until their desktop adapter exists (GAMES=dayz,rust).
 const enabled = new Set((process.env['GAMES'] ?? 'dayz').split(',').map((g) => g.trim()));
 const rust = enabled.has('rust') ? new RustStore(config.dataDir, config.retentionMs, Date.now, 'rust.json') : null;
-dayz.load();
-rust?.load();
-log.info(`[start] ${dayz.size} DayZ servers from snapshot${rust ? `, ${rust.size} Rust` : ''}`);
+const stores: Array<[string, BaseStore<unknown>]> = rust ? [['dayz', dayz], ['rust', rust]] : [['dayz', dayz]];
+
+// With DATABASE_URL (Docker setup on the server) state lives in Postgres, otherwise in JSON files.
+const db = config.databaseUrl ? Database.connect(config.databaseUrl) : null;
+
+async function loadState(): Promise<void> {
+  if (!db) {
+    for (const [, store] of stores) store.load();
+    return;
+  }
+  await db.migrate();
+  for (const [game, store] of stores) {
+    const snapshot = await db.loadSnapshot(game);
+    // First start with a database: take over an existing JSON snapshot, if any.
+    if (snapshot) store.restore(snapshot);
+    else store.load();
+  }
+}
+
+async function saveState(store: BaseStore<unknown>, game: string): Promise<void> {
+  if (!db) return store.save();
+  await db.saveSnapshot(game, store.snapshot());
+  await db.recordStats(game, store.stats());
+}
 
 let refreshing = false;
 async function refresh(): Promise<void> {
@@ -34,7 +57,7 @@ async function refresh(): Promise<void> {
       dayz.applySteamList(entries);
       log.info(`[dayz] ${entries.length} populated servers`);
       await crawlRound(dayz, { concurrency: config.crawlConcurrency, ttlMs: config.modListTtlMs }, log);
-      dayz.save();
+      await saveState(dayz, 'dayz');
     } catch (err) {
       log.error('[dayz] refresh failed:', (err as Error).message);
     }
@@ -44,7 +67,7 @@ async function refresh(): Promise<void> {
         const entries = await fetchPopulatedServers(config.steamApiKey, GAMES.rust.steamAppId);
         rust.applySteamList(entries);
         log.info(`[rust] ${entries.length} populated servers`);
-        rust.save();
+        await saveState(rust, 'rust');
       } catch (err) {
         log.error('[rust] refresh failed:', (err as Error).message);
       }
@@ -55,23 +78,35 @@ async function refresh(): Promise<void> {
   }
 }
 
-const server = createHttpServer(rust ? { dayz, rust } : { dayz }, { trustProxy: process.env['TRUST_PROXY'] === '1' });
+await loadState();
+log.info(`[start] ${dayz.size} DayZ servers from ${db ? 'database' : 'snapshot'}${rust ? `, ${rust.size} Rust` : ''}`);
+
+const server = createHttpServer(rust ? { dayz, rust } : { dayz }, {
+  trustProxy: process.env['TRUST_PROXY'] === '1',
+  releases: new ReleaseReader(config.updatesDir),
+});
 server.listen(config.port, config.host, () => log.info(`[http] listening on http://${config.host}:${config.port}`));
 
 void refresh();
 const timer = setInterval(() => void refresh(), config.listIntervalMs);
+const pruner = db ? setInterval(() => void db.pruneStats().catch((err) => log.warn('[db] prune failed:', (err as Error).message)), 86_400_000) : null;
 
-function shutdown(): void {
+let stopping = false;
+async function shutdown(): Promise<void> {
+  if (stopping) return;
+  stopping = true;
   clearInterval(timer);
+  if (pruner) clearInterval(pruner);
   server.close();
-  for (const store of rust ? [dayz, rust] : [dayz]) {
+  for (const [game, store] of stores) {
     try {
-      store.save();
+      await saveState(store, game);
     } catch (err) {
-      log.error('[shutdown] could not save snapshot:', (err as Error).message);
+      log.error('[shutdown] could not save state:', (err as Error).message);
     }
   }
+  await db?.close().catch(() => {});
   process.exit(0);
 }
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+process.on('SIGINT', () => void shutdown());
+process.on('SIGTERM', () => void shutdown());

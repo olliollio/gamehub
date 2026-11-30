@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:" />
+    <title>GameHub – DayZ server browser and mod launcher</title>
+    <meta name="description" content="Find DayZ servers, get their mods and join in one click. Free for Windows." />
+    <style>
+      :root {
+        --bg: #0e0f0d;
+        --panel: #171914;
+        --ink: #e7e5dc;
+        --muted: #9a9b8c;
+        --accent: #b5c45a;
+        --accent-ink: #14160f;
+        --radius: 10px;
+        --ui: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+        --text: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--text); display: flex; flex-direction: column; }
+      main { flex: 1; width: 100%; max-width: 880px; margin: 0 auto; padding: 72px 16px 48px; }
+      .logo { font-weight: 800; font-size: 28px; letter-spacing: 0.04em; }
+      .logo span { color: var(--accent); }
+      h1 { font-size: clamp(30px, 6vw, 46px); line-height: 1.15; margin: 40px 0 16px; }
+      p.lead { color: var(--muted); font-size: 18px; max-width: 620px; margin: 0 0 32px; }
+      .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+      a.button { display: inline-flex; align-items: center; gap: 10px; background: var(--accent); color: var(--accent-ink); font: 600 15px var(--ui); text-decoration: none; padding: 14px 22px; border-radius: var(--radius); }
+      a.button:hover { filter: brightness(1.08); }
+      a.button[aria-disabled='true'] { opacity: 0.45; pointer-events: none; }
+      .meta { font: 13px var(--ui); color: var(--muted); }
+      ul.features { list-style: none; padding: 0; margin: 56px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+      ul.features li { background: var(--panel); border-radius: var(--radius); padding: 18px; }
+      ul.features b { display: block; margin-bottom: 4px; }
+      ul.features span { color: var(--muted); font-size: 14px; }
+      footer { padding: 24px 16px; text-align: center; color: var(--muted); font: 12px var(--ui); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="logo">GAME<span>HUB</span></div>
+      <h1>DayZ servers, mods and join in one place.</h1>
+      <p class="lead">Browse every populated DayZ server, see which mods it needs, download them through Steam and join with one click.</p>
+      <div class="cta">
+        <a class="button" id="download" href="/download/windows" aria-disabled="true">Download for Windows</a>
+        <span class="meta" id="version">Checking the latest version…</span>
+      </div>
+      <ul class="features">
+        <li><b>Server browser</b><span>Filter by map, perspective, ping and mods.</span></li>
+        <li><b>Mods handled</b><span>Missing and outdated mods download before you join.</span></li>
+        <li><b>Favourites</b><span>Keep your servers and import them from DZSA Launcher.</span></li>
+        <li><b>Stays up to date</b><span>GameHub updates itself in the background.</span></li>
+      </ul>
+    </main>
+    <footer>GameHub is not affiliated with Bohemia Interactive or Valve.</footer>
+    <script>
+      fetch('/v1/app/latest')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((release) => {
+          const label = document.getElementById('version');
+          if (!release) {
+            label.textContent = 'Coming soon.';
+            return;
+          }
+          document.getElementById('download').removeAttribute('aria-disabled');
+          const date = release.releaseDate ? ' · ' + new Date(release.releaseDate).toLocaleDateString() : '';
+          label.textContent = 'Version ' + release.version + date + ' · Windows 10 and 11';
+        })
+        .catch(() => {
+          document.getElementById('version').textContent = 'Coming soon.';
+        });
+    </script>
+  </body>
+</html>
