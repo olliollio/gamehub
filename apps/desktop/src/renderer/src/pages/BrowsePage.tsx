@@ -281,34 +281,36 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           </Button>
         </div>
       </div>
+      <div className="-mt-1 flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
+        {list && (
+          <span>
+            {filtered.length} servers · {totalPlayers.toLocaleString()} players online
+          </span>
+        )}
+      </div>
+
+      {error && <Notice tone="bad">{error}</Notice>}
+      {openError && <Notice tone="bad">{openError}</Notice>}
+
+      {/* The list box and the detail box start at the same height: column titles live inside the list box. */}
       <div className="flex min-h-0 flex-1 gap-5">
-        <div className="@container flex min-w-0 flex-1 flex-col gap-4">
-          <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
-            {list && (
-              <span>
-                {filtered.length} servers · {totalPlayers.toLocaleString()} players online
+        <div className="@container flex min-w-0 flex-1 flex-col">
+          <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {/* Both reserve the scrollbar's room, so the titles line up with the rows. */}
+            <div className={`${GRID} shrink-0 overflow-hidden border-b border-line px-4 py-2.5 text-sm text-muted [scrollbar-gutter:stable]`}>
+              <SortHeader label={<StarIcon />} title="Favourites first" k="fav" sort={sort} onSort={toggleSort} hideArrows />
+              <SortHeader label="Name" k="name" sort={sort} onSort={toggleSort} />
+              <span className={MEDIUM_UP}>
+                <SortHeader label="Map" k="map" sort={sort} onSort={toggleSort} />
               </span>
-            )}
-          </div>
-
-          {error && <Notice tone="bad">{error}</Notice>}
-          {openError && <Notice tone="bad">{openError}</Notice>}
-
-          <div className={`${GRID} overflow-hidden px-4 text-sm text-muted`}>
-            <SortHeader label={<StarIcon />} title="Favourites first" k="fav" sort={sort} onSort={toggleSort} hideArrows />
-            <SortHeader label="Name" k="name" sort={sort} onSort={toggleSort} />
-            <span className={MEDIUM_UP}>
-              <SortHeader label="Map" k="map" sort={sort} onSort={toggleSort} />
-            </span>
-            <SortHeader label="Ping" k="ping" sort={sort} onSort={toggleSort} align="right" />
-            <span className="hidden justify-end @2xl:flex">
-              <SortHeader label="Mods" k="mods" sort={sort} onSort={toggleSort} align="right" />
-            </span>
-            <SortHeader label="Players" k="players" sort={sort} onSort={toggleSort} align="right" />
-            <span />
-          </div>
-
-          <Card className="min-h-0 flex-1 overflow-y-auto">
+              <SortHeader label="Ping" k="ping" sort={sort} onSort={toggleSort} align="right" />
+              <span className="hidden justify-end @2xl:flex">
+                <SortHeader label="Mods" k="mods" sort={sort} onSort={toggleSort} align="right" />
+              </span>
+              <SortHeader label="Players" k="players" sort={sort} onSort={toggleSort} align="right" />
+              <span />
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
             {!list ? (
               <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> Loading servers…</> : 'No server list.'}</div>
             ) : filtered.length === 0 ? (
@@ -410,6 +412,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 </Button>
               </div>
             )}
+            </div>
           </Card>
         </div>
         {selected && (
