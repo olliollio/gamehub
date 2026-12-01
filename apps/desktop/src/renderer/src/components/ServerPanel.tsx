@@ -54,6 +54,9 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const [askClose, setAskClose] = useState(false);
   /** The server runs another DayZ version: ask before starting a join that will likely fail. */
   const [askVersion, setAskVersion] = useState(false);
+  /** Join was pressed while mods were missing: join by itself once the downloads are done. */
+  const [joinQueued, setJoinQueued] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [closing, setClosing] = useState(false);
   // Missing mods first by default; 'order' = the server's own load order.
   const [sort, setSort] = useState<SortState<ModSortKey>>({ key: 'status', desc: false });
@@ -85,6 +88,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setPassword('');
     setAskClose(false);
     setAskVersion(false);
+    setJoinQueued(false);
   }, [server.host, server.port]);
 
   // Make a server change visible: the panel slides in from where the new server sits in the list
@@ -155,24 +159,72 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     return () => clearInterval(timer);
   }, [downloading]);
 
-  async function download() {
+  /** Queues the missing mods; true when GameHub downloads them itself (Steam running). */
+  async function download(): Promise<boolean> {
     const ids = needed.map((m) => m.workshopId);
     const result = await api.downloadMods(ids);
-    if (!result.ok) return setMessage({ tone: 'bad', text: result.error });
+    if (!result.ok) {
+      setMessage({ tone: 'bad', text: result.error });
+      return false;
+    }
     if (result.value.viaSteamApp) {
       setMessage({ tone: 'warn', text: 'Steam is not running, so the Workshop pages were opened in Steam. Subscribe there, then refresh.' });
-    } else {
-      setMessage(null);
-      setDownloading(ids);
-      setProgress((prev) => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, { workshopId: id, state: 'queued' as const, bytesDone: 0, bytesTotal: 0 }])) }));
+      return false;
     }
+    setMessage(null);
+    setDownloading((prev) => [...new Set([...prev, ...ids])]);
+    setProgress((prev) => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, { workshopId: id, state: 'queued' as const, bytesDone: 0, bytesTotal: 0 }])) }));
+    return true;
   }
 
-  async function cancelDownloads() {
+  /**
+   * Stops a join that waits for downloads: mods still waiting are taken out of the queue. Nothing is
+   * uninstalled; mods that finished stay, so the next join is quicker.
+   */
+  async function cancelJoin() {
+    const wasJoin = joinQueued;
+    setJoinQueued(false);
+    setCancelling(true);
     await api.cancelDownloads(downloading);
+    setCancelling(false);
     setProgress((prev) => Object.fromEntries(Object.entries(prev).filter(([id, p]) => !downloading.includes(id) || p.state === 'installed')));
     setDownloading([]);
-    setMessage({ tone: 'warn', text: 'Downloads cancelled. Mods Steam had already started may still finish in the background.' });
+    setMessage({
+      tone: 'warn',
+      text: (wasJoin ? 'Join cancelled.' : 'Downloads cancelled.') + ' Mods that finished downloading stay installed. A mod Steam had already started may still finish in the background.',
+    });
+  }
+
+  /** Join button: joins right away when every mod is there, else downloads first and joins after. */
+  async function requestJoin(versionConfirmed = false) {
+    if (joining || launch || closing || joinQueued) return;
+    setMessage(null);
+    setAskVersion(false);
+    if (server.versionMismatch && !versionConfirmed) {
+      setAskVersion(true);
+      return;
+    }
+    if (ready) return join(false, true);
+    if (needed.length > 0 && !(await download())) return;
+    setJoinQueued(true);
+  }
+
+  // A queued join starts as soon as the last mod is installed.
+  useEffect(() => {
+    if (!joinQueued || !ready) return;
+    setJoinQueued(false);
+    void join(false, true);
+  }, [joinQueued, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Cancel on the start screen: ends the DayZ that is still loading. Mods are not touched. */
+  async function cancelStart() {
+    const closed = await api.closeDayZ();
+    setLaunch(null);
+    setMessage(
+      closed.ok
+        ? { tone: 'warn', text: 'Start cancelled. Your mods stay installed, so you can join again any time.' }
+        : { tone: 'bad', text: closed.error },
+    );
   }
 
   async function closeDayZAndJoin() {
@@ -359,7 +411,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               <Button variant="ghost" onClick={() => setAskVersion(false)}>
                 Cancel
               </Button>
-              <Button variant="primary" className="whitespace-nowrap" onClick={() => join(false, true)}>
+              <Button variant="primary" className="whitespace-nowrap" onClick={() => requestJoin(true)}>
                 Join anyway
               </Button>
             </div>
@@ -380,18 +432,31 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <Input type="password" placeholder="Server password" value={password} onChange={(e) => setPassword(e.target.value)} />
         )}
         <div className="flex items-center gap-3">
-          {inFlight.length > 0 && downloading.length > 0 && (
-            <Button variant="ghost" className="shrink-0" onClick={cancelDownloads}>
-              Cancel
+          {(joinQueued || (inFlight.length > 0 && downloading.length > 0)) && (
+            <Button
+              variant="ghost"
+              className="shrink-0"
+              disabled={cancelling}
+              onClick={cancelJoin}
+              title={joinQueued ? 'Stop this join. Downloaded mods stay installed.' : 'Stop the downloads. Finished mods stay installed.'}
+            >
+              {joinQueued ? 'Cancel join' : 'Cancel'}
             </Button>
           )}
-          {needed.length > 0 && (
-            <Button variant="secondary" className="flex-1 whitespace-nowrap" onClick={download}>
+          {needed.length > 0 && !joinQueued && (
+            <Button variant="secondary" className="flex-1 whitespace-nowrap" onClick={() => void download()}>
               Download {needed.length} mod(s)
             </Button>
           )}
-          <Button variant="primary" className="flex-1 whitespace-nowrap" disabled={!ready || joining || closing || launch !== null} onClick={() => join()}>
-            {joining || closing ? <Spinner /> : null} {closing ? 'Closing DayZ…' : 'Join server'}
+          <Button
+            variant="primary"
+            className="flex-1 whitespace-nowrap"
+            disabled={joinQueued || joining || closing || launch !== null}
+            onClick={() => requestJoin()}
+            title={ready ? undefined : 'Downloads the missing mods, then joins by itself'}
+          >
+            {joining || closing || joinQueued ? <Spinner /> : null}{' '}
+            {closing ? 'Closing DayZ…' : joinQueued ? 'Joins after download…' : ready ? 'Join server' : needed.length > 0 ? 'Download & join' : 'Join after download'}
           </Button>
           {/* The server's Discord, right of Join (Olli, 2026-12-01); only when a confirmed invite is known. */}
           {server.discord && (
@@ -407,7 +472,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           )}
         </div>
       </footer>
-      {launch && <LaunchOverlay phase={launch} serverName={server.name} onClose={() => setLaunch(null)} />}
+      {launch && <LaunchOverlay phase={launch} serverName={server.name} onClose={() => setLaunch(null)} onCancel={cancelStart} />}
     </Card>
     </div>
   );
