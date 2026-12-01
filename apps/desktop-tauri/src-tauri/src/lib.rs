@@ -870,6 +870,15 @@ fn open_profiles_folder(app: tauri::AppHandle, state: State<'_, AppState>) {
     }
 }
 
+/// Folder with GameHub's own log files (tauri-plugin-log writes them there).
+#[tauri::command]
+fn open_log_folder(app: tauri::AppHandle) {
+    if let Ok(dir) = app.path().app_log_dir() {
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = app.opener().open_path(dir.to_string_lossy().to_string(), None::<&str>);
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct LocalServer {
@@ -1221,6 +1230,7 @@ pub fn run() {
             list_profiles,
             clone_profile,
             open_profiles_folder,
+            open_log_folder,
             discover_local_servers,
             get_setup_status,
             find_dzsa_import,
