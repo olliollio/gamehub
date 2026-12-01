@@ -78,6 +78,10 @@ export interface ServerDetails {
   /** The server did not publish its full mod list. */
   modListIncomplete: boolean;
   pingMs: number;
+  /** DayZ version of the installed game (`1.30.164423`), when it could be read. */
+  clientVersion?: string | null;
+  /** The server runs another DayZ build than the installed game: DayZ will likely refuse the join. */
+  versionMismatch?: boolean;
   /** Rust servers only. */
   rust?: RustServerInfo;
   /** The server's Discord (from the server list), when known. */

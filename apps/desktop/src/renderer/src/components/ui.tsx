@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { motion } from 'motion/react';
+import { Check } from 'lucide-react';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -87,6 +88,27 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
           className={`block h-4 w-4 rounded-full transition-[width,background-color] duration-150 group-active:w-5 ${checked ? 'bg-toggle-thumb-on' : 'bg-toggle-thumb'}`}
         />
       </span>
+      {label}
+    </button>
+  );
+}
+
+/**
+ * Quick filter chip: one click switches a filter on or off. On, it takes the accent colour and
+ * shows a tick. Colours are the --color-chip-* theme tokens.
+ */
+export function Chip({ label, checked, onChange, title }: { label: string; checked: boolean; onChange: (v: boolean) => void; title?: string }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={checked}
+      title={title}
+      onClick={() => onChange(!checked)}
+      className={`inline-flex items-center gap-1.5 rounded-chip px-3 py-1.5 font-ui text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${
+        checked ? 'bg-chip-on text-chip-text-on' : 'bg-chip text-chip-text hover:text-ink'
+      }`}
+    >
+      {checked && <Check className="-ml-0.5 size-3.5" strokeWidth={2.5} aria-hidden />}
       {label}
     </button>
   );

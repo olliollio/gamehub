@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 export type LaunchPhase = 'starting' | 'running' | 'slow';
 
 const TEXT: Record<LaunchPhase, { title: string; detail: string }> = {
@@ -7,7 +9,8 @@ const TEXT: Record<LaunchPhase, { title: string; detail: string }> = {
 };
 
 /** Full-window overlay shown while DayZ starts, so a launch never looks like nothing happened. */
-export function LaunchOverlay({ phase, serverName, onClose }: { phase: LaunchPhase; serverName: string; onClose: () => void }) {
+export function LaunchOverlay({ phase, serverName, onClose, onCancel }: { phase: LaunchPhase; serverName: string; onClose: () => void; onCancel?: () => Promise<void> }) {
+  const [cancelling, setCancelling] = useState(false);
   const text = TEXT[phase];
   return (
     <div role="dialog" aria-modal="true" aria-label={text.title} className="fixed inset-0 z-50 flex items-center justify-center bg-good/25 backdrop-blur-[3px]">
@@ -28,6 +31,20 @@ export function LaunchOverlay({ phase, serverName, onClose }: { phase: LaunchPha
           {phase === 'running' ? <div className="h-full w-full bg-good" /> : <div className="launch-bar h-full w-1/3 rounded-full bg-good" />}
         </div>
         <p className="mt-5 text-sm text-muted">{text.detail}</p>
+        {onCancel && phase !== 'running' && (
+          <button
+            type="button"
+            disabled={cancelling}
+            onClick={async () => {
+              setCancelling(true);
+              await onCancel();
+            }}
+            title="Ends the DayZ that is loading. Your mods stay installed."
+            className="mt-5 rounded-md px-3.5 py-2 font-ui text-[13px] text-muted transition hover:bg-bg/60 hover:text-ink disabled:opacity-50"
+          >
+            {cancelling ? 'Cancelling…' : 'Cancel start'}
+          </button>
+        )}
       </div>
     </div>
   );

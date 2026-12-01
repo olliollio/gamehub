@@ -4,16 +4,17 @@ import type { BrowseList, BrowseServer, ServerDetails, Settings } from '../../..
 import { api, formatBytes } from '../lib/api';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from '../lib/eta';
 import { ServerPanel } from '../components/ServerPanel';
-import { Badge, Button, Card, Notice, Spinner, StarIcon, Toggle } from '../components/ui';
+import { Badge, Button, Card, Chip, Notice, Spinner, StarIcon } from '../components/ui';
 import { groupMaps, mapId, mapLabel } from '../lib/maps';
 import { MapPicker } from '../components/MapPicker';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { ModPicker, normalizeModName, type ModChoice } from '../components/ModPicker';
 import { SortArrows } from '../components/SortHeader';
+import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-type ModFilter = 'all' | 'modded' | 'vanilla' | 'ready';
+type ModFilter = 'all' | 'modded' | 'vanilla';
 type Perspective = 'all' | '1PP' | '3PP';
 type SortKey = 'fav' | 'name' | 'map' | 'ping' | 'mods' | 'players';
 type Sort = { key: SortKey; dir: 1 | -1 };
@@ -64,6 +65,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [map, setMap] = useState('all');
   const [perspective, setPerspective] = useState<Perspective>('all');
   const [mods, setMods] = useState<ModFilter>('all');
+  /** Only servers whose mods are all installed already: join without any download. */
+  const [haveMods, setHaveMods] = useState(false);
   const [maxPing, setMaxPing] = useState(0);
   const [hideFull, setHideFull] = useState(false);
   const [hidePassword, setHidePassword] = useState(false);
@@ -71,12 +74,15 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [requiredMod, setRequiredMod] = useState('');
   const [playedOn, setPlayedOn] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  /** Only servers whose name says they were wiped within the last week. */
+  const [freshWipe, setFreshWipe] = useState(false);
   // The search box is left alone: it is not one of the filters below it.
-  const filtersActive = map !== 'all' || perspective !== 'all' || mods !== 'all' || maxPing !== 0 || minPlayers !== 0 || requiredMod !== '' || hideFull || hidePassword || playedOn || favoritesOnly;
+  const filtersActive = map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || requiredMod !== '' || hideFull || hidePassword || playedOn || favoritesOnly || freshWipe;
   const resetFilters = () => {
     setMap('all');
     setPerspective('all');
     setMods('all');
+    setHaveMods(false);
     setMaxPing(0);
     setMinPlayers(0);
     setRequiredMod('');
@@ -84,6 +90,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setHidePassword(false);
     setPlayedOn(false);
     setFavoritesOnly(false);
+    setFreshWipe(false);
   };
   const [sort, setSort] = useState<Sort>({ key: 'players', dir: -1 });
   const [limit, setLimit] = useState(PAGE);
@@ -149,6 +156,17 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     return groupMaps(counts);
   }, [list]);
 
+  // Wipe hints from the server names ("WIPE 14.11", "FRESH WIPE"), read once per list.
+  const wipes = useMemo(() => {
+    const map = new Map<string, WipeInfo>();
+    const now = Date.now();
+    for (const s of list?.servers ?? []) {
+      const w = parseWipe(s.name, now);
+      if (w) map.set(s.address, w);
+    }
+    return map;
+  }, [list]);
+
   const recentSet = useMemo(() => new Set(settings.recent.map(key)), [settings.recent]);
   const favoriteSet = useMemo(() => new Set(settings.favorites.map(key)), [settings.favorites]);
   const pingOf = useCallback((s: BrowseServer) => pings[s.address], [pings]);
@@ -188,13 +206,15 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (requiredIds && !(s.modIds ?? []).some((id) => requiredIds.has(id))) return false;
       if (playedOn && !recentSet.has(s.address)) return false;
       if (favoritesOnly && !favoriteSet.has(s.address)) return false;
+      if (freshWipe && !isFreshWipe(wipes.get(s.address) ?? null)) return false;
+      // Unknown mod lists count as "might need a download" and stay out.
+      if (haveMods && s.missingMods !== 0) return false;
       if (maxPing > 0) {
         const p = filterPingOf?.(s);
         if (p === undefined || p === null || p > maxPing) return false;
       }
       if (mods === 'vanilla') return s.modCount === 0;
       if (mods === 'modded') return (s.modCount ?? (s.modded ? 1 : 0)) > 0;
-      if (mods === 'ready') return s.missingMods === 0;
       return true;
     });
     // Unknown values (no ping yet, mod list not crawled) always sort last.
@@ -220,9 +240,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, recentSet, favoriteSet, filterPingOf, sort]);
+  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, freshWipe, wipes, recentSet, favoriteSet, filterPingOf, sort]);
 
-  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, sort]);
+  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, freshWipe, sort]);
 
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
@@ -310,18 +330,21 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
               ['all', 'Modded + vanilla'],
               ['modded', 'Modded'],
               ['vanilla', 'Vanilla'],
-              ['ready', 'All mods installed'],
             ])}
           />
           <Dropdown label="Ping" className="w-40" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
           <Dropdown label="Players" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
           <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Toggle label="Hide full" checked={hideFull} onChange={setHideFull} />
-          <Toggle label="Hide password" checked={hidePassword} onChange={setHidePassword} />
-          <Toggle label="Played on" checked={playedOn} onChange={setPlayedOn} />
-          <Toggle label="Only favourites" checked={favoritesOnly} onChange={setFavoritesOnly} />
+        {/* Quick filters: one click each. "1PP" is the same filter as the Perspective dropdown. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip label="Mods I have" title="Only servers you can join without downloading anything" checked={haveMods} onChange={setHaveMods} />
+          <Chip label="1PP" title="First person only" checked={perspective === '1PP'} onChange={(on) => setPerspective(on ? '1PP' : 'all')} />
+          <Chip label="Not full" title="Hide servers with no free slot" checked={hideFull} onChange={setHideFull} />
+          <Chip label="No password" title="Hide servers that need a password" checked={hidePassword} onChange={setHidePassword} />
+          <Chip label="Played on" title="Servers you joined before" checked={playedOn} onChange={setPlayedOn} />
+          <Chip label="Favourites" title="Only your favourite servers" checked={favoritesOnly} onChange={setFavoritesOnly} />
+          <Chip label="Fresh wipe" title="Wiped within the last 7 days, going by the server name" checked={freshWipe} onChange={setFreshWipe} />
           <Button variant="ghost" className="ml-auto" onClick={resetFilters} disabled={!filtersActive} title="Set all filters back to their defaults">
             <RotateCcw className="size-4" aria-hidden />
             Reset filter
@@ -422,6 +445,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                           <span className="@lg:hidden"> · {mapLabel(mapId(s.map))}</span>
                           {s.perspective ? ` · ${s.perspective}` : ''}
                           {s.gameTime ? ` · ${s.gameTime}` : ''}
+                          <WipeHint info={wipes.get(s.address)} />
                         </span>
                       </span>
                       <span className={`min-w-0 font-mono text-[13px] ${MEDIUM_UP}`}>
@@ -438,6 +462,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                       </span>
                       <span className="text-right font-mono text-[13px] tabular-nums">
                         {s.players}/{s.maxPlayers}
+                        <FillBar players={s.players} max={s.maxPlayers} />
                         {s.queue ? <span className="block text-xs text-warn">+{s.queue} queue</span> : null}
                       </span>
                       <button
@@ -496,6 +521,24 @@ function PingValue({ ms }: { ms: number | null | undefined }) {
   if (ms === null) return <span className="text-muted">–</span>;
   const tone = ms <= 60 ? 'text-good' : ms <= 120 ? 'text-ink' : ms <= 200 ? 'text-warn' : 'text-bad';
   return <span className={`font-mono text-[13px] tabular-nums ${tone}`}>{ms} ms</span>;
+}
+
+/** " · Wiped 2 days ago" in the row's second line; a wipe within the last week stands out. */
+function WipeHint({ info }: { info: WipeInfo | undefined }) {
+  if (!info) return null;
+  return <span className={isFreshWipe(info) ? 'text-good' : undefined}> · {wipeLabel(info)}</span>;
+}
+
+/** Thin bar under the player count: how full the server is. Nearly full turns amber, full red. */
+function FillBar({ players, max }: { players: number; max: number }) {
+  if (max <= 0) return null;
+  const share = Math.min(1, players / max);
+  const tone = share >= 1 ? 'bg-bad' : share >= 0.9 ? 'bg-warn' : 'bg-accent/70';
+  return (
+    <span className="mt-1 ml-auto block h-1 w-full max-w-16 overflow-hidden rounded-full bg-line" aria-hidden>
+      <span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.max(share * 100, players > 0 ? 4 : 0)}%` }} />
+    </span>
+  );
 }
 
 /** Under the map name: how soon the player could be on this server, from the missing mods' size. */
