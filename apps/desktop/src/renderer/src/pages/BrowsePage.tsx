@@ -13,7 +13,7 @@ import { SortArrows } from '../components/SortHeader';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-type ModFilter = 'all' | 'modded' | 'vanilla' | 'ready';
+type ModFilter = 'all' | 'modded' | 'vanilla';
 type Perspective = 'all' | '1PP' | '3PP';
 type SortKey = 'fav' | 'name' | 'map' | 'ping' | 'mods' | 'players';
 type Sort = { key: SortKey; dir: 1 | -1 };
@@ -64,6 +64,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [map, setMap] = useState('all');
   const [perspective, setPerspective] = useState<Perspective>('all');
   const [mods, setMods] = useState<ModFilter>('all');
+  /** Only servers whose mods are all installed already: join without any download. */
+  const [haveMods, setHaveMods] = useState(false);
   const [maxPing, setMaxPing] = useState(0);
   const [hideFull, setHideFull] = useState(false);
   const [hidePassword, setHidePassword] = useState(false);
@@ -72,11 +74,12 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [playedOn, setPlayedOn] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   // The search box is left alone: it is not one of the filters below it.
-  const filtersActive = map !== 'all' || perspective !== 'all' || mods !== 'all' || maxPing !== 0 || minPlayers !== 0 || requiredMod !== '' || hideFull || hidePassword || playedOn || favoritesOnly;
+  const filtersActive = map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || requiredMod !== '' || hideFull || hidePassword || playedOn || favoritesOnly;
   const resetFilters = () => {
     setMap('all');
     setPerspective('all');
     setMods('all');
+    setHaveMods(false);
     setMaxPing(0);
     setMinPlayers(0);
     setRequiredMod('');
@@ -188,13 +191,14 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (requiredIds && !(s.modIds ?? []).some((id) => requiredIds.has(id))) return false;
       if (playedOn && !recentSet.has(s.address)) return false;
       if (favoritesOnly && !favoriteSet.has(s.address)) return false;
+      // Unknown mod lists count as "might need a download" and stay out.
+      if (haveMods && s.missingMods !== 0) return false;
       if (maxPing > 0) {
         const p = filterPingOf?.(s);
         if (p === undefined || p === null || p > maxPing) return false;
       }
       if (mods === 'vanilla') return s.modCount === 0;
       if (mods === 'modded') return (s.modCount ?? (s.modded ? 1 : 0)) > 0;
-      if (mods === 'ready') return s.missingMods === 0;
       return true;
     });
     // Unknown values (no ping yet, mod list not crawled) always sort last.
@@ -220,9 +224,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, recentSet, favoriteSet, filterPingOf, sort]);
+  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, recentSet, favoriteSet, filterPingOf, sort]);
 
-  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, sort]);
+  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, sort]);
 
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
@@ -310,7 +314,6 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
               ['all', 'Modded + vanilla'],
               ['modded', 'Modded'],
               ['vanilla', 'Vanilla'],
-              ['ready', 'All mods installed'],
             ])}
           />
           <Dropdown label="Ping" className="w-40" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
@@ -318,6 +321,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Toggle label="Mods I have" checked={haveMods} onChange={setHaveMods} />
           <Toggle label="Hide full" checked={hideFull} onChange={setHideFull} />
           <Toggle label="Hide password" checked={hidePassword} onChange={setHidePassword} />
           <Toggle label="Played on" checked={playedOn} onChange={setPlayedOn} />
