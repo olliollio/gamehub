@@ -145,3 +145,23 @@ textarea {
 .launch-bar {
   animation: launch-bar 1.4s ease-in-out infinite;
 }
+
+/* Light sweeping over the sidebar's download bar while mods download. */
+@keyframes download-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+.download-shimmer {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, white 35%, transparent), transparent);
+  animation: download-shimmer 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .download-shimmer {
+    animation: none;
+    display: none;
+  }
+}
