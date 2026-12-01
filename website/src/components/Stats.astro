@@ -1,12 +1,12 @@
 ---
 // Numbers count up when they scroll into view. Placeholder values from the launcher's own
 // server list (end of November 2026); later they can come live from the server API.
+// Short values (3.5K instead of 3,500) so all three numbers have about the same width.
 const stats = [
-  { value: 3500, suffix: '+', label: 'DayZ servers in the list' },
-  { value: 16000, suffix: '+', label: 'Players online in the evening' },
-  { value: 1, suffix: '', label: 'Click from the list into the game' },
+  { value: 3.5, decimals: 1, prefix: '', suffix: 'K+', label: 'DayZ servers in the list' },
+  { value: 16, decimals: 0, prefix: '', suffix: 'K+', label: 'Players online in the evening' },
+  { value: 0, decimals: 0, prefix: '€', suffix: '', label: 'Free. No account, no subscription' },
 ];
-const fmt = (n: number) => n.toLocaleString('en-US');
 ---
 
 <section class="stats" data-stats>
@@ -15,8 +15,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
       stats.map((s) => (
         <div class="stat" data-reveal>
           <p class="display value">
-            <span data-count={s.value}>{fmt(s.value)}</span>
-            <span class="suffix">{s.suffix}</span>
+            {s.prefix && <span class="affix">{s.prefix}</span>}<span data-count={s.value} data-decimals={s.decimals}>{s.value.toFixed(s.decimals)}</span>{s.suffix && <span class="affix">{s.suffix}</span>}
           </p>
           <p class="label meta">{s.label}</p>
         </div>
@@ -42,7 +41,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
     font-size: clamp(64px, 8vw, 136px);
     font-variant-numeric: tabular-nums;
   }
-  .suffix {
+  .affix {
     color: var(--accent);
   }
   .label {

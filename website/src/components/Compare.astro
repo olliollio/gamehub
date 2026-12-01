@@ -1,0 +1,254 @@
+---
+/*
+ * GameHub next to the official DayZ Launcher and DZSA Launcher.
+ * Only write what is true and checked: comparisons with other products have to be fair.
+ * Cell values: 'yes', 'no', 'partial', 'soon', or any short text that is shown as it is.
+ */
+type Cell = 'yes' | 'no' | 'partial' | 'soon' | string;
+
+const columns = [
+  { name: 'GameHub', short: 'GameHub', note: 'This one', us: true },
+  { name: 'DZSA Launcher', short: 'DZSA', note: 'Community launcher', us: false },
+  { name: 'DayZ Launcher', short: 'DayZ', note: 'Comes with the game', us: false },
+];
+
+const rows: { label: string; cells: [Cell, Cell, Cell] }[] = [
+  { label: 'All public DayZ servers in one list', cells: ['yes', 'yes', 'yes'] },
+  { label: 'Filter by map, 1PP / 3PP, ping and mods', cells: ['yes', 'yes', 'partial'] },
+  { label: 'Missing mods download before you join', cells: ['yes', 'yes', 'partial'] },
+  { label: 'Join with the right mods in one click', cells: ['yes', 'yes', 'partial'] },
+  { label: 'Clean up mods by size and last use', cells: ['yes', 'no', 'no'] },
+  { label: 'Queue info before you join', cells: ['yes', 'no', 'no'] },
+  { label: 'Notes on servers', cells: ['yes', 'no', 'no'] },
+  { label: 'Import favourites from DZSA Launcher', cells: ['yes', 'n/a', 'no'] },
+  { label: 'More games than DayZ', cells: ['soon', 'no', 'no'] },
+  { label: 'Free, no account', cells: ['yes', 'yes', 'yes'] },
+];
+
+const words: Record<string, string> = { yes: 'Yes', no: 'No', partial: 'Partly', soon: 'Rust next' };
+---
+
+<section class="compare" id="compare">
+  <div class="wrap">
+    <p class="eyebrow" data-reveal>Compare</p>
+    <h2 class="display title" data-reveal>Pick your<br /><span class="accent">launcher.</span></h2>
+
+    <div class="scroller" data-reveal>
+      <table>
+        <caption class="sr-only">GameHub compared with DZSA Launcher and the official DayZ Launcher</caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr-only">Feature</span></th>
+            {
+              columns.map((c) => (
+                <th scope="col" class:list={{ us: c.us }}>
+                  <span class="col-name">
+                    <span class="long">{c.name}</span>
+                    <span class="short">{c.short}</span>
+                  </span>
+                  <span class="col-note meta">{c.note}</span>
+                </th>
+              ))
+            }
+          </tr>
+        </thead>
+        <tbody>
+          {
+            rows.map((r) => (
+              <tr>
+                <th scope="row">{r.label}</th>
+                {r.cells.map((v, i) => (
+                  <td class:list={[`v-${v in words ? v : 'text'}`, { us: columns[i].us }]}>
+                    {v === 'yes' ? (
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 12.5l5 5L20 6.5" />
+                      </svg>
+                    ) : v === 'no' ? (
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 12h12" />
+                      </svg>
+                    ) : null}
+                    <span class:list={{ 'sr-only': v === 'yes' || v === 'no' }}>{words[v] ?? v}</span>
+                  </td>
+                ))}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="fine meta" data-reveal>As of December 2026. "Partly" means it works, but not for every server or not every time.</p>
+  </div>
+</section>
+
+<style>
+  .compare {
+    padding: clamp(90px, 16vh, 180px) 0;
+  }
+  .accent {
+    color: var(--accent);
+  }
+  .title {
+    margin-top: 24px;
+    font-size: clamp(56px, 9vw, 150px);
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* On narrow screens the table keeps its shape and scrolls sideways. */
+  .scroller {
+    margin-top: clamp(48px, 8vh, 88px);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table {
+    width: 100%;
+    min-width: 640px;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+  }
+  th,
+  td {
+    padding: 22px 20px;
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+    vertical-align: middle;
+  }
+  thead th:first-child,
+  tbody th {
+    width: 40%;
+    text-align: left;
+  }
+  tbody th {
+    font: 600 clamp(16px, 1.3vw, 20px) / 1.35 var(--font-sans);
+  }
+  thead th {
+    padding-top: 28px;
+    padding-bottom: 24px;
+    vertical-align: bottom;
+  }
+  .col-name {
+    display: block;
+    font: 700 clamp(20px, 2vw, 32px) / 1 var(--font-display);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .col-name .short {
+    display: none;
+  }
+  .col-note {
+    display: block;
+    margin-top: 8px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* The GameHub column is a raised panel with an accent edge on top. */
+  .us {
+    background: var(--panel);
+  }
+  thead .us {
+    border-top: 3px solid var(--accent);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+  thead .us .col-name {
+    color: var(--ink);
+  }
+  thead .us .col-note {
+    color: var(--accent);
+  }
+  tbody tr:last-child .us {
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+  tbody tr:hover th,
+  tbody tr:hover td:not(.us) {
+    background: rgb(231 229 220 / 0.025);
+  }
+
+  td svg {
+    width: 26px;
+    height: 26px;
+    vertical-align: middle;
+    fill: none;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .v-yes svg {
+    stroke: var(--muted);
+  }
+  .us.v-yes svg {
+    stroke: var(--accent);
+    width: 30px;
+    height: 30px;
+  }
+  .v-no svg {
+    stroke: var(--line);
+  }
+  .v-partial,
+  .v-soon,
+  .v-text {
+    font: 500 12px/1 var(--font-ui);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .v-soon {
+    color: var(--accent);
+  }
+
+  /* Phones: tighter cells so the whole table fits without scrolling sideways. */
+  @media (max-width: 640px) {
+    table {
+      min-width: 0;
+    }
+    th,
+    td {
+      padding: 16px 6px;
+    }
+    thead th:first-child,
+    tbody th {
+      width: 38%;
+      padding-left: 0;
+    }
+    tbody th {
+      font-size: 14px;
+    }
+    .col-name {
+      font-size: 14px;
+    }
+    .col-name .long {
+      display: none;
+    }
+    .col-name .short {
+      display: inline;
+    }
+    .col-note {
+      display: none;
+    }
+    td svg,
+    .us.v-yes svg {
+      width: 22px;
+      height: 22px;
+    }
+    .v-partial,
+    .v-soon,
+    .v-text {
+      font-size: 10px;
+      letter-spacing: 0.02em;
+    }
+  }
+
+  .fine {
+    margin: 24px 0 0;
+    font-size: 12px;
+  }
+</style>

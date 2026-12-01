@@ -69,7 +69,6 @@ const features = [
       ))
     }
   </div>
-  <div class="bar" aria-hidden="true"><span data-features-bar></span></div>
 </section>
 
 <style>
@@ -145,10 +144,6 @@ const features = [
     will-change: transform;
   }
 
-  .bar {
-    display: none;
-  }
-
   /*
    * Wide screens with animations on: the section sticks to the screen and the panels slide
    * sideways while you scroll down (motion.ts moves the track).
@@ -204,22 +199,6 @@ const features = [
       width: 100%;
       object-fit: cover;
       object-position: left top;
-    }
-    :global(.motion) .bar {
-      display: block;
-      position: absolute;
-      left: var(--gutter);
-      right: var(--gutter);
-      bottom: 32px;
-      height: 2px;
-      background: var(--line);
-    }
-    :global(.motion) .bar span {
-      display: block;
-      height: 100%;
-      background: var(--accent);
-      transform: scaleX(0);
-      transform-origin: left;
     }
   }
   @media (min-width: 900px) and (max-width: 1200px) {

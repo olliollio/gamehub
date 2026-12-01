@@ -193,7 +193,6 @@ function features() {
         pin: true,
         scrub: 0.8,
         invalidateOnRefresh: true,
-        onUpdate: (self) => gsap.set('[data-features-bar]', { scaleX: self.progress }),
       },
     });
 
@@ -242,14 +241,16 @@ function features() {
 function counters() {
   $$<HTMLElement>('[data-count]').forEach((el) => {
     const end = Number(el.dataset.count);
+    if (!end) return; // nothing to count up to (e.g. a price of 0)
+    const decimals = Number(el.dataset.decimals ?? 0);
     const state = { v: 0 };
-    el.textContent = '0';
+    el.textContent = (0).toFixed(decimals);
     gsap.to(state, {
       v: end,
-      duration: end > 10 ? 2.2 : 0.8,
+      duration: 2.2,
       ease: 'power3.out',
       scrollTrigger: { trigger: el, start: 'top 85%' },
-      onUpdate: () => (el.textContent = Math.round(state.v).toLocaleString('en-US')),
+      onUpdate: () => (el.textContent = state.v.toFixed(decimals)),
     });
   });
 }
