@@ -160,6 +160,17 @@ fn opt_u32(v: &Value) -> Option<u32> {
 }
 
 impl ServerList {
+    /// `ip:queryPort` → (game port, name) of every listed server, to translate DZSA's query endpoints.
+    pub fn game_ports(&self) -> std::collections::HashMap<String, (u16, String)> {
+        self.list
+            .iter()
+            .filter_map(|s| {
+                let (host, port) = split_address(&s.address)?;
+                Some((format!("{host}:{}", s.query_port), (port, s.name.clone())))
+            })
+            .collect()
+    }
+
     /// Browse rows with the mods this PC is still missing.
     pub fn to_browse(&self, installed: &HashSet<String>) -> BrowseList {
         let servers = self

@@ -85,7 +85,6 @@ impl ModUsageStore {
         self.data.since
     }
 
-    #[allow(dead_code)]
     pub fn record_join(&mut self, server_key: &str, server_name: Option<String>, mod_ids: &[String], now: f64) {
         let mods = unique_ids(mod_ids);
         for id in &mods {

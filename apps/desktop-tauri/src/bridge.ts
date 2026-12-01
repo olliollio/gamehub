@@ -5,13 +5,13 @@
  * Migration in steps: what is already ported calls a Rust command; the rest answers with an
  * empty or "not yet" value so the UI stays usable. Ported: settings, Steam/DayZ paths, the server
  * list, pings, server details with mod status, installed mods, game status, Steam Workshop
- * (download queue, Mods page, unsubscribe, file check, download time estimate).
+ * (download queue, Mods page, unsubscribe, file check, download time estimate), joining and
+ * starting DayZ, closing DayZ, profiles, servers on this PC / LAN, setup check, DZSA import.
+ * Still open: app updates (step 5).
  */
 import { invoke } from '@tauri-apps/api/core';
-import type { GameHubApi, Result, UpdateStatus } from '../../desktop/src/shared/ipc';
+import type { GameHubApi, UpdateStatus } from '../../desktop/src/shared/ipc';
 
-const NOT_YET = 'Not available in the Tauri trial yet.';
-const notYet = <T>(): Promise<Result<T>> => Promise.resolve({ ok: false, error: NOT_YET });
 let appVersion = '';
 const updateStatus = (): Promise<UpdateStatus> =>
   Promise.resolve({ state: 'disabled', currentVersion: appVersion, version: null, percent: null, error: 'Updates are off in the Tauri trial.', checkedAt: null });
@@ -51,21 +51,21 @@ const api: GameHubApi = {
   getModOverview: () => invoke('get_mod_overview'),
   checkMods: (workshopIds) => invoke('check_mods', { workshopIds }),
   openModFolder: (workshopId) => invoke('open_mod_folder', { workshopId }),
+  joinServer: (request, game) => invoke('join_server', { request, game: game ?? null }),
+  closeDayZ: () => invoke('close_dayz'),
+  listProfiles: () => invoke('list_profiles'),
+  cloneProfile: (sourceName, newName) => invoke('clone_profile', { sourceName, newName }),
+  openProfilesFolder: () => invoke('open_profiles_folder'),
+  discoverLocalServers: (includeLan) => invoke('discover_local_servers', { includeLan }),
+  getSetupStatus: () => invoke('get_setup_status'),
+  findDzsaImport: () => invoke('find_dzsa_import'),
+  runDzsaImport: () => invoke('run_dzsa_import'),
+  pickDzsaFolder: () => invoke('pick_dzsa_folder'),
 
   // --- Not ported yet (later steps of the migration) ---
-  joinServer: () => notYet(),
-  listProfiles: () => Promise.resolve({ profilesDir: '', profiles: [] }),
-  cloneProfile: () => notYet(),
-  openProfilesFolder: () => Promise.resolve(),
-  discoverLocalServers: () => Promise.resolve([]),
-  getSetupStatus: () => Promise.resolve({ problems: [], report: '' }),
-  closeDayZ: () => notYet(),
   getUpdateStatus: updateStatus,
   checkForUpdates: updateStatus,
   installUpdate: () => Promise.resolve(false),
-  findDzsaImport: () => Promise.resolve({ found: false, dir: null, favourites: 0, recent: 0, importedAt: null }),
-  runDzsaImport: () => Promise.resolve({ favourites: 0, recent: 0, skipped: 0 }),
-  pickDzsaFolder: () => Promise.resolve({ status: 'canceled' }),
 };
 
 void api.getEnvironment().then((env) => {

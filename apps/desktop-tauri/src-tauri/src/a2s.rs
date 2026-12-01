@@ -159,6 +159,9 @@ pub struct ServerInfo {
     pub version: String,
     pub game_port: Option<u16>,
     pub keywords: Vec<String>,
+    /// Game name ("DayZ") and Steam app id, to tell DayZ servers from others on the LAN.
+    pub game: String,
+    pub app_id: u16,
 }
 
 pub fn parse_info(payload: &[u8]) -> Result<ServerInfo, String> {
@@ -168,8 +171,8 @@ pub fn parse_info(payload: &[u8]) -> Result<ServerInfo, String> {
     let name = r.cstring()?;
     let map = r.cstring()?;
     r.cstring()?; // folder
-    r.cstring()?; // game
-    r.u16()?; // app id
+    let game = r.cstring()?;
+    let app_id = r.u16()?;
     let players = r.u8()?;
     let max_players = r.u8()?;
     r.u8()?; // bots
@@ -178,7 +181,7 @@ pub fn parse_info(payload: &[u8]) -> Result<ServerInfo, String> {
     let password_protected = r.u8()? == 1;
     r.u8()?; // vac
     let version = r.cstring()?;
-    let mut info = ServerInfo { name, map, players, max_players, password_protected, version, game_port: None, keywords: Vec::new() };
+    let mut info = ServerInfo { name, map, players, max_players, password_protected, version, game_port: None, keywords: Vec::new(), game, app_id };
     if r.remaining() == 0 {
         return Ok(info);
     }

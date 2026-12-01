@@ -276,7 +276,6 @@ impl ModManager {
         }
     }
 
-    #[allow(dead_code)]
     pub fn record_join(&self, key: &str, name: Option<String>, mod_ids: &[String]) {
         lock(&self.usage).record_join(key, name, mod_ids, now_ms() as f64);
     }

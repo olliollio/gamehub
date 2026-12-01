@@ -186,7 +186,6 @@ impl SettingsStore {
         self.get()
     }
 
-    #[allow(dead_code)]
     pub fn remember_join(&mut self, mut server: SavedServer, now_ms: f64) {
         server.last_joined = Some(now_ms);
         let key = server.key();
@@ -200,6 +199,26 @@ impl SettingsStore {
             f.last_joined = server.last_joined;
         }
         self.save();
+    }
+
+    /// Adds imported servers that GameHub does not know yet; returns how many were new.
+    pub fn import_servers(&mut self, favorites: Vec<SavedServer>, recent: Vec<SavedServer>) -> (usize, usize) {
+        let mut keys: std::collections::HashSet<String> = self.data.favorites.iter().map(SavedServer::key).collect();
+        let new_favs: Vec<SavedServer> = favorites.into_iter().filter(|f| f.is_valid() && keys.insert(f.key())).map(SavedServer::clamp).collect();
+        let fav_count = new_favs.len();
+        self.data.favorites.extend(new_favs);
+        self.data.favorites.truncate(MAX_FAVORITES);
+
+        let mut keys: std::collections::HashSet<String> = self.data.recent.iter().map(SavedServer::key).collect();
+        let new_recent: Vec<SavedServer> = recent.into_iter().filter(|r| r.is_valid() && keys.insert(r.key())).map(SavedServer::clamp).collect();
+        let new_keys: std::collections::HashSet<String> = new_recent.iter().map(SavedServer::key).collect();
+        self.data.recent.extend(new_recent);
+        self.data.recent.sort_by(|a, b| b.last_joined.unwrap_or(0.0).total_cmp(&a.last_joined.unwrap_or(0.0)));
+        self.data.recent.truncate(MAX_RECENT);
+        // Only entries that survived the cut count as added.
+        let recent_count = self.data.recent.iter().filter(|r| new_keys.contains(&r.key())).count();
+        self.save();
+        (fav_count, recent_count)
     }
 
     /// Writes to a temporary file first, so a crash never leaves half a settings file.
@@ -280,6 +299,20 @@ mod tests {
         assert_eq!(s.favorites.len(), 1);
         assert_eq!(s.profile_name, "Olli");
         assert!(!s.windowed);
+    }
+
+    #[test]
+    fn import_adds_only_new_servers() {
+        let dir = std::env::temp_dir().join(format!("gh-settings-import-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let mut store = SettingsStore::open(&dir);
+        let s = |host: &str, last: Option<f64>| SavedServer { host: host.into(), port: 2302, query_port: Some(27016), name: None, last_joined: last };
+        store.remember_join(s("1.1.1.1", None), 50.0);
+        let (f, r) = store.import_servers(vec![s("2.2.2.2", None), s("2.2.2.2", None)], vec![s("1.1.1.1", Some(10.0)), s("3.3.3.3", Some(99.0))]);
+        assert_eq!((f, r), (1, 1));
+        let got = store.get();
+        assert_eq!(got.recent.iter().map(|r| r.host.as_str()).collect::<Vec<_>>(), ["3.3.3.3", "1.1.1.1"]);
+        assert_eq!(SettingsStore::open(&dir).get().favorites.len(), 1);
     }
 
     #[test]

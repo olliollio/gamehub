@@ -3,6 +3,9 @@
 
 mod a2s;
 mod download_speed;
+mod dzsa;
+mod launch;
+mod local_servers;
 mod mod_downloads;
 mod mod_health;
 mod mod_updates;
@@ -10,8 +13,10 @@ mod mod_usage;
 mod mods;
 mod ping;
 mod process;
+mod profiles;
 mod server_list;
 mod settings;
+mod setup;
 mod steam;
 mod steam_ugc;
 mod workshop_api;
@@ -79,6 +84,9 @@ struct AppState {
     /// Unix ms of GameHub's last DayZ start.
     launch_started_at: AtomicU64,
     mods: mods::ModManager,
+    /// Documents folder: DayZ keeps its profiles there.
+    documents: Option<PathBuf>,
+    dzsa: dzsa::ImportFiles,
 }
 
 static APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
@@ -151,17 +159,7 @@ fn parse_address(address: &str) -> Option<(String, u16)> {
         Some((h, p)) => (h, p.parse::<u16>().ok().filter(|p| *p > 0)?),
         None => (t, DEFAULT_GAME_PORT),
     };
-    valid_host(host).then(|| (host.to_string(), port))
-}
-
-fn valid_host(host: &str) -> bool {
-    if host.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
-        return host.parse::<std::net::Ipv4Addr>().is_ok();
-    }
-    host.len() <= 253
-        && host.split('.').all(|label| {
-            !label.is_empty() && label.len() <= 63 && !label.starts_with('-') && !label.ends_with('-') && label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        })
+    launch::is_valid_host(host).then(|| (host.to_string(), port))
 }
 
 #[derive(Serialize)]
@@ -280,8 +278,7 @@ fn detect_paths(state: State<'_, AppState>) -> Settings {
     detect(&mut state.settings())
 }
 
-#[tauri::command]
-async fn pick_folder(app: tauri::AppHandle, title: String) -> Result<Option<String>, ()> {
+async fn pick_dir(app: &tauri::AppHandle, title: &str) -> Option<String> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     let mut dialog = app.dialog().file().set_title(title.chars().take(200).collect::<String>());
     if let Some(win) = app.get_webview_window("main") {
@@ -290,7 +287,12 @@ async fn pick_folder(app: tauri::AppHandle, title: String) -> Result<Option<Stri
     dialog.pick_folder(move |folder| {
         let _ = tx.send(folder.and_then(|f| f.into_path().ok()).map(|p| p.to_string_lossy().to_string()));
     });
-    Ok(rx.await.ok().flatten())
+    rx.await.ok().flatten()
+}
+
+#[tauri::command]
+async fn pick_folder(app: tauri::AppHandle, title: String) -> Result<Option<String>, ()> {
+    Ok(pick_dir(&app, &title).await)
 }
 
 #[tauri::command]
@@ -702,6 +704,355 @@ async fn open_mod_folder(app: tauri::AppHandle, state: State<'_, AppState>, work
     Ok(())
 }
 
+// --- Playing: join, close DayZ, profiles, servers on this PC / LAN, setup check, DZSA import ---
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JoinRequest {
+    host: String,
+    port: u16,
+    query_port: Option<u16>,
+    name: Option<String>,
+    mod_ids: Vec<String>,
+    password: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Launched {
+    launched_mods: usize,
+}
+
+/// Clears the "DayZ is starting" flag however the join ends.
+struct LaunchingGuard<'a>(&'a AtomicBool);
+
+impl Drop for LaunchingGuard<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+#[tauri::command]
+async fn join_server(state: State<'_, AppState>, request: JoinRequest, game: Option<String>) -> Result<ApiResult<Launched>, ()> {
+    if game.as_deref().is_some_and(|g| g != "dayz") {
+        return Ok(Err("Only DayZ is available in the Tauri trial.".to_string()).into());
+    }
+    let s = state.settings().get();
+    let Some(dayz_dir) = s.dayz_path.clone() else {
+        return Ok(Err("DayZ folder is not set. Open the settings and select it.".to_string()).into());
+    };
+    // A second DayZ start while the first one is still loading crashes with 0xc000009a.
+    // The flag is taken before any await so two quick clicks cannot both get through.
+    if state.launching.swap(true, Ordering::SeqCst) {
+        return Ok(Err("DayZ is already starting. Give it a moment.".to_string()).into());
+    }
+    let _guard = LaunchingGuard(&state.launching);
+    if process::is_dayz_running().await {
+        return Ok(Err("DayZ is already running. Close it first to join another server.".to_string()).into());
+    }
+    if now_ms().saturating_sub(state.launch_started_at.load(Ordering::SeqCst)) < LAUNCH_GRACE_MS {
+        return Ok(Err("DayZ is already starting. Give it a moment.".to_string()).into());
+    }
+    let libraries = state.libraries();
+    let options = launch::LaunchOptions {
+        dayz_dir: &dayz_dir,
+        libraries: &libraries,
+        host: &request.host,
+        port: request.port,
+        mod_ids: &request.mod_ids,
+        password: request.password.as_deref(),
+        profile_name: Some(s.profile_name.as_str()),
+        extra_args: &s.extra_args,
+        windowed: s.windowed,
+        empty_world: s.empty_world,
+    };
+    let plan = match launch::plan_launch(&options) {
+        Ok(plan) => plan,
+        Err(e) => {
+            if !e.unresolved_mods.is_empty() {
+                log::info!("[Launch] not installed: {}", e.unresolved_mods.join(", "));
+            }
+            return Ok(Err(e.error).into());
+        }
+    };
+    log::info!(
+        "[Launch] {} {} mods{}",
+        plan.executable.display(),
+        plan.launched_mods.len(),
+        if plan.injected_mods.is_empty() { String::new() } else { format!(" (injected {})", plan.injected_mods.join(", ")) }
+    );
+    if let Err(e) = launch::spawn(&plan, &dayz_dir) {
+        return Ok(Err(e).into());
+    }
+    state.launch_started_at.store(now_ms(), Ordering::SeqCst);
+    state.set_playing(true);
+    let server = SavedServer { host: request.host.clone(), port: request.port, query_port: request.query_port, name: request.name.clone(), last_joined: None };
+    state.settings().remember_join(server, now_ms() as f64);
+    state.mods.record_join(&format!("{}:{}", request.host, request.port), request.name, &plan.launched_mods);
+    Ok(Ok(Launched { launched_mods: plan.launched_mods.len() }).into())
+}
+
+#[derive(Serialize)]
+struct Closed {
+    closed: bool,
+}
+
+#[tauri::command]
+async fn close_dayz() -> Result<ApiResult<Closed>, ()> {
+    if !process::is_dayz_running().await {
+        return Ok(Ok(Closed { closed: false }).into());
+    }
+    log::info!("[Launch] closing the running DayZ for a new join");
+    process::close_dayz().await;
+    Ok(if process::wait_for_dayz_exit(Duration::from_secs(15)).await {
+        Ok(Closed { closed: true })
+    } else {
+        Err("DayZ did not close. Close it yourself, then join again.".to_string())
+    }
+    .into())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ProfilesView {
+    profiles_dir: String,
+    profiles: Vec<profiles::Profile>,
+}
+
+fn profiles_view(state: &AppState) -> ProfilesView {
+    let Some(docs) = state.documents.as_deref() else { return ProfilesView { profiles_dir: String::new(), profiles: Vec::new() } };
+    ProfilesView { profiles_dir: docs.join(profiles::MAIN_PROFILE_DIR).to_string_lossy().to_string(), profiles: profiles::list_profiles(docs) }
+}
+
+#[tauri::command]
+fn list_profiles(state: State<'_, AppState>) -> ProfilesView {
+    profiles_view(&state)
+}
+
+#[tauri::command]
+fn clone_profile(state: State<'_, AppState>, source_name: String, new_name: String) -> ApiResult<ProfilesView> {
+    let Some(docs) = state.documents.as_deref() else { return Err("The Documents folder was not found.".to_string()).into() };
+    match profiles::clone_profile(docs, &source_name, new_name.trim()) {
+        Ok(p) => {
+            log::info!("[Profiles] copied \"{source_name}\" to \"{}\"", p.name);
+            Ok(profiles_view(&state)).into()
+        }
+        Err(e) => Err(e).into(),
+    }
+}
+
+#[tauri::command]
+fn open_profiles_folder(app: tauri::AppHandle, state: State<'_, AppState>) {
+    if let Some(docs) = state.documents.as_deref() {
+        let dir = docs.join(profiles::MAIN_PROFILE_DIR);
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = app.opener().open_path(dir.to_string_lossy().to_string(), None::<&str>);
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LocalServer {
+    address: String,
+    host: String,
+    port: u16,
+    query_port: u16,
+    source: &'static str,
+    name: String,
+    map: Option<String>,
+    players: Option<u8>,
+    max_players: Option<u8>,
+    password_protected: bool,
+    version: Option<String>,
+    answering: bool,
+}
+
+#[tauri::command]
+async fn discover_local_servers(include_lan: bool) -> Result<Vec<LocalServer>, ()> {
+    let (processes, answered) =
+        tokio::join!(local_servers::find_local_server_processes(), local_servers::scan_lan(include_lan, &local_servers::LAN_QUERY_PORTS, Duration::from_millis(1500)));
+    let mut out: Vec<LocalServer> = Vec::new();
+    for s in answered {
+        let port = s.info.game_port.unwrap_or(DEFAULT_GAME_PORT);
+        let address = format!("{}:{port}", s.host);
+        if out.iter().any(|o| o.address == address) {
+            continue;
+        }
+        let empty = |v: String| (!v.is_empty()).then_some(v);
+        out.push(LocalServer {
+            address,
+            source: if s.host == "127.0.0.1" { "pc" } else { "lan" },
+            host: s.host,
+            port,
+            query_port: s.query_port,
+            name: s.info.name,
+            map: empty(s.info.map),
+            players: Some(s.info.players),
+            max_players: Some(s.info.max_players),
+            password_protected: s.info.password_protected,
+            version: empty(s.info.version),
+            answering: true,
+        });
+    }
+    // Servers on this PC whose query port is outside the scanned range, or not answering yet.
+    for p in processes {
+        let address = format!("127.0.0.1:{}", p.game_port);
+        if out.iter().any(|o| o.address == address) {
+            continue;
+        }
+        let info = a2s::query_info("127.0.0.1", p.query_port, Duration::from_millis(1200)).await.ok();
+        out.push(LocalServer {
+            address,
+            host: "127.0.0.1".into(),
+            port: p.game_port,
+            query_port: p.query_port,
+            source: "pc",
+            name: info.as_ref().map(|i| i.name.clone()).or(p.name).unwrap_or_else(|| "DayZ server on this PC".into()),
+            map: info.as_ref().map(|i| i.map.clone()),
+            players: info.as_ref().map(|i| i.players),
+            max_players: info.as_ref().map(|i| i.max_players),
+            password_protected: info.as_ref().map_or(p.password_protected, |i| i.password_protected),
+            version: info.as_ref().map(|i| i.version.clone()),
+            answering: info.is_some(),
+        });
+    }
+    out.sort_by(|a, b| (a.source != "pc", &a.name).cmp(&(b.source != "pc", &b.name)));
+    Ok(out)
+}
+
+#[derive(Serialize)]
+struct SetupStatus {
+    problems: Vec<setup::SetupProblem>,
+    report: String,
+}
+
+#[tauri::command]
+async fn get_setup_status(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<SetupStatus, ()> {
+    let s = state.settings().get();
+    let steam_path = path_of(&s.steam_path);
+    let steam_dir_valid = steam_path.as_deref().is_some_and(steam::is_steam_dir);
+    let (steam_process_running, elevated) = tokio::join!(process::is_process_running("steam.exe"), process::is_elevated());
+    let steamworks_ready = state.mods.workshop.ready();
+    let build = if steam_dir_valid { steam::local_dayz_build(steam_path.as_deref()) } else { None };
+    let facts = setup::SetupFacts {
+        app_version: app.package_info().version.to_string(),
+        steam_dir_valid,
+        steam_path: s.steam_path.clone(),
+        steam_process_running,
+        steamworks_ready,
+        steamworks_error: state.mods.workshop.last_error.lock().unwrap_or_else(|e| e.into_inner()).clone(),
+        steamworks_disabled: steam_ugc::SteamWorkshop::disabled(),
+        elevated,
+        dayz_exe_found: s.dayz_path.as_deref().is_some_and(|d| launch::resolve_dayz_executable(d).is_some()),
+        dayz_path: s.dayz_path.clone(),
+        dayz_installed_in_steam: build.is_some(),
+        dayz_build: build,
+    };
+    let problems = setup::diagnose(&facts);
+    let report = setup::report(&facts, &problems, &setup::home_dir(), setup::user_name().as_deref());
+    Ok(SetupStatus { problems, report })
+}
+
+#[tauri::command]
+fn find_dzsa_import(state: State<'_, AppState>) -> dzsa::Preview {
+    state.dzsa.preview()
+}
+
+#[derive(Serialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+enum DzsaFolderPick {
+    Canceled,
+    Invalid { dir: String },
+    Ok { preview: dzsa::Preview },
+}
+
+#[tauri::command]
+async fn pick_dzsa_folder(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<DzsaFolderPick, ()> {
+    let Some(picked) = pick_dir(&app, "Choose the DZSA Launcher data folder (contains settings.json)").await else {
+        return Ok(DzsaFolderPick::Canceled);
+    };
+    Ok(match state.dzsa.choose(Path::new(&picked)) {
+        Some(dir) => {
+            log::info!("[DZSA] using folder picked by the user: {}", dir.display());
+            DzsaFolderPick::Ok { preview: state.dzsa.preview() }
+        }
+        None => DzsaFolderPick::Invalid { dir: picked },
+    })
+}
+
+#[derive(Serialize)]
+struct DzsaImportResult {
+    favourites: usize,
+    recent: usize,
+    skipped: usize,
+}
+
+/// DZSA stores query endpoints (ip:queryPort); joining needs the game port. Each endpoint is
+/// resolved, cheapest first: DZSA's own server cache, GameHub's server list, and a live query
+/// (the server reports its game port). Servers that answer none of these are skipped.
+#[tauri::command]
+async fn run_dzsa_import(state: State<'_, AppState>) -> Result<DzsaImportResult, ()> {
+    let data = state.dzsa.read();
+    if !data.found {
+        return Ok(DzsaImportResult { favourites: 0, recent: 0, skipped: 0 });
+    }
+    let from_list = match state.list.lock().await.fetch().await {
+        Ok(list) => list.game_ports(),
+        Err(e) => {
+            log::warn!("[DZSA] server list unavailable, resolving by query only: {e}");
+            Default::default()
+        }
+    };
+    let mut endpoints: Vec<dzsa::Endpoint> = Vec::new();
+    for e in data.favourites.iter().cloned().chain(data.recent.iter().map(|r| r.endpoint.clone())) {
+        if !endpoints.contains(&e) {
+            endpoints.push(e);
+        }
+    }
+    let mut resolved: std::collections::HashMap<String, (u16, String)> = std::collections::HashMap::new();
+    let sem = Arc::new(tokio::sync::Semaphore::new(32));
+    let mut jobs = tokio::task::JoinSet::new();
+    for e in &endpoints {
+        if let Some(hit) = data.known.get(&e.key()).or_else(|| from_list.get(&e.key())) {
+            resolved.insert(e.key(), hit.clone());
+            continue;
+        }
+        let (e, sem) = (e.clone(), sem.clone());
+        jobs.spawn(async move {
+            let _permit = sem.acquire_owned().await;
+            // One slower retry: the background ping sweep can make single UDP answers go missing.
+            for timeout in [2000, 4000] {
+                if let Ok(info) = a2s::query_info(&e.ip, e.query_port, Duration::from_millis(timeout)).await {
+                    return info.game_port.map(|p| (e.key(), (p, info.name)));
+                }
+            }
+            None
+        });
+    }
+    while let Some(r) = jobs.join_next().await {
+        if let Ok(Some((k, v))) = r {
+            resolved.insert(k, v);
+        }
+    }
+    let to_saved = |e: &dzsa::Endpoint, last_joined: Option<f64>| {
+        let (port, name) = resolved.get(&e.key())?;
+        Some(SavedServer {
+            host: e.ip.clone(),
+            port: *port,
+            query_port: Some(e.query_port),
+            name: (!name.is_empty()).then(|| name.chars().take(256).collect()),
+            last_joined: last_joined.filter(|t| *t > 0.0),
+        })
+    };
+    let favourites: Vec<SavedServer> = data.favourites.iter().filter_map(|e| to_saved(e, None)).collect();
+    let recent: Vec<SavedServer> = data.recent.iter().filter_map(|r| to_saved(&r.endpoint, Some(r.joined))).collect();
+    let (fav_added, recent_added) = state.settings().import_servers(favourites, recent);
+    let skipped = endpoints.iter().filter(|e| !resolved.contains_key(&e.key())).count();
+    state.dzsa.mark_imported(now_ms() as f64);
+    log::info!("[DZSA] imported {fav_added} favourites, {recent_added} recent, {skipped} offline skipped");
+    Ok(DzsaImportResult { favourites: fav_added, recent: recent_added, skipped })
+}
+
 /// Watches whether DayZ runs; pings pause meanwhile so the game's connection stays clean.
 fn watch_game(app: tauri::AppHandle) {
     tauri::async_runtime::spawn(async move {
@@ -713,6 +1064,15 @@ fn watch_game(app: tauri::AppHandle) {
             tokio::time::sleep(GAME_WATCH).await;
         }
     });
+}
+
+fn documents_dir(app: &tauri::App) -> Option<PathBuf> {
+    // Test hook (debug builds only): a throw-away Documents folder for automated tests.
+    #[cfg(debug_assertions)]
+    if let Some(dir) = std::env::var_os("GAMEHUB_DOCUMENTS_DIR").filter(|d| !d.is_empty()) {
+        return Some(PathBuf::from(dir));
+    }
+    app.path().document_dir().ok()
 }
 
 fn data_dir(app: &tauri::App) -> PathBuf {
@@ -736,6 +1096,7 @@ pub fn run() {
                 detect(&mut store);
             }
             let dir = data_dir(app);
+            let documents = documents_dir(app);
             let _ = APP.set(app.handle().clone());
             app.manage(AppState {
                 settings: Mutex::new(store),
@@ -749,6 +1110,8 @@ pub fn run() {
                 launching: AtomicBool::new(false),
                 launch_started_at: AtomicU64::new(0),
                 mods: mods::ModManager::new(&dir),
+                dzsa: dzsa::ImportFiles::new(&dir, documents.clone()),
+                documents,
             });
             watch_game(app.handle().clone());
             // After the start-up rush (server list, pings): a quick speed test for the time hints.
@@ -796,6 +1159,16 @@ pub fn run() {
             get_mod_overview,
             check_mods,
             open_mod_folder,
+            join_server,
+            close_dayz,
+            list_profiles,
+            clone_profile,
+            open_profiles_folder,
+            discover_local_servers,
+            get_setup_status,
+            find_dzsa_import,
+            pick_dzsa_folder,
+            run_dzsa_import,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GameHub");

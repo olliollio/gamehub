@@ -24,6 +24,8 @@ tokio = { version = "1", features = ["net", "time", "sync", "macros", "rt-multi-
 # Windows' own TLS (SChannel): no extra build tools, smaller than bundling a TLS library.
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "gzip"] }
 log = "0.4"
+# Own network addresses, for the home-network (LAN) server search.
+if-addrs = "0.15"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
