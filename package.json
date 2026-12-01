@@ -16,7 +16,9 @@
     "dev": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run dev -w @gamehub/desktop",
     "dist": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run dist -w @gamehub/desktop",
     "web": "npm --prefix website install --no-audit --no-fund && npm --prefix website run dev",
-    "api": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run dev -w @gamehub/api"
+    "api": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run dev -w @gamehub/api",
+    "tauri:dev": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run dev -w @gamehub/desktop-tauri",
+    "tauri:dist": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run dist -w @gamehub/desktop-tauri"
   },
   "overrides": {
     "vite": "8.2.6"
