@@ -285,8 +285,28 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
         )}
       </div>
 
+      {/* Order (Olli, 2026-12-01): mod status on its own line, then the buttons, then the note. */}
       <footer className="space-y-3 border-t border-line p-5">
-        {onSaveNote && <NoteField key={`${server.host}:${server.port}`} note={note} onSave={onSaveNote} />}
+        <div className="min-w-0 font-ui text-[13px] text-accent">
+          {inFlight.length > 0 ? (
+            <span className="flex min-w-0 items-center gap-2">
+              <Spinner />
+              <span className="min-w-0">
+                <span className="block truncate" title={current?.name || current?.workshopId}>
+                  {current?.name || current?.workshopId}
+                  {currentPct !== null ? ` · ${currentPct}%` : ''}
+                </span>
+                <span className="block text-xs text-muted">
+                  {inFlight.length} mod(s) left{totalAll ? ` · ${formatBytes(totalDone)} of ${formatBytes(totalAll)}` : ''}
+                </span>
+              </span>
+            </span>
+          ) : needed.length > 0 ? (
+            `${needed.length} mod(s) to download · ${formatBytes(neededSize)}`
+          ) : (
+            'All mods are ready.'
+          )}
+        </div>
         {server.modListIncomplete && (
           <Notice>This server publishes an incomplete mod list. Some mods may still be missing after the download.</Notice>
         )}
@@ -302,44 +322,25 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             </Button>
           </div>
         )}
+        {server.passwordProtected && (
+          <Input type="password" placeholder="Server password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        )}
         <div className="flex items-center gap-3">
-          {server.passwordProtected && (
-            <Input type="password" placeholder="Server password" value={password} onChange={(e) => setPassword(e.target.value)} className="max-w-56" />
-          )}
-          <div className="min-w-0 flex-1 text-sm text-muted">
-            {inFlight.length > 0 ? (
-              <span className="flex min-w-0 items-center gap-2 text-accent">
-                <Spinner />
-                <span className="min-w-0">
-                  <span className="block truncate" title={current?.name || current?.workshopId}>
-                    {current?.name || current?.workshopId}
-                    {currentPct !== null ? ` · ${currentPct}%` : ''}
-                  </span>
-                  <span className="block text-xs text-muted">
-                    {inFlight.length} mod(s) left{totalAll ? ` · ${formatBytes(totalDone)} of ${formatBytes(totalAll)}` : ''}
-                  </span>
-                </span>
-              </span>
-            ) : needed.length > 0 ? (
-              `${needed.length} mod(s) to download · ${formatBytes(neededSize)}`
-            ) : (
-              'All mods are ready.'
-            )}
-          </div>
           {inFlight.length > 0 && downloading.length > 0 && (
             <Button variant="ghost" className="shrink-0" onClick={cancelDownloads}>
               Cancel
             </Button>
           )}
           {needed.length > 0 && (
-            <Button variant="secondary" className="shrink-0 whitespace-nowrap" onClick={download}>
+            <Button variant="secondary" className="flex-1 whitespace-nowrap" onClick={download}>
               Download {needed.length} mod(s)
             </Button>
           )}
-          <Button variant="primary" className="shrink-0 whitespace-nowrap" disabled={!ready || joining || closing || launch !== null} onClick={() => join()}>
+          <Button variant="primary" className="flex-1 whitespace-nowrap" disabled={!ready || joining || closing || launch !== null} onClick={() => join()}>
             {joining || closing ? <Spinner /> : null} {closing ? 'Closing DayZ…' : 'Join server'}
           </Button>
         </div>
+        {onSaveNote && <NoteField key={`${server.host}:${server.port}`} note={note} onSave={onSaveNote} />}
       </footer>
       {launch && <LaunchOverlay phase={launch} serverName={server.name} onClose={() => setLaunch(null)} />}
     </Card>
@@ -368,7 +369,7 @@ export function NoteField({ note, onSave }: { note: string; onSave: (text: strin
       <textarea
         value={text}
         maxLength={500}
-        rows={text.includes('\n') || text.length > 60 ? 3 : 1}
+        rows={3}
         onChange={(e) => setText(e.target.value)}
         onBlur={save}
         placeholder="Only you see this, e.g. base near Zelenogorsk, good admins"
