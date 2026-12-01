@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { DownloadQueueItem, ModCheckResult, ModOverview, ModOverviewEntry } from '../../../shared/ipc';
 import { api, formatBytes, formatDate } from '../lib/api';
 import { formatAgo, openDownloads, percent } from '../lib/mod-format';
-import { Badge, Button, Card, Input, Notice, Spinner } from '../components/ui';
+import { Badge, Button, Card, Checkbox, Input, Notice, Spinner } from '../components/ui';
 import { useDownloadQueue } from '../components/DownloadManager';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 
@@ -296,9 +296,8 @@ export function ModsPage() {
             <thead className="sticky top-0 z-10 bg-panel text-left font-ui text-[11px] uppercase tracking-wide text-muted">
               <tr>
                 <th className="w-10 py-2 pl-4">
-                  <input
-                    type="checkbox"
-                    aria-label="Select all shown mods"
+                  <Checkbox
+                    label="Select all shown mods"
                     checked={allVisibleSelected}
                     onChange={() =>
                       setSelected((prev) => {
@@ -322,7 +321,7 @@ export function ModsPage() {
               {visible.map((r) => (
                 <tr key={r.workshopId} className={`border-t border-line/60 hover:bg-panel-2 ${selected.has(r.workshopId) ? 'bg-panel-2' : ''}`}>
                   <td className="py-2 pl-4">
-                    <input type="checkbox" aria-label={`Select ${r.name ?? r.workshopId}`} checked={selected.has(r.workshopId)} onChange={() => toggle(r.workshopId)} />
+                    <Checkbox label={`Select ${r.name ?? r.workshopId}`} checked={selected.has(r.workshopId)} onChange={() => toggle(r.workshopId)} />
                   </td>
                   <td className="max-w-72 px-3 py-2">
                     <div className="truncate" title={r.name ?? r.workshopId}>
