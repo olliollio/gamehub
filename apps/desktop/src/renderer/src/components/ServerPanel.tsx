@@ -40,7 +40,8 @@ type ModSortKey = 'order' | 'name' | 'size' | 'status';
 const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 1, downloading: 2, installed: 3 };
 
 /** Icon buttons in the header (refresh, close): square tile, accent on hover. */
-const SQUARE_BUTTON = 'flex size-9 items-center justify-center rounded-md bg-panel-2 text-ink transition-colors hover:bg-accent hover:text-accent-ink';
+/** Small icon buttons in the details toolbar. */
+const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-panel-2';
 
 export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote, enterFrom }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
@@ -221,46 +222,43 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     <Card className="flex min-h-0 flex-1 flex-col">
       {/* Details, mod list and note scroll as one; the footer with the buttons always stays visible. */}
       <div className="min-h-0 flex-1 overflow-y-auto">
-      {/* The name gets the full width (Olli, 2026-12-01); info and buttons share the row below. */}
-      <header className="relative border-b border-line p-5">
+      {/* Toolbar over the name (Olli, 2026-12-01): favourite and refresh left, close right; name and info get the full width. */}
+      <header className="relative border-b border-line px-5 pt-3 pb-5">
         <span data-flash aria-hidden className="pointer-events-none absolute inset-0 rounded-t-box bg-accent/15 opacity-0" />
-        <div className="relative flex items-center gap-2">
+        <div className="relative -mx-1.5 flex items-center gap-1">
           <button
             type="button"
             onClick={onToggleFavorite}
             title={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
-            className={`-ml-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded hover:bg-bg/60 ${isFavorite ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
+            aria-label={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
+            aria-pressed={isFavorite}
+            className={`${TOOL_BUTTON} ${isFavorite ? 'text-accent' : 'text-muted hover:text-ink'}`}
           >
             <StarIcon />
           </button>
-          <h2 className="truncate font-display text-lg font-semibold" title={server.name}>
-            {server.name}
-          </h2>
-        </div>
-        <div className="relative mt-2 flex items-start gap-4">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm text-muted">
-            <CopyAddress address={`${server.host}:${server.port}`} />
-            <Badge>{server.map}</Badge>
-            <Badge tone={server.players >= server.maxPlayers ? 'warn' : 'muted'}>
-              {server.players}/{server.maxPlayers} players{server.queue ? ` · ${server.queue} in queue` : ''}
-            </Badge>
-            <Badge>{server.pingMs} ms</Badge>
-            {server.perspective && <Badge>{server.perspective}</Badge>}
-            {server.gameTime && <Badge>{server.gameTime}</Badge>}
-            {server.passwordProtected && <Badge tone="warn">Password</Badge>}
-            <Badge>v{server.version}</Badge>
-          </div>
-          {/* Stacked on the right (Olli, 2026-12-01): close and refresh. */}
-          <div className="flex shrink-0 flex-col items-center gap-2">
-            {onClose && (
-              <button type="button" onClick={onClose} title="Close" aria-label="Close" className={SQUARE_BUTTON}>
-                <X className="size-4" aria-hidden />
-              </button>
-            )}
-            <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={SQUARE_BUTTON}>
-              <RefreshCw className="size-4" aria-hidden />
+          <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={`${TOOL_BUTTON} text-muted hover:text-ink`}>
+            <RefreshCw className="size-4" aria-hidden />
+          </button>
+          {onClose && (
+            <button type="button" onClick={onClose} title="Close" aria-label="Close" className={`${TOOL_BUTTON} ml-auto text-muted hover:text-ink`}>
+              <X className="size-4" aria-hidden />
             </button>
-          </div>
+          )}
+        </div>
+        <h2 className="relative mt-2 truncate font-display text-lg font-semibold" title={server.name}>
+          {server.name}
+        </h2>
+        <div className="relative mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+          <CopyAddress address={`${server.host}:${server.port}`} />
+          <Badge>{server.map}</Badge>
+          <Badge tone={server.players >= server.maxPlayers ? 'warn' : 'muted'}>
+            {server.players}/{server.maxPlayers} players{server.queue ? ` · ${server.queue} in queue` : ''}
+          </Badge>
+          <Badge>{server.pingMs} ms</Badge>
+          {server.perspective && <Badge>{server.perspective}</Badge>}
+          {server.gameTime && <Badge>{server.gameTime}</Badge>}
+          {server.passwordProtected && <Badge tone="warn">Password</Badge>}
+          <Badge>v{server.version}</Badge>
         </div>
       </header>
 
