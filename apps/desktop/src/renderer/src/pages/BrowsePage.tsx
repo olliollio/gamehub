@@ -201,7 +201,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     return new Set(modChoices.filter((m) => normalizeModName(m.name).includes(norm)).map((m) => m.id));
   }, [requiredMod, modChoices]);
 
-  const filtered = useMemo(() => {
+  /** Servers that pass the filters, before the All / Favourites / Played tab is applied. */
+  const matching = useMemo(() => {
     const q = search.trim().toLowerCase();
     const result = (list?.servers ?? []).filter((s) => {
       if (q && !s.name.toLowerCase().includes(q) && !s.address.includes(q)) return false;
@@ -211,8 +212,6 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (hidePassword && s.passwordProtected === true) return false;
       if (minPlayers > 0 && s.players < minPlayers) return false;
       if (requiredIds && !(s.modIds ?? []).some((id) => requiredIds.has(id))) return false;
-      if (scope === 'played' && !recentSet.has(s.address)) return false;
-      if (scope === 'favorites' && !favoriteSet.has(s.address)) return false;
       if (freshWipe && !isFreshWipe(wipes.get(s.address) ?? null)) return false;
       if (roleplay && !isRoleplay(s.name)) return false;
       // Unknown mod lists count as "might need a download" and stay out.
@@ -248,7 +247,23 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, scope, freshWipe, roleplay, wipes, recentSet, favoriteSet, filterPingOf, sort]);
+  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, freshWipe, roleplay, wipes, favoriteSet, filterPingOf, sort]);
+
+  const filtered = useMemo(
+    () => (scope === 'all' ? matching : matching.filter((s) => (scope === 'favorites' ? favoriteSet : recentSet).has(s.address))),
+    [matching, scope, favoriteSet, recentSet],
+  );
+  // Tab counts follow the filters, so a tab shows exactly as many servers as its number says.
+  const scopeCounts = useMemo(
+    () => ({ favorites: matching.filter((s) => favoriteSet.has(s.address)).length, played: matching.filter((s) => recentSet.has(s.address)).length }),
+    [matching, favoriteSet, recentSet],
+  );
+  // Saved servers missing from the server list (offline, or not listed by Steam right now).
+  const notListed = useMemo(() => {
+    const listed = new Set((list?.servers ?? []).map((s) => s.address));
+    const saved = scope === 'favorites' ? settings.favorites : scope === 'played' ? settings.recent : [];
+    return saved.filter((s) => !listed.has(key(s))).length;
+  }, [list, scope, settings.favorites, settings.recent]);
 
   useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, scope, freshWipe, roleplay, sort]);
 
@@ -387,8 +402,13 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         <ScopeTabs
           value={scope}
           onChange={setScope}
-          counts={{ favorites: settings.favorites.length, played: settings.recent.length }}
+          counts={scopeCounts}
         />
+        {list && notListed > 0 && (
+          <span className="normal-case tracking-normal text-muted/80" title="Offline right now or not in the server list. My servers shows them with their status.">
+            {notListed} not in the list (offline?)
+          </span>
+        )}
         {list && (
           <span className="ml-auto">
             {filtered.length} servers · {totalPlayers.toLocaleString()} players online
