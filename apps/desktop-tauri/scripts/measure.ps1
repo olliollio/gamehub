@@ -3,7 +3,7 @@
   process tree (app plus its browser/WebView2 helper processes), sampled every 2 seconds for a
   minute while the launcher sits idle.
 
-  Usage:  powershell -ExecutionPolicy Bypass -File measure.ps1 -Name gamehub      (Tauri)
+  Usage:  powershell -ExecutionPolicy Bypass -File measure.ps1 -Name gamehub-tauri (Tauri)
           powershell -ExecutionPolicy Bypass -File measure.ps1 -Name electron     (Electron, dev start)
           powershell -ExecutionPolicy Bypass -File measure.ps1 -Name GameHub      (Electron, installed)
 #>
