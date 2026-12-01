@@ -74,14 +74,14 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [hidePassword, setHidePassword] = useState(false);
   const [minPlayers, setMinPlayers] = useState(0);
   const [requiredMod, setRequiredMod] = useState('');
-  const [playedOn, setPlayedOn] = useState(false);
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  /** Tabs above the list: every server, only favourites, or only servers joined before. Not a filter: "Clear all" keeps it. */
+  const [scope, setScope] = useState<'all' | 'favorites' | 'played'>('all');
   /** Only servers whose name says they were wiped within the last week. */
   const [freshWipe, setFreshWipe] = useState(false);
   /** Only roleplay servers, going by the name (RP, Roleplay, Semi-RP …). */
   const [roleplay, setRoleplay] = useState(false);
   // The search box is left alone: it is not one of the filters below it.
-  const filtersActive = map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || requiredMod !== '' || hideFull || hidePassword || playedOn || favoritesOnly || freshWipe || roleplay;
+  const filtersActive = map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || requiredMod !== '' || hideFull || hidePassword || freshWipe || roleplay;
   const resetFilters = () => {
     setMap('all');
     setPerspective('all');
@@ -92,8 +92,6 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setRequiredMod('');
     setHideFull(false);
     setHidePassword(false);
-    setPlayedOn(false);
-    setFavoritesOnly(false);
     setFreshWipe(false);
     setRoleplay(false);
   };
@@ -213,8 +211,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (hidePassword && s.passwordProtected === true) return false;
       if (minPlayers > 0 && s.players < minPlayers) return false;
       if (requiredIds && !(s.modIds ?? []).some((id) => requiredIds.has(id))) return false;
-      if (playedOn && !recentSet.has(s.address)) return false;
-      if (favoritesOnly && !favoriteSet.has(s.address)) return false;
+      if (scope === 'played' && !recentSet.has(s.address)) return false;
+      if (scope === 'favorites' && !favoriteSet.has(s.address)) return false;
       if (freshWipe && !isFreshWipe(wipes.get(s.address) ?? null)) return false;
       if (roleplay && !isRoleplay(s.name)) return false;
       // Unknown mod lists count as "might need a download" and stay out.
@@ -250,9 +248,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, freshWipe, roleplay, wipes, recentSet, favoriteSet, filterPingOf, sort]);
+  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, scope, freshWipe, roleplay, wipes, recentSet, favoriteSet, filterPingOf, sort]);
 
-  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, freshWipe, roleplay, sort]);
+  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, scope, freshWipe, roleplay, sort]);
 
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
@@ -370,25 +368,29 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           <Dropdown label="Players" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
           <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
         </div>
-        {/* Quick filters: one click each. "1PP" is the same filter as the Perspective dropdown. */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Quick filters: one click each. Favourites / played are the tabs above the list, 1PP is in the Perspective dropdown. */}
+        <div className="flex min-h-9 flex-wrap items-center gap-2">
           <Chip label="Mods I have" title="Only servers you can join without downloading anything" checked={haveMods} onChange={setHaveMods} />
-          <Chip label="1PP" title="First person only" checked={perspective === '1PP'} onChange={(on) => setPerspective(on ? '1PP' : 'all')} />
           <Chip label="Not full" title="Hide servers with no free slot" checked={hideFull} onChange={setHideFull} />
           <Chip label="No password" title="Hide servers that need a password" checked={hidePassword} onChange={setHidePassword} />
-          <Chip label="Played on" title="Servers you joined before" checked={playedOn} onChange={setPlayedOn} />
-          <Chip label="Favourites" title="Only your favourite servers" checked={favoritesOnly} onChange={setFavoritesOnly} />
           <Chip label="Fresh wipe" title="Wiped within the last 7 days, going by the server name" checked={freshWipe} onChange={setFreshWipe} />
           <Chip label="Roleplay" title="Roleplay servers, going by the server name (RP, Roleplay, Semi-RP …)" checked={roleplay} onChange={setRoleplay} />
-          <Button variant="ghost" className="ml-auto" onClick={resetFilters} disabled={!filtersActive} title="Set all filters back to their defaults">
-            <RotateCcw className="size-4" aria-hidden />
-            Reset filter
-          </Button>
+          {filtersActive && (
+            <Button variant="ghost" className="ml-auto" onClick={resetFilters} title="Set all filters back to their defaults">
+              <RotateCcw className="size-4" aria-hidden />
+              Clear all
+            </Button>
+          )}
         </div>
       </div>
-      <div className="-mt-1 flex items-center gap-3 font-ui text-[11px] uppercase tracking-wide text-muted">
+      <div className="-mt-1 flex items-center gap-4 font-ui text-[11px] uppercase tracking-wide text-muted">
+        <ScopeTabs
+          value={scope}
+          onChange={setScope}
+          counts={{ favorites: settings.favorites.length, played: settings.recent.length }}
+        />
         {list && (
-          <span>
+          <span className="ml-auto">
             {filtered.length} servers · {totalPlayers.toLocaleString()} players online
             {loadedAt && ` · updated ${new Date(loadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}
           </span>
@@ -635,6 +637,41 @@ function DownloadingBadge({ percent }: { percent: number }) {
         <span className="block h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${percent}%` }} />
       </span>
     </span>
+  );
+}
+
+/** All · Favourites · Played: which servers the list shows, independent of the filters. */
+function ScopeTabs({
+  value,
+  onChange,
+  counts,
+}: {
+  value: 'all' | 'favorites' | 'played';
+  onChange: (v: 'all' | 'favorites' | 'played') => void;
+  counts: { favorites: number; played: number };
+}) {
+  const tabs: { id: 'all' | 'favorites' | 'played'; label: string; count?: number; title: string }[] = [
+    { id: 'all', label: 'All', title: 'Every server' },
+    { id: 'favorites', label: 'Favourites', count: counts.favorites, title: 'Only your favourite servers' },
+    { id: 'played', label: 'Played', count: counts.played, title: 'Servers you joined before' },
+  ];
+  return (
+    <div role="tablist" aria-label="Which servers" className="flex items-center gap-1">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={value === t.id}
+          title={t.title}
+          onClick={() => onChange(t.id)}
+          className={`rounded-md px-2.5 py-1 uppercase tracking-wide transition-colors ${value === t.id ? 'bg-panel-2 text-ink shadow-[inset_0_-2px_0_var(--color-accent)]' : 'hover:text-ink'}`}
+        >
+          {t.label}
+          {t.count !== undefined && <span className="ml-1.5 text-muted/70">{t.count}</span>}
+        </button>
+      ))}
+    </div>
   );
 }
 
