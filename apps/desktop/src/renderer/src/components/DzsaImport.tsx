@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { DzsaImportPreview, DzsaImportResult } from '../../../shared/ipc';
 import { api } from '../lib/api';
+import { Import } from 'lucide-react';
 import { Button, Spinner } from './ui';
 
 const DISMISS_KEY = 'gamehub.dzsaImport.dismissed';
@@ -176,8 +177,14 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
  */
 export function DzsaImportButton() {
   return (
-    <Button variant="secondary" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}>
-      Import from DZSA Launcher
+    <Button
+      variant="ghost"
+      className="bg-accent/15 !text-accent hover:!bg-accent/25"
+      title="Takes over your favourites and recent servers from the DZSA Launcher"
+      onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
+    >
+      <Import className="size-3.5" aria-hidden />
+      Import from DZSA
     </Button>
   );
 }
