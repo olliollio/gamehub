@@ -57,8 +57,10 @@ async function refresh(): Promise<void> {
       dayz.applySteamList(entries);
       log.info(`[dayz] ${entries.length} populated servers`);
       await crawlRound(dayz, { concurrency: config.crawlConcurrency, ttlMs: config.modListTtlMs }, log);
-      // Download sizes for the "playable in about 12 min" hint in the app; refreshed daily.
-      await updateModSizes(dayz, { ttlMs: 86_400_000 }, log).catch((err) => log.warn('[mod sizes] failed:', (err as Error).message));
+      // Download sizes for the "playable in about 12 min" hint in the app. Kept in the snapshot,
+      // so a restart asks Steam only for new mods; known sizes are re-read once a week
+      // (they change little, and only when a mod updates).
+      await updateModSizes(dayz, { ttlMs: 7 * 86_400_000 }, log).catch((err) => log.warn('[mod sizes] failed:', (err as Error).message));
       await saveState(dayz, 'dayz');
     } catch (err) {
       log.error('[dayz] refresh failed:', (err as Error).message);

@@ -97,4 +97,24 @@ describe('AppUpdater', () => {
       vi.useRealTimers();
     }
   });
+  it('postpones scheduled checks while the game runs and catches up afterwards', () => {
+    vi.useFakeTimers();
+    try {
+      const backend = fakeBackend();
+      const spy = vi.spyOn(backend, 'checkForUpdates');
+      const u = new AppUpdater(backend, '0.1.0', 'https://x/updates/win/', logger);
+      let playing = true;
+      u.start(() => playing);
+      vi.advanceTimersByTime(31_000);
+      expect(spy).not.toHaveBeenCalled();
+      playing = false;
+      u.catchUp();
+      expect(spy).toHaveBeenCalledTimes(1);
+      u.catchUp();
+      expect(spy).toHaveBeenCalledTimes(1);
+      u.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

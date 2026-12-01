@@ -34,6 +34,8 @@ export class PingSweeper {
   /** Targets with a final result in the current run (progress). */
   private done = 0;
   private priority: string[] = [];
+  /** While DayZ runs: no sweeps, a running one stops after the packets already out. */
+  private paused = false;
 
   constructor(
     private readonly logger: typeof log,
@@ -41,10 +43,18 @@ export class PingSweeper {
   ) {}
 
   start(servers: BrowseServer[]): void {
-    if (this.running) return;
+    if (this.running || this.paused) return;
     const missing = servers.filter((s) => !this.pings.has(s.address));
     if (Date.now() - this.finishedAt < FRESH_MS && missing.length === 0) return;
     void this.run([...servers].sort((a, b) => b.players - a.players));
+  }
+
+  pause(): void {
+    this.paused = true;
+  }
+
+  resume(): void {
+    this.paused = false;
   }
 
   /** Addresses currently visible in the UI; they are measured next. */
@@ -118,6 +128,7 @@ export class PingSweeper {
     let cursor = 0;
     const source: PingSource = {
       next: () => {
+        if (this.paused) return undefined;
         for (const address of this.priority) {
           const s = byAddress.get(address);
           if (s && !handed.has(address)) {
@@ -138,6 +149,10 @@ export class PingSweeper {
 
     try {
       await pingServers(source, { rate: FIRST_PASS_RATE, timeoutMs: 2000, onResult: (t, ms) => ms !== null && record(t, ms) });
+      if (this.paused) {
+        this.logger.info('[Ping] sweep stopped: DayZ is running');
+        return;
+      }
       const retry = servers.filter((s) => !answeredNow.has(s.address)).map(target);
       await pingServers(retry, { rate: RETRY_RATE, timeoutMs: 2500, onResult: record });
 
@@ -148,6 +163,7 @@ export class PingSweeper {
         if (!list.includes(s.address)) list.push(s.address);
         addressesByIp.set(s.host, list);
       }
+      if (this.paused) return;
       let icmpAnswered = 0;
       await icmpPing([...addressesByIp.keys()], {
         concurrency: ICMP_CONCURRENCY,

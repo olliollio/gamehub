@@ -237,7 +237,11 @@ async function start(): Promise<void> {
     checkForUpdates: () => updater.check(),
     installUpdate: () => updater.install(),
   });
-  updater.start();
+  // While DayZ runs, scheduled update checks wait; a skipped one runs once the game is closed.
+  updater.start(() => service.isPlaying);
+  service.onPlayingChange((playing) => {
+    if (!playing) updater.catchUp();
+  });
 
   mainWindow = createWindow();
   mainWindow.on('closed', () => {

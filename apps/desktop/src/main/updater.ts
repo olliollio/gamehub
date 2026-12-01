@@ -38,6 +38,7 @@ export class AppUpdater {
   private status: UpdateStatus;
   private timer: NodeJS.Timeout | null = null;
   private first: NodeJS.Timeout | null = null;
+  private postponed = false;
 
   constructor(
     private readonly backend: UpdaterBackend | null,
@@ -80,11 +81,30 @@ export class AppUpdater {
     return { ...this.status };
   }
 
-  /** Starts the background schedule. */
-  start(): void {
+  /**
+   * Starts the background schedule. `hold`: scheduled checks (and with them the automatic
+   * download) are skipped while it returns true, e.g. while DayZ runs; the next one catches up.
+   */
+  start(hold: () => boolean = () => false): void {
     if (this.status.state === 'disabled' || this.timer) return;
-    this.first = setTimeout(() => void this.check(), FIRST_CHECK_MS);
-    this.timer = setInterval(() => void this.check(), CHECK_EVERY_MS);
+    const scheduled = () => {
+      if (hold()) {
+        this.postponed = true;
+        this.logger.info('[Update] check postponed: DayZ is running');
+        return;
+      }
+      this.postponed = false;
+      void this.check();
+    };
+    this.first = setTimeout(scheduled, FIRST_CHECK_MS);
+    this.timer = setInterval(scheduled, CHECK_EVERY_MS);
+  }
+
+  /** Runs a check that was postponed while the game ran (call when DayZ has closed). */
+  catchUp(): void {
+    if (!this.postponed) return;
+    this.postponed = false;
+    void this.check();
   }
 
   stop(): void {
