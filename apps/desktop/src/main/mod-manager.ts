@@ -26,6 +26,7 @@ import type {
 import type { SteamWorkshop } from './steam-workshop';
 import { serverKey } from './settings';
 import { DownloadSpeedMemory } from './download-speed';
+import { runSpeedTest } from './speed-test';
 
 const TICK_MS = 1000;
 const MAX_USED_ON = 10;
@@ -144,7 +145,22 @@ export class ModManager {
 
   /** Download speed for "about 12 min" hints: measured earlier, and right now. */
   estimate(): DownloadEstimate {
-    return { averageBytesPerSecond: this.speed.bytesPerSecond, liveBytesPerSecond: this.queue.snapshot().speed };
+    return { averageBytesPerSecond: this.speed.bytesPerSecond, source: this.speed.source, liveBytesPerSecond: this.queue.snapshot().speed };
+  }
+
+  /**
+   * Before the first real mod download: a few seconds of test download so the time hints
+   * work right away. Skipped once Steam downloads were measured, and while mods download.
+   */
+  async speedTestIfNeeded(): Promise<void> {
+    if (!this.speed.needsSpeedTest() || this.queue.busy) return;
+    const bytesPerSecond = await runSpeedTest().catch(() => null);
+    if (bytesPerSecond === null) {
+      this.deps.logger.warn('[SpeedTest] no result');
+      return;
+    }
+    this.speed.recordSpeedTest(bytesPerSecond);
+    this.deps.logger.info(`[SpeedTest] ${(bytesPerSecond / 1024 / 1024).toFixed(1)} MB/s`);
   }
 
   private ensureTicking(): void {

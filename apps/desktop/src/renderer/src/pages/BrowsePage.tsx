@@ -122,6 +122,20 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     void load();
   }, [load]);
 
+  // Right after the first start the quick speed test is still running: pick up its result.
+  useEffect(() => {
+    if (speed !== null) return;
+    let tries = 0;
+    const timer = setInterval(async () => {
+      const estimate = await api.getDownloadEstimate().catch(() => null);
+      if (estimate?.averageBytesPerSecond || ++tries >= 12) {
+        if (estimate?.averageBytesPerSecond) setSpeed(estimate.averageBytesPerSecond);
+        clearInterval(timer);
+      }
+    }, 5_000);
+    return () => clearInterval(timer);
+  }, [speed]);
+
   // Pull ping results while the background sweep is running.
   useEffect(() => {
     if (!pingRunning) return;

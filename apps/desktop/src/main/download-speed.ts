@@ -18,18 +18,31 @@ interface Stored {
   updatedAt: number;
 }
 
+interface Tested {
+  bytesPerSecond: number;
+  testedAt: number;
+}
+
+interface FileShape extends Partial<Stored> {
+  speedTest?: Tested;
+}
+
+/** A speed test older than this is repeated (only while no real download was measured). */
+const SPEED_TEST_MAX_AGE_MS = 7 * 86_400_000;
+
 export interface SpeedLogger {
   warn(...a: unknown[]): void;
 }
 
 /**
  * Remembers how fast Steam really downloads Workshop mods on this PC, measured on the
- * player's own downloads (no extra test download). Used for "about 12 min" estimates
- * before a download starts. Includes Steam's pauses between mods, because the player waits
- * for those too.
+ * player's own downloads. Used for "about 12 min" estimates before a download starts.
+ * Includes Steam's pauses between mods, because the player waits for those too. Until a
+ * real download was measured, a quick line speed test (speed-test.ts) stands in.
  */
 export class DownloadSpeedMemory {
   private stored: Stored | null = null;
+  private tested: Tested | null = null;
   private window = { bytes: 0, ms: 0 };
   private last = new Map<string, number>();
   private lastAt: number | null = null;
@@ -41,18 +54,41 @@ export class DownloadSpeedMemory {
   ) {
     if (!file) return;
     try {
-      const raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<Stored>;
-      if (typeof raw.bytesPerSecond === 'number' && raw.bytesPerSecond > 0 && Number.isFinite(raw.bytesPerSecond)) {
+      const raw = JSON.parse(readFileSync(file, 'utf8')) as FileShape;
+      if (isSpeed(raw.bytesPerSecond)) {
         this.stored = { bytesPerSecond: raw.bytesPerSecond, windows: Number(raw.windows) || 1, updatedAt: Number(raw.updatedAt) || 0 };
+      }
+      if (raw.speedTest && isSpeed(raw.speedTest.bytesPerSecond)) {
+        this.tested = { bytesPerSecond: raw.speedTest.bytesPerSecond, testedAt: Number(raw.speedTest.testedAt) || 0 };
       }
     } catch {
       // first start, or an unreadable file: no estimate yet
     }
   }
 
-  /** Average download speed in bytes per second, null until a download was measured. */
+  /**
+   * Best known download speed in bytes per second: the average of real Steam downloads, else
+   * the quick speed test, else null.
+   */
   get bytesPerSecond(): number | null {
-    return this.stored?.bytesPerSecond ?? null;
+    return this.stored?.bytesPerSecond ?? this.tested?.bytesPerSecond ?? null;
+  }
+
+  /** Where {@link bytesPerSecond} comes from. */
+  get source(): 'downloads' | 'speedtest' | null {
+    return this.stored ? 'downloads' : this.tested ? 'speedtest' : null;
+  }
+
+  /** A speed test is only worth it while no real download was measured and none ran lately. */
+  needsSpeedTest(): boolean {
+    if (this.stored) return false;
+    return !this.tested || this.now() - this.tested.testedAt > SPEED_TEST_MAX_AGE_MS;
+  }
+
+  recordSpeedTest(bytesPerSecond: number): void {
+    if (!isSpeed(bytesPerSecond)) return;
+    this.tested = { bytesPerSecond, testedAt: this.now() };
+    this.save();
   }
 
   /**
@@ -101,9 +137,14 @@ export class DownloadSpeedMemory {
     if (!this.file) return;
     try {
       mkdirSync(path.dirname(this.file), { recursive: true });
-      writeFileSync(this.file, JSON.stringify(this.stored));
+      const data: FileShape = { ...(this.stored ?? {}), ...(this.tested ? { speedTest: this.tested } : {}) };
+      writeFileSync(this.file, JSON.stringify(data));
     } catch (err) {
       this.logger?.warn('[DownloadSpeed] could not save:', (err as Error).message);
     }
   }
+}
+
+function isSpeed(value: unknown): value is number {
+  return typeof value === 'number' && value > 0 && Number.isFinite(value);
 }
