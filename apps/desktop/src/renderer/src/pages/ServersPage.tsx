@@ -3,6 +3,7 @@ import type { SavedServer, ServerDetails, ServerSummary, Settings } from '../../
 import { api } from '../lib/api';
 import { RefreshCw, WifiOff } from 'lucide-react';
 import { CopyAddress, NoteField, ServerPanel } from '../components/ServerPanel';
+import { SECTION_HEAD } from '../components/DirectConnect';
 import { Badge, Button, Card, Notice, Spinner, StarIcon } from '../components/ui';
 import { DirectConnect } from '../components/DirectConnect';
 import { DzsaImportButton } from '../components/DzsaImport';
@@ -128,9 +129,9 @@ function ServerList({
 }) {
   return (
     <Card className="flex min-h-0 flex-col">
-      <h3 className="border-b border-line px-4 py-2.5 text-xs uppercase tracking-wide text-muted">{title}</h3>
+      <h3 className={SECTION_HEAD}>{title}</h3>
       {servers.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-muted">{empty}</p>
+        <p className="px-4 py-3 font-ui text-[13px] text-muted">{empty}</p>
       ) : (
         <ul className="max-h-72 overflow-y-auto">
           {servers.map((s) => {

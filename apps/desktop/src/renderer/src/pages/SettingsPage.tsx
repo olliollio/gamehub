@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { EnvironmentStatus, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
-import { Badge, Button, Card, Input } from '../components/ui';
+import { Badge, Button, Card, Input, SwitchRow } from '../components/ui';
 import { ProfileField } from '../components/ProfileField';
 import { SetupCheck } from '../components/SetupCheck';
 import { UpdateCard } from '../components/AppUpdate';
@@ -55,13 +55,13 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
         <h2 className="text-sm font-semibold">Launch</h2>
         <ProfileField value={profileName} onChange={setProfileName} />
         <div className="space-y-2">
-          <Toggle
+          <SwitchRow
             label="Windowed mode"
             hint="Starts DayZ in a window instead of fullscreen (-window)."
             checked={windowed}
             onChange={setWindowed}
           />
-          <Toggle
+          <SwitchRow
             label="Faster start"
             hint="Skips loading the map behind the main menu (-world=empty)."
             checked={emptyWorld}
@@ -87,17 +87,6 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
   );
 }
 
-function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="flex cursor-pointer items-start gap-3">
-      <input type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span>
-        <span className="block text-sm">{label}</span>
-        <span className="block text-xs text-muted">{hint}</span>
-      </span>
-    </label>
-  );
-}
 
 function PathRow({ label, value, ok, onPick }: { label: string; value: string | null; ok?: boolean; onPick: () => void }) {
   return (
