@@ -1,6 +1,6 @@
 //! Finds Steam, its library folders, DayZ and the installed Workshop mods.
 
-use std::collections::HashSet;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -50,7 +50,6 @@ struct Library {
 /// All Steam library folders, the main Steam folder first, without duplicates.
 fn libraries(steam: &Path) -> Vec<Library> {
     let mut out = vec![Library { path: steam.to_path_buf(), app_ids: Vec::new() }];
-    let mut seen: HashSet<String> = HashSet::from([norm(steam)]);
     let Ok(text) = fs::read_to_string(steam.join("steamapps").join("libraryfolders.vdf")) else {
         return out;
     };
@@ -80,7 +79,7 @@ fn libraries(steam: &Path) -> Vec<Library> {
             }
             continue;
         }
-        seen.insert(k);
+
         out.push(Library { path, app_ids });
     }
     out
@@ -110,23 +109,6 @@ pub fn local_dayz_build(steam: Option<&Path>) -> Option<String> {
         }
     }
     None
-}
-
-/// Workshop ids of the DayZ mods on disk (folders in `steamapps/workshop/content/221100`).
-pub fn installed_mod_ids(steam: Option<&Path>) -> HashSet<String> {
-    let mut ids = HashSet::new();
-    for lib in library_paths(steam) {
-        let Ok(entries) = fs::read_dir(lib.join("steamapps").join("workshop").join("content").join(DAYZ_APP_ID)) else {
-            continue;
-        };
-        for e in entries.flatten() {
-            let name = e.file_name().to_string_lossy().to_string();
-            if !name.is_empty() && name.len() <= 20 && name.chars().all(|c| c.is_ascii_digit()) && e.path().join("addons").is_dir() {
-                ids.insert(name);
-            }
-        }
-    }
-    ids
 }
 
 fn norm(p: &Path) -> String {

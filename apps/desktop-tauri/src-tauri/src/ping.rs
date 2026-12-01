@@ -50,6 +50,8 @@ struct State {
     total: usize,
     done: usize,
     priority: Vec<String>,
+    /// While DayZ runs: no sweeps, a running one stops after the packets already out.
+    paused: bool,
 }
 
 impl State {
@@ -93,6 +95,14 @@ impl PingSweeper {
         self.lock().status()
     }
 
+    pub fn set_paused(&self, paused: bool) {
+        self.lock().paused = paused;
+    }
+
+    fn is_paused(&self) -> bool {
+        self.lock().paused
+    }
+
     pub fn prioritize(&self, addresses: Vec<String>) {
         self.lock().priority = addresses.into_iter().take(300).collect();
     }
@@ -114,7 +124,7 @@ impl PingSweeper {
     pub fn start(&self, servers: &[BrowseServer]) {
         {
             let st = self.lock();
-            if st.running {
+            if st.running || st.paused {
                 return;
             }
             let missing = servers.iter().any(|s| !st.pings.contains_key(&s.address));
@@ -147,12 +157,17 @@ impl PingSweeper {
         let by_query: HashMap<SocketAddr, String> = targets.iter().map(|t| (t.query, t.address.clone())).collect();
         let mut handed: HashSet<String> = HashSet::new();
         let mut cursor = 0;
-        let mut answered: HashSet<String> = HashSet::new();
 
         // Pass 1: visible servers first, then by player count.
         let me = self.clone();
         let next = || -> Option<SocketAddr> {
-            let priority = me.lock().priority.clone();
+            let (priority, paused) = {
+                let st = me.lock();
+                (st.priority.clone(), st.paused)
+            };
+            if paused {
+                return None;
+            }
             for a in priority {
                 if let Some(t) = by_address.get(&a) {
                     if handed.insert(a) {
@@ -169,29 +184,36 @@ impl PingSweeper {
             }
             None
         };
-        let record = |q: SocketAddr, ms: Option<u32>, answered: &mut HashSet<String>| {
-            if let Some(address) = by_query.get(&q) {
-                let mut st = self.lock();
+        let answered: Mutex<HashSet<String>> = Default::default();
+        let record = |q: SocketAddr, ms: Option<u32>, final_pass: bool| {
+            let Some(address) = by_query.get(&q) else { return };
+            let mut st = self.lock();
+            if ms.is_some() {
+                answered.lock().unwrap_or_else(|e| e.into_inner()).insert(address.clone());
                 st.done += 1;
-                if ms.is_some() {
-                    answered.insert(address.clone());
-                    st.set(address, ms);
-                } else if !st.pings.contains_key(address) {
+                st.set(address, ms);
+            } else if final_pass {
+                st.done += 1;
+                // Old values stay visible until replaced.
+                if !st.pings.contains_key(address) {
                     st.set(address, None);
                 }
             }
         };
-        let first = a2s_sweep(next, FIRST_PASS_RATE, Duration::from_millis(2000)).await;
-        for (q, ms) in first.into_iter().filter(|(_, ms)| ms.is_some()) {
-            record(q, ms, &mut answered);
+        // Values reach the UI as they arrive.
+        a2s_sweep(next, FIRST_PASS_RATE, Duration::from_millis(2000), |q, ms| record(q, ms, false)).await;
+        if self.is_paused() {
+            log::info!("[Ping] sweep stopped: DayZ is running");
+            return;
         }
 
         // Pass 2: the ones that did not answer, slower.
-        let retry: Vec<SocketAddr> = targets.iter().filter(|t| !answered.contains(&t.address)).map(|t| t.query).collect();
+        let retry: Vec<SocketAddr> = targets.iter().filter(|t| !answered.lock().unwrap_or_else(|e| e.into_inner()).contains(&t.address)).map(|t| t.query).collect();
         let mut it = retry.into_iter();
-        let second = a2s_sweep(|| it.next(), RETRY_RATE, Duration::from_millis(2500)).await;
-        for (q, ms) in second {
-            record(q, ms, &mut answered);
+        a2s_sweep(|| it.next(), RETRY_RATE, Duration::from_millis(2500), |q, ms| record(q, ms, true)).await;
+        let answered_count = answered.lock().unwrap_or_else(|e| e.into_inner()).len();
+        if self.is_paused() {
+            return;
         }
 
         // Pass 3: ICMP per IP refines the values where the origin answers.
@@ -226,7 +248,7 @@ impl PingSweeper {
                 }
             }
         }
-        log::info!("[Ping] {}/{} answered A2S, {} IPs refined by ICMP", answered.len(), targets.len(), refined);
+        log::info!("[Ping] {}/{} answered A2S, {} IPs refined by ICMP", answered_count, targets.len(), refined);
     }
 
     /// One server, as fast as possible: A2S and ICMP start together, ICMP wins when it answers.
@@ -235,7 +257,7 @@ impl PingSweeper {
         let query = SocketAddr::new(IpAddr::V4(ip), query_port);
         let icmp = icmp_ping(ip, ICMP_TIMEOUT_MS);
         let mut once = Some(query);
-        let a2s = async { a2s_sweep(|| once.take(), 50, Duration::from_millis(1500)).await.get(&query).copied().flatten() };
+        let a2s = async { a2s_sweep(|| once.take(), 50, Duration::from_millis(1500), |_, _| {}).await.get(&query).copied().flatten() };
         tokio::pin!(icmp, a2s);
         let ms = tokio::select! {
             i = &mut icmp => match i {
@@ -261,7 +283,7 @@ fn info_request() -> Vec<u8> {
 
 /// Sends one request per target at `rate` packets per second through a single socket and
 /// returns the round trip of every target (None = no answer within `timeout` after the last send).
-async fn a2s_sweep(mut next: impl FnMut() -> Option<SocketAddr>, rate: u32, timeout: Duration) -> HashMap<SocketAddr, Option<u32>> {
+async fn a2s_sweep(mut next: impl FnMut() -> Option<SocketAddr>, rate: u32, timeout: Duration, mut on_result: impl FnMut(SocketAddr, Option<u32>)) -> HashMap<SocketAddr, Option<u32>> {
     let mut results: HashMap<SocketAddr, Option<u32>> = HashMap::new();
     let Ok(socket) = UdpSocket::bind("0.0.0.0:0").await else { return results };
     let packet = info_request();
@@ -298,8 +320,10 @@ async fn a2s_sweep(mut next: impl FnMut() -> Option<SocketAddr>, rate: u32, time
                     if n >= 5 && buf[..4] == [0xff; 4] {
                         if let Some(start) = sent_at.get(&from) {
                             if !results.contains_key(&from) {
-                                results.insert(from, Some((start.elapsed().as_millis() as u32).max(1)));
+                                let ms = (start.elapsed().as_millis() as u32).max(1);
+                                results.insert(from, Some(ms));
                                 answered += 1;
+                                on_result(from, Some(ms));
                             }
                         }
                     }
@@ -309,7 +333,10 @@ async fn a2s_sweep(mut next: impl FnMut() -> Option<SocketAddr>, rate: u32, time
         }
     }
     for addr in sent_at.into_keys() {
-        results.entry(addr).or_insert(None);
+        if !results.contains_key(&addr) {
+            results.insert(addr, None);
+            on_result(addr, None);
+        }
     }
     results
 }
@@ -333,6 +360,7 @@ async fn icmp_ping(_ip: Ipv4Addr, _timeout_ms: u64) -> Option<u32> {
 
 /// ping.exe output is translated ("time=23ms", "Zeit=23ms", "время=23мс"), but a reply line always
 /// ends with an ASCII `TTL=`, and the number right after `=` or `<` before it is the time.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn parse_ping_output(out: &[u8]) -> Option<u32> {
     for line in out.split(|b| *b == b'\n') {
         let upper: Vec<u8> = line.to_ascii_uppercase();
@@ -368,7 +396,29 @@ pub fn parse_ping_output(out: &[u8]) -> Option<u32> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_ping_output;
+    use super::*;
+
+    /// Answers arrive through the callback while the sweep runs, and silent targets end as None.
+    #[tokio::test]
+    async fn sweep_reports_answers_as_they_arrive() {
+        let server = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let live = server.local_addr().unwrap();
+        tokio::spawn(async move {
+            let mut buf = [0u8; 64];
+            loop {
+                let (_, from) = server.recv_from(&mut buf).await.unwrap();
+                server.send_to(&[0xff, 0xff, 0xff, 0xff, 0x41, 1, 2, 3, 4], from).await.unwrap();
+            }
+        });
+        let dead = UdpSocket::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap();
+        let mut targets = vec![live, dead].into_iter();
+        let mut seen: Vec<(SocketAddr, Option<u32>)> = Vec::new();
+        let results = a2s_sweep(|| targets.next(), 100, Duration::from_millis(300), |a, ms| seen.push((a, ms))).await;
+        assert_eq!(results.get(&live).copied().flatten().is_some(), true);
+        assert_eq!(results.get(&dead).copied(), Some(None));
+        assert_eq!(seen.len(), 2);
+        assert_eq!(seen[0].0, live);
+    }
 
     #[test]
     fn reads_translated_ping_lines() {
