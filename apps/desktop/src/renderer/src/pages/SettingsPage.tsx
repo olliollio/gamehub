@@ -5,6 +5,7 @@ import { Badge, Button, Card, Input, SwitchRow } from '../components/ui';
 import { ProfileField } from '../components/ProfileField';
 import { SetupCheck } from '../components/SetupCheck';
 import { UpdateCard } from '../components/AppUpdate';
+import { getScanLan, setScanLan } from '../lib/prefs';
 
 export function SettingsPage({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
   const [env, setEnv] = useState<EnvironmentStatus | null>(null);
@@ -13,6 +14,7 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
   const [windowed, setWindowed] = useState(settings.windowed);
   const [emptyWorld, setEmptyWorld] = useState(settings.emptyWorld);
   const [saved, setSaved] = useState(false);
+  const [scanLan, setScanLanState] = useState(getScanLan);
 
   useEffect(() => {
     void api.getEnvironment().then(setEnv);
@@ -79,6 +81,19 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
           </Button>
           {saved && <span className="text-sm text-good">Saved</span>}
         </div>
+      </Card>
+
+      <Card className="space-y-4 p-5">
+        <h2 className="text-sm font-semibold">Servers</h2>
+        <SwitchRow
+          label="Scan home network"
+          hint="My servers also lists DayZ servers running on other computers at home. Their query port must be reachable. Nothing leaves your network."
+          checked={scanLan}
+          onChange={(on) => {
+            setScanLan(on);
+            setScanLanState(on);
+          }}
+        />
       </Card>
 
       <UpdateCard />
