@@ -83,8 +83,18 @@ export function parseServerList(raw: unknown): ServerListResponse {
     }
   }
 
+  const modSizes: Record<string, number> = {};
+  const rawSizes = body['modSizes'];
+  if (typeof rawSizes === 'object' && rawSizes !== null && !Array.isArray(rawSizes)) {
+    let count = 0;
+    for (const [id, size] of Object.entries(rawSizes)) {
+      if (++count > MAX_MOD_NAMES) break;
+      if (workshopId.safeParse(id).success && typeof size === 'number' && Number.isFinite(size) && size >= 0) modSizes[id] = size;
+    }
+  }
+
   const generatedAt = typeof body['generatedAt'] === 'number' && Number.isFinite(body['generatedAt']) ? body['generatedAt'] : 0;
-  return { generatedAt, servers, modNames };
+  return { generatedAt, servers, modNames, modSizes };
 }
 
 const RUST_MODES = ['vanilla', 'pve', 'hardcore', 'softcore', 'roleplay', 'creative', 'modded', 'premium'] as const;

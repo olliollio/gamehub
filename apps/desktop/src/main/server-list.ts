@@ -104,10 +104,25 @@ export function toGameBrowseList(list: GameServerListResponse): BrowseList {
   };
 }
 
+/** Bytes still to download for a server's mods; null when the mod list or a needed size is unknown. */
+export function missingBytes(modIds: string[] | null, installed: Set<string>, sizes: Record<string, number>): number | null {
+  if (!modIds) return null;
+  let total = 0;
+  for (const id of modIds) {
+    if (installed.has(id)) continue;
+    const size = sizes[id];
+    if (size === undefined) return null;
+    total += size;
+  }
+  return total;
+}
+
 export function toBrowseList(list: ServerListResponse, installed: Set<string>): BrowseList {
+  const sizes = list.modSizes ?? {};
   return {
     generatedAt: list.generatedAt,
     modNames: list.modNames ?? {},
+    modSizes: sizes,
     servers: list.servers.flatMap((s) => {
       const m = s.address.match(/^(.+):(\d+)$/);
       if (!m) return [];
@@ -128,6 +143,7 @@ export function toBrowseList(list: ServerListResponse, installed: Set<string>): 
           modded: s.modded,
           modCount: s.modIds ? s.modIds.length : null,
           missingMods: s.modIds ? s.modIds.filter((id) => !installed.has(id)).length : null,
+          missingBytes: missingBytes(s.modIds, installed, sizes),
           modIds: s.modIds,
           // Older API versions do not send the flag.
           passwordProtected: s.passwordProtected ?? null,

@@ -86,6 +86,7 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   listInstalledMods: z.tuple([]),
   downloadMods: z.tuple([ids]),
   getDownloadProgress: z.tuple([ids]),
+  getDownloadEstimate: z.tuple([]),
   joinServer: z.tuple([
     z
       .object({

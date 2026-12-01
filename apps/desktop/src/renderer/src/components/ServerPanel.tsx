@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import type { DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
+import type { DownloadEstimate, DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Check, ChevronRight, Copy, RefreshCw, X } from 'lucide-react';
+import { Check, ChevronRight, Clock, Copy, RefreshCw, X } from 'lucide-react';
+import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
 import { useAnimate, useReducedMotion } from 'motion/react';
 import { Badge, Button, Card, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
@@ -51,6 +52,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const [closing, setClosing] = useState(false);
   // 'order' = the server's own load order.
   const [sort, setSort] = useState<SortState<ModSortKey>>({ key: 'order', desc: false });
+  /** Download speed measured on this PC, for "about 12 min" (null until a first download). */
+  const [speed, setSpeed] = useState<DownloadEstimate | null>(null);
 
   // While the overlay is up, watch for the DayZ process to appear.
   useEffect(() => {
@@ -130,11 +133,16 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const neededSize = needed.reduce((sum, m) => sum + (m.size ?? 0), 0);
   const ready = needed.length === 0 && inFlight.length === 0;
 
+  useEffect(() => {
+    void api.getDownloadEstimate().then(setSpeed);
+  }, [downloading.length === 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Poll Steam for download progress while mods are queued.
   useEffect(() => {
     if (downloading.length === 0) return;
     const timer = setInterval(async () => {
-      const list = await api.getDownloadProgress(downloading);
+      const [list, estimate] = await Promise.all([api.getDownloadProgress(downloading), api.getDownloadEstimate()]);
+      setSpeed(estimate);
       setProgress((prev) => ({ ...prev, ...Object.fromEntries(list.map((p) => [p.workshopId, p])) }));
       if (list.every((p) => p.state === 'installed')) setDownloading([]);
     }, 1000);
@@ -201,6 +209,9 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   // The mod Steam is fetching right now: the one with bytes coming in, else the first waiting one.
   const current = inFlight.find((m) => progress[m.workshopId]?.state === 'downloading') ?? inFlight[0];
   const currentProgress = current ? progress[current.workshopId] : undefined;
+  // Time hints: before a download from earlier downloads' speed, during one from the live speed.
+  const waitSeconds = downloadSeconds(neededSize, speed?.averageBytesPerSecond);
+  const leftSeconds = totalAll ? downloadSeconds(totalAll - totalDone, speed?.liveBytesPerSecond || speed?.averageBytesPerSecond) : null;
   const currentPct = currentProgress && currentProgress.bytesTotal > 0 ? Math.round((currentProgress.bytesDone / currentProgress.bytesTotal) * 100) : null;
 
   return (
@@ -306,11 +317,15 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
                 </span>
                 <span className="block text-xs text-muted">
                   {inFlight.length} mod(s) left{totalAll ? ` · ${formatBytes(totalDone)} of ${formatBytes(totalAll)}` : ''}
+                  {leftSeconds !== null && <WaitHint seconds={leftSeconds} suffix=" left" />}
                 </span>
               </span>
             </span>
           ) : needed.length > 0 ? (
-            `${needed.length} mod(s) to download · ${formatBytes(neededSize)}`
+            <>
+              {needed.length} mod(s) to download · {formatBytes(neededSize)}
+              {waitSeconds !== null && <WaitHint seconds={waitSeconds} />}
+            </>
           ) : (
             'All mods are ready.'
           )}
@@ -352,6 +367,19 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       {launch && <LaunchOverlay phase={launch} serverName={server.name} onClose={() => setLaunch(null)} />}
     </Card>
     </div>
+  );
+}
+
+/** " · about 12 min", highlighted with a clock when it takes an hour or more. */
+function WaitHint({ seconds, suffix = '' }: { seconds: number; suffix?: string }) {
+  const long = seconds >= LONG_WAIT_SECONDS;
+  return (
+    <span className={long ? 'text-warn' : undefined} title={long ? 'Long download. A server with fewer missing mods gets you playing sooner.' : 'Estimate from your earlier downloads'}>
+      {' · '}
+      {long && <Clock className="mr-1 mb-0.5 inline size-3.5" aria-hidden />}
+      {formatWait(seconds)}
+      {suffix}
+    </span>
   );
 }
 

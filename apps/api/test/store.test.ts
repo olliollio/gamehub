@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { ServerListResponse } from '@gamehub/dayz-core';
 import { parseSteamServer, type SteamServerEntry } from '../src/steam-list.js';
 import { ServerStore } from '../src/store.js';
-import { crawlRound } from '../src/crawler.js';
+import { crawlRound, updateModSizes } from '../src/crawler.js';
 import { createHttpServer } from '../src/http.js';
 import { silentLogger, type RawRule } from '@gamehub/dayz-core';
 
@@ -51,6 +51,32 @@ describe('ServerStore', () => {
     const reloaded = new ServerStore(dir, 10_000, () => now);
     reloaded.load();
     expect(reloaded.getPublic('1.1.1.1:2302')).toMatchObject({ modIds: ['1559212036'], perspective: '3PP', queue: 2, gameTime: '12:30' });
+  });
+
+  it('reads mod sizes for used mods, refreshes old ones and publishes them', async () => {
+    let now = 0;
+    const dir = mkdtempSync(path.join(tmpdir(), 'store-'));
+    const store = new ServerStore(dir, 1e12, () => now);
+    store.applySteamList([entry('1.1.1.1', 10)]);
+    store.recordMods('1.1.1.1:2302', [{ workshopId: '1559212036', name: 'CF' }, { workshopId: '1564026768', name: 'COT' }], false);
+    const asked: string[][] = [];
+    const fetchDetails = (async (ids: string[]) => {
+      asked.push(ids);
+      return { details: new Map(ids.filter((id) => id !== '1564026768').map((id) => [id, { fileSize: 5_000_000 } as never])), failed: [] };
+    }) as never;
+    await updateModSizes(store, { ttlMs: 1000, fetchDetails }, silentLogger);
+    expect([...asked[0]!].sort()).toEqual(['1559212036', '1564026768']);
+    const body = JSON.parse(store.listResponse().body.toString()) as ServerListResponse;
+    expect(body.modSizes).toEqual({ '1559212036': 5_000_000 });
+    // Known and fresh: only the unknown one is asked again; later the old one too.
+    await updateModSizes(store, { ttlMs: 1000, fetchDetails }, silentLogger);
+    expect(asked[1]).toEqual(['1564026768']);
+    now += 5000;
+    expect(store.modsNeedingSize(1000, 10)).toEqual(['1564026768', '1559212036']);
+    store.save();
+    const reloaded = new ServerStore(dir, 1e12, () => now);
+    reloaded.load();
+    expect(reloaded.stats().modSizes).toBe(1);
   });
 
   it('crawls unknown servers first and backs off after failures', async () => {

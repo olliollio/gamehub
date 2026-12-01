@@ -37,6 +37,7 @@ import type {
   PingSnapshot,
   PingStatus,
   DownloadProgress,
+  DownloadEstimate,
   EnvironmentStatus,
   GameStatus,
   InstalledModsReport,
@@ -50,7 +51,7 @@ import type {
 } from '../shared/ipc';
 import type { SettingsStore } from './settings';
 import { SteamWorkshop } from './steam-workshop';
-import { ServerListClient, apiBaseUrl, explainListFailure, toBrowseList } from './server-list';
+import { ServerListClient, apiBaseUrl, explainListFailure, missingBytes, toBrowseList } from './server-list';
 import { PingSweeper } from './ping-sweeper';
 import { ModManager } from './mod-manager';
 import { PlaySetup } from './play-setup';
@@ -204,6 +205,7 @@ export class GameHubService {
       modded: k.modded || modIds.length > 0,
       modCount: modIds.length,
       missingMods: modIds.filter((id) => !installed.has(id)).length,
+      missingBytes: missingBytes(modIds, installed, this.lastBrowse?.modSizes ?? {}),
       modIds,
       passwordProtected: query.info.passwordProtected,
     };
@@ -366,6 +368,10 @@ export class GameHubService {
 
   getDownloadProgress(ids: string[]): DownloadProgress[] {
     return this.mods.progress(ids.filter(isWorkshopId));
+  }
+
+  getDownloadEstimate(): DownloadEstimate {
+    return this.mods.estimate();
   }
 
   async getGameStatus(): Promise<GameStatus> {

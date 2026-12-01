@@ -1,4 +1,4 @@
-import { decodeDayZRules, queryInfo, queryRules, type Logger } from '@gamehub/dayz-core';
+import { decodeDayZRules, fetchPublishedFileDetails, queryInfo, queryRules, type Logger } from '@gamehub/dayz-core';
 import type { ServerStore } from './store.js';
 import { serverKey } from './store.js';
 
@@ -42,4 +42,24 @@ export async function crawlRound(store: ServerStore, options: CrawlerOptions, lo
   );
   if (due.length > 0) log.info(`[crawl] ${ok} ok, ${failed} failed of ${due.length}`);
   return { ok, failed };
+}
+
+export interface ModSizeOptions {
+  /** Sizes older than this are read again (mods grow with updates). */
+  ttlMs: number;
+  /** Upper bound per round; Steam answers 100 ids per request. */
+  batchSize?: number;
+  fetchDetails?: typeof fetchPublishedFileDetails;
+}
+
+/** Reads Workshop download sizes for mods the listed servers use (public Steam API, no key). */
+export async function updateModSizes(store: ServerStore, options: ModSizeOptions, log: Logger): Promise<number> {
+  const ids = store.modsNeedingSize(options.ttlMs, options.batchSize ?? 3000);
+  if (ids.length === 0) return 0;
+  const { details, failed } = await (options.fetchDetails ?? fetchPublishedFileDetails)(ids, { logger: log });
+  const sizes = new Map<string, number>();
+  for (const [id, d] of details) if (d.fileSize !== null) sizes.set(id, d.fileSize);
+  store.recordModSizes(sizes);
+  log.info(`[mod sizes] ${sizes.size} read, ${failed.length} failed of ${ids.length}`);
+  return sizes.size;
 }

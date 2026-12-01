@@ -114,6 +114,14 @@ export interface DownloadProgress {
   bytesTotal: number;
 }
 
+/** Mod download speed, for time estimates before and during a download. */
+export interface DownloadEstimate {
+  /** Average of earlier downloads on this PC in bytes per second; null until one was measured. */
+  averageBytesPerSecond: number | null;
+  /** Combined speed of the downloads running right now (0 when none). */
+  liveBytesPerSecond: number;
+}
+
 export interface JoinRequest {
   host: string;
   port: number;
@@ -141,6 +149,8 @@ export interface BrowseServer {
   modCount: number | null;
   /** Mods of this server that are not installed locally; null when unknown. */
   missingMods: number | null;
+  /** Download size of the missing mods in bytes; null when a size or the mod list is unknown. */
+  missingBytes?: number | null;
   /** Workshop ids in load order; null when the mod list is not known yet. */
   modIds: string[] | null;
   /** Join needs a password; null when not known yet. */
@@ -154,6 +164,8 @@ export interface BrowseList {
   servers: BrowseServer[];
   /** Workshop id → mod name for the mods in `servers`. */
   modNames: Record<string, string>;
+  /** Workshop id → download size in bytes, where the server list knows it. */
+  modSizes?: Record<string, number>;
 }
 
 export interface GameStatus {
@@ -206,6 +218,7 @@ export interface GameHubApi {
   listInstalledMods(): Promise<InstalledModsReport>;
   downloadMods(workshopIds: string[]): Promise<Result<{ viaSteamApp: boolean }>>;
   getDownloadProgress(workshopIds: string[]): Promise<DownloadProgress[]>;
+  getDownloadEstimate(): Promise<DownloadEstimate>;
   joinServer(request: JoinRequest, game?: GameId): Promise<Result<{ launchedMods: number }>>;
   /** Whether DayZ is running, and whether GameHub started it within the last few minutes. */
   getGameStatus(): Promise<GameStatus>;
@@ -286,6 +299,7 @@ export const API_METHODS = [
   'listInstalledMods',
   'downloadMods',
   'getDownloadProgress',
+  'getDownloadEstimate',
   'joinServer',
   'getGameStatus',
   'toggleFavorite',
