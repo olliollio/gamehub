@@ -177,7 +177,9 @@ export abstract class BaseStore<P> {
   discordInvitesDue(limit: number): string[] {
     const usage = this.modUsage();
     const codes: string[] = [];
-    for (const rec of this.servers.values()) codes.push(...this.discord.candidates(rec.name, this.serverMods(rec, usage)));
+    // Busy servers first: their players are the ones who look for the Discord.
+    const byPlayers = [...this.servers.values()].sort((a, b) => b.players - a.players);
+    for (const rec of byPlayers) codes.push(...this.discord.candidates(rec.name, this.serverMods(rec, usage)));
     return this.discord.due(codes, limit);
   }
 
