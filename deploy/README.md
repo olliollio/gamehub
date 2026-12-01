@@ -28,26 +28,31 @@ Only ports 80 and 443 are open to the internet (plus SSH for you).
 
 ## Release builds of the app
 
-Build the installer on Windows with the server address baked in. Installed builds use it for the server list and for updates:
+The app (apps/desktop-tauri) is built on Windows with the server address baked in; installed builds use it for the server list and for updates. Every release is signed with GameHub's update key, and installed copies only accept updates carrying that signature. **If the key or its password is lost, existing installs can no longer be updated** (players would have to download GameHub again), so keep a backup of both.
 
 ```powershell
+cd apps/desktop-tauri
 $env:GAMEHUB_RELEASE_API_URL = "https://<domain>"
-npm run dist
+$env:TAURI_SIGNING_PRIVATE_KEY = "<path to gamehub-updater.key>"
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "<its password>"
+npm run dist:release
 ```
+
+This writes `apps/desktop-tauri/release/GameHub-Setup-<version>.exe` and `latest.json`.
 
 ## Shipping an update
 
-1. Raise `version` in `apps/desktop/package.json` (e.g. `0.1.0` → `0.2.0`), then build as above.
-2. Upload from `apps/desktop/release` to `/opt/gamehub/deploy/updates/win/` on the server, **installer and blockmap first, `latest.yml` last** (the app reads `latest.yml` and then downloads the installer it names):
+1. Raise `version` in `apps/desktop-tauri/src-tauri/tauri.conf.json` (e.g. `0.1.0` → `0.2.0`), then build as above.
+2. Upload both files to `/opt/gamehub/deploy/updates/win/` on the server, **installer first, `latest.json` last** (the app reads `latest.json` and then downloads the installer it names):
    ```powershell
-   scp apps/desktop/release/GameHub-Setup-0.2.0.exe apps/desktop/release/GameHub-Setup-0.2.0.exe.blockmap root@<server>:/opt/gamehub/deploy/updates/win/
-   scp apps/desktop/release/latest.yml root@<server>:/opt/gamehub/deploy/updates/win/
+   scp apps/desktop-tauri/release/GameHub-Setup-0.2.0.exe root@<server>:/opt/gamehub/deploy/updates/win/
+   scp apps/desktop-tauri/release/latest.json root@<server>:/opt/gamehub/deploy/updates/win/
    ```
-3. Running copies of GameHub find it within a few hours (or at the next start), download it in the background and install it when closed. The download page links the new version right away.
+3. Running copies of GameHub find it within a few hours (or at the next start), download it in the background, check its signature and install it when closed or when the player presses "Restart to update". The download page links the new version right away.
 
-Keep the previous installer in the folder for a few days; people who downloaded `latest.yml` a moment earlier may still ask for it.
+Keep the previous installer in the folder for a few days; people who downloaded `latest.json` a moment earlier may still ask for it.
 
-Installers are not code-signed yet. Windows SmartScreen will warn on the first install; updates install without a prompt. Once a certificate exists, add `publisherName` under `win:` in `apps/desktop/electron-builder.yml` and updates are then checked against that signature as well.
+Installers are not code-signed with a Windows certificate yet, so Windows SmartScreen warns on the first install; updates install without a prompt. (The update key above is separate from such a certificate.)
 
 ## Day to day
 

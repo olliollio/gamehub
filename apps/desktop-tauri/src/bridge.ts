@@ -2,22 +2,13 @@
  * `window.gamehub` for the Tauri build. The interface is the same one the Electron preload
  * provides (apps/desktop/src/shared/ipc.ts), so the UI runs unchanged.
  *
- * Migration in steps: what is already ported calls a Rust command; the rest answers with an
- * empty or "not yet" value so the UI stays usable. Ported: settings, Steam/DayZ paths, the server
- * list, pings, server details with mod status, installed mods, game status, Steam Workshop
- * (download queue, Mods page, unsubscribe, file check, download time estimate), joining and
- * starting DayZ, closing DayZ, profiles, servers on this PC / LAN, setup check, DZSA import.
- * Still open: app updates (step 5).
+ * Every method calls a Rust command in src-tauri/src/lib.rs. Argument names are camelCase here
+ * and snake_case in Rust; Tauri converts between them.
  */
 import { invoke } from '@tauri-apps/api/core';
-import type { GameHubApi, UpdateStatus } from '../../desktop/src/shared/ipc';
-
-let appVersion = '';
-const updateStatus = (): Promise<UpdateStatus> =>
-  Promise.resolve({ state: 'disabled', currentVersion: appVersion, version: null, percent: null, error: 'Updates are off in the Tauri trial.', checkedAt: null });
+import type { GameHubApi } from '../../desktop/src/shared/ipc';
 
 const api: GameHubApi = {
-  // --- Rust ---
   listGames: () => invoke('list_games'),
   listServers: (game) => invoke('list_servers', { game: game ?? 'dayz' }),
   startPingSweep: () => invoke('start_ping_sweep'),
@@ -61,15 +52,9 @@ const api: GameHubApi = {
   findDzsaImport: () => invoke('find_dzsa_import'),
   runDzsaImport: () => invoke('run_dzsa_import'),
   pickDzsaFolder: () => invoke('pick_dzsa_folder'),
-
-  // --- Not ported yet (later steps of the migration) ---
-  getUpdateStatus: updateStatus,
-  checkForUpdates: updateStatus,
-  installUpdate: () => Promise.resolve(false),
+  getUpdateStatus: () => invoke('get_update_status'),
+  checkForUpdates: () => invoke('check_for_updates'),
+  installUpdate: () => invoke('install_update'),
 };
-
-void api.getEnvironment().then((env) => {
-  appVersion = env.appVersion;
-});
 
 Object.defineProperty(window, 'gamehub', { value: Object.freeze(api), writable: false });

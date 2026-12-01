@@ -8,7 +8,8 @@
     "dev": "tauri dev",
     "build:ui": "vite build",
     "dist": "tauri build",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dist:release": "tauri build --config src-tauri/tauri.release.conf.json && node scripts/prepare-release.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0"

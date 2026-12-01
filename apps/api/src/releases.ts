@@ -28,7 +28,34 @@ export function parseLatestYml(text: string): Omit<ReleaseInfo, 'url'> | null {
   return { version, file, sha512: top['sha512'] ?? null, releaseDate: top['releaseDate'] ?? null };
 }
 
-/** Latest Windows release from `<updatesDir>/win/latest.yml`, re-read at most every 30 s. */
+/**
+ * Reads the Tauri updater's latest.json (written by apps/desktop-tauri/scripts/prepare-release.mjs).
+ * The installer address is a full URL; only its file name is used, so the download stays on this server.
+ */
+export function parseLatestJson(text: string): Omit<ReleaseInfo, 'url'> | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const r = (raw && typeof raw === 'object' ? raw : {}) as { version?: unknown; pub_date?: unknown; platforms?: Record<string, { url?: unknown }> };
+  const version = typeof r.version === 'string' ? r.version : '';
+  const url = r.platforms?.['windows-x86_64']?.url;
+  let file = '';
+  try {
+    file = typeof url === 'string' ? decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '') : '';
+  } catch {
+    return null;
+  }
+  if (!/^[\w.+-]+$/.test(version) || !/^[\w. +-]+\.exe$/.test(file)) return null;
+  return { version, file, sha512: null, releaseDate: typeof r.pub_date === 'string' ? r.pub_date : null };
+}
+
+/**
+ * Latest Windows release from `<updatesDir>/win/`: the Tauri app's latest.json, or the Electron
+ * app's latest.yml while that one is still shipped. Re-read at most every 30 s.
+ */
 export class ReleaseReader {
   private cached: { at: number; info: ReleaseInfo | null } | null = null;
 
@@ -41,12 +68,10 @@ export class ReleaseReader {
     if (!this.updatesDir) return null;
     if (this.cached && this.now() - this.cached.at < 30_000) return this.cached.info;
     let info: ReleaseInfo | null = null;
-    try {
-      const parsed = parseLatestYml(await readFile(path.join(this.updatesDir, 'win', 'latest.yml'), 'utf8'));
-      if (parsed) info = { ...parsed, url: `/updates/win/${encodeURIComponent(parsed.file)}` };
-    } catch {
-      // nothing uploaded yet
-    }
+    const read = (file: string) => readFile(path.join(this.updatesDir!, 'win', file), 'utf8').catch(() => null);
+    const json = await read('latest.json');
+    const parsed = json !== null ? parseLatestJson(json) : await read('latest.yml').then((yml) => (yml !== null ? parseLatestYml(yml) : null));
+    if (parsed) info = { ...parsed, url: `/updates/win/${encodeURIComponent(parsed.file)}` };
     this.cached = { at: this.now(), info };
     return info;
   }

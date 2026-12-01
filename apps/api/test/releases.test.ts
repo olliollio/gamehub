@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createHttpServer } from '../src/http.js';
-import { ReleaseReader, parseLatestYml } from '../src/releases.js';
+import { ReleaseReader, parseLatestJson, parseLatestYml } from '../src/releases.js';
 import { ServerStore } from '../src/store.js';
 
 const LATEST = `version: 0.2.0
@@ -29,7 +29,35 @@ describe('parseLatestYml', () => {
   });
 });
 
+const LATEST_JSON = JSON.stringify({
+  version: '0.3.0',
+  notes: '',
+  pub_date: '2026-12-02T10:00:00Z',
+  platforms: { 'windows-x86_64': { signature: 'sig', url: 'https://gamehub.example/updates/win/GameHub-Setup-0.3.0.exe' } },
+});
+
+describe('parseLatestJson', () => {
+  it('reads version and installer name from the Tauri updater file', () => {
+    expect(parseLatestJson(LATEST_JSON)).toEqual({ version: '0.3.0', file: 'GameHub-Setup-0.3.0.exe', sha512: null, releaseDate: '2026-12-02T10:00:00Z' });
+  });
+
+  it('refuses broken files and odd names', () => {
+    expect(parseLatestJson('{')).toBeNull();
+    expect(parseLatestJson(JSON.stringify({ version: '1.0.0', platforms: { 'windows-x86_64': { url: 'https://x/evil.sh' } } }))).toBeNull();
+    expect(parseLatestJson(JSON.stringify({ platforms: {} }))).toBeNull();
+  });
+});
+
 describe('release endpoints', () => {
+  it('prefers latest.json over latest.yml', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'updates-'));
+    mkdirSync(path.join(dir, 'win'));
+    writeFileSync(path.join(dir, 'win', 'latest.yml'), LATEST);
+    expect(await new ReleaseReader(dir).latest()).toMatchObject({ version: '0.2.0' });
+    writeFileSync(path.join(dir, 'win', 'latest.json'), LATEST_JSON);
+    expect(await new ReleaseReader(dir).latest()).toMatchObject({ version: '0.3.0', url: '/updates/win/GameHub-Setup-0.3.0.exe' });
+  });
+
   it('serve the latest version and redirect downloads to the installer', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'updates-'));
     const releases = new ReleaseReader(dir);
