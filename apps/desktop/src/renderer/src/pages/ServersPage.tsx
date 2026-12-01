@@ -66,12 +66,15 @@ export function ServersPage({ settings, onSettings }: { settings: Settings; onSe
       <aside className="flex min-h-0 w-[clamp(20rem,45%,36rem)] shrink-0 flex-col gap-4 overflow-y-auto">
         <DirectConnect loading={loading} error={error} onQuery={(addr, queryPort) => void query(addr, queryPort)} />
 
-        <ServerList title="Favorites" servers={settings.favorites} summaries={summaries} pending={pending} onPick={(s) => query(key(s), s.queryPort, s)} empty="Star a server to keep it here." />
+        <ServerList title="Favorites" listClassName="max-h-[28rem]" servers={settings.favorites} summaries={summaries} pending={pending} onPick={(s) => query(key(s), s.queryPort, s)} empty="Star a server to keep it here." />
         <ServerList title="Recently played" servers={settings.recent} summaries={summaries} pending={pending} onPick={(s) => query(key(s), s.queryPort, s)} empty="Servers you join appear here." />
-        <Button variant="ghost" onClick={refreshList}>
-          Refresh player counts
-        </Button>
-        <DzsaImportButton />
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="secondary" onClick={refreshList} title="Asks every saved server for its current players and ping">
+            <RefreshCw className="size-3.5" aria-hidden />
+            Refresh players
+          </Button>
+          <DzsaImportButton />
+        </div>
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">
@@ -118,8 +121,11 @@ function ServerList({
   pending,
   onPick,
   empty,
+  listClassName = 'max-h-72',
 }: {
   title: string;
+  /** Height limit of the list; it scrolls beyond that. */
+  listClassName?: string;
   servers: SavedServer[];
   summaries: Record<string, ServerSummary>;
   /** Server being asked right now: shows a spinner instead of its dot. */
@@ -133,7 +139,7 @@ function ServerList({
       {servers.length === 0 ? (
         <p className="px-4 py-3 font-ui text-[13px] text-muted">{empty}</p>
       ) : (
-        <ul className="max-h-72 overflow-y-auto">
+        <ul className={`${listClassName} overflow-y-auto`}>
           {servers.map((s) => {
             const sum = summaries[key(s)];
             return (
