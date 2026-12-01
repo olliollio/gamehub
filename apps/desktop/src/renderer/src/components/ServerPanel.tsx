@@ -5,6 +5,8 @@ import { Check, ChevronRight, Clock, Copy, RefreshCw, X } from 'lucide-react';
 import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
 import { useAnimate, useReducedMotion } from 'motion/react';
+import { ProgressBar } from './DownloadManager';
+import { rememberModSizes } from '../lib/mod-format';
 import { Badge, Button, Card, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
@@ -25,6 +27,8 @@ interface Props {
   onSaveNote?: (text: string) => void;
   /** Where the new server sits in the list relative to the previous one; the panel slides in from there. */
   enterFrom?: 'above' | 'below';
+  /** Mods of this server were queued for download (so the server list can show the progress). */
+  onDownloadStart?: (workshopIds: string[]) => void;
 }
 
 const statusBadge: Record<ServerMod['status'], { tone: 'good' | 'warn' | 'bad' | 'accent'; label: string }> = {
@@ -44,7 +48,7 @@ const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 
 /** Small icon buttons in the details toolbar. */
 const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-panel-2';
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote, enterFrom }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote, enterFrom, onDownloadStart }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
@@ -111,6 +115,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     void animate('[data-flash]', { opacity: [1, 0] }, { duration: 0.9, ease: 'easeOut' });
   }, [server.host, server.port]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => rememberModSizes(server.mods.map((m) => [m.workshopId, m.size])), [server.mods]);
+
   const mods = useMemo(
     () =>
       server.mods.map((m): ServerMod => {
@@ -174,6 +180,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     }
     setMessage(null);
     setDownloading((prev) => [...new Set([...prev, ...ids])]);
+    onDownloadStart?.(ids);
     setProgress((prev) => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, { workshopId: id, state: 'queued' as const, bytesDone: 0, bytesTotal: 0 }])) }));
     return true;
   }
@@ -268,8 +275,15 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     onJoined();
   }
 
-  const totalDone = inFlight.reduce((s, m) => s + (progress[m.workshopId]?.bytesDone ?? 0), 0);
-  const totalAll = inFlight.reduce((s, m) => s + (progress[m.workshopId]?.bytesTotal || m.size || 0), 0);
+  // Overall progress of this download run: every mod queued since it began, finished ones included,
+  // so the bar and the totals only grow instead of shrinking each time a mod is done.
+  const modById = new Map(mods.map((m) => [m.workshopId, m]));
+  const batch = downloading.filter((id) => modById.has(id));
+  const sizeOf = (id: string) => progress[id]?.bytesTotal || modById.get(id)?.size || 0;
+  const totalAll = batch.reduce((s, id) => s + sizeOf(id), 0);
+  const totalDone = batch.reduce((s, id) => s + (modById.get(id)?.status === 'installed' ? sizeOf(id) : Math.min(progress[id]?.bytesDone ?? 0, sizeOf(id))), 0);
+  const batchDone = batch.filter((id) => modById.get(id)?.status === 'installed').length;
+  const overallPct = totalAll > 0 ? Math.min(100, Math.round((totalDone / totalAll) * 100)) : 0;
   // The mod Steam is fetching right now: the one with bytes coming in, else the first waiting one.
   const current = inFlight.find((m) => progress[m.workshopId]?.state === 'downloading') ?? inFlight[0];
   const currentProgress = current ? progress[current.workshopId] : undefined;
@@ -377,19 +391,38 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       <footer className="shrink-0 space-y-3 border-t border-line p-5">
         <div className="min-w-0 font-ui text-[13px] text-accent">
           {inFlight.length > 0 ? (
-            <span className="flex min-w-0 items-center gap-2">
-              <Spinner />
-              <span className="min-w-0">
-                <span className="block truncate" title={current?.name || current?.workshopId}>
-                  {current?.name || current?.workshopId}
-                  {currentPct !== null ? ` · ${currentPct}%` : ''}
-                </span>
-                <span className="block text-xs text-muted">
-                  {inFlight.length} mod(s) left{totalAll ? ` · ${formatBytes(totalDone)} of ${formatBytes(totalAll)}` : ''}
-                  {leftSeconds !== null && <WaitHint seconds={leftSeconds} suffix=" left" />}
-                </span>
-              </span>
-            </span>
+            <div className="space-y-2">
+              <div className="flex items-baseline gap-2">
+                <span className="flex-1 text-xs tracking-wider uppercase">Downloading mods</span>
+                {batch.length > 1 && (
+                  <span className="text-xs text-muted tabular-nums">
+                    {Math.min(batchDone + 1, batch.length)} / {batch.length}
+                  </span>
+                )}
+                <span className="text-lg leading-none font-semibold text-ink tabular-nums">{overallPct}%</span>
+              </div>
+              <ProgressBar value={overallPct} className="h-2" glow />
+              <div className="text-xs text-muted tabular-nums">
+                {totalAll ? `${formatBytes(totalDone)} of ${formatBytes(totalAll)}` : 'Waiting for Steam…'}
+                {leftSeconds !== null && <WaitHint seconds={leftSeconds} suffix=" left" />}
+              </div>
+              {current && batch.length > 1 && (
+                <div className="pt-1">
+                  <div className="flex items-baseline gap-2 text-xs">
+                    <span className="min-w-0 flex-1 truncate text-ink" title={current.name || current.workshopId}>
+                      {current.name || current.workshopId}
+                    </span>
+                    {currentPct !== null && <span className="text-muted tabular-nums">{currentPct}%</span>}
+                  </div>
+                  <ProgressBar value={currentPct ?? 0} className="mt-1 h-0.5" />
+                </div>
+              )}
+              {current && batch.length <= 1 && (
+                <div className="truncate text-xs text-ink" title={current.name || current.workshopId}>
+                  {current.name || current.workshopId}
+                </div>
+              )}
+            </div>
           ) : needed.length > 0 ? (
             <>
               {needed.length} mod(s) to download · {formatBytes(neededSize)}

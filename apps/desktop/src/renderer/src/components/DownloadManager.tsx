@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { ArrowDownToLine } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { DownloadQueueAction, DownloadQueueItem, DownloadQueueView } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { OPEN_DOWNLOADS_EVENT, formatEta, formatSpeed, percent } from '../lib/mod-format';
+import { OPEN_DOWNLOADS_EVENT, formatEta, formatSpeed, modSize, percent } from '../lib/mod-format';
 import { Badge, Button } from './ui';
 
 const POLL_BUSY_MS = 1000;
@@ -33,6 +34,22 @@ export function useDownloadQueue(): [DownloadQueueView | null, (action: Download
   return [view, act];
 }
 
+/**
+ * Mods of the current download run: every mod that was queued since the queue was last empty.
+ * Keeps the overall bar steady (finished mods still count) instead of shrinking as mods finish.
+ */
+function useBatch(items: DownloadQueueItem[]) {
+  const batch = useRef(new Set<string>());
+  const busy = items.some((i) => i.state === 'queued' || i.state === 'downloading');
+  if (!busy) batch.current.clear();
+  for (const i of items) if (i.state === 'queued' || i.state === 'downloading') batch.current.add(i.workshopId);
+  const members = items.filter((i) => batch.current.has(i.workshopId) && i.state !== 'skipped');
+  const finished = members.filter((i) => i.state === 'done' || i.state === 'failed').length;
+  const total = members.reduce((s, i) => s + modSize(i.workshopId, i.bytesTotal), 0);
+  const got = members.reduce((s, i) => s + (i.state === 'done' ? modSize(i.workshopId, i.bytesTotal) : i.bytesDone), 0);
+  return { busy, count: members.length, finished, total, got };
+}
+
 /** Sidebar entry: shows what is downloading and opens the manager. */
 export function DownloadDock() {
   const [view, act] = useDownloadQueue();
@@ -47,10 +64,13 @@ export function DownloadDock() {
   const items = view?.items ?? [];
   const open_ = items.filter((i) => i.state === 'queued' || i.state === 'downloading');
   const done = items.filter((i) => i.state === 'done').length;
-  const total = open_.reduce((s, i) => s + i.bytesTotal, 0);
-  const got = open_.reduce((s, i) => s + i.bytesDone, 0);
+  const batch = useBatch(items);
   // The item Steam is fetching now: bytes coming in, else the first one handed to Steam.
   const current = open_.find((i) => i.state === 'downloading' && i.bytesDone > 0) ?? open_.find((i) => i.state === 'downloading') ?? open_[0];
+  const overall = percent(batch.got, batch.total);
+  const speed = view?.speed ?? 0;
+  const left = Math.max(batch.total - batch.got, view?.bytesRemaining ?? 0);
+  const eta = speed > 0 && left > 0 ? left / speed : null;
 
   return (
     <>
@@ -58,22 +78,50 @@ export function DownloadDock() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="mb-3 w-full rounded-box border border-box-line bg-panel-2 px-3 py-2 text-left text-xs hover:bg-line"
+          className={
+            open_.length > 0
+              ? 'group mb-3 w-full rounded-box bg-accent/10 p-3 text-left shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_35%,transparent)] transition-colors hover:bg-accent/15'
+              : 'mb-3 w-full rounded-box border border-box-line bg-panel-2 px-3 py-2 text-left text-xs hover:bg-line'
+          }
           title="Open the download manager"
         >
           {open_.length > 0 ? (
             <>
-              <div className="flex items-center justify-between gap-2">
-                <span className="whitespace-nowrap font-medium text-ink">{open_.length} downloading</span>
-                {!!view?.speed && <span className="text-muted">{formatSpeed(view.speed)}</span>}
+              <div className="flex items-center gap-1.5 font-mono text-[10px] tracking-wider text-accent uppercase">
+                <ArrowDownToLine className="size-3.5" strokeWidth={2.25} />
+                <span className="flex-1">Downloading</span>
+                {batch.count > 1 && (
+                  <span className="text-muted">
+                    {Math.min(batch.finished + 1, batch.count)}/{batch.count}
+                  </span>
+                )}
               </div>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span className="font-mono text-2xl leading-none font-semibold text-ink tabular-nums">
+                  {overall}
+                  <span className="text-sm text-muted">%</span>
+                </span>
+                {speed > 0 && <span className="font-mono text-[11px] whitespace-nowrap text-muted tabular-nums">{formatSpeed(speed)}</span>}
+              </div>
+              <ProgressBar value={overall} className="mt-2 h-2" glow />
               {current && (
-                <div className="mt-1 truncate text-muted" title={current.name ?? current.workshopId}>
-                  {current.name ?? `Mod ${current.workshopId}`}
-                  {current.bytesTotal > 0 ? ` · ${percent(current.bytesDone, current.bytesTotal)}%` : ''}
+                <div className="mt-2.5 min-w-0">
+                  <div className="flex items-baseline gap-2 text-xs">
+                    <span className="min-w-0 flex-1 truncate text-ink" title={current.name ?? current.workshopId}>
+                      {current.name ?? `Mod ${current.workshopId}`}
+                    </span>
+                    {current.bytesTotal > 0 && batch.count > 1 && (
+                      <span className="font-mono text-[11px] text-muted tabular-nums">{percent(current.bytesDone, current.bytesTotal)}%</span>
+                    )}
+                  </div>
+                  {batch.count > 1 && <ProgressBar value={percent(current.bytesDone, current.bytesTotal)} className="mt-1 h-0.5" />}
                 </div>
               )}
-              <ProgressBar value={percent(got, total)} className="mt-1.5" />
+              {(left > 0 || eta !== null) && (
+                <div className="mt-2 font-mono text-[11px] text-muted tabular-nums">
+                  {[left > 0 && `${formatBytes(left)} left`, eta !== null && `~${formatEta(eta)}`].filter(Boolean).join(' · ')}
+                </div>
+              )}
             </>
           ) : (
             <div className="flex items-center justify-between gap-2">
@@ -225,10 +273,15 @@ function SmallButton({ onClick, children }: { onClick: () => void; children: Rea
   );
 }
 
-export function ProgressBar({ value, className = '' }: { value: number; className?: string }) {
+export function ProgressBar({ value, className = '', glow = false }: { value: number; className?: string; glow?: boolean }) {
   return (
-    <div className={`h-1.5 overflow-hidden rounded-full bg-line ${className}`}>
-      <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${value}%` }} />
+    <div className={`overflow-hidden rounded-full bg-line ${/\bh-/.test(className) ? '' : 'h-1.5'} ${className}`}>
+      <div
+        className={`relative h-full overflow-hidden rounded-full bg-accent transition-[width] duration-500 ${glow ? 'shadow-[0_0_8px_color-mix(in_srgb,var(--color-accent)_60%,transparent)]' : ''}`}
+        style={{ width: `${value}%` }}
+      >
+        {glow && <div className="download-shimmer absolute inset-0" />}
+      </div>
     </div>
   );
 }

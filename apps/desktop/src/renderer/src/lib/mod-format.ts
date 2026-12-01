@@ -37,3 +37,18 @@ export function openDownloads(): void {
 export function percent(done: number, total: number): number {
   return total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
 }
+
+/**
+ * Download sizes the interface already knows (server list, server details). Steam reports a mod's
+ * size only once its download starts; until then these keep overall progress bars honest.
+ */
+const knownSizes = new Map<string, number>();
+
+export function rememberModSizes(entries: Iterable<[string, number | null | undefined]>): void {
+  for (const [id, size] of entries) if (size && size > 0) knownSizes.set(id, size);
+}
+
+/** Size of a mod: what Steam reports, else what the interface learned earlier, else 0. */
+export function modSize(workshopId: string, reported = 0): number {
+  return reported > 0 ? reported : (knownSizes.get(workshopId) ?? 0);
+}
