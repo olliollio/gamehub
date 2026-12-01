@@ -745,6 +745,8 @@ impl Drop for LaunchingGuard<'_> {
     }
 }
 
+const STEAM_NOT_RUNNING_FOR_JOIN: &str = "Steam is not running. Start Steam and sign in, then press Join again. DayZ needs Steam to connect to a server.";
+
 #[tauri::command]
 async fn join_server(state: State<'_, AppState>, request: JoinRequest, game: Option<String>) -> Result<ApiResult<Launched>, ()> {
     if game.as_deref().is_some_and(|g| g != "dayz") {
@@ -762,6 +764,11 @@ async fn join_server(state: State<'_, AppState>, request: JoinRequest, game: Opt
     let _guard = LaunchingGuard(&state.launching);
     if process::is_dayz_running().await {
         return Ok(Err("DayZ is already running. Close it first to join another server.".to_string()).into());
+    }
+    // Checked again on every click: Steam may have been closed since GameHub started, and DayZ
+    // started without Steam cannot connect to the server.
+    if cfg!(windows) && !process::is_process_running("steam.exe").await {
+        return Ok(Err(STEAM_NOT_RUNNING_FOR_JOIN.to_string()).into());
     }
     if now_ms().saturating_sub(state.launch_started_at.load(Ordering::SeqCst)) < LAUNCH_GRACE_MS {
         return Ok(Err("DayZ is already starting. Give it a moment.".to_string()).into());
