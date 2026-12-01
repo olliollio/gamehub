@@ -12,6 +12,9 @@
   --color-muted: #9a9b8c;
   --color-accent: #b5c45a;
   --color-accent-ink: #14160f;
+  /* Discord button in the server details: Discord's own blurple, so it is recognised at a glance. */
+  --color-discord: #5865f2;
+  --color-discord-ink: #ffffff;
   --color-warn: #e0a33a;
   --color-bad: #d9584a;
   --color-good: #7fbf5a;

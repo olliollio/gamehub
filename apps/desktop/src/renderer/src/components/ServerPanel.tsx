@@ -250,7 +250,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             {server.passwordProtected && <Badge tone="warn">Password</Badge>}
             <Badge>v{server.version}</Badge>
           </div>
-          {/* Stacked on the right (Olli, 2026-12-01): close, refresh, and the server's Discord when known. */}
+          {/* Stacked on the right (Olli, 2026-12-01): close and refresh. */}
           <div className="flex shrink-0 flex-col items-center gap-2">
             {onClose && (
               <button type="button" onClick={onClose} title="Close" aria-label="Close" className={SQUARE_BUTTON}>
@@ -260,17 +260,6 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={SQUARE_BUTTON}>
               <RefreshCw className="size-4" aria-hidden />
             </button>
-            {server.discord && (
-              <button
-                type="button"
-                onClick={() => api.openDiscordInvite(server.discord!.code)}
-                title={`Discord${server.discord.name ? `: ${server.discord.name}` : ''} (discord.gg/${server.discord.code})`}
-                aria-label={`Open the server's Discord${server.discord.name ? `, ${server.discord.name}` : ''}`}
-                className={SQUARE_BUTTON}
-              >
-                <DiscordLogo className="size-4" aria-hidden />
-              </button>
-            )}
           </div>
         </div>
       </header>
@@ -377,6 +366,18 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <Button variant="primary" className="flex-1 whitespace-nowrap" disabled={!ready || joining || closing || launch !== null} onClick={() => join()}>
             {joining || closing ? <Spinner /> : null} {closing ? 'Closing DayZ…' : 'Join server'}
           </Button>
+          {/* The server's Discord, right of Join (Olli, 2026-12-01); only when a confirmed invite is known. */}
+          {server.discord && (
+            <button
+              type="button"
+              onClick={() => api.openDiscordInvite(server.discord!.code)}
+              title={`Discord${server.discord.name ? `: ${server.discord.name}` : ''} (discord.gg/${server.discord.code})`}
+              aria-label={`Open the server's Discord${server.discord.name ? `, ${server.discord.name}` : ''}`}
+              className="flex size-9 shrink-0 items-center justify-center rounded-md bg-discord text-discord-ink transition hover:brightness-110"
+            >
+              <DiscordLogo className="size-5" aria-hidden />
+            </button>
+          )}
         </div>
       </footer>
       {launch && <LaunchOverlay phase={launch} serverName={server.name} onClose={() => setLaunch(null)} />}
