@@ -52,6 +52,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const [launch, setLaunch] = useState<LaunchPhase | null>(null);
   /** DayZ is already running: ask before closing it for this join. */
   const [askClose, setAskClose] = useState(false);
+  /** The server runs another DayZ version: ask before starting a join that will likely fail. */
+  const [askVersion, setAskVersion] = useState(false);
   const [closing, setClosing] = useState(false);
   // Missing mods first by default; 'order' = the server's own load order.
   const [sort, setSort] = useState<SortState<ModSortKey>>({ key: 'status', desc: false });
@@ -82,6 +84,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setMessage(null);
     setPassword('');
     setAskClose(false);
+    setAskVersion(false);
   }, [server.host, server.port]);
 
   // Make a server change visible: the panel slides in from where the new server sits in the list
@@ -178,12 +181,17 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     const closed = await api.closeDayZ();
     setClosing(false);
     if (!closed.ok) return setMessage({ tone: 'bad', text: closed.error });
-    await join(true);
+    await join(true, true);
   }
 
-  async function join(dayzClosed = false) {
+  async function join(dayzClosed = false, versionConfirmed = false) {
     if (joining || launch || closing) return;
     setMessage(null);
+    setAskVersion(false);
+    if (server.versionMismatch && !versionConfirmed) {
+      setAskVersion(true);
+      return;
+    }
     if (!dayzClosed && (await api.getGameStatus()).running) {
       setAskClose(true);
       return;
@@ -260,7 +268,9 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           {server.perspective && <Badge>{server.perspective}</Badge>}
           {server.gameTime && <Badge>{server.gameTime}</Badge>}
           {server.passwordProtected && <Badge tone="warn">Password</Badge>}
-          <Badge>v{server.version}</Badge>
+          <span title={server.versionMismatch ? `Your DayZ is ${server.clientVersion}. Servers on another version usually refuse the join.` : undefined}>
+            <Badge tone={server.versionMismatch ? 'warn' : 'muted'}>v{server.version}</Badge>
+          </span>
         </div>
         </div>
       </header>
@@ -339,6 +349,22 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <Notice>This server publishes an incomplete mod list. Some mods may still be missing after the download.</Notice>
         )}
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
+        {askVersion && (
+          <div className="space-y-2 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
+            <p className="text-warn">
+              This server runs DayZ {server.version}, your game is {server.clientVersion}. DayZ will most likely refuse the connection (version mismatch).
+              {compareVersions(server.version, server.clientVersion) > 0 ? ' Update DayZ in Steam first.' : ' The server has not updated to your version yet.'}
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setAskVersion(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" className="whitespace-nowrap" onClick={() => join(false, true)}>
+                Join anyway
+              </Button>
+            </div>
+          </div>
+        )}
         {askClose && (
           <div className="flex items-center gap-3 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
             <span className="min-w-0 flex-1 text-warn">DayZ is already running. Close it and join this server?</span>
@@ -385,6 +411,17 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     </Card>
     </div>
   );
+}
+
+/** Compares `1.30.164423`-style versions: > 0 when `a` is newer than `b`. */
+function compareVersions(a: string, b: string | null | undefined): number {
+  const pa = a.split('.').map(Number);
+  const pb = (b ?? '').split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d !== 0) return d;
+  }
+  return 0;
 }
 
 /** " · about 12 min", highlighted with a clock when it takes an hour or more. */
