@@ -8,8 +8,8 @@ import tailwindcss from '@tailwindcss/vite';
  * Only two things differ: the bridge script that provides `window.gamehub` runs first, and
  * the page may talk to Tauri's IPC endpoint.
  */
-const renderer = resolve(__dirname, '../desktop/src/renderer');
-const bridge = resolve(__dirname, 'src/bridge.ts');
+const renderer = resolve(import.meta.dirname, '../desktop/src/renderer');
+const bridge = resolve(import.meta.dirname, 'src/bridge.ts');
 
 function tauriPage(): Plugin {
   const entry = resolve(renderer, 'src/main.tsx').replace(/\\/g, '/');
@@ -29,10 +29,10 @@ export default defineConfig({
   root: renderer,
   plugins: [tauriPage(), react(), tailwindcss()],
   resolve: { alias: { '@renderer': resolve(renderer, 'src') } },
-  server: { port: 5183, strictPort: true, fs: { allow: [resolve(__dirname, '../..')] } },
+  server: { port: 5183, strictPort: true, fs: { allow: [resolve(import.meta.dirname, '../..')] } },
   clearScreen: false,
   build: {
-    outDir: resolve(__dirname, 'dist'),
+    outDir: resolve(import.meta.dirname, 'dist'),
     emptyOutDir: true,
     // Fonts stay real files: the page's Content-Security-Policy blocks fonts inlined as data: URLs.
     assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
