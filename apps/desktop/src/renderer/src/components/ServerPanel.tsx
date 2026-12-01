@@ -8,6 +8,7 @@ import { useAnimate, useReducedMotion } from 'motion/react';
 import { Badge, Button, Card, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
+import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
 
 const SLOW_AFTER_MS = 120_000;
 const CLOSE_AFTER_RUNNING_MS = 4_000;
@@ -320,6 +321,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           {server.perspective && <Badge>{server.perspective}</Badge>}
           {server.gameTime && <Badge>{server.gameTime}</Badge>}
           {server.passwordProtected && <Badge tone="warn">Password</Badge>}
+          <WipeBadges name={server.name} />
           <span title={server.versionMismatch ? `Your DayZ is ${server.clientVersion}. Servers on another version usually refuse the join.` : undefined}>
             <Badge tone={server.versionMismatch ? 'warn' : 'muted'}>v{server.version}</Badge>
           </span>
@@ -475,6 +477,22 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       {launch && <LaunchOverlay phase={launch} serverName={server.name} onClose={() => setLaunch(null)} onCancel={cancelStart} />}
     </Card>
     </div>
+  );
+}
+
+/** Wipe and restart hints from the server name, e.g. "Wiped 2 days ago", "Restarts every 4 h". */
+function WipeBadges({ name }: { name: string }) {
+  const wipe = parseWipe(name);
+  const restart = parseRestartHours(name);
+  return (
+    <>
+      {wipe && (
+        <span title={wipe.kind === 'date' ? `Wiped on ${new Date(wipe.at).toLocaleDateString()}, going by the server name` : 'Going by the server name'}>
+          <Badge tone={isFreshWipe(wipe) ? 'good' : 'muted'}>{wipeLabel(wipe)}</Badge>
+        </span>
+      )}
+      {restart && <Badge>Restarts every {restart} h</Badge>}
+    </>
   );
 }
 
