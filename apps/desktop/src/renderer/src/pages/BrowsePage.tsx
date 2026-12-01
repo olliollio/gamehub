@@ -4,7 +4,7 @@ import type { BrowseList, BrowseServer, ServerDetails, Settings } from '../../..
 import { api, formatBytes } from '../lib/api';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from '../lib/eta';
 import { ServerPanel } from '../components/ServerPanel';
-import { Badge, Button, Card, Notice, Spinner, StarIcon, Toggle } from '../components/ui';
+import { Badge, Button, Card, Chip, Notice, Spinner, StarIcon } from '../components/ui';
 import { groupMaps, mapId, mapLabel } from '../lib/maps';
 import { MapPicker } from '../components/MapPicker';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
@@ -320,12 +320,14 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           <Dropdown label="Players" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
           <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Toggle label="Mods I have" checked={haveMods} onChange={setHaveMods} />
-          <Toggle label="Hide full" checked={hideFull} onChange={setHideFull} />
-          <Toggle label="Hide password" checked={hidePassword} onChange={setHidePassword} />
-          <Toggle label="Played on" checked={playedOn} onChange={setPlayedOn} />
-          <Toggle label="Only favourites" checked={favoritesOnly} onChange={setFavoritesOnly} />
+        {/* Quick filters: one click each. "1PP" is the same filter as the Perspective dropdown. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip label="Mods I have" title="Only servers you can join without downloading anything" checked={haveMods} onChange={setHaveMods} />
+          <Chip label="1PP" title="First person only" checked={perspective === '1PP'} onChange={(on) => setPerspective(on ? '1PP' : 'all')} />
+          <Chip label="Not full" title="Hide servers with no free slot" checked={hideFull} onChange={setHideFull} />
+          <Chip label="No password" title="Hide servers that need a password" checked={hidePassword} onChange={setHidePassword} />
+          <Chip label="Played on" title="Servers you joined before" checked={playedOn} onChange={setPlayedOn} />
+          <Chip label="Favourites" title="Only your favourite servers" checked={favoritesOnly} onChange={setFavoritesOnly} />
           <Button variant="ghost" className="ml-auto" onClick={resetFilters} disabled={!filtersActive} title="Set all filters back to their defaults">
             <RotateCcw className="size-4" aria-hidden />
             Reset filter

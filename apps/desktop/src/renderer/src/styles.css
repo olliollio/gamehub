@@ -72,6 +72,12 @@
   --color-toggle-track-on: var(--color-accent);
   --color-toggle-thumb: var(--color-muted);
   --color-toggle-thumb-on: var(--color-accent-ink);
+  /* Quick filter chips (Chip in components/ui.tsx). */
+  --color-chip: var(--color-panel); /* off */
+  --color-chip-text: var(--color-muted);
+  --color-chip-on: color-mix(in srgb, var(--color-accent) 16%, transparent); /* on */
+  --color-chip-text-on: var(--color-accent);
+  --radius-chip: 9999px; /* rounded-chip */
   /* Dropdowns (components/Dropdown.tsx). */
   --color-dropdown-trigger: var(--color-panel); /* closed button */
   --color-dropdown-trigger-open: var(--color-panel-2);
