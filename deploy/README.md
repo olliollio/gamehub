@@ -30,6 +30,10 @@ Only ports 80 and 443 are open to the internet (plus SSH for you).
 
 The app (apps/desktop-tauri) is built on Windows with the server address baked in; installed builds use it for the server list and for updates. Every release is signed with GameHub's update key, and installed copies only accept updates carrying that signature. **If the key or its password is lost, existing installs can no longer be updated** (players would have to download GameHub again), so keep a backup of both.
 
+The easy way: on GitHub, Actions → **GameHub release** → Run workflow (enter the server address, or store it once as the repository variable `GAMEHUB_RELEASE_API_URL`). The key is stored there as the secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; the run's artifact `gamehub-release` holds both files to upload. The backup of the key lives in `GameHub-Updateschluessel` in Olli's user folder on the PC "Alien" (and on his backup medium).
+
+By hand on Windows:
+
 ```powershell
 cd apps/desktop-tauri
 $env:GAMEHUB_RELEASE_API_URL = "https://<domain>"

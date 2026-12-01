@@ -13,8 +13,10 @@ build yet.
 - First start: settings, favourites, notes and mod history are copied from the Electron app
   (`%APPDATA%\GameHub`) when this app has none yet.
 - Log file: `%LOCALAPPDATA%\<identifier>\logs`.
-- Release builds and updates: `npm run dist:release`, see deploy/README.md. Updates stay off
-  until the update key's public half is set under `plugins.updater.pubkey` in tauri.conf.json.
+- Release builds and updates: `npm run dist:release` or the "GameHub release" workflow, see
+  deploy/README.md. Installed builds only accept updates signed
+  with the update key whose public half is in `plugins.updater.pubkey` (tauri.conf.json); the
+  key itself is a GitHub secret and backed up by Olli, never in the repo.
 
 Debug builds only: `GAMEHUB_DOCUMENTS_DIR` replaces the Documents folder (profiles) for tests.
 
