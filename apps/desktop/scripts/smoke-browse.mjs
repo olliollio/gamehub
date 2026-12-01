@@ -37,9 +37,9 @@ const list = await win.evaluate(() => window.gamehub.listServers());
 const servers = list.ok ? list.value.servers : [];
 console.log(`servers ${servers.length}, password known ${servers.filter((s) => s.passwordProtected !== null).length}, with password ${servers.filter((s) => s.passwordProtected).length}`);
 
-await win.getByText('Hide password').click();
+await win.getByRole('button', { name: 'No password' }).click();
 const noPw = await count();
-await win.getByText('Hide password').click();
+await win.getByRole('button', { name: 'No password' }).click();
 
 await win.locator('select').filter({ hasText: 'Any players' }).selectOption('30');
 const min30 = await count();
