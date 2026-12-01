@@ -75,7 +75,7 @@ export function App() {
         {page === 'browse' && game === 'rust' && <RustBrowsePage />}
         {page === 'servers' && game === 'dayz' && <ServersPage settings={settings} onSettings={setSettings} />}
         {page === 'mods' && game === 'dayz' && <ModsPage />}
-        {page === 'settings' && <SettingsPage settings={settings} onSettings={setSettings} />}
+        {page === 'settings' && <SettingsPage settings={settings} onSettings={setSettings} onOpenMods={() => setPage('mods')} />}
       </div>
       <DzsaImport onImported={async () => setSettings(await api.getSettings())} onShowServers={() => setPage('servers')} />
     </div>

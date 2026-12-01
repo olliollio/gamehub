@@ -6,8 +6,10 @@ import { ProfileField } from '../components/ProfileField';
 import { SetupCheck } from '../components/SetupCheck';
 import { UpdateCard } from '../components/AppUpdate';
 import { getScanLan, setScanLan } from '../lib/prefs';
+import { requestCheckAllMods } from '../lib/mod-format';
+import { FileSearch, FolderOpen } from 'lucide-react';
 
-export function SettingsPage({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
+export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: Settings; onSettings: (s: Settings) => void; onOpenMods?: () => void }) {
   const [env, setEnv] = useState<EnvironmentStatus | null>(null);
   const [profileName, setProfileName] = useState(settings.profileName);
   const [extraArgs, setExtraArgs] = useState(settings.extraArgs);
@@ -94,6 +96,29 @@ export function SettingsPage({ settings, onSettings }: { settings: Settings; onS
             setScanLanState(on);
           }}
         />
+      </Card>
+
+      <Card className="space-y-4 p-5">
+        <h2 className="text-sm font-semibold">Troubleshooting</h2>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            title="Compares every installed mod with its Steam Workshop version and offers to repair broken ones"
+            onClick={() => {
+              requestCheckAllMods();
+              onOpenMods?.();
+            }}
+          >
+            <FileSearch className="size-4" aria-hidden />
+            Check all mod files
+          </Button>
+          <Button title="GameHub's own log files, useful for bug reports" onClick={() => void api.openLogFolder()}>
+            <FolderOpen className="size-4" aria-hidden />
+            Open log folder
+          </Button>
+        </div>
+        <p className="font-ui text-[11px] leading-snug text-muted">
+          Mod check: opens the Mods page and checks every installed mod; broken ones can be repaired with one click.
+        </p>
       </Card>
 
       <UpdateCard />

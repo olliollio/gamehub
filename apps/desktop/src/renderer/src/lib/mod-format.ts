@@ -52,3 +52,16 @@ export function rememberModSizes(entries: Iterable<[string, number | null | unde
 export function modSize(workshopId: string, reported = 0): number {
   return reported > 0 ? reported : (knownSizes.get(workshopId) ?? 0);
 }
+
+/** Settings → "Check all mod files": the Mods page runs the check for every installed mod once it opens. */
+let checkAllPending = false;
+
+export function requestCheckAllMods(): void {
+  checkAllPending = true;
+}
+
+export function takeCheckAllRequest(): boolean {
+  const pending = checkAllPending;
+  checkAllPending = false;
+  return pending;
+}

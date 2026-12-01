@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { DownloadQueueItem, ModCheckResult, ModOverview, ModOverviewEntry } from '../../../shared/ipc';
 import { api, formatBytes, formatDate } from '../lib/api';
-import { formatAgo, openDownloads, percent } from '../lib/mod-format';
+import { formatAgo, openDownloads, percent, takeCheckAllRequest } from '../lib/mod-format';
 import { Badge, Button, Card, Checkbox, Input, Notice, Spinner } from '../components/ui';
 import { useDownloadQueue } from '../components/DownloadManager';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
@@ -73,6 +73,8 @@ export function ModsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
   const [checks, setChecks] = useState<ModCheckResult[] | null>(null);
+  /** Number of mods whose files are being checked right now (0 = none). */
+  const [checking, setChecking] = useState(0);
   const [confirmUnsub, setConfirmUnsub] = useState<string[] | null>(null);
   const [queue] = useDownloadQueue();
 
@@ -158,9 +160,18 @@ export function ModsPage() {
 
   async function runChecks(ids: string[]) {
     setChecks(null);
-    const results = await api.checkMods(ids);
-    setChecks(results);
+    setChecking(ids.length);
+    try {
+      setChecks(await api.checkMods(ids));
+    } finally {
+      setChecking(0);
+    }
   }
+
+  // Started from Settings → "Check all mod files".
+  useEffect(() => {
+    if (overview && takeCheckAllRequest()) void runChecks(overview.mods.filter((m) => m.installed).map((m) => m.workshopId));
+  }, [overview]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function unsubscribe(ids: string[]) {
     setConfirmUnsub(null);
@@ -232,6 +243,13 @@ export function ModsPage() {
         </p>
       )}
 
+      {checking > 0 && (
+        <Notice tone="accent">
+          <span className="inline-flex items-center gap-2">
+            <Spinner /> Checking the files of {checking} mod(s)…
+          </span>
+        </Notice>
+      )}
       {checks && (
         <Notice tone={failedChecks.length > 0 ? 'bad' : 'good'}>
           <div className="flex items-start gap-3">
