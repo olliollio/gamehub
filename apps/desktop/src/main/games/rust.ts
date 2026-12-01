@@ -2,7 +2,7 @@ import { GAMES, parseRustTags } from '@gamehub/games';
 import { queryInfo, type ServerInfo } from '@gamehub/dayz-core';
 import type { BrowseServer, Result, ServerDetails } from '../../shared/ipc';
 import { isPublicIpv4 } from '../server-list-schema';
-import { GameServerListClient, apiBaseUrl, toGameBrowseList } from '../server-list';
+import { GameServerListClient, apiBaseUrl, explainListFailure, toGameBrowseList } from '../server-list';
 import type { GameAdapter } from './types';
 
 /** Rust's default ports: game 28015, Steam query usually game port + 1 (older servers: 28016 fixed). */
@@ -57,7 +57,7 @@ export function createRustAdapter(deps: RustDeps): GameAdapter {
         return { ok: true, value };
       } catch (err) {
         deps.logger.warn('[Rust] server list', (err as Error).message);
-        return { ok: false, error: 'The Rust server list could not be loaded. Check your internet connection and try again.' };
+        return { ok: false, error: await explainListFailure(err, 'Rust') };
       }
     },
 

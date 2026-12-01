@@ -1,8 +1,9 @@
-import { app } from 'electron';
+import { app, net } from 'electron';
 import type { ServerListResponse } from '@gamehub/dayz-core';
 import type { GameServerListResponse } from '@gamehub/games';
 import type { BrowseList, BrowseServer } from '../shared/ipc';
 import { parseGameServerList, parseServerList } from './server-list-schema';
+import { ListHttpError, describeListFailure, hasInternet } from './list-errors';
 
 /**
  * Base URL of the GameHub server list service. Overridable with GAMEHUB_API_URL in development;
@@ -19,6 +20,15 @@ export function apiBaseUrl(): string | null {
   // Release builds get the URL baked in at build time (electron.vite.config.ts); https only.
   const baked = typeof __GAMEHUB_RELEASE_API_URL__ === 'string' ? __GAMEHUB_RELEASE_API_URL__.trim() : '';
   return /^https:\/\//.test(baked) ? baked.replace(/\/+$/, '') : null;
+}
+
+/** User-facing reason why a list fetch failed: offline, local API not started, service down … */
+export function explainListFailure(err: unknown, game: string): Promise<string> {
+  return describeListFailure(err, {
+    game,
+    baseUrl: apiBaseUrl() ?? '',
+    internet: () => hasInternet(() => net.isOnline()),
+  });
 }
 
 /** Fetches a server list with ETag revalidation so unchanged lists cost almost nothing. */
@@ -38,7 +48,7 @@ class CachedListClient<T> {
     if (this.etag && this.cached) headers['If-None-Match'] = this.etag;
     const res = await fetch(`${base}${this.path}`, { headers, signal: AbortSignal.timeout(15_000) });
     if (res.status === 304 && this.cached) return this.cached;
-    if (!res.ok) throw new Error(`Server list returned HTTP ${res.status}`);
+    if (!res.ok) throw new ListHttpError(res.status);
     const body = this.parse(await res.json());
     this.cached = body;
     this.etag = res.headers.get('etag');

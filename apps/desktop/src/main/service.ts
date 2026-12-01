@@ -50,7 +50,7 @@ import type {
 } from '../shared/ipc';
 import type { SettingsStore } from './settings';
 import { SteamWorkshop } from './steam-workshop';
-import { ServerListClient, apiBaseUrl, toBrowseList } from './server-list';
+import { ServerListClient, apiBaseUrl, explainListFailure, toBrowseList } from './server-list';
 import { PingSweeper } from './ping-sweeper';
 import { ModManager } from './mod-manager';
 import { PlaySetup } from './play-setup';
@@ -146,8 +146,8 @@ export class GameHubService {
       this.lastBrowse = toBrowseList(list, installed);
       return { ok: true, value: this.lastBrowse };
     } catch (err) {
-      this.logger.warn('[ServerList]', (err as Error).message);
-      return { ok: false, error: 'The server list could not be loaded. Check your internet connection and try again.' };
+      this.logger.warn('[ServerList]', (err as Error).message, (err as { cause?: { code?: string } }).cause?.code ?? '');
+      return { ok: false, error: await explainListFailure(err, 'DayZ') };
     }
   }
 
