@@ -75,10 +75,13 @@ const faqs = [
   .accent {
     color: var(--accent);
   }
+  /* The heading sizes itself to its column, so "questions." always fits on one line. */
+  .head {
+    container-type: inline-size;
+  }
   .title {
     margin-top: 24px;
-    font-size: clamp(56px, 5.2vw, 104px);
-    overflow-wrap: anywhere;
+    font-size: clamp(36px, 17cqi, 104px);
   }
   .list {
     border-top: 1px solid var(--line);
