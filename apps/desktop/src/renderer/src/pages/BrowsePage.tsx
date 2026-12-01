@@ -444,6 +444,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                       </span>
                       <span className="text-right font-mono text-[13px] tabular-nums">
                         {s.players}/{s.maxPlayers}
+                        <FillBar players={s.players} max={s.maxPlayers} />
                         {s.queue ? <span className="block text-xs text-warn">+{s.queue} queue</span> : null}
                       </span>
                       <button
@@ -502,6 +503,18 @@ function PingValue({ ms }: { ms: number | null | undefined }) {
   if (ms === null) return <span className="text-muted">–</span>;
   const tone = ms <= 60 ? 'text-good' : ms <= 120 ? 'text-ink' : ms <= 200 ? 'text-warn' : 'text-bad';
   return <span className={`font-mono text-[13px] tabular-nums ${tone}`}>{ms} ms</span>;
+}
+
+/** Thin bar under the player count: how full the server is. Nearly full turns amber, full red. */
+function FillBar({ players, max }: { players: number; max: number }) {
+  if (max <= 0) return null;
+  const share = Math.min(1, players / max);
+  const tone = share >= 1 ? 'bg-bad' : share >= 0.9 ? 'bg-warn' : 'bg-accent/70';
+  return (
+    <span className="mt-1 ml-auto block h-1 w-full max-w-16 overflow-hidden rounded-full bg-line" aria-hidden>
+      <span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.max(share * 100, players > 0 ? 4 : 0)}%` }} />
+    </span>
+  );
 }
 
 /** Under the map name: how soon the player could be on this server, from the missing mods' size. */
