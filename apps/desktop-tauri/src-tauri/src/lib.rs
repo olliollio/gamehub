@@ -2,12 +2,18 @@
 //! already ported from the Electron main process (see src/bridge.ts for the full list).
 
 mod a2s;
+mod download_speed;
+mod mod_downloads;
+mod mod_health;
 mod mod_updates;
+mod mod_usage;
+mod mods;
 mod ping;
 mod process;
 mod server_list;
 mod settings;
 mod steam;
+mod steam_ugc;
 mod workshop_api;
 mod workshop_local;
 
@@ -72,7 +78,10 @@ struct AppState {
     launching: AtomicBool,
     /// Unix ms of GameHub's last DayZ start.
     launch_started_at: AtomicU64,
+    mods: mods::ModManager,
 }
+
+static APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
 
 fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
@@ -124,6 +133,13 @@ impl AppState {
             return;
         }
         self.pings.set_paused(playing);
+        if !playing {
+            // A speed test skipped because the game ran at start-up gets its turn now.
+            if let Some(app) = APP.get() {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move { app.state::<AppState>().mods.speed_test_if_needed().await });
+            }
+        }
         log::info!("{}", if playing { "[GameMode] DayZ is running: pings paused" } else { "[GameMode] DayZ closed: background work resumes" });
     }
 }
@@ -234,7 +250,7 @@ fn get_environment(app: tauri::AppHandle, state: State<'_, AppState>) -> Environ
         dayz_path: s.dayz_path,
         steam_found,
         dayz_found,
-        steam_api_ready: false,
+        steam_api_ready: state.mods.workshop.ready(),
         app_version: app.package_info().version.to_string(),
     }
 }
@@ -372,6 +388,7 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
     let outdated: HashSet<&String> = report.outdated.iter().collect();
     let k = a2s::parse_keywords(&q.info.keywords);
     let key = format!("{host}:{port}");
+    state.mods.remember_server_mods(&key, Some(q.info.name.clone()), &ids);
     let discord = state.last_browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).and_then(|s| s.discord.clone()));
     let mods = server_mods
         .iter()
@@ -571,6 +588,120 @@ async fn list_installed_mods(state: State<'_, AppState>) -> Result<InstalledMods
     Ok(InstalledModsReport { mods, total_size, update_check_failed: report.api_error })
 }
 
+
+// --- DayZ mod manager ---
+
+fn unique_workshop_ids(ids: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for id in ids.into_iter().filter(|i| workshop_local::is_workshop_id(i)) {
+        if !out.contains(&id) {
+            out.push(id);
+        }
+    }
+    out
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ViaSteamApp {
+    via_steam_app: bool,
+}
+
+/// Queues mods. Without Steam the Workshop pages open in the Steam app, so the player can subscribe by hand.
+async fn queue_downloads(app: &tauri::AppHandle, state: &AppState, ids: Vec<String>, priority: bool) -> ApiResult<ViaSteamApp> {
+    let ids = unique_workshop_ids(ids);
+    if ids.is_empty() {
+        return Err("No valid Workshop ids.".to_string()).into();
+    }
+    let scan = state.scan(false).await;
+    if !state.mods.enqueue(&ids, priority, &scan, &state.http).await {
+        for id in &ids {
+            let _ = app.opener().open_url(format!("steam://url/CommunityFilePage/{id}"), None::<&str>);
+        }
+        return Ok(ViaSteamApp { via_steam_app: true }).into();
+    }
+    mods::ensure_ticking(app.clone());
+    Ok(ViaSteamApp { via_steam_app: false }).into()
+}
+
+/// Mods a join needs: they jump the download queue.
+#[tauri::command]
+async fn download_mods(app: tauri::AppHandle, state: State<'_, AppState>, workshop_ids: Vec<String>) -> Result<ApiResult<ViaSteamApp>, ()> {
+    Ok(queue_downloads(&app, &state, workshop_ids, true).await)
+}
+
+#[tauri::command]
+async fn queue_mod_downloads(app: tauri::AppHandle, state: State<'_, AppState>, workshop_ids: Vec<String>) -> Result<ApiResult<ViaSteamApp>, ()> {
+    Ok(queue_downloads(&app, &state, workshop_ids, false).await)
+}
+
+#[tauri::command]
+fn get_download_progress(state: State<'_, AppState>, workshop_ids: Vec<String>) -> Vec<mods::DownloadProgress> {
+    state.mods.progress(&workshop_ids, &state.libraries())
+}
+
+#[tauri::command]
+fn get_download_estimate(state: State<'_, AppState>) -> mods::DownloadEstimate {
+    state.mods.estimate()
+}
+
+#[tauri::command]
+fn get_download_queue(state: State<'_, AppState>) -> mods::QueueView {
+    state.mods.view()
+}
+
+#[tauri::command]
+fn control_downloads(app: tauri::AppHandle, state: State<'_, AppState>, action: String, workshop_id: Option<String>) -> mods::QueueView {
+    let view = state.mods.control(&action, workshop_id.as_deref());
+    if state.mods.busy() {
+        mods::ensure_ticking(app);
+    }
+    view
+}
+
+#[tauri::command]
+fn cancel_downloads(state: State<'_, AppState>, workshop_ids: Vec<String>) -> mods::QueueView {
+    state.mods.cancel(&workshop_ids)
+}
+
+#[derive(Serialize)]
+struct Unsubscribed {
+    unsubscribed: usize,
+}
+
+#[tauri::command]
+async fn unsubscribe_mods(state: State<'_, AppState>, workshop_ids: Vec<String>) -> Result<ApiResult<Unsubscribed>, ()> {
+    let result = state.mods.unsubscribe(&workshop_ids).await.map(|n| Unsubscribed { unsubscribed: n });
+    state.invalidate_scan();
+    Ok(result.into())
+}
+
+#[tauri::command]
+async fn get_mod_overview(state: State<'_, AppState>) -> Result<mods::Overview, ()> {
+    let scan = state.scan(true).await;
+    let settings = state.settings().get();
+    let ctx = mods::Ctx { scan, http: &state.http, updates: &state.updates };
+    Ok(state.mods.overview(ctx, &settings).await)
+}
+
+#[tauri::command]
+async fn check_mods(state: State<'_, AppState>, workshop_ids: Vec<String>) -> Result<Vec<mods::ModCheckResult>, ()> {
+    let scan = state.scan(false).await;
+    Ok(state.mods.check(&workshop_ids, &scan))
+}
+
+#[tauri::command]
+async fn open_mod_folder(app: tauri::AppHandle, state: State<'_, AppState>, workshop_id: String) -> Result<(), ()> {
+    if !workshop_local::is_workshop_id(&workshop_id) {
+        return Ok(());
+    }
+    let scan = state.scan(false).await;
+    if let Some(m) = scan.mods.iter().find(|m| m.workshop_id == workshop_id) {
+        let _ = app.opener().open_path(m.dir.to_string_lossy().to_string(), None::<&str>);
+    }
+    Ok(())
+}
+
 /// Watches whether DayZ runs; pings pause meanwhile so the game's connection stays clean.
 fn watch_game(app: tauri::AppHandle) {
     tauri::async_runtime::spawn(async move {
@@ -605,6 +736,7 @@ pub fn run() {
                 detect(&mut store);
             }
             let dir = data_dir(app);
+            let _ = APP.set(app.handle().clone());
             app.manage(AppState {
                 settings: Mutex::new(store),
                 list: tokio::sync::Mutex::new(ListClient::new()),
@@ -616,8 +748,18 @@ pub fn run() {
                 playing: AtomicBool::new(false),
                 launching: AtomicBool::new(false),
                 launch_started_at: AtomicU64::new(0),
+                mods: mods::ModManager::new(&dir),
             });
             watch_game(app.handle().clone());
+            // After the start-up rush (server list, pings): a quick speed test for the time hints.
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(Duration::from_secs(8)).await;
+                let state = handle.state::<AppState>();
+                if !state.playing.load(Ordering::SeqCst) {
+                    state.mods.speed_test_if_needed().await;
+                }
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -643,6 +785,17 @@ pub fn run() {
             refresh_server,
             get_game_status,
             list_installed_mods,
+            download_mods,
+            queue_mod_downloads,
+            get_download_progress,
+            get_download_estimate,
+            get_download_queue,
+            control_downloads,
+            cancel_downloads,
+            unsubscribe_mods,
+            get_mod_overview,
+            check_mods,
+            open_mod_folder,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GameHub");

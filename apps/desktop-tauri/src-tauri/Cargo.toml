@@ -27,6 +27,8 @@ log = "0.4"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
+# Steam Workshop (subscribe, download, item state). Links steam_api64.dll, shipped next to the exe.
+steamworks = "0.13"
 
 [profile.release]
 # Small binary: the point of the trial is to see what Tauri saves.

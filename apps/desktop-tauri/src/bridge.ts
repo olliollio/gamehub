@@ -4,15 +4,14 @@
  *
  * Migration in steps: what is already ported calls a Rust command; the rest answers with an
  * empty or "not yet" value so the UI stays usable. Ported: settings, Steam/DayZ paths, the server
- * list, pings, server details with mod status, favourites status, installed mods, game status.
+ * list, pings, server details with mod status, installed mods, game status, Steam Workshop
+ * (download queue, Mods page, unsubscribe, file check, download time estimate).
  */
 import { invoke } from '@tauri-apps/api/core';
-import type { DownloadQueueView, GameHubApi, Result, UpdateStatus } from '../../desktop/src/shared/ipc';
+import type { GameHubApi, Result, UpdateStatus } from '../../desktop/src/shared/ipc';
 
 const NOT_YET = 'Not available in the Tauri trial yet.';
 const notYet = <T>(): Promise<Result<T>> => Promise.resolve({ ok: false, error: NOT_YET });
-const emptyQueue = (): Promise<DownloadQueueView> =>
-  Promise.resolve({ items: [], active: 0, queued: 0, failed: 0, bytesRemaining: 0, speed: 0, steamReady: false });
 let appVersion = '';
 const updateStatus = (): Promise<UpdateStatus> =>
   Promise.resolve({ state: 'disabled', currentVersion: appVersion, version: null, percent: null, error: 'Updates are off in the Tauri trial.', checkedAt: null });
@@ -41,26 +40,26 @@ const api: GameHubApi = {
   queryServers: (servers) => invoke('query_servers', { servers }),
   listInstalledMods: () => invoke('list_installed_mods'),
   getGameStatus: () => invoke('get_game_status'),
+  downloadMods: (workshopIds) => invoke('download_mods', { workshopIds }),
+  queueModDownloads: (workshopIds) => invoke('queue_mod_downloads', { workshopIds }),
+  getDownloadProgress: (workshopIds) => invoke('get_download_progress', { workshopIds }),
+  getDownloadEstimate: () => invoke('get_download_estimate'),
+  getDownloadQueue: () => invoke('get_download_queue'),
+  controlDownloads: (action, workshopId) => invoke('control_downloads', { action, workshopId: workshopId ?? null }),
+  cancelDownloads: (workshopIds) => invoke('cancel_downloads', { workshopIds }),
+  unsubscribeMods: (workshopIds) => invoke('unsubscribe_mods', { workshopIds }),
+  getModOverview: () => invoke('get_mod_overview'),
+  checkMods: (workshopIds) => invoke('check_mods', { workshopIds }),
+  openModFolder: (workshopId) => invoke('open_mod_folder', { workshopId }),
 
   // --- Not ported yet (later steps of the migration) ---
-  downloadMods: () => notYet(),
-  getDownloadProgress: () => Promise.resolve([]),
-  getDownloadEstimate: () => Promise.resolve({ averageBytesPerSecond: null, source: null, liveBytesPerSecond: 0 }),
   joinServer: () => notYet(),
-  getModOverview: () => Promise.resolve({ mods: [], totalSize: 0, updateCheckFailed: false, steamReady: false, usageSince: Date.now() }),
-  getDownloadQueue: emptyQueue,
-  controlDownloads: emptyQueue,
-  queueModDownloads: () => notYet(),
-  unsubscribeMods: () => notYet(),
-  checkMods: () => Promise.resolve([]),
-  openModFolder: () => Promise.resolve(),
   listProfiles: () => Promise.resolve({ profilesDir: '', profiles: [] }),
   cloneProfile: () => notYet(),
   openProfilesFolder: () => Promise.resolve(),
   discoverLocalServers: () => Promise.resolve([]),
   getSetupStatus: () => Promise.resolve({ problems: [], report: '' }),
   closeDayZ: () => notYet(),
-  cancelDownloads: emptyQueue,
   getUpdateStatus: updateStatus,
   checkForUpdates: updateStatus,
   installUpdate: () => Promise.resolve(false),

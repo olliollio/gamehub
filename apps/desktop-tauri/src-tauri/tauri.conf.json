@@ -43,6 +43,9 @@
       "nsis": {
         "installMode": "currentUser"
       }
+    },
+    "resources": {
+      "steam/steam_api64.dll": "steam_api64.dll"
     }
   },
   "mainBinaryName": "gamehub-tauri"
