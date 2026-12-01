@@ -61,7 +61,8 @@ export function ServersPage({ settings, onSettings }: { settings: Settings; onSe
 
   return (
     <div className="flex h-full gap-5 p-5">
-      <aside className="flex min-h-0 w-80 shrink-0 flex-col gap-4 overflow-y-auto">
+      {/* Wider list column (Olli, 2026-12-01) so long server names are cut later; the details take the rest. */}
+      <aside className="flex min-h-0 w-[clamp(20rem,45%,36rem)] shrink-0 flex-col gap-4 overflow-y-auto">
         <DirectConnect loading={loading} error={error} onQuery={(addr, queryPort) => void query(addr, queryPort)} />
 
         <ServerList title="Favorites" servers={settings.favorites} summaries={summaries} pending={pending} onPick={(s) => query(key(s), s.queryPort, s)} empty="Star a server to keep it here." />
@@ -145,7 +146,7 @@ function ServerList({
                     <span className={`h-2 w-2 shrink-0 rounded-full ${sum ? (sum.online ? 'bg-good' : 'bg-bad') : 'bg-line'}`} />
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm">{sum?.name ?? s.name ?? key(s)}</span>
+                    <span className="block truncate text-sm" title={sum?.name ?? s.name ?? key(s)}>{sum?.name ?? s.name ?? key(s)}</span>
                     <span className="block truncate font-mono text-[11px] text-muted">
                       {sum?.online ? `${sum.players}/${sum.maxPlayers} · ${sum.map} · ${sum.pingMs} ms` : key(s)}
                     </span>
