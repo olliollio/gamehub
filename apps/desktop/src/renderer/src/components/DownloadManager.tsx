@@ -1,9 +1,9 @@
-import { ArrowDownToLine } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpToLine, ListX, RotateCw, SkipForward, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { DownloadQueueAction, DownloadQueueItem, DownloadQueueView } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
 import { OPEN_DOWNLOADS_EVENT, formatEta, formatSpeed, modSize, percent } from '../lib/mod-format';
-import { Badge, Button } from './ui';
+import { Badge } from './ui';
 
 const POLL_BUSY_MS = 1000;
 const POLL_IDLE_MS = 4000;
@@ -74,7 +74,7 @@ export function DownloadDock() {
 
   return (
     <>
-      {items.length > 0 && (
+      {view && (
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -124,9 +124,10 @@ export function DownloadDock() {
               )}
             </>
           ) : (
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-ink">Downloads</span>
-              {view && view.failed > 0 ? <Badge tone="bad">{view.failed} failed</Badge> : <Badge tone="good">{done} done</Badge>}
+            <div className="flex items-center gap-2">
+              <ArrowDownToLine className="size-3.5 text-muted" aria-hidden />
+              <span className="flex-1 text-ink">Downloads</span>
+              {view && view.failed > 0 ? <Badge tone="bad">{view.failed} failed</Badge> : done > 0 ? <Badge tone="good">{done} done</Badge> : null}
             </div>
           )}
         </button>
@@ -141,6 +142,7 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
   const waiting = view.items.filter((i) => i.state === 'queued');
   const failed = view.items.filter((i) => i.state === 'failed');
   const finished = view.items.filter((i) => i.state === 'done' || i.state === 'skipped');
+  const running = active.length + waiting.length;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -150,114 +152,136 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-scrim/40" onClick={onClose}>
-      <aside className="flex h-full w-[440px] max-w-full flex-col border-l border-line bg-panel shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Downloads">
-        <header className="flex items-start gap-3 border-b border-line p-5">
-          <div className="flex-1">
-            <h2 className="text-lg font-semibold">Downloads</h2>
-            <p className="text-sm text-muted">
-              {active.length + waiting.length > 0
-                ? [`${active.length + waiting.length} in progress`, view.bytesRemaining > 0 && `${formatBytes(view.bytesRemaining)} left`, view.speed > 0 && formatSpeed(view.speed)]
-                    .filter(Boolean)
-                    .join(' · ')
-                : 'Nothing is downloading right now.'}
+      <aside className="flex h-full w-[440px] max-w-full flex-col bg-panel shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Downloads">
+        <header className="flex items-start gap-3 border-b border-line px-5 pt-5 pb-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-lg font-semibold">Downloads</h2>
+            <p className="mt-0.5 font-ui text-[11px] tracking-wide text-muted uppercase tabular-nums">
+              {running > 0
+                ? [`${running} in progress`, view.bytesRemaining > 0 && `${formatBytes(view.bytesRemaining)} left`, view.speed > 0 && formatSpeed(view.speed)].filter(Boolean).join(' · ')
+                : 'Nothing is downloading'}
             </p>
           </div>
-          <Button variant="ghost" onClick={onClose} aria-label="Close downloads">
-            Close
-          </Button>
+          <IconButton title="Close (Esc)" onClick={onClose}>
+            <X className="size-4" />
+          </IconButton>
         </header>
 
         {!view.steamReady && (
-          <p className="border-b border-line bg-warn/10 px-5 py-2 text-sm text-warn">Steam is not running. Downloads start once Steam is open.</p>
+          <p className="border-b border-line bg-warn/10 px-5 py-2 font-ui text-[13px] text-warn">Steam is not running. Downloads start once Steam is open.</p>
         )}
 
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-4">
           {active.map((item) => (
-            <div key={item.workshopId} className="rounded-md border border-accent/40 bg-accent/5 p-3">
-              <ItemTitle item={item} />
-              <ProgressBar value={percent(item.bytesDone, item.bytesTotal)} className="mt-2" />
-              <div className="mt-2 flex items-center gap-3 text-xs text-muted">
-                <span>
-                  {item.bytesTotal > 0 ? `${item.bytesDone > 0 ? formatBytes(item.bytesDone) : '0 MB'} / ${formatBytes(item.bytesTotal)}` : 'Waiting for Steam…'}
-                </span>
+            <div key={item.workshopId} className="rounded-box bg-accent/10 p-3 shadow-[inset_3px_0_0_var(--color-accent)]">
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <ItemTitle item={item} />
+                </div>
+                <IconButton title="Skip this mod" onClick={() => act('skip', item.workshopId)}>
+                  <SkipForward className="size-4" />
+                </IconButton>
+              </div>
+              <ProgressBar value={percent(item.bytesDone, item.bytesTotal)} className="mt-2 h-2" glow />
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 font-ui text-[11px] text-muted tabular-nums">
+                <span className="text-ink">{item.bytesTotal > 0 ? `${percent(item.bytesDone, item.bytesTotal)}%` : ''}</span>
+                <span>{item.bytesTotal > 0 ? `${formatBytes(item.bytesDone)} / ${formatBytes(item.bytesTotal)}` : 'Waiting for Steam…'}</span>
                 {item.speed > 0 && <span>{formatSpeed(item.speed)}</span>}
                 {item.etaSeconds !== null && <span>{formatEta(item.etaSeconds)} left</span>}
-                <div className="flex-1" />
-                <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => act('skip', item.workshopId)}>
-                  Skip
-                </Button>
               </div>
             </div>
           ))}
 
           {waiting.length > 0 && (
-            <Section title={`Waiting (${waiting.length})`} action={<SmallButton onClick={() => act('clearQueue')}>Clear queue</SmallButton>}>
+            <Section title="Waiting" count={waiting.length} action={<IconButton title="Clear the queue" onClick={() => act('clearQueue')}><ListX className="size-4" /></IconButton>}>
               {waiting.map((item, index) => (
                 <Row key={item.workshopId} item={item}>
-                  {index > 0 && !item.priority && <SmallButton onClick={() => act('prioritize', item.workshopId)}>Move up</SmallButton>}
-                  <SmallButton onClick={() => act('remove', item.workshopId)}>Remove</SmallButton>
+                  {index > 0 && !item.priority && (
+                    <IconButton title="Download next" onClick={() => act('prioritize', item.workshopId)}>
+                      <ArrowUpToLine className="size-4" />
+                    </IconButton>
+                  )}
+                  <IconButton title="Remove from the queue" onClick={() => act('remove', item.workshopId)}>
+                    <X className="size-4" />
+                  </IconButton>
                 </Row>
               ))}
             </Section>
           )}
 
           {failed.length > 0 && (
-            <Section title={`Failed (${failed.length})`} action={failed.length > 1 ? <SmallButton onClick={() => act('retryFailed')}>Retry all</SmallButton> : null}>
+            <Section
+              title="Failed"
+              count={failed.length}
+              action={failed.length > 1 ? <IconButton title="Retry all" onClick={() => act('retryFailed')}><RotateCw className="size-4" /></IconButton> : null}
+            >
               {failed.map((item) => (
-                <Row key={item.workshopId} item={item} message={item.message}>
-                  <SmallButton onClick={() => act('retry', item.workshopId)}>Retry</SmallButton>
-                  <SmallButton onClick={() => act('remove', item.workshopId)}>Remove</SmallButton>
+                <Row key={item.workshopId} item={item} message={item.message} tone="bad">
+                  <IconButton title="Retry" onClick={() => act('retry', item.workshopId)}>
+                    <RotateCw className="size-4" />
+                  </IconButton>
+                  <IconButton title="Remove" onClick={() => act('remove', item.workshopId)}>
+                    <X className="size-4" />
+                  </IconButton>
                 </Row>
               ))}
             </Section>
           )}
 
           {finished.length > 0 && (
-            <Section title={`Finished (${finished.length})`} action={<SmallButton onClick={() => act('clearFinished')}>Clear</SmallButton>}>
+            <Section title="Finished" count={finished.length} action={<IconButton title="Clear finished" onClick={() => act('clearFinished')}><ListX className="size-4" /></IconButton>}>
               {finished.map((item) => (
-                <Row key={item.workshopId} item={item} message={item.message}>
+                <Row key={item.workshopId} item={item} message={item.message} plain>
                   {item.state === 'skipped' ? <Badge>Skipped</Badge> : <Badge tone="good">{item.kind === 'update' ? 'Updated' : 'Installed'}</Badge>}
                 </Row>
               ))}
             </Section>
           )}
 
-          {view.items.length === 0 && <p className="text-sm text-muted">Mods you download or update show up here.</p>}
+          {view.items.length === 0 && (
+            <div className="flex flex-col items-center gap-3 py-16 text-center text-muted">
+              <ArrowDownToLine className="size-8 opacity-40" aria-hidden />
+              <p className="font-ui text-[13px]">Mods you download or update show up here.</p>
+            </div>
+          )}
         </div>
       </aside>
     </div>
   );
 }
 
-function ItemTitle({ item }: { item: DownloadQueueItem }) {
+function ItemTitle({ item, plain = false }: { item: DownloadQueueItem; plain?: boolean }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2">
       <span className="min-w-0 flex-1 truncate text-sm font-medium" title={item.name ?? item.workshopId}>
         {item.name ?? <span className="text-muted">Mod {item.workshopId}</span>}
       </span>
-      {item.priority && <Badge tone="accent">For join</Badge>}
-      {item.kind === 'update' && <Badge tone="warn">Update</Badge>}
+      {!plain && item.priority && <Badge tone="accent">For join</Badge>}
+      {!plain && item.kind === 'update' && <Badge tone="warn">Update</Badge>}
     </div>
   );
 }
 
-function Row({ item, message, children }: { item: DownloadQueueItem; message?: string | null; children?: ReactNode }) {
+/** `plain`: finished rows, whose status badge already says it all. */
+function Row({ item, message, tone, plain, children }: { item: DownloadQueueItem; message?: string | null; tone?: 'bad'; plain?: boolean; children?: ReactNode }) {
   return (
-    <li className="flex items-center gap-2 border-t border-line/60 py-2 first:border-t-0">
+    <li className="flex items-center gap-2 border-t border-line/60 py-2.5 first:border-t-0">
       <div className="min-w-0 flex-1">
-        <ItemTitle item={item} />
-        {message && <p className="mt-0.5 text-xs text-muted">{message}</p>}
+        <ItemTitle item={item} plain={plain} />
+        {message && <p className={`mt-0.5 font-ui text-[11px] leading-snug ${tone === 'bad' ? 'text-bad' : 'text-muted'}`}>{message}</p>}
       </div>
       {children}
     </li>
   );
 }
 
-function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+function Section({ title, count, action, children }: { title: string; count: number; action?: ReactNode; children: ReactNode }) {
   return (
     <section>
-      <div className="mb-1 flex items-center justify-between">
-        <h3 className="text-xs uppercase tracking-wide text-muted">{title}</h3>
+      <div className="mb-1 flex h-8 items-center justify-between">
+        <h3 className="font-ui text-[11px] tracking-wider text-muted uppercase">
+          {title} <span className="text-muted/60">{count}</span>
+        </h3>
         {action}
       </div>
       <ul>{children}</ul>
@@ -265,11 +289,18 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
   );
 }
 
-function SmallButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+/** Square icon button with a tooltip, like the toolbar of the server details. */
+function IconButton({ title, onClick, children }: { title: string; onClick: () => void; children: ReactNode }) {
   return (
-    <Button variant="ghost" className="px-2 py-1 text-xs" onClick={onClick}>
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={onClick}
+      className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-ink"
+    >
       {children}
-    </Button>
+    </button>
   );
 }
 
