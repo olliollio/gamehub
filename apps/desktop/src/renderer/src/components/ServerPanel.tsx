@@ -221,23 +221,24 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     <Card className="flex min-h-0 flex-1 flex-col">
       {/* Details, mod list and note scroll as one; the footer with the buttons always stays visible. */}
       <div className="min-h-0 flex-1 overflow-y-auto">
-      <header className="relative flex items-start gap-4 border-b border-line p-5">
+      {/* The name gets the full width (Olli, 2026-12-01); info and buttons share the row below. */}
+      <header className="relative border-b border-line p-5">
         <span data-flash aria-hidden className="pointer-events-none absolute inset-0 rounded-t-box bg-accent/15 opacity-0" />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onToggleFavorite}
-              title={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
-              className={`-ml-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded hover:bg-bg/60 ${isFavorite ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
-            >
-              <StarIcon />
-            </button>
-            <h2 className="truncate font-display text-lg font-semibold" title={server.name}>
-              {server.name}
-            </h2>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+        <div className="relative flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleFavorite}
+            title={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
+            className={`-ml-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded hover:bg-bg/60 ${isFavorite ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
+          >
+            <StarIcon />
+          </button>
+          <h2 className="truncate font-display text-lg font-semibold" title={server.name}>
+            {server.name}
+          </h2>
+        </div>
+        <div className="relative mt-2 flex items-start gap-4">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm text-muted">
             <CopyAddress address={`${server.host}:${server.port}`} />
             <Badge>{server.map}</Badge>
             <Badge tone={server.players >= server.maxPlayers ? 'warn' : 'muted'}>
@@ -249,29 +250,28 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             {server.passwordProtected && <Badge tone="warn">Password</Badge>}
             <Badge>v{server.version}</Badge>
           </div>
-
-        </div>
-        {/* Stacked on the right (Olli, 2026-12-01): close, refresh, and the server's Discord when known. */}
-        <div className="flex shrink-0 flex-col items-center gap-2">
-          {onClose && (
-            <button type="button" onClick={onClose} title="Close" aria-label="Close" className={SQUARE_BUTTON}>
-              <X className="size-4" aria-hidden />
+          {/* Stacked on the right (Olli, 2026-12-01): close, refresh, and the server's Discord when known. */}
+          <div className="flex shrink-0 flex-col items-center gap-2">
+            {onClose && (
+              <button type="button" onClick={onClose} title="Close" aria-label="Close" className={SQUARE_BUTTON}>
+                <X className="size-4" aria-hidden />
+              </button>
+            )}
+            <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={SQUARE_BUTTON}>
+              <RefreshCw className="size-4" aria-hidden />
             </button>
-          )}
-          <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={SQUARE_BUTTON}>
-            <RefreshCw className="size-4" aria-hidden />
-          </button>
-          {server.discord && (
-            <button
-              type="button"
-              onClick={() => api.openDiscordInvite(server.discord!.code)}
-              title={`Discord${server.discord.name ? `: ${server.discord.name}` : ''} (discord.gg/${server.discord.code})`}
-              aria-label={`Open the server's Discord${server.discord.name ? `, ${server.discord.name}` : ''}`}
-              className={SQUARE_BUTTON}
-            >
-              <DiscordLogo className="size-4" aria-hidden />
-            </button>
-          )}
+            {server.discord && (
+              <button
+                type="button"
+                onClick={() => api.openDiscordInvite(server.discord!.code)}
+                title={`Discord${server.discord.name ? `: ${server.discord.name}` : ''} (discord.gg/${server.discord.code})`}
+                aria-label={`Open the server's Discord${server.discord.name ? `, ${server.discord.name}` : ''}`}
+                className={SQUARE_BUTTON}
+              >
+                <DiscordLogo className="size-4" aria-hidden />
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
