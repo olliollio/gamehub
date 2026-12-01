@@ -3,6 +3,33 @@
 @import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource-variable/inter';
 
+/*
+ * Hand cursor on everything clickable. Tailwind v4 dropped the pointer that v3 gave every
+ * button, so it is set here once instead of on each element. Disabled controls show
+ * "not allowed"; text inputs keep the text cursor.
+ */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='option'],
+  [role='switch'],
+  [role='menuitem'],
+  a[href],
+  summary,
+  select:not(:disabled),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  label:has(input[type='checkbox'], input[type='radio']) {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
 @theme {
   --color-bg: #0e0f0d;
   --color-panel: #171914;
