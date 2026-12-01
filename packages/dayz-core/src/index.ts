@@ -21,3 +21,4 @@ export * from './discord.js';
 export * from './profiles.js';
 export * from './local-servers.js';
 export * from './diagnostics.js';
+export * from './game-version.js';
