@@ -4,6 +4,7 @@
 mod a2s;
 mod download_speed;
 mod dzsa;
+mod game_version;
 mod launch;
 mod local_servers;
 mod migrate;
@@ -352,6 +353,10 @@ struct ServerDetails {
     max_players: u8,
     queue: Option<u32>,
     version: String,
+    /// DayZ version of the installed game, when it could be read.
+    client_version: Option<String>,
+    /// The server runs another DayZ build than the installed game: DayZ will likely refuse the join.
+    version_mismatch: bool,
     password_protected: bool,
     #[serde(rename = "battlEye")]
     battl_eye: bool,
@@ -394,6 +399,7 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
     let (report, details) = tokio::join!(mod_updates::check(&state.updates, &state.http, &installed_mods), workshop_api::fetch_details(&state.http, &matched.missing));
     let outdated: HashSet<&String> = report.outdated.iter().collect();
     let k = a2s::parse_keywords(&q.info.keywords);
+    let client_version = state.settings().get().dayz_path.and_then(|d| game_version::read_dayz_version(Path::new(&d)));
     let key = format!("{host}:{port}");
     state.mods.remember_server_mods(&key, Some(q.info.name.clone()), &ids);
     let discord = state.last_browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).and_then(|s| s.discord.clone()));
@@ -421,6 +427,8 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
         players: q.info.players,
         max_players: q.info.max_players,
         queue: k.queue,
+        version_mismatch: game_version::is_mismatch(Some(&q.info.version), client_version.as_deref()),
+        client_version,
         version: q.info.version,
         password_protected: q.info.password_protected,
         battl_eye: k.battl_eye,

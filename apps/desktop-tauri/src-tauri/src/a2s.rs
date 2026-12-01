@@ -362,13 +362,13 @@ pub fn parse_keywords(list: &[String]) -> Keywords {
     };
     Keywords {
         battl_eye: list.iter().any(|k| k == "battleye"),
-        // Despite its name, DayZ sets `no3rd` on servers WITH third person.
+        // `no3rd` = third person switched off (checked against the live Steam list, 2026-12-01).
         perspective: if list.is_empty() {
             None
         } else if list.iter().any(|k| k == "no3rd") {
-            Some("3PP")
-        } else {
             Some("1PP")
+        } else {
+            Some("3PP")
         },
         queue: list.iter().find_map(|k| k.strip_prefix("lqs").filter(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())).and_then(|n| n.parse().ok())),
         game_time: list.iter().find(|k| is_time(k)).cloned(),
@@ -571,7 +571,7 @@ mod tests {
     #[test]
     fn reads_keywords() {
         let k = parse_keywords(&["battleye".into(), "no3rd".into(), "lqs3".into(), "mod".into(), "14:05".into()]);
-        assert_eq!(k.perspective, Some("3PP"));
+        assert_eq!(k.perspective, Some("1PP"));
         assert_eq!(k.queue, Some(3));
         assert_eq!(k.game_time.as_deref(), Some("14:05"));
         assert!(k.modded && k.battl_eye);
