@@ -6,6 +6,7 @@ mod download_speed;
 mod dzsa;
 mod launch;
 mod local_servers;
+mod migrate;
 mod mod_downloads;
 mod mod_health;
 mod mod_updates;
@@ -19,6 +20,7 @@ mod settings;
 mod setup;
 mod steam;
 mod steam_ugc;
+mod updates;
 mod workshop_api;
 mod workshop_local;
 
@@ -87,6 +89,8 @@ struct AppState {
     /// Documents folder: DayZ keeps its profiles there.
     documents: Option<PathBuf>,
     dzsa: dzsa::ImportFiles,
+    /// GameHub's own updates.
+    app_updates: updates::AppUpdates,
 }
 
 static APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
@@ -142,8 +146,9 @@ impl AppState {
         }
         self.pings.set_paused(playing);
         if !playing {
-            // A speed test skipped because the game ran at start-up gets its turn now.
+            // A speed test or update check skipped because the game ran gets its turn now.
             if let Some(app) = APP.get() {
+                self.app_updates.catch_up(app);
                 let app = app.clone();
                 tauri::async_runtime::spawn(async move { app.state::<AppState>().mods.speed_test_if_needed().await });
             }
@@ -1066,6 +1071,27 @@ fn watch_game(app: tauri::AppHandle) {
     });
 }
 
+/// The updater's public key is set in tauri.conf.json once the signing key exists.
+fn has_updater_key(app: &tauri::App) -> bool {
+    app.config().plugins.0.get("updater").and_then(|u| u.get("pubkey")).and_then(|p| p.as_str()).is_some_and(|p| !p.trim().is_empty())
+}
+
+#[tauri::command]
+fn get_update_status(state: State<'_, AppState>) -> updates::UpdateStatus {
+    state.app_updates.get()
+}
+
+#[tauri::command]
+async fn check_for_updates(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<updates::UpdateStatus, ()> {
+    Ok(state.app_updates.check(&app).await)
+}
+
+/// Closes GameHub and installs the downloaded update; false when none is ready.
+#[tauri::command]
+fn install_update(state: State<'_, AppState>) -> bool {
+    state.app_updates.install(true)
+}
+
 fn documents_dir(app: &tauri::App) -> Option<PathBuf> {
     // Test hook (debug builds only): a throw-away Documents folder for automated tests.
     #[cfg(debug_assertions)]
@@ -1081,6 +1107,14 @@ fn data_dir(app: &tauri::App) -> PathBuf {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                .max_file_size(2_000_000)
+                .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(2))
+                .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
+                .build(),
+        )
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(win) = app.get_webview_window("main") {
                 let _ = win.unminimize();
@@ -1089,7 +1123,9 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
+            migrate::from_electron(&migrate::electron_dirs(), &data_dir(app));
             let mut store = SettingsStore::open(&data_dir(app));
             let s = store.get();
             if s.steam_path.is_none() || s.dayz_path.is_none() {
@@ -1111,9 +1147,15 @@ pub fn run() {
                 launch_started_at: AtomicU64::new(0),
                 mods: mods::ModManager::new(&dir),
                 dzsa: dzsa::ImportFiles::new(&dir, documents.clone()),
+                app_updates: updates::AppUpdates::new(
+                    app.package_info().version.to_string(),
+                    updates::feed_url(server_list::api_base_url().as_deref()),
+                    has_updater_key(app),
+                ),
                 documents,
             });
             watch_game(app.handle().clone());
+            updates::start(app.handle().clone(), |app| app.state::<AppState>().playing.load(Ordering::SeqCst));
             // After the start-up rush (server list, pings): a quick speed test for the time hints.
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
@@ -1169,7 +1211,18 @@ pub fn run() {
             find_dzsa_import,
             pick_dzsa_folder,
             run_dzsa_import,
+            get_update_status,
+            check_for_updates,
+            install_update,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running GameHub");
+        .build(tauri::generate_context!())
+        .expect("error while starting GameHub")
+        .run(|app, event| {
+            // A downloaded update installs when GameHub closes, without restarting it.
+            if let tauri::RunEvent::Exit = event {
+                if let Some(state) = app.try_state::<AppState>() {
+                    state.app_updates.install(false);
+                }
+            }
+        });
 }

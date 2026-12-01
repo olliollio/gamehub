@@ -48,5 +48,13 @@
       "steam/steam_api64.dll": "steam_api64.dll"
     }
   },
-  "mainBinaryName": "gamehub-tauri"
+  "mainBinaryName": "gamehub-tauri",
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
 }

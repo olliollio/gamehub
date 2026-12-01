@@ -18,6 +18,11 @@ tauri = { version = "2.13", features = [] }
 tauri-plugin-dialog = "2.9"
 tauri-plugin-opener = "2.7"
 tauri-plugin-single-instance = "2.5"
+# App updates: signed installers from the GameHub server (minisign signature, key in tauri.conf.json).
+# Windows TLS like reqwest below, no zip (the NSIS installer is downloaded as is).
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
+# Log file for support (same idea as electron-log): %LOCALAPPDATA%\<identifier>\logs.
+tauri-plugin-log = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["net", "time", "sync", "macros", "rt-multi-thread", "process"] }
