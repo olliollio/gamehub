@@ -12,7 +12,9 @@ import {
   IcmpPinger,
   isDayZRunning,
   isWorkshopId,
+  isVersionMismatch,
   launchDayZ,
+  readDayZVersion,
   libraryPaths,
   matchRequiredMods,
   queryDayZServer,
@@ -340,6 +342,8 @@ export class GameHubService {
       ]);
       const outdated = new Set(report.outdated);
       const k = parseServerKeywords(result.info.keywords);
+      const dayzPath = this.settings.get().dayzPath;
+      const clientVersion = dayzPath ? readDayZVersion(dayzPath) : null;
       this.mods.rememberServerMods(parsed.host, parsed.port, result.info.name, serverMods.map((m) => m.workshopId));
       return {
         ok: true,
@@ -353,6 +357,8 @@ export class GameHubService {
           maxPlayers: result.info.maxPlayers,
           queue: k.queue,
           version: result.info.version,
+          clientVersion,
+          versionMismatch: isVersionMismatch(result.info.version, clientVersion),
           passwordProtected: result.info.passwordProtected,
           battlEye: k.battlEye,
           perspective: k.perspective,
