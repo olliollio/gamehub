@@ -130,6 +130,9 @@ export class GameHubService {
     const s = this.settings.get();
     if (!s.steamPath || !s.dayzPath) this.detectPaths();
     this.workshop.init();
+    // After the start-up rush (server list, pings): a quick speed test for the time hints,
+    // only while no real mod download was measured yet.
+    setTimeout(() => void this.mods.speedTestIfNeeded(), 8_000);
   }
 
   dispose(): void {

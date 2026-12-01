@@ -116,8 +116,10 @@ export interface DownloadProgress {
 
 /** Mod download speed, for time estimates before and during a download. */
 export interface DownloadEstimate {
-  /** Average of earlier downloads on this PC in bytes per second; null until one was measured. */
+  /** Expected speed in bytes per second (earlier downloads, else a quick speed test); null when unknown. */
   averageBytesPerSecond: number | null;
+  /** 'downloads': measured on real Steam downloads; 'speedtest': only the quick line test so far. */
+  source: 'downloads' | 'speedtest' | null;
   /** Combined speed of the downloads running right now (0 when none). */
   liveBytesPerSecond: number;
 }
