@@ -27,6 +27,13 @@ export interface Snapshot {
   version: 1;
   servers: ServerRecord[];
   modNames: Record<string, string>;
+  /** Workshop download sizes with when they were read (absent in older snapshots). */
+  modSizes?: Record<string, ModSize>;
+}
+
+export interface ModSize {
+  bytes: number;
+  checkedAt: number;
 }
 
 export const serverKey = (ip: string, gamePort: number): string => `${ip}:${gamePort}`;
@@ -39,6 +46,7 @@ export const serverKey = (ip: string, gamePort: number): string => `${ip}:${game
 export abstract class BaseStore<P> {
   protected readonly servers = new Map<string, ServerRecord>();
   protected readonly modNames = new Map<string, string>();
+  protected readonly modSizes = new Map<string, ModSize>();
   private cache: { body: Buffer; gzip: Buffer; etag: string; generatedAt: number } | null = null;
 
   constructor(
@@ -105,6 +113,37 @@ export abstract class BaseStore<P> {
     this.cache = null;
   }
 
+  /**
+   * Mods used by listed servers whose size is unknown or older than `ttlMs`, unknown first.
+   * Sizes change with mod updates, so they are read again now and then.
+   */
+  modsNeedingSize(ttlMs: number, limit: number): string[] {
+    const now = this.now();
+    const used = new Set<string>();
+    for (const rec of this.servers.values()) for (const id of rec.mods?.ids ?? []) used.add(id);
+    const unknown: string[] = [];
+    const stale: Array<[string, number]> = [];
+    for (const id of used) {
+      const known = this.modSizes.get(id);
+      if (!known) unknown.push(id);
+      else if (now - known.checkedAt > ttlMs) stale.push([id, known.checkedAt]);
+    }
+    stale.sort((a, b) => a[1] - b[1]);
+    // Shuffled, so one id Steam rejects (HTTP 400 fails its whole chunk of 100) does not keep
+    // the same 99 neighbours without a size round after round.
+    for (let i = unknown.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [unknown[i], unknown[j]] = [unknown[j]!, unknown[i]!];
+    }
+    return [...unknown, ...stale.map(([id]) => id)].slice(0, limit);
+  }
+
+  recordModSizes(sizes: Map<string, number>): void {
+    const now = this.now();
+    for (const [id, bytes] of sizes) if (Number.isFinite(bytes) && bytes >= 0) this.modSizes.set(id, { bytes, checkedAt: now });
+    if (sizes.size > 0) this.cache = null;
+  }
+
   recordCrawlFailure(key: string): void {
     const rec = this.servers.get(key);
     if (!rec) return;
@@ -141,12 +180,13 @@ export abstract class BaseStore<P> {
       players: all.reduce((sum, s) => sum + s.players, 0),
       withModList: all.filter((s) => s.mods).length,
       modNames: this.modNames.size,
+      modSizes: this.modSizes.size,
     };
   }
 
   /** Everything needed to pick up after a restart (servers, crawled mod lists, mod names). */
   snapshot(): Snapshot {
-    return { version: 1, servers: [...this.servers.values()], modNames: Object.fromEntries(this.modNames) };
+    return { version: 1, servers: [...this.servers.values()], modNames: Object.fromEntries(this.modNames), modSizes: Object.fromEntries(this.modSizes) };
   }
 
   /** Loads a snapshot from {@link snapshot}; anything unexpected is ignored. */
@@ -155,6 +195,9 @@ export abstract class BaseStore<P> {
     if (!s || s.version !== 1 || !Array.isArray(s.servers)) return;
     for (const rec of s.servers) this.servers.set(serverKey(rec.ip, rec.gamePort), rec);
     for (const [id, name] of Object.entries(s.modNames ?? {})) this.modNames.set(id, name);
+    for (const [id, size] of Object.entries(s.modSizes ?? {})) {
+      if (size && typeof size.bytes === 'number' && typeof size.checkedAt === 'number') this.modSizes.set(id, size);
+    }
     this.cache = null;
   }
 
@@ -203,11 +246,14 @@ export class ServerStore extends BaseStore<PublicServer> {
     const servers = sorted.map((s) => this.toPublic(s));
     const used = new Set(servers.flatMap((s) => s.modIds ?? []));
     const modNames: Record<string, string> = {};
+    const modSizes: Record<string, number> = {};
     for (const id of used) {
       const name = this.modNames.get(id);
       if (name) modNames[id] = name;
+      const size = this.modSizes.get(id);
+      if (size) modSizes[id] = size.bytes;
     }
-    const payload: ServerListResponse = { generatedAt, servers, modNames };
+    const payload: ServerListResponse = { generatedAt, servers, modNames, modSizes };
     return payload;
   }
 

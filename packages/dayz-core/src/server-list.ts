@@ -57,4 +57,6 @@ export interface ServerListResponse {
   servers: PublicServer[];
   /** Workshop id → mod name, for every mod referenced in `servers`. */
   modNames: Record<string, string>;
+  /** Workshop id → download size in bytes, where known (older API versions do not send it). */
+  modSizes?: Record<string, number>;
 }

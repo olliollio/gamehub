@@ -13,6 +13,7 @@ import {
   type ModUpdateChecker,
 } from '@gamehub/dayz-core';
 import type {
+  DownloadEstimate,
   DownloadProgress,
   DownloadQueueAction,
   DownloadQueueView,
@@ -24,6 +25,7 @@ import type {
 } from '../shared/ipc';
 import type { SteamWorkshop } from './steam-workshop';
 import { serverKey } from './settings';
+import { DownloadSpeedMemory } from './download-speed';
 
 const TICK_MS = 1000;
 const MAX_USED_ON = 10;
@@ -53,8 +55,11 @@ export class ModManager {
   private readonly titles = new Map<string, string | null>();
   /** Unsubscribed through GameHub in this run; Steam deletes them when GameHub quits. */
   private readonly unsubscribed = new Set<string>();
+  /** How fast Steam downloaded mods here before, for time estimates. */
+  private readonly speed: DownloadSpeedMemory;
 
   constructor(private readonly deps: ModManagerDeps) {
+    this.speed = new DownloadSpeedMemory(path.join(deps.userDataDir, 'download-speed.json'), Date.now, deps.logger);
     this.usage = new ModUsageStore(path.join(deps.userDataDir, 'mod-usage.json'), Date.now, deps.logger);
     this.queue = new DownloadQueue({
       getClient: () => deps.workshop.ugc(),
@@ -137,6 +142,11 @@ export class ModManager {
     });
   }
 
+  /** Download speed for "about 12 min" hints: measured earlier, and right now. */
+  estimate(): DownloadEstimate {
+    return { averageBytesPerSecond: this.speed.bytesPerSecond, liveBytesPerSecond: this.queue.snapshot().speed };
+  }
+
   private ensureTicking(): void {
     if (this.timer) return;
     this.timer = setInterval(() => void this.tick(), TICK_MS);
@@ -147,6 +157,12 @@ export class ModManager {
     this.ticking = true;
     try {
       await this.queue.tick();
+      this.speed.observe(
+        this.queue
+          .snapshot()
+          .items.filter((i) => i.state === 'downloading')
+          .map((i) => ({ workshopId: i.workshopId, bytesDone: i.bytesDone })),
+      );
     } catch (err) {
       this.deps.logger.warn('[Downloads] tick failed:', (err as Error).message);
     } finally {
@@ -154,6 +170,7 @@ export class ModManager {
       if (!this.queue.busy && this.timer) {
         clearInterval(this.timer);
         this.timer = null;
+        this.speed.observe([]);
       }
     }
   }

@@ -1,7 +1,7 @@
 import type { Logger } from '@gamehub/dayz-core';
 import { GAMES } from '@gamehub/games';
 import { loadConfig } from './config.js';
-import { crawlRound } from './crawler.js';
+import { crawlRound, updateModSizes } from './crawler.js';
 import { Database } from './db.js';
 import { createHttpServer } from './http.js';
 import { ReleaseReader } from './releases.js';
@@ -57,6 +57,8 @@ async function refresh(): Promise<void> {
       dayz.applySteamList(entries);
       log.info(`[dayz] ${entries.length} populated servers`);
       await crawlRound(dayz, { concurrency: config.crawlConcurrency, ttlMs: config.modListTtlMs }, log);
+      // Download sizes for the "playable in about 12 min" hint in the app; refreshed daily.
+      await updateModSizes(dayz, { ttlMs: 86_400_000 }, log).catch((err) => log.warn('[mod sizes] failed:', (err as Error).message));
       await saveState(dayz, 'dayz');
     } catch (err) {
       log.error('[dayz] refresh failed:', (err as Error).message);

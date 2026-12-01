@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Eye, Gauge, Puzzle, RotateCcw, SearchX, Users } from 'lucide-react';
+import { Clock, Eye, Gauge, Play, Puzzle, RotateCcw, SearchX, Users } from 'lucide-react';
 import type { BrowseList, BrowseServer, ServerDetails, Settings } from '../../../shared/ipc';
-import { api } from '../lib/api';
+import { api, formatBytes } from '../lib/api';
+import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from '../lib/eta';
 import { ServerPanel } from '../components/ServerPanel';
 import { Badge, Button, Card, Notice, Spinner, StarIcon, Toggle } from '../components/ui';
 import { groupMaps, mapId, mapLabel } from '../lib/maps';
@@ -57,6 +58,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [loading, setLoading] = useState(false);
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [steamRunning, setSteamRunning] = useState(true);
+  /** Average mod download speed on this PC (bytes/s), null until a first download was measured. */
+  const [speed, setSpeed] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [map, setMap] = useState('all');
   const [perspective, setPerspective] = useState<Perspective>('all');
@@ -104,9 +107,10 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     // The old message goes away while loading, and the spinner stays up for a moment,
     // so a quick answer (or a quick failure) still shows that the list was reloaded.
     setError(null);
-    const [result, env] = await Promise.all([api.listServers(), api.getEnvironment().catch(() => null), pause(600)]);
+    const [result, env, estimate] = await Promise.all([api.listServers(), api.getEnvironment().catch(() => null), api.getDownloadEstimate().catch(() => null), pause(600)]);
     setLoading(false);
     if (env) setSteamRunning(env.steamApiReady);
+    if (estimate) setSpeed(estimate.averageBytesPerSecond);
     if (!result.ok) return setError(result.error);
     setList(result.value);
     setLoadedAt(Date.now());
@@ -406,8 +410,11 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                           {s.gameTime ? ` · ${s.gameTime}` : ''}
                         </span>
                       </span>
-                      <span className={`truncate font-mono text-[13px] ${MEDIUM_UP}`} title={mapLabel(mapId(s.map))}>
-                        {mapLabel(mapId(s.map))}
+                      <span className={`min-w-0 font-mono text-[13px] ${MEDIUM_UP}`}>
+                        <span className="block truncate" title={mapLabel(mapId(s.map))}>
+                          {mapLabel(mapId(s.map))}
+                        </span>
+                        <PlayableIn server={s} speed={speed} />
                       </span>
                       <span className="text-right">
                         <PingValue ms={pingOf(s)} />
@@ -475,6 +482,35 @@ function PingValue({ ms }: { ms: number | null | undefined }) {
   if (ms === null) return <span className="text-muted">–</span>;
   const tone = ms <= 60 ? 'text-good' : ms <= 120 ? 'text-ink' : ms <= 200 ? 'text-warn' : 'text-bad';
   return <span className={`font-mono text-[13px] tabular-nums ${tone}`}>{ms} ms</span>;
+}
+
+/** Under the map name: how soon the player could be on this server, from the missing mods' size. */
+function PlayableIn({ server: s, speed }: { server: BrowseServer; speed: number | null }) {
+  if (s.missingMods === null || s.missingBytes === undefined) return null;
+  if (s.missingMods === 0) {
+    return (
+      <span className="flex items-center gap-1 text-[11px] text-good" title="All mods installed, playable now">
+        <Play className="size-3" aria-hidden /> now
+      </span>
+    );
+  }
+  if (s.missingBytes === null) return null;
+  const seconds = downloadSeconds(s.missingBytes, speed);
+  const size = formatBytes(s.missingBytes);
+  if (seconds === null) {
+    return (
+      <span className="block truncate text-[11px] text-muted" title={`${size} of mods to download. The time shows up after your first mod download.`}>
+        {size} to load
+      </span>
+    );
+  }
+  const long = seconds >= LONG_WAIT_SECONDS;
+  return (
+    <span className={`flex items-center gap-1 text-[11px] ${long ? 'text-warn' : 'text-muted'}`} title={`Playable in ${formatWait(seconds)} (${size} of mods to download)`}>
+      {long ? <Clock className="size-3 shrink-0" aria-hidden /> : <Play className="size-3 shrink-0" aria-hidden />}
+      <span className="truncate">{formatWaitShort(seconds)}</span>
+    </span>
+  );
 }
 
 function ModsBadge({ server: s }: { server: BrowseServer }) {
