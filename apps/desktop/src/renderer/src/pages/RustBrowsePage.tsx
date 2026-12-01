@@ -237,7 +237,7 @@ export function RustBrowsePage() {
       <div className="flex min-h-0 flex-1 gap-5">
         <div className="@container flex min-w-0 flex-1 flex-col">
           <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <div className={`${GRID} shrink-0 border-b border-line px-4 py-2.5 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
+            <div className={`${GRID} h-list-head shrink-0 border-b border-line px-4 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
               <Header label="Name" k="name" sort={sort} onSort={toggleSort} />
               <Header label="Wiped" k="wipe" sort={sort} onSort={toggleSort} align="right" />
               <span className={`text-right ${WIDE_ONLY}`}>Team</span>

@@ -60,6 +60,8 @@
   --spacing-nav-item-x: 0.75rem; /* px-nav-item-x */
   --spacing-nav-item-y: 0.5625rem; /* py-nav-item-y */
   --spacing-nav-gap: 0.25rem; /* gap between items */
+  /* Height of the server list's column titles; the details toolbar next to it uses the same, so both lines meet. */
+  --spacing-list-head: 3rem; /* h-list-head */
   /* Boxes (Card, dialogs, panels inside boxes): no visible frame, small corners. */
   --color-box-line: transparent; /* border-box-line: a theme can bring frames back */
   --radius-box: 0.375rem; /* rounded-box */

@@ -223,9 +223,10 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       {/* Details, mod list and note scroll as one; the footer with the buttons always stays visible. */}
       <div className="min-h-0 flex-1 overflow-y-auto">
       {/* Toolbar over the name (Olli, 2026-12-01): favourite and refresh left, close right; name and info get the full width. */}
-      <header className="relative border-b border-line px-5 pt-3 pb-5">
+      <header className="relative border-b border-line">
         <span data-flash aria-hidden className="pointer-events-none absolute inset-0 rounded-t-box bg-accent/15 opacity-0" />
-        <div className="relative -mx-1.5 flex items-center gap-1">
+        {/* Same height and bottom line as the server list's column titles next to it. */}
+        <div className="relative flex h-list-head items-center gap-1 border-b border-line px-3.5">
           <button
             type="button"
             onClick={onToggleFavorite}
@@ -245,10 +246,11 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             </button>
           )}
         </div>
-        <h2 className="relative mt-2 truncate font-display text-lg font-semibold" title={server.name}>
+        <div className="relative px-5 pt-4 pb-5">
+        <h2 className="truncate font-display text-lg font-semibold" title={server.name}>
           {server.name}
         </h2>
-        <div className="relative mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
           <CopyAddress address={`${server.host}:${server.port}`} />
           <Badge>{server.map}</Badge>
           <Badge tone={server.players >= server.maxPlayers ? 'warn' : 'muted'}>
@@ -259,6 +261,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           {server.gameTime && <Badge>{server.gameTime}</Badge>}
           {server.passwordProtected && <Badge tone="warn">Password</Badge>}
           <Badge>v{server.version}</Badge>
+        </div>
         </div>
       </header>
 

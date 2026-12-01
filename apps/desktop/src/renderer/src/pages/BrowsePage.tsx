@@ -348,7 +348,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         <div className="@container flex min-w-0 flex-1 flex-col">
           <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
             {/* Both reserve the scrollbar's room, so the titles line up with the rows. */}
-            <div className={`${GRID} shrink-0 overflow-hidden border-b border-line px-4 py-2.5 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
+            <div className={`${GRID} h-list-head shrink-0 overflow-hidden border-b border-line px-4 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
               <SortHeader label={<StarIcon />} title="Favourites first" k="fav" sort={sort} onSort={toggleSort} hideArrows />
               <SortHeader label="Name" k="name" sort={sort} onSort={toggleSort} />
               <span className={MEDIUM_UP}>
