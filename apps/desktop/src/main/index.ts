@@ -117,6 +117,7 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   listProfiles: z.tuple([]),
   cloneProfile: z.tuple([z.string().min(1).max(64), z.string().min(1).max(64)]),
   openProfilesFolder: z.tuple([]),
+  openLogFolder: z.tuple([]),
   discoverLocalServers: z.tuple([z.boolean()]),
   getSetupStatus: z.tuple([]),
   closeDayZ: z.tuple([]),
