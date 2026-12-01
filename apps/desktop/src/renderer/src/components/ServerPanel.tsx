@@ -327,7 +327,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           )}
         </div>
         <div className="relative px-5 pt-4 pb-5">
-        <h2 className="truncate font-display text-lg font-semibold" title={server.name}>
+        <h2 className="line-clamp-3 font-display text-lg leading-snug font-semibold break-words" title={server.name}>
           {server.name}
         </h2>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
