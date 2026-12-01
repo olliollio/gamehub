@@ -472,16 +472,16 @@ export function CopyAddress({ address }: { address: string }) {
         setCopied(true);
       }}
       title="Copy address"
-      className="group -ml-1 inline-flex items-center gap-1.5 rounded px-1 py-0.5 font-mono select-text hover:bg-panel-2 hover:text-ink"
+      className="group -ml-1 inline-flex items-center gap-1.5 rounded px-1 py-0.5 font-mono text-[11px] select-text hover:bg-panel-2 hover:text-ink"
     >
       {address}
       {copied ? (
-        <span className="flex items-center gap-1 font-ui text-xs text-accent">
-          <Check className="size-3.5" aria-hidden />
+        <span className="flex items-center gap-1 font-ui text-[11px] text-accent">
+          <Check className="size-3" aria-hidden />
           Copied
         </span>
       ) : (
-        <Copy className="size-3.5 opacity-50 group-hover:opacity-100" aria-hidden />
+        <Copy className="size-3 opacity-50 group-hover:opacity-100" aria-hidden />
       )}
     </button>
   );
