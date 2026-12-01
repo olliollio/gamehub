@@ -2,6 +2,7 @@ import type { Logger } from '@gamehub/dayz-core';
 import { GAMES } from '@gamehub/games';
 import { loadConfig } from './config.js';
 import { crawlRound, updateModSizes } from './crawler.js';
+import { lookupInvite } from './discord.js';
 import { Database } from './db.js';
 import { createHttpServer } from './http.js';
 import { ReleaseReader } from './releases.js';
@@ -93,6 +94,34 @@ server.listen(config.port, config.host, () => log.info(`[http] listening on http
 
 void refresh();
 const timer = setInterval(() => void refresh(), config.listIntervalMs);
+// Discord invites found in server names and server mod descriptions are confirmed with
+// Discord one at a time (public endpoint, no key), slowly enough to stay clear of its limits.
+const INVITE_STEP_MS = 1_500;
+let inviteQueue: string[] = [];
+let invitePausedUntil = 0;
+let inviteBusy = false;
+const inviteTimer = setInterval(() => {
+  if (inviteBusy || Date.now() < invitePausedUntil) return;
+  if (inviteQueue.length === 0) inviteQueue = dayz.discordInvitesDue(200);
+  const code = inviteQueue.shift();
+  if (!code) return;
+  inviteBusy = true;
+  void lookupInvite(code)
+    .then((result) => {
+      if (!result) return;
+      if ('retryAfterMs' in result) {
+        invitePausedUntil = Date.now() + result.retryAfterMs;
+        inviteQueue.unshift(code);
+        log.warn(`[discord] rate limited, pausing ${Math.round(result.retryAfterMs / 1000)} s`);
+        return;
+      }
+      dayz.recordDiscordInvite(code, result.name, result.valid);
+    })
+    .finally(() => {
+      inviteBusy = false;
+    });
+}, INVITE_STEP_MS);
+
 const pruner = db ? setInterval(() => void db.pruneStats().catch((err) => log.warn('[db] prune failed:', (err as Error).message)), 86_400_000) : null;
 
 let stopping = false;
@@ -100,6 +129,7 @@ async function shutdown(): Promise<void> {
   if (stopping) return;
   stopping = true;
   clearInterval(timer);
+  clearInterval(inviteTimer);
   if (pruner) clearInterval(pruner);
   server.close();
   for (const [game, store] of stores) {

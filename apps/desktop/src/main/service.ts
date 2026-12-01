@@ -358,6 +358,7 @@ export class GameHubService {
           perspective: k.perspective,
           gameTime: k.gameTime,
           pingMs,
+          discord: this.lastBrowse?.servers.find((s) => s.address === `${parsed.host}:${parsed.port}`)?.discord ?? null,
           modListIncomplete: result.dayz?.truncated ?? false,
           mods: serverMods.map((m) => ({
             workshopId: m.workshopId,
@@ -465,6 +466,11 @@ export class GameHubService {
 
   toggleFavorite(server: SavedServer): Settings {
     return this.settings.toggleFavorite(server);
+  }
+
+  async openDiscordInvite(code: string): Promise<void> {
+    if (!/^[A-Za-z0-9-]{2,32}$/.test(code)) return;
+    await shell.openExternal(`https://discord.gg/${code}`);
   }
 
   async openWorkshopPage(id: string): Promise<void> {
