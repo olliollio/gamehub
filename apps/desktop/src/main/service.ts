@@ -61,6 +61,8 @@ const DEFAULT_GAME_PORT = 2302;
 const SCAN_TTL_MS = 60_000;
 /** After this a scan is redone even when the change marker looks the same. */
 const SCAN_MAX_AGE_MS = 5 * 60_000;
+/** How often GameHub looks whether DayZ runs (a local process list, no network). */
+const GAME_WATCH_MS = 15_000;
 /** How long after a launch a new start is refused while DayZ has not shown up yet. */
 const LAUNCH_GRACE_MS = 90_000;
 
@@ -98,6 +100,10 @@ export class GameHubService {
   /** Set while a launch is in progress or DayZ was started recently; blocks double starts. */
   private launchStartedAt = 0;
   private launching = false;
+  /** DayZ runs (or GameHub is starting it): background network work pauses meanwhile. */
+  private playing = false;
+  private gameWatch: NodeJS.Timeout | null = null;
+  private readonly playingListeners: Array<(playing: boolean) => void> = [];
   private scanCache: { at: number; steamPath: string | null; fingerprint: string; scan: InstalledModScan } | null = null;
   private readonly mods: ModManager;
   private readonly setup: PlaySetup;
@@ -132,10 +138,44 @@ export class GameHubService {
     this.workshop.init();
     // After the start-up rush (server list, pings): a quick speed test for the time hints,
     // only while no real mod download was measured yet.
-    setTimeout(() => void this.mods.speedTestIfNeeded(), 8_000);
+    setTimeout(() => {
+      if (!this.playing) void this.mods.speedTestIfNeeded();
+    }, 8_000);
+    void this.watchGame();
+    this.gameWatch = setInterval(() => void this.watchGame(), GAME_WATCH_MS);
+  }
+
+  /** True while DayZ runs; nothing network-heavy happens then, so the game's ping stays clean. */
+  get isPlaying(): boolean {
+    return this.playing;
+  }
+
+  onPlayingChange(listener: (playing: boolean) => void): void {
+    this.playingListeners.push(listener);
+  }
+
+  private async watchGame(): Promise<void> {
+    const running = await isDayZRunning();
+    const starting = this.launching || Date.now() - this.launchStartedAt < LAUNCH_GRACE_MS;
+    this.setPlaying(running || starting);
+  }
+
+  private setPlaying(playing: boolean): void {
+    if (playing === this.playing) return;
+    this.playing = playing;
+    if (playing) {
+      this.pinger.pause();
+    } else {
+      this.pinger.resume();
+      // A speed test skipped because the game ran at start-up gets its turn now.
+      void this.mods.speedTestIfNeeded();
+    }
+    this.logger.info(playing ? '[GameMode] DayZ is running: pings, update checks and speed test paused' : '[GameMode] DayZ closed: background work resumes');
+    for (const listener of this.playingListeners) listener(playing);
   }
 
   dispose(): void {
+    if (this.gameWatch) clearInterval(this.gameWatch);
     this.icmp.dispose();
     this.mods.dispose();
   }
@@ -417,6 +457,7 @@ export class GameHubService {
     );
     if (!result.ok) return { ok: false, error: result.error };
     this.launchStartedAt = Date.now();
+    this.setPlaying(true);
     this.settings.rememberJoin({ host: req.host, port: req.port, queryPort: req.queryPort, name: req.name });
     this.mods.recordJoin(req.host, req.port, req.name ?? null, result.launchedMods);
     return { ok: true, value: { launchedMods: result.launchedMods.length } };
