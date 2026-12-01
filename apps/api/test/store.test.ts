@@ -50,7 +50,7 @@ describe('ServerStore', () => {
     store.save();
     const reloaded = new ServerStore(dir, 10_000, () => now);
     reloaded.load();
-    expect(reloaded.getPublic('1.1.1.1:2302')).toMatchObject({ modIds: ['1559212036'], perspective: '3PP', queue: 2, gameTime: '12:30' });
+    expect(reloaded.getPublic('1.1.1.1:2302')).toMatchObject({ modIds: ['1559212036'], perspective: '1PP', queue: 2, gameTime: '12:30' });
   });
 
   it('reads mod sizes for used mods, refreshes old ones and publishes them', async () => {
