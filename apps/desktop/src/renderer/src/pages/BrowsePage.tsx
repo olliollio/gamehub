@@ -12,6 +12,7 @@ import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { ModPicker, normalizeModName, type ModChoice } from '../components/ModPicker';
 import { SortArrows } from '../components/SortHeader';
 import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
+import { isRoleplay } from '../lib/roleplay';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -77,8 +78,10 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   /** Only servers whose name says they were wiped within the last week. */
   const [freshWipe, setFreshWipe] = useState(false);
+  /** Only roleplay servers, going by the name (RP, Roleplay, Semi-RP …). */
+  const [roleplay, setRoleplay] = useState(false);
   // The search box is left alone: it is not one of the filters below it.
-  const filtersActive = map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || requiredMod !== '' || hideFull || hidePassword || playedOn || favoritesOnly || freshWipe;
+  const filtersActive = map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || requiredMod !== '' || hideFull || hidePassword || playedOn || favoritesOnly || freshWipe || roleplay;
   const resetFilters = () => {
     setMap('all');
     setPerspective('all');
@@ -92,6 +95,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setPlayedOn(false);
     setFavoritesOnly(false);
     setFreshWipe(false);
+    setRoleplay(false);
   };
   const [sort, setSort] = useState<Sort>({ key: 'players', dir: -1 });
   const [limit, setLimit] = useState(PAGE);
@@ -212,6 +216,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (playedOn && !recentSet.has(s.address)) return false;
       if (favoritesOnly && !favoriteSet.has(s.address)) return false;
       if (freshWipe && !isFreshWipe(wipes.get(s.address) ?? null)) return false;
+      if (roleplay && !isRoleplay(s.name)) return false;
       // Unknown mod lists count as "might need a download" and stay out.
       if (haveMods && s.missingMods !== 0) return false;
       if (maxPing > 0) {
@@ -245,9 +250,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, freshWipe, wipes, recentSet, favoriteSet, filterPingOf, sort]);
+  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, freshWipe, roleplay, wipes, recentSet, favoriteSet, filterPingOf, sort]);
 
-  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, freshWipe, sort]);
+  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, playedOn, favoritesOnly, freshWipe, roleplay, sort]);
 
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
@@ -374,6 +379,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           <Chip label="Played on" title="Servers you joined before" checked={playedOn} onChange={setPlayedOn} />
           <Chip label="Favourites" title="Only your favourite servers" checked={favoritesOnly} onChange={setFavoritesOnly} />
           <Chip label="Fresh wipe" title="Wiped within the last 7 days, going by the server name" checked={freshWipe} onChange={setFreshWipe} />
+          <Chip label="Roleplay" title="Roleplay servers, going by the server name (RP, Roleplay, Semi-RP …)" checked={roleplay} onChange={setRoleplay} />
           <Button variant="ghost" className="ml-auto" onClick={resetFilters} disabled={!filtersActive} title="Set all filters back to their defaults">
             <RotateCcw className="size-4" aria-hidden />
             Reset filter
