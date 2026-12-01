@@ -22,9 +22,9 @@ export function parseServerKeywords(keywords: string[] | string): ServerKeywordI
   const queue = list.find((k) => /^lqs\d+$/.test(k));
   return {
     battlEye: list.includes('battleye'),
-    // Despite its name, DayZ sets `no3rd` on servers WITH third person: across the live
-    // Steam list every server named "3PP" carries it, and most "1PP" servers do not.
-    perspective: list.length === 0 ? null : list.includes('no3rd') ? '3PP' : '1PP',
+    // `no3rd` = third person switched off. Checked against the live Steam list (2026-12-01):
+    // 228 servers named "1PP" carry it and 14 do not; of those named "3PP" only 2 carry it.
+    perspective: list.length === 0 ? null : list.includes('no3rd') ? '1PP' : '3PP',
     queue: queue ? Number(queue.slice(3)) : null,
     gameTime: list.find((k) => /^\d{1,2}:\d{2}$/.test(k)) ?? null,
     modded: list.includes('mod'),
