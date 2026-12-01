@@ -83,6 +83,7 @@ export function RustBrowsePage() {
   const [list, setList] = useState<BrowseList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [pings, setPings] = useState<Record<string, number | null>>({});
   const [pingRunning, setPingRunning] = useState(false);
   const pingVersion = useRef<number | undefined>(undefined);
@@ -109,11 +110,13 @@ export function RustBrowsePage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const result = await api.listServers('rust');
+    // Same as the DayZ page: clear the old message and keep the spinner up for a moment.
+    setError(null);
+    const [result] = await Promise.all([api.listServers('rust'), new Promise<void>((r) => setTimeout(r, 600))]);
     setLoading(false);
     if (!result.ok) return setError(result.error);
     setList(result.value);
-    setError(null);
+    setLoadedAt(Date.now());
     await api.startPingSweep();
     await pullPings();
   }, [pullPings]);
@@ -225,6 +228,7 @@ export function RustBrowsePage() {
       </div>
       <div className="-mt-1 font-ui text-[11px] uppercase tracking-wide text-muted">
         {list && `${filtered.length} servers · ${totalPlayers.toLocaleString()} players online`}
+        {loadedAt && ` · updated ${new Date(loadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}
       </div>
 
       {error && <Notice tone="bad">{error}</Notice>}

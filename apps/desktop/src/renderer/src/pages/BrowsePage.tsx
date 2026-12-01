@@ -10,6 +10,8 @@ import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { ModPicker, normalizeModName, type ModChoice } from '../components/ModPicker';
 import { SortArrows } from '../components/SortHeader';
 
+const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 type ModFilter = 'all' | 'modded' | 'vanilla' | 'ready';
 type Perspective = 'all' | '1PP' | '3PP';
 type SortKey = 'fav' | 'name' | 'map' | 'ping' | 'mods' | 'players';
@@ -53,6 +55,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const pingVersion = useRef<number | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadedAt, setLoadedAt] = useState<number | null>(null);
+  const [steamRunning, setSteamRunning] = useState(true);
   const [search, setSearch] = useState('');
   const [map, setMap] = useState('all');
   const [perspective, setPerspective] = useState<Perspective>('all');
@@ -97,11 +101,15 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
 
   const load = useCallback(async () => {
     setLoading(true);
-    const result = await api.listServers();
+    // The old message goes away while loading, and the spinner stays up for a moment,
+    // so a quick answer (or a quick failure) still shows that the list was reloaded.
+    setError(null);
+    const [result, env] = await Promise.all([api.listServers(), api.getEnvironment().catch(() => null), pause(600)]);
     setLoading(false);
+    if (env) setSteamRunning(env.steamApiReady);
     if (!result.ok) return setError(result.error);
     setList(result.value);
-    setError(null);
+    setLoadedAt(Date.now());
     await api.startPingSweep();
     await pullPings();
   }, [pullPings]);
@@ -306,11 +314,15 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         {list && (
           <span>
             {filtered.length} servers · {totalPlayers.toLocaleString()} players online
+            {loadedAt && ` · updated ${new Date(loadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}
           </span>
         )}
       </div>
 
       {error && <Notice tone="bad">{error}</Notice>}
+      {!steamRunning && (
+        <Notice tone="warn">Steam is not running. The server list works without it, but you need Steam to download mods and join a server. Start Steam, then press Reload.</Notice>
+      )}
       {openError && <Notice tone="bad">{openError}</Notice>}
 
       {/* The list box and the detail box start at the same height: column titles live inside the list box. */}
