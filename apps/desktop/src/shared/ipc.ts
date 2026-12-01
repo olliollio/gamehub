@@ -259,6 +259,8 @@ export interface GameHubApi {
   /** Copies a profile (keybinds, presets, options) under a new name. */
   cloneProfile(sourceName: string, newName: string): Promise<Result<ProfilesView>>;
   openProfilesFolder(): Promise<void>;
+  /** Opens the folder with GameHub's own log files (for bug reports). */
+  openLogFolder(): Promise<void>;
   /** DayZ servers on this PC, plus the home network when `includeLan` is true. */
   discoverLocalServers(includeLan: boolean): Promise<LocalServer[]>;
   /** What keeps Steam or DayZ from working, with fixes and a copyable report. */
@@ -336,6 +338,7 @@ export const API_METHODS = [
   'listProfiles',
   'cloneProfile',
   'openProfilesFolder',
+  'openLogFolder',
   'discoverLocalServers',
   'getSetupStatus',
   'closeDayZ',
