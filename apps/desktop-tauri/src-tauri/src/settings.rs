@@ -1,0 +1,292 @@
+//! Settings persisted as JSON in the app data folder (same format as the Electron app).
+
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+const MAX_RECENT: usize = 20;
+const MAX_FAVORITES: usize = 500;
+const MAX_NOTES: usize = 500;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedServer {
+    pub host: String,
+    pub port: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub query_port: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_joined: Option<f64>,
+}
+
+impl SavedServer {
+    pub fn key(&self) -> String {
+        format!("{}:{}", self.host, self.port)
+    }
+
+    fn is_valid(&self) -> bool {
+        !self.host.is_empty() && self.host.len() <= 253 && self.port >= 1 && self.query_port != Some(0)
+    }
+
+    fn clamp(mut self) -> Self {
+        if let Some(name) = &self.name {
+            self.name = Some(name.chars().take(256).collect());
+        }
+        self
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    pub steam_path: Option<String>,
+    pub dayz_path: Option<String>,
+    pub profile_name: String,
+    pub extra_args: String,
+    pub windowed: bool,
+    pub empty_world: bool,
+    pub favorites: Vec<SavedServer>,
+    pub recent: Vec<SavedServer>,
+    pub notes: BTreeMap<String, String>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            steam_path: None,
+            dayz_path: None,
+            profile_name: String::new(),
+            extra_args: String::new(),
+            windowed: false,
+            empty_world: false,
+            favorites: Vec::new(),
+            recent: Vec::new(),
+            notes: BTreeMap::new(),
+        }
+    }
+}
+
+/// Fields the UI may change directly (`updateSettings`).
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsPatch {
+    #[serde(default, deserialize_with = "nullable")]
+    pub steam_path: Option<Option<String>>,
+    #[serde(default, deserialize_with = "nullable")]
+    pub dayz_path: Option<Option<String>>,
+    pub profile_name: Option<String>,
+    pub extra_args: Option<String>,
+    pub windowed: Option<bool>,
+    pub empty_world: Option<bool>,
+}
+
+/// Tells "field missing" (no change) apart from "field is null" (clear it).
+fn nullable<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Option<String>>, D::Error> {
+    Ok(Some(Option::<String>::deserialize(d)?))
+}
+
+impl Settings {
+    /// Applies the same limits as the Electron app's schema.
+    fn sanitise(mut self) -> Self {
+        self.profile_name = self.profile_name.chars().take(64).collect();
+        self.extra_args = self.extra_args.chars().take(1000).collect();
+        self.favorites.retain(SavedServer::is_valid);
+        self.favorites.truncate(MAX_FAVORITES);
+        self.favorites = self.favorites.into_iter().map(SavedServer::clamp).collect();
+        self.recent.retain(SavedServer::is_valid);
+        self.recent.truncate(50);
+        self.notes.retain(|k, _| k.len() <= 300);
+        for text in self.notes.values_mut() {
+            *text = text.chars().take(500).collect();
+        }
+        self
+    }
+}
+
+pub struct SettingsStore {
+    file: PathBuf,
+    data: Settings,
+}
+
+impl SettingsStore {
+    pub fn open(dir: &Path) -> Self {
+        let file = dir.join("settings.json");
+        let data = load(&file);
+        SettingsStore { file, data }
+    }
+
+    pub fn get(&self) -> Settings {
+        self.data.clone()
+    }
+
+    pub fn update(&mut self, patch: SettingsPatch) -> Settings {
+        let d = &mut self.data;
+        if let Some(v) = patch.steam_path {
+            d.steam_path = v;
+        }
+        if let Some(v) = patch.dayz_path {
+            d.dayz_path = v;
+        }
+        if let Some(v) = patch.profile_name {
+            d.profile_name = v;
+        }
+        if let Some(v) = patch.extra_args {
+            d.extra_args = v;
+        }
+        if let Some(v) = patch.windowed {
+            d.windowed = v;
+        }
+        if let Some(v) = patch.empty_world {
+            d.empty_world = v;
+        }
+        self.data = std::mem::take(&mut self.data).sanitise();
+        self.save();
+        self.get()
+    }
+
+    pub fn toggle_favorite(&mut self, server: SavedServer) -> Result<Settings, String> {
+        if !server.is_valid() {
+            return Err("Invalid server".into());
+        }
+        let key = server.key();
+        if self.data.favorites.iter().any(|f| f.key() == key) {
+            self.data.favorites.retain(|f| f.key() != key);
+        } else if self.data.favorites.len() < MAX_FAVORITES {
+            self.data.favorites.push(server.clamp());
+        }
+        self.save();
+        Ok(self.get())
+    }
+
+    pub fn remove_recent(&mut self, address: &str) -> Settings {
+        self.data.recent.retain(|r| r.key() != address);
+        self.save();
+        self.get()
+    }
+
+    pub fn set_note(&mut self, address: &str, text: &str) -> Settings {
+        let trimmed: String = text.trim().chars().take(500).collect();
+        if address.len() <= 300 {
+            if trimmed.is_empty() {
+                self.data.notes.remove(address);
+            } else {
+                self.data.notes.insert(address.to_string(), trimmed);
+            }
+        }
+        while self.data.notes.len() > MAX_NOTES {
+            let first = self.data.notes.keys().next().cloned();
+            if let Some(k) = first {
+                self.data.notes.remove(&k);
+            }
+        }
+        self.save();
+        self.get()
+    }
+
+    #[allow(dead_code)]
+    pub fn remember_join(&mut self, mut server: SavedServer, now_ms: f64) {
+        server.last_joined = Some(now_ms);
+        let key = server.key();
+        self.data.recent.retain(|r| r.key() != key);
+        self.data.recent.insert(0, server.clone());
+        self.data.recent.truncate(MAX_RECENT);
+        for f in self.data.favorites.iter_mut().filter(|f| f.key() == key) {
+            if server.name.is_some() {
+                f.name = server.name.clone();
+            }
+            f.last_joined = server.last_joined;
+        }
+        self.save();
+    }
+
+    /// Writes to a temporary file first, so a crash never leaves half a settings file.
+    fn save(&self) {
+        if let Some(dir) = self.file.parent() {
+            let _ = fs::create_dir_all(dir);
+        }
+        let tmp = self.file.with_extension("json.tmp");
+        match serde_json::to_vec_pretty(&self.data) {
+            Ok(bytes) => {
+                if fs::write(&tmp, bytes).is_ok() {
+                    let _ = fs::rename(&tmp, &self.file);
+                }
+            }
+            Err(err) => log::warn!("[Settings] not saved: {err}"),
+        }
+    }
+}
+
+fn load(file: &Path) -> Settings {
+    let raw = match fs::read(file) {
+        Ok(raw) => raw,
+        Err(err) => {
+            if err.kind() != std::io::ErrorKind::NotFound {
+                keep_broken_copy(file);
+            }
+            return Settings::default();
+        }
+    };
+    match serde_json::from_slice::<Settings>(&raw) {
+        Ok(s) => s.sanitise(),
+        Err(_) => {
+            keep_broken_copy(file);
+            salvage(&raw)
+        }
+    }
+}
+
+/// One bad entry must not cost the player all favourites: keep every field that is valid on its own.
+fn salvage(raw: &[u8]) -> Settings {
+    let mut out = Settings::default();
+    let Ok(serde_json::Value::Object(map)) = serde_json::from_slice::<serde_json::Value>(raw) else {
+        return out;
+    };
+    let field = |k: &str| map.get(k).cloned();
+    let list = |k: &str| -> Vec<SavedServer> {
+        match field(k) {
+            Some(serde_json::Value::Array(items)) => items.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect(),
+            _ => Vec::new(),
+        }
+    };
+    out.steam_path = field("steamPath").and_then(|v| v.as_str().map(String::from));
+    out.dayz_path = field("dayzPath").and_then(|v| v.as_str().map(String::from));
+    out.profile_name = field("profileName").and_then(|v| v.as_str().map(String::from)).unwrap_or_default();
+    out.extra_args = field("extraArgs").and_then(|v| v.as_str().map(String::from)).unwrap_or_default();
+    out.windowed = field("windowed").and_then(|v| v.as_bool()).unwrap_or(false);
+    out.empty_world = field("emptyWorld").and_then(|v| v.as_bool()).unwrap_or(false);
+    out.favorites = list("favorites");
+    out.recent = list("recent");
+    if let Some(serde_json::Value::Object(notes)) = field("notes") {
+        out.notes = notes.into_iter().filter_map(|(k, v)| v.as_str().map(|t| (k, t.to_string()))).collect();
+    }
+    out.sanitise()
+}
+
+fn keep_broken_copy(file: &Path) {
+    let _ = fs::copy(file, file.with_file_name("settings.broken.json"));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn salvage_keeps_valid_favourites() {
+        let raw = br#"{"favorites":[{"host":"1.2.3.4","port":2302},{"host":"","port":"x"}],"windowed":"yes","profileName":"Olli"}"#;
+        let s = salvage(raw);
+        assert_eq!(s.favorites.len(), 1);
+        assert_eq!(s.profile_name, "Olli");
+        assert!(!s.windowed);
+    }
+
+    #[test]
+    fn patch_null_clears_path() {
+        let p: SettingsPatch = serde_json::from_str(r#"{"dayzPath":null}"#).unwrap();
+        assert_eq!(p.dayz_path, Some(None));
+        let p: SettingsPatch = serde_json::from_str(r#"{}"#).unwrap();
+        assert_eq!(p.dayz_path, None);
+    }
+}

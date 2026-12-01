@@ -17,3 +17,7 @@ deploy/.env
 deploy/updates/**
 !deploy/updates/win/
 !deploy/updates/win/.gitkeep
+
+# Tauri trial
+apps/desktop-tauri/src-tauri/target/
+apps/desktop-tauri/src-tauri/gen/
