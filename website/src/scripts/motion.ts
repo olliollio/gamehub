@@ -199,14 +199,14 @@ function features() {
     $$('[data-feature]', section).forEach((panel) => {
       const img = $('[data-feature-img]', panel);
       const copy = $$('.num, .title, .text, .tags', panel);
-      // Screenshot moves a bit slower than its panel (parallax). Slightly enlarged so no edge shows.
+      // The whole screenshot frame drifts a little against its panel (parallax). The frame moves,
+      // not the picture inside it, so the screenshot is always shown in full.
       if (img) {
         gsap.fromTo(
           img,
-          { xPercent: 4, scale: 1.1, transformOrigin: '50% 0%' },
+          { xPercent: 6 },
           {
-            xPercent: -4,
-            scale: 1.1,
+            xPercent: -6,
             ease: 'none',
             scrollTrigger: { trigger: panel, containerAnimation: slide, start: 'left right', end: 'right left', scrub: true },
           },

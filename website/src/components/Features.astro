@@ -60,8 +60,8 @@ const features = [
               ))}
             </ul>
           </div>
-          <div class="frame">
-            <div class="img" data-feature-img>
+          <div class="frame" data-feature-img style={`--ar: ${f.img.width / f.img.height}`}>
+            <div class="img">
               <Image src={f.img} alt={f.alt} widths={[640, 1024, 1600]} sizes="(min-width: 900px) 55vw, 100vw" />
             </div>
           </div>
@@ -188,17 +188,21 @@ const features = [
       border-top: 0;
       border-left: 1px solid var(--line);
     }
+    /*
+     * The frame keeps the screenshot's own shape, so nothing is cut off. It is never taller than
+     * the screen allows; then it gets narrower instead.
+     */
     :global(.motion) .frame {
-      aspect-ratio: 16 / 10;
+      justify-self: start;
+      width: min(100%, calc((100vh - var(--nav-h) - 140px) * var(--ar)));
+      aspect-ratio: var(--ar);
+      will-change: transform;
     }
-    :global(.motion) .img {
-      height: 100%;
-    }
+    :global(.motion) .img,
     :global(.motion) .img :global(img) {
-      height: 100%;
+      display: block;
       width: 100%;
-      object-fit: cover;
-      object-position: left top;
+      height: 100%;
     }
   }
   @media (min-width: 900px) and (max-width: 1200px) {
@@ -208,7 +212,7 @@ const features = [
       gap: 28px;
     }
     :global(.motion) .frame {
-      max-height: 46vh;
+      width: min(100%, calc(46vh * var(--ar)));
     }
   }
   @keyframes nudge {
