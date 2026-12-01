@@ -523,6 +523,10 @@ export class GameHubService {
     return this.setup.cloneProfile(sourceName, newName);
   }
 
+  async openLogFolder(): Promise<void> {
+    await shell.openPath(app.getPath('logs'));
+  }
+
   openProfilesFolder(): Promise<void> {
     return this.setup.openProfilesFolder();
   }
