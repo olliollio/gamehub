@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Clock, Eye, Gauge, Play, Puzzle, RotateCcw, SearchX, Users } from 'lucide-react';
+import { ArrowDownToLine, Clock, Eye, Gauge, Play, Puzzle, RotateCcw, SearchX, Users } from 'lucide-react';
 import type { BrowseList, BrowseServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
+import { modSize, rememberModSizes } from '../lib/mod-format';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from '../lib/eta';
 import { ServerPanel } from '../components/ServerPanel';
 import { Badge, Button, Card, Chip, Notice, Spinner, StarIcon } from '../components/ui';
@@ -99,6 +100,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [opening, setOpening] = useState<string | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState<Set<string>>(new Set());
+  /** The server whose mods are downloading (started in the details column), shown with its progress in the list. */
+  const [downloadFor, setDownloadFor] = useState<{ address: string; ids: string[] } | null>(null);
+  const [downloadShare, setDownloadShare] = useState<number | null>(null);
 
   /** Fetches the ping values that changed since the last call and merges them in. */
   const pullPings = useCallback(async () => {
@@ -120,6 +124,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     if (estimate) setSpeed(estimate.averageBytesPerSecond);
     if (!result.ok) return setError(result.error);
     setList(result.value);
+    rememberModSizes(Object.entries(result.value.modSizes ?? {}));
     setLoadedAt(Date.now());
     await api.startPingSweep();
     await pullPings();
@@ -251,6 +256,30 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     const t = setTimeout(() => void api.prioritizePings(filtered.slice(0, limit).map((s) => s.address)), 200);
     return () => clearTimeout(t);
   }, [visibleKey, limit, pingRunning]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Follow that download in the queue; once nothing of it is left, the row gets fresh mod info.
+  useEffect(() => {
+    if (!downloadFor) return;
+    const ids = new Set(downloadFor.ids);
+    const tick = async () => {
+      const view = await api.getDownloadQueue().catch(() => null);
+      if (!view) return;
+      const items = view.items.filter((i) => ids.has(i.workshopId) && i.state !== 'skipped');
+      const open = items.filter((i) => i.state === 'queued' || i.state === 'downloading');
+      const total = items.reduce((sum, i) => sum + modSize(i.workshopId, i.bytesTotal), 0);
+      const done = items.reduce((sum, i) => sum + (i.state === 'done' ? modSize(i.workshopId, i.bytesTotal) : i.bytesDone), 0);
+      setDownloadShare(total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0);
+      if (open.length === 0) {
+        setDownloadFor(null);
+        setDownloadShare(null);
+        const server = list?.servers.find((x) => x.address === downloadFor.address);
+        if (server) void refreshOne(server);
+      }
+    };
+    void tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [downloadFor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggleSort(k: SortKey) {
     setSort((prev) => (prev.key === k ? { key: k, dir: (prev.dir * -1) as 1 | -1 } : { key: k, dir: DEFAULT_DIR[k] }));
@@ -412,10 +441,15 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                       tabIndex={0}
                       onClick={() => open(s.address, s.queryPort)}
                       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(s.address, s.queryPort)}
-                      className={`${GRID} w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none hover:bg-panel-2 focus-visible:bg-panel-2 ${
+                      className={`${GRID} relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none hover:bg-panel-2 focus-visible:bg-panel-2 ${
                         selected && key(selected) === s.address ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
                       }`}
                     >
+                      {downloadFor?.address === s.address && (
+                        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-accent/15" aria-hidden>
+                          <span className="block h-full bg-accent transition-[width] duration-500" style={{ width: `${downloadShare ?? 0}%` }} />
+                        </span>
+                      )}
                       <button
                         type="button"
                         title={favoriteSet.has(s.address) ? 'Remove from favourites' : 'Add to favourites'}
@@ -434,6 +468,13 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                             {s.name}
                           </span>
                           {s.passwordProtected && <LockIcon />}
+                          {downloadFor?.address === s.address && (
+                            // Narrow list without the Mods column: the progress sits next to the name instead.
+                            <span className="inline-flex shrink-0 items-center gap-1 font-ui text-[11px] text-accent tabular-nums @3xl:hidden" title="Mods of this server are downloading">
+                              <ArrowDownToLine className="size-3" aria-hidden />
+                              {downloadShare ?? 0}%
+                            </span>
+                          )}
                           {settings.notes[s.address] && (
                             <span className="shrink-0 text-xs text-accent" title={`Your note: ${settings.notes[s.address]}`}>
                               ✎
@@ -458,7 +499,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                         <PingValue ms={pingOf(s)} />
                       </span>
                       <span className={`text-right ${WIDE_ONLY}`}>
-                        <ModsBadge server={s} />
+                        {downloadFor?.address === s.address ? <DownloadingBadge percent={downloadShare ?? 0} /> : <ModsBadge server={s} />}
                       </span>
                       <span className="text-right font-mono text-[13px] tabular-nums">
                         {s.players}/{s.maxPlayers}
@@ -508,6 +549,12 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
               note={settings.notes[key(selected)] ?? ''}
               onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
               enterFrom={enterFrom}
+              onDownloadStart={(ids) =>
+                setDownloadFor((prev) => {
+                  const address = key(selected);
+                  return prev?.address === address ? { address, ids: [...new Set([...prev.ids, ...ids])] } : { address, ids };
+                })
+              }
             />
           </div>
         )}
@@ -566,6 +613,21 @@ function PlayableIn({ server: s, speed }: { server: BrowseServer; speed: number 
     <span className={`flex items-center gap-1 text-[11px] ${long ? 'text-warn' : 'text-muted'}`} title={`Playable in ${formatWait(seconds)} (${size} of mods to download)`}>
       {long ? <Clock className="size-3 shrink-0" aria-hidden /> : <Play className="size-3 shrink-0" aria-hidden />}
       <span className="truncate">{formatWaitShort(seconds)}</span>
+    </span>
+  );
+}
+
+/** Mods cell of the server whose mods are downloading right now. */
+function DownloadingBadge({ percent }: { percent: number }) {
+  return (
+    <span className="inline-flex flex-col items-end gap-1" title="Mods of this server are downloading">
+      <span className="inline-flex items-center gap-1 font-ui text-[11px] text-accent tabular-nums">
+        <ArrowDownToLine className="size-3" aria-hidden />
+        {percent}%
+      </span>
+      <span className="block h-1 w-16 overflow-hidden rounded-full bg-line">
+        <span className="block h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${percent}%` }} />
+      </span>
     </span>
   );
 }

@@ -68,7 +68,10 @@ export function App() {
         </div>
       </nav>
       <div className="min-w-0 flex-1 overflow-hidden">
-        {page === 'browse' && game === 'dayz' && <BrowsePage settings={settings} onSettings={setSettings} />}
+        {/* Browse stays mounted while other pages are open, so filters, the chosen server and a running mod download are still there on return. */}
+        <div className={page === 'browse' && game === 'dayz' ? 'h-full' : 'hidden'}>
+          <BrowsePage settings={settings} onSettings={setSettings} />
+        </div>
         {page === 'browse' && game === 'rust' && <RustBrowsePage />}
         {page === 'servers' && game === 'dayz' && <ServersPage settings={settings} onSettings={setSettings} />}
         {page === 'mods' && game === 'dayz' && <ModsPage />}
