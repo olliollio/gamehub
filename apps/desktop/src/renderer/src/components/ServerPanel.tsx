@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { DownloadEstimate, DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Check, ChevronRight, Clock, Copy, ExternalLink, MessageCircle, RefreshCw, X } from 'lucide-react';
+import { Check, ChevronRight, Clock, Copy, RefreshCw, X } from 'lucide-react';
+import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
 import { useAnimate, useReducedMotion } from 'motion/react';
 import { Badge, Button, Card, Input, Notice, Spinner, StarIcon } from './ui';
@@ -248,26 +249,27 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             {server.passwordProtected && <Badge tone="warn">Password</Badge>}
             <Badge>v{server.version}</Badge>
           </div>
+
+        </div>
+        {/* Stacked on the right (Olli, 2026-12-01): close, refresh, and the server's Discord when known. */}
+        <div className="flex shrink-0 flex-col items-center gap-2">
+          {onClose && (
+            <button type="button" onClick={onClose} title="Close" aria-label="Close" className={SQUARE_BUTTON}>
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+          <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={SQUARE_BUTTON}>
+            <RefreshCw className="size-4" aria-hidden />
+          </button>
           {server.discord && (
             <button
               type="button"
               onClick={() => api.openDiscordInvite(server.discord!.code)}
-              title={`Open discord.gg/${server.discord.code}`}
-              className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-md bg-panel-2 px-2.5 py-1 font-ui text-[12px] text-ink transition-colors hover:bg-accent hover:text-accent-ink"
+              title={`Discord${server.discord.name ? `: ${server.discord.name}` : ''} (discord.gg/${server.discord.code})`}
+              aria-label={`Open the server's Discord${server.discord.name ? `, ${server.discord.name}` : ''}`}
+              className={SQUARE_BUTTON}
             >
-              <MessageCircle className="size-3.5 shrink-0" aria-hidden />
-              <span className="truncate">Discord{server.discord.name ? ` · ${server.discord.name}` : ''}</span>
-              <ExternalLink className="size-3 shrink-0 opacity-70" aria-hidden />
-            </button>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={SQUARE_BUTTON}>
-            <RefreshCw className="size-4" aria-hidden />
-          </button>
-          {onClose && (
-            <button type="button" onClick={onClose} title="Close" aria-label="Close" className={SQUARE_BUTTON}>
-              <X className="size-4" aria-hidden />
+              <DiscordLogo className="size-4" aria-hidden />
             </button>
           )}
         </div>
