@@ -2,8 +2,9 @@
  * `window.gamehub` for the Tauri build. The interface is the same one the Electron preload
  * provides (apps/desktop/src/shared/ipc.ts), so the UI runs unchanged.
  *
- * Trial scope: settings, Steam/DayZ paths, the server list and pings run in Rust. Everything
- * else answers with an empty or "not yet" value so the UI stays usable for measuring.
+ * Migration in steps: what is already ported calls a Rust command; the rest answers with an
+ * empty or "not yet" value so the UI stays usable. Ported: settings, Steam/DayZ paths, the server
+ * list, pings, server details with mod status, favourites status, installed mods, game status.
  */
 import { invoke } from '@tauri-apps/api/core';
 import type { DownloadQueueView, GameHubApi, Result, UpdateStatus } from '../../desktop/src/shared/ipc';
@@ -35,17 +36,17 @@ const api: GameHubApi = {
   removeRecent: (address) => invoke('remove_recent', { address }),
   openWorkshopPage: (workshopId) => invoke('open_workshop_page', { workshopId }),
   openDiscordInvite: (code) => invoke('open_discord_invite', { code }),
+  refreshServer: (address, queryPort, game) => invoke('refresh_server', { address, queryPort, game: game ?? null }),
+  queryServer: (address, queryPort, game) => invoke('query_server', { address, queryPort: queryPort ?? null, game: game ?? null }),
+  queryServers: (servers) => invoke('query_servers', { servers }),
+  listInstalledMods: () => invoke('list_installed_mods'),
+  getGameStatus: () => invoke('get_game_status'),
 
   // --- Not ported yet (later steps of the migration) ---
-  refreshServer: () => notYet(),
-  queryServer: () => notYet(),
-  queryServers: (servers) => Promise.resolve(servers.map((s) => ({ host: s.host, port: s.port, online: false, name: s.name }))),
-  listInstalledMods: () => Promise.resolve({ mods: [], totalSize: 0, updateCheckFailed: false }),
   downloadMods: () => notYet(),
   getDownloadProgress: () => Promise.resolve([]),
   getDownloadEstimate: () => Promise.resolve({ averageBytesPerSecond: null, source: null, liveBytesPerSecond: 0 }),
   joinServer: () => notYet(),
-  getGameStatus: () => Promise.resolve({ running: false, starting: false }),
   getModOverview: () => Promise.resolve({ mods: [], totalSize: 0, updateCheckFailed: false, steamReady: false, usageSince: Date.now() }),
   getDownloadQueue: emptyQueue,
   controlDownloads: emptyQueue,
