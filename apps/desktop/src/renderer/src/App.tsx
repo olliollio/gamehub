@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Compass, Puzzle, Settings as SettingsIcon, Star } from 'lucide-react';
+import { Compass, Settings as SettingsIcon, Star } from 'lucide-react';
+import { PuzzleTilted } from './components/icons';
 import type { GameId, GameMeta, PingStatus as PingProgress, Settings } from '../../shared/ipc';
 import { api } from './lib/api';
 import { Spinner } from './components/ui';
@@ -19,7 +20,7 @@ type Page = 'browse' | 'servers' | 'mods' | 'settings';
 const NAV: Array<NavItem<Page>> = [
   { id: 'browse', label: 'Browse', icon: Compass, pop: { rotate: [0, -35, 15, 0], scale: [1, 1.12, 1] } },
   { id: 'servers', label: 'My servers', icon: Star, pop: { scale: [1, 1.35, 1], rotate: [0, 18, 0] } },
-  { id: 'mods', label: 'Mods', icon: Puzzle, pop: { rotate: [0, -14, 10, 0], y: [0, -2, 0] } },
+  { id: 'mods', label: 'Mods', icon: PuzzleTilted, pop: { rotate: [0, -14, 10, 0], y: [0, -2, 0] } },
   { id: 'settings', label: 'Settings', icon: SettingsIcon, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
 ];
 
