@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Check, Copy, RefreshCw, X } from 'lucide-react';
+import { Check, ChevronRight, Copy, RefreshCw, X } from 'lucide-react';
 import { useAnimate, useReducedMotion } from 'motion/react';
 import { Badge, Button, Card, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
@@ -206,6 +206,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   return (
     <div ref={scope} className="flex min-h-0 flex-1 flex-col">
     <Card className="flex min-h-0 flex-1 flex-col">
+      {/* Details, mod list and note scroll as one; the footer with the buttons always stays visible. */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
       <header className="relative flex items-start gap-4 border-b border-line p-5">
         <span data-flash aria-hidden className="pointer-events-none absolute inset-0 rounded-t-box bg-accent/15 opacity-0" />
         <div className="min-w-0 flex-1">
@@ -247,7 +249,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div>
         {mods.length === 0 ? (
           <p className="p-5 text-muted">This server runs without mods.</p>
         ) : (
@@ -284,9 +286,15 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           </table>
         )}
       </div>
+      {onSaveNote && (
+        <div className="border-t border-line px-5 py-4">
+          <NoteField key={`${server.host}:${server.port}`} note={note} onSave={onSaveNote} collapsible />
+        </div>
+      )}
+      </div>
 
-      {/* Order (Olli, 2026-12-01): mod status on its own line, then the buttons, then the note. */}
-      <footer className="space-y-3 border-t border-line p-5">
+      {/* Always visible (Olli, 2026-12-01): mod status on its own line, then the buttons. */}
+      <footer className="shrink-0 space-y-3 border-t border-line p-5">
         <div className="min-w-0 font-ui text-[13px] text-accent">
           {inFlight.length > 0 ? (
             <span className="flex min-w-0 items-center gap-2">
@@ -340,7 +348,6 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             {joining || closing ? <Spinner /> : null} {closing ? 'Closing DayZ…' : 'Join server'}
           </Button>
         </div>
-        {onSaveNote && <NoteField key={`${server.host}:${server.port}`} note={note} onSave={onSaveNote} />}
       </footer>
       {launch && <LaunchOverlay phase={launch} serverName={server.name} onClose={() => setLaunch(null)} />}
     </Card>
@@ -348,10 +355,15 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   );
 }
 
-/** A personal note on a server ("base near Zelen", "good admins"); saved when the field loses focus. */
-export function NoteField({ note, onSave }: { note: string; onSave: (text: string) => void }) {
+/**
+ * A personal note on a server ("base near Zelen", "good admins"); saved when the field loses focus.
+ * `collapsible`: the title opens and closes the field; it starts closed unless a note exists.
+ */
+export function NoteField({ note, onSave, collapsible = false }: { note: string; onSave: (text: string) => void; collapsible?: boolean }) {
   const [text, setText] = useState(note);
   const [saved, setSaved] = useState(false);
+  const [open, setOpen] = useState(!collapsible || note.trim() !== '');
+  const [focusOnOpen, setFocusOnOpen] = useState(false);
   useEffect(() => setText(note), [note]);
 
   function save() {
@@ -361,21 +373,44 @@ export function NoteField({ note, onSave }: { note: string; onSave: (text: strin
     setTimeout(() => setSaved(false), 1500);
   }
 
+  const title = (
+    <>
+      Your note {saved && <span className="normal-case text-good">saved</span>}
+    </>
+  );
+
   return (
-    <label className="block">
-      <span className="mb-1 flex items-center gap-2 text-xs uppercase tracking-wide text-muted">
-        Your note {saved && <span className="normal-case text-good">saved</span>}
-      </span>
-      <textarea
-        value={text}
-        maxLength={500}
-        rows={3}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={save}
-        placeholder="Only you see this, e.g. base near Zelenogorsk, good admins"
-        className="w-full resize-none rounded-md border border-line bg-field px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
-      />
-    </label>
+    <div>
+      {collapsible ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => {
+            setFocusOnOpen(!open);
+            setOpen(!open);
+          }}
+          className="flex w-full items-center gap-2 text-xs uppercase tracking-wide text-muted hover:text-ink"
+        >
+          <ChevronRight className={`size-4 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden />
+          {title}
+        </button>
+      ) : (
+        <span className="mb-1 flex items-center gap-2 text-xs uppercase tracking-wide text-muted">{title}</span>
+      )}
+      {open && (
+        <textarea
+          aria-label="Your note"
+          value={text}
+          maxLength={500}
+          rows={3}
+          autoFocus={focusOnOpen}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={save}
+          placeholder="Only you see this, e.g. base near Zelenogorsk, good admins"
+          className={`${collapsible ? 'mt-2 ' : ''}w-full resize-none rounded-md border border-line bg-field px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent`}
+        />
+      )}
+    </div>
   );
 }
 
