@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { LocalServer } from '../../../shared/ipc';
 import { api } from '../lib/api';
-import { Badge, Button, Card, Input, Notice, Spinner } from './ui';
+import { RefreshCw } from 'lucide-react';
+import { Badge, Button, Card, Input, Notice, Spinner, SwitchRow } from './ui';
+
+/** Title line of the boxes on the My servers page. */
+export const SECTION_HEAD = 'border-b border-line px-4 py-2.5 font-ui text-[11px] tracking-wider text-muted uppercase';
 
 /**
  * Direct Connect: join by address, or pick a DayZ server running on this PC or (after
@@ -47,53 +51,58 @@ export function DirectConnect({
   const onLan = servers.filter((s) => s.source === 'lan');
 
   return (
-    <Card className="p-4">
-      <form onSubmit={submit} className="space-y-2">
-        <label className="text-xs uppercase tracking-wide text-muted" htmlFor="address">
-          Direct connect
-        </label>
-        <div className="flex gap-2">
-          <Input id="address" placeholder="IP:Port, e.g. 1.2.3.4:2302" value={address} onChange={(e) => setAddress(e.target.value)} />
-          <Button type="submit" variant="primary" disabled={loading}>
-            {loading ? <Spinner /> : 'Go'}
-          </Button>
-        </div>
-        <p className="text-xs text-muted">Paste an address from Discord or a website. Without a port, 2302 is used.</p>
-      </form>
-      {error && (
-        <div className="mt-3">
-          <Notice tone="bad">{error}</Notice>
-        </div>
-      )}
+    <>
+      <Card>
+        <h3 className={SECTION_HEAD}>
+          <label htmlFor="address">Direct connect</label>
+        </h3>
+        <form onSubmit={submit} className="space-y-2 p-4">
+          <div className="flex gap-2">
+            <Input id="address" placeholder="IP:Port, e.g. 1.2.3.4:2302" value={address} onChange={(e) => setAddress(e.target.value)} />
+            <Button type="submit" variant="primary" disabled={loading}>
+              {loading ? <Spinner /> : 'Go'}
+            </Button>
+          </div>
+          <p className="font-ui text-[11px] leading-snug text-muted">Paste an address from Discord or a website. Without a port, 2302 is used.</p>
+          {error && <Notice tone="bad">{error}</Notice>}
+        </form>
+      </Card>
 
-      <div className="mt-4 flex items-center gap-2">
-        <h3 className="flex-1 text-xs uppercase tracking-wide text-muted">On this PC{lan ? ' and network' : ''}</h3>
-        {scanning ? (
-          <Spinner />
-        ) : (
-          <button type="button" className="text-xs text-muted hover:text-ink" onClick={() => discover(lan)} title={checkedAt ? `Checked ${new Date(checkedAt).toLocaleTimeString()}` : undefined}>
-            Refresh
+      <Card>
+        <div className={`${SECTION_HEAD} flex items-center gap-2 py-1.5`}>
+          <h3 className="flex-1">{lan ? 'On this PC and network' : 'On this PC'}</h3>
+          <button
+            type="button"
+            onClick={() => discover(lan)}
+            disabled={scanning}
+            title={scanning ? 'Searching…' : checkedAt ? `Search again (last checked ${new Date(checkedAt).toLocaleTimeString()})` : 'Search again'}
+            aria-label="Search again"
+            className="flex size-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:cursor-default"
+          >
+            <RefreshCw className={`size-3.5 ${scanning ? 'animate-spin' : ''}`} aria-hidden />
           </button>
-        )}
-      </div>
-      <ul className="mt-1">
-        {onPc.map((s) => (
-          <LocalRow key={s.address} server={s} onPick={() => onQuery(s.address, s.queryPort)} />
-        ))}
-        {onPc.length === 0 && !scanning && <li className="py-1 text-sm text-muted">No DayZ server running on this PC.</li>}
-        {onLan.map((s) => (
-          <LocalRow key={s.address} server={s} onPick={() => onQuery(s.address, s.queryPort)} />
-        ))}
-        {lan && onLan.length === 0 && !scanning && <li className="py-1 text-sm text-muted">No server answered on your home network.</li>}
-      </ul>
-      <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm" title="Sends one query per port to your own network. Nothing leaves your network.">
-        <input type="checkbox" className="mt-1" checked={lan} onChange={(e) => setLan(e.target.checked)} />
-        <span>
-          Scan home network
-          <span className="block text-xs text-muted">Finds servers on other computers at home. Their query port must be reachable.</span>
-        </span>
-      </label>
-    </Card>
+        </div>
+        <ul className="px-4 py-2">
+          {onPc.map((s) => (
+            <LocalRow key={s.address} server={s} onPick={() => onQuery(s.address, s.queryPort)} />
+          ))}
+          {onPc.length === 0 && <li className="py-1 font-ui text-[13px] text-muted">{scanning ? 'Searching…' : 'No DayZ server running on this PC.'}</li>}
+          {onLan.map((s) => (
+            <LocalRow key={s.address} server={s} onPick={() => onQuery(s.address, s.queryPort)} />
+          ))}
+          {lan && onLan.length === 0 && !scanning && <li className="py-1 font-ui text-[13px] text-muted">No server answered on your home network.</li>}
+        </ul>
+        <div className="border-t border-line px-4 py-3">
+          <SwitchRow
+            label="Scan home network"
+            hint="Finds servers on other computers at home. Their query port must be reachable."
+            title="Sends one query per port to your own network. Nothing leaves your network."
+            checked={lan}
+            onChange={setLan}
+          />
+        </div>
+      </Card>
+    </>
   );
 }
 

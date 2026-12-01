@@ -69,6 +69,22 @@ const THUMB_SPRING = { type: 'spring', stiffness: 700, damping: 40 } as const;
  * On/off switch with its label in front. The knob springs across and stretches a little while
  * pressed. Colours are the --color-toggle-* theme tokens.
  */
+/** The sliding switch itself (track + thumb); used by Toggle and SwitchRow. */
+function SwitchTrack({ checked }: { checked: boolean }) {
+  return (
+    <span
+      className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${checked ? 'justify-end bg-toggle-track-on' : 'justify-start bg-toggle-track'}`}
+      aria-hidden
+    >
+      <motion.span
+        layout="position"
+        transition={THUMB_SPRING}
+        className={`block h-4 w-4 rounded-full transition-[width,background-color] duration-150 group-active:w-5 ${checked ? 'bg-toggle-thumb-on' : 'bg-toggle-thumb'}`}
+      />
+    </span>
+  );
+}
+
 export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <button
@@ -78,18 +94,48 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
       onClick={() => onChange(!checked)}
       className={`group flex items-center gap-2.5 rounded-md py-1 font-ui text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${checked ? 'text-ink' : 'text-muted hover:text-ink'}`}
     >
-      <span
-        className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${checked ? 'justify-end bg-toggle-track-on' : 'justify-start bg-toggle-track'}`}
-        aria-hidden
-      >
-        <motion.span
-          layout="position"
-          transition={THUMB_SPRING}
-          className={`block h-4 w-4 rounded-full transition-[width,background-color] duration-150 group-active:w-5 ${checked ? 'bg-toggle-thumb-on' : 'bg-toggle-thumb'}`}
-        />
-      </span>
+      <SwitchTrack checked={checked} />
       {label}
     </button>
+  );
+}
+
+/** An on/off option with an explanation underneath; the switch sits on the right. */
+export function SwitchRow({ label, hint, checked, onChange, title }: { label: string; hint?: ReactNode; checked: boolean; onChange: (v: boolean) => void; title?: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      title={title}
+      onClick={() => onChange(!checked)}
+      className="group flex w-full items-start gap-4 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm text-ink">{label}</span>
+        {hint && <span className="mt-0.5 block font-ui text-[11px] leading-snug text-muted">{hint}</span>}
+      </span>
+      <span className="mt-0.5">
+        <SwitchTrack checked={checked} />
+      </span>
+    </button>
+  );
+}
+
+/** Square checkbox in the theme's colours, for picking several items (e.g. mods to update). */
+export function Checkbox({ checked, onChange, label, className = '' }: { checked: boolean; onChange: (v: boolean) => void; label: string; className?: string }) {
+  return (
+    <label className={`relative inline-flex size-4 shrink-0 cursor-pointer align-middle ${className}`} title={label}>
+      <input type="checkbox" className="peer absolute inset-0 cursor-pointer opacity-0" aria-label={label} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span
+        className={`pointer-events-none flex size-4 items-center justify-center rounded border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60 ${
+          checked ? 'border-accent bg-accent text-accent-ink' : 'border-muted/50 bg-field peer-hover:border-muted'
+        }`}
+        aria-hidden
+      >
+        {checked && <Check className="size-3" strokeWidth={3} />}
+      </span>
+    </label>
   );
 }
 
