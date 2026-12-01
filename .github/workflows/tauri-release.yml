@@ -1,0 +1,64 @@
+name: GameHub release
+
+# Builds a signed GameHub release by hand (Actions → GameHub release → Run workflow).
+# Result: the artifact "gamehub-release" with GameHub-Setup-<version>.exe and latest.json, ready to
+# upload to the server as described in deploy/README.md.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   TAURI_SIGNING_PRIVATE_KEY           content of gamehub-updater.key (the update key)
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password
+# and the server address, either typed in when starting the run or stored as the repository
+# variable GAMEHUB_RELEASE_API_URL.
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'Server address (https://…); empty = repository variable GAMEHUB_RELEASE_API_URL'
+        required: false
+        default: ''
+      notes:
+        description: 'Short release note (optional)'
+        required: false
+        default: ''
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GAMEHUB_RELEASE_API_URL: ${{ inputs.api_url || vars.GAMEHUB_RELEASE_API_URL }}
+      GAMEHUB_RELEASE_NOTES: ${{ inputs.notes }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    steps:
+      - name: Check settings
+        shell: pwsh
+        run: |
+          if (-not $env:GAMEHUB_RELEASE_API_URL.StartsWith('https://')) { throw 'Server address missing or not https.' }
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) { throw 'Secret TAURI_SIGNING_PRIVATE_KEY is not set.' }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - run: npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games
+      - name: Typecheck bridge
+        run: npm run typecheck -w @gamehub/desktop-tauri
+      - name: Rust tests
+        working-directory: apps/desktop-tauri/src-tauri
+        run: cargo test --release
+      - name: Build, sign and collect the release
+        run: npm run dist:release -w @gamehub/desktop-tauri
+      - name: Summary
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem apps/desktop-tauri/release/*.exe | Select-Object -First 1
+          $line = '{0}: {1:N1} MB, update address {2}' -f $exe.Name, ($exe.Length / 1MB), $env:GAMEHUB_RELEASE_API_URL
+          $line
+          $line | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gamehub-release
+          path: apps/desktop-tauri/release/*
+          retention-days: 30
