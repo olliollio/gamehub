@@ -284,8 +284,13 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const totalDone = batch.reduce((s, id) => s + (modById.get(id)?.status === 'installed' ? sizeOf(id) : Math.min(progress[id]?.bytesDone ?? 0, sizeOf(id))), 0);
   const batchDone = batch.filter((id) => modById.get(id)?.status === 'installed').length;
   const overallPct = totalAll > 0 ? Math.min(100, Math.round((totalDone / totalAll) * 100)) : 0;
-  // The mod Steam is fetching right now: the one with bytes coming in, else the first waiting one.
-  const current = inFlight.find((m) => progress[m.workshopId]?.state === 'downloading') ?? inFlight[0];
+  // The mod Steam is fetching right now. Steam marks several mods as "downloading" at once, most of
+  // them still at 0 bytes, so the one with bytes coming in wins; then any marked one, then the first.
+  const isLoading = (m: ServerMod) => {
+    const p = progress[m.workshopId];
+    return p?.state === 'downloading' && p.bytesDone > 0 && p.bytesDone < p.bytesTotal;
+  };
+  const current = inFlight.find(isLoading) ?? inFlight.find((m) => progress[m.workshopId]?.state === 'downloading') ?? inFlight[0];
   const currentProgress = current ? progress[current.workshopId] : undefined;
   // Time hints: before a download from earlier downloads' speed, during one from the live speed.
   const waitSeconds = downloadSeconds(neededSize, speed?.averageBytesPerSecond);
