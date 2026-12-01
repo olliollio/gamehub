@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { DownloadEstimate, DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Check, ChevronRight, Clock, Copy, RefreshCw, X } from 'lucide-react';
+import { Check, ChevronRight, Clock, Copy, ExternalLink, MessageCircle, RefreshCw, X } from 'lucide-react';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
 import { useAnimate, useReducedMotion } from 'motion/react';
 import { Badge, Button, Card, Input, Notice, Spinner, StarIcon } from './ui';
@@ -35,7 +35,8 @@ const statusBadge: Record<ServerMod['status'], { tone: 'good' | 'warn' | 'bad' |
 type ModSortKey = 'order' | 'name' | 'size' | 'status';
 
 /** Downloads and problems first when sorting by status. */
-const statusRank: Record<ServerMod['status'], number> = { downloading: 0, missing: 1, outdated: 2, installed: 3 };
+/** Status sort: what still has to be downloaded comes first (Olli, 2026-12-01). */
+const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 1, downloading: 2, installed: 3 };
 
 /** Icon buttons in the header (refresh, close): square tile, accent on hover. */
 const SQUARE_BUTTON = 'flex size-9 items-center justify-center rounded-md bg-panel-2 text-ink transition-colors hover:bg-accent hover:text-accent-ink';
@@ -50,8 +51,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   /** DayZ is already running: ask before closing it for this join. */
   const [askClose, setAskClose] = useState(false);
   const [closing, setClosing] = useState(false);
-  // 'order' = the server's own load order.
-  const [sort, setSort] = useState<SortState<ModSortKey>>({ key: 'order', desc: false });
+  // Missing mods first by default; 'order' = the server's own load order.
+  const [sort, setSort] = useState<SortState<ModSortKey>>({ key: 'status', desc: false });
   /** Download speed measured on this PC, for "about 12 min" (null until a first download). */
   const [speed, setSpeed] = useState<DownloadEstimate | null>(null);
 
@@ -247,6 +248,18 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             {server.passwordProtected && <Badge tone="warn">Password</Badge>}
             <Badge>v{server.version}</Badge>
           </div>
+          {server.discord && (
+            <button
+              type="button"
+              onClick={() => api.openDiscordInvite(server.discord!.code)}
+              title={`Open discord.gg/${server.discord.code}`}
+              className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-md bg-panel-2 px-2.5 py-1 font-ui text-[12px] text-ink transition-colors hover:bg-accent hover:text-accent-ink"
+            >
+              <MessageCircle className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">Discord{server.discord.name ? ` · ${server.discord.name}` : ''}</span>
+              <ExternalLink className="size-3 shrink-0 opacity-70" aria-hidden />
+            </button>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={SQUARE_BUTTON}>

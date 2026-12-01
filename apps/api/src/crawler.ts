@@ -57,9 +57,9 @@ export async function updateModSizes(store: ServerStore, options: ModSizeOptions
   const ids = store.modsNeedingSize(options.ttlMs, options.batchSize ?? 3000);
   if (ids.length === 0) return 0;
   const { details, failed } = await (options.fetchDetails ?? fetchPublishedFileDetails)(ids, { logger: log });
-  const sizes = new Map<string, number>();
-  for (const [id, d] of details) if (d.fileSize !== null) sizes.set(id, d.fileSize);
-  store.recordModSizes(sizes);
-  log.info(`[mod sizes] ${sizes.size} read, ${failed.length} failed of ${ids.length}`);
-  return sizes.size;
+  const read = new Map<string, { bytes: number | null; discord: string[] }>();
+  for (const [id, d] of details) read.set(id, { bytes: d.fileSize, discord: d.discordInvites });
+  store.recordModDetails(read);
+  log.info(`[mod sizes] ${read.size} read, ${failed.length} failed of ${ids.length}`);
+  return read.size;
 }

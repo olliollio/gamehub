@@ -147,6 +147,7 @@ export function toBrowseList(list: ServerListResponse, installed: Set<string>): 
           modIds: s.modIds,
           // Older API versions do not send the flag.
           passwordProtected: s.passwordProtected ?? null,
+          discord: s.discord ?? null,
         },
       ];
     }),

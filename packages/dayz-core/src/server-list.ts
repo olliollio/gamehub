@@ -3,6 +3,8 @@
  * (producer) and the desktop app (consumer).
  */
 
+import type { ServerDiscord } from './discord.js';
+
 export interface ServerKeywordInfo {
   battlEye: boolean;
   perspective: '1PP' | '3PP' | null;
@@ -50,6 +52,8 @@ export interface PublicServer {
   lastPopulated: number;
   /** Join needs a password; null until the crawler has asked the server. */
   passwordProtected: boolean | null;
+  /** The server's Discord, where one was found and Discord confirmed the invite (newer API versions). */
+  discord?: ServerDiscord | null;
 }
 
 export interface ServerListResponse {

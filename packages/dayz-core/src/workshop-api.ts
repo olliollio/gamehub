@@ -1,4 +1,5 @@
 import { isWorkshopId } from './constants.js';
+import { extractDiscordInvites } from './discord.js';
 import type { Logger } from './logger.js';
 import { silentLogger } from './logger.js';
 
@@ -14,6 +15,8 @@ export interface PublishedFileDetails {
   /** Unix seconds of the last update, null when unknown. */
   timeUpdated: number | null;
   fileSize: number | null;
+  /** Discord invite codes found in the Workshop description (server mods often link their community). */
+  discordInvites: string[];
   banned: boolean;
   /** 0 = public, 1 = friends only, 2 = private, 3 = unlisted. */
   visibility: number | null;
@@ -93,6 +96,7 @@ function parseDetails(raw: unknown): PublishedFileDetails | null {
     title: typeof d.title === 'string' && d.title ? d.title : null,
     timeUpdated: toInt(d.time_updated),
     fileSize: toInt(d.file_size),
+    discordInvites: extractDiscordInvites(typeof d.description === 'string' ? d.description : null),
     banned,
     visibility,
     available: result === 1 && !banned && visibility === 0,

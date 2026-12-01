@@ -52,6 +52,11 @@ const publicServer = z.object({
   lastPopulated: z.number().catch(0),
   // Older API versions do not send the flag.
   passwordProtected: z.boolean().nullable().optional().catch(null),
+  discord: z
+    .object({ code: z.string().regex(/^[A-Za-z0-9-]{2,32}$/), name: z.string().max(100).nullable().catch(null) })
+    .nullable()
+    .optional()
+    .catch(null),
 });
 
 /**

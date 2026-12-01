@@ -17,6 +17,7 @@ export * from './mod-downloads.js';
 export * from './mod-usage.js';
 export * from './mod-health.js';
 export * from './dzsa.js';
+export * from './discord.js';
 export * from './profiles.js';
 export * from './local-servers.js';
 export * from './diagnostics.js';

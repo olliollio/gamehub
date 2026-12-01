@@ -80,6 +80,14 @@ export interface ServerDetails {
   pingMs: number;
   /** Rust servers only. */
   rust?: RustServerInfo;
+  /** The server's Discord (from the server list), when known. */
+  discord?: ServerDiscord | null;
+}
+
+/** A server's Discord: invite code (https://discord.gg/<code>) and the Discord server's name. */
+export interface ServerDiscord {
+  code: string;
+  name: string | null;
 }
 
 export interface ServerSummary {
@@ -153,6 +161,8 @@ export interface BrowseServer {
   missingMods: number | null;
   /** Download size of the missing mods in bytes; null when a size or the mod list is unknown. */
   missingBytes?: number | null;
+  /** The server's Discord, when the server list found and confirmed one. */
+  discord?: ServerDiscord | null;
   /** Workshop ids in load order; null when the mod list is not known yet. */
   modIds: string[] | null;
   /** Join needs a password; null when not known yet. */
@@ -226,6 +236,8 @@ export interface GameHubApi {
   getGameStatus(): Promise<GameStatus>;
   toggleFavorite(server: SavedServer): Promise<Settings>;
   openWorkshopPage(workshopId: string): Promise<void>;
+  /** Opens a server's Discord invite (https://discord.gg/<code>) in the browser or Discord app. */
+  openDiscordInvite(code: string): Promise<void>;
   // --- DayZ mod manager ---
   /** Every installed or subscribed mod with update, download and usage state. */
   getModOverview(): Promise<ModOverview>;
@@ -306,6 +318,7 @@ export const API_METHODS = [
   'getGameStatus',
   'toggleFavorite',
   'openWorkshopPage',
+  'openDiscordInvite',
   'getModOverview',
   'getDownloadQueue',
   'controlDownloads',

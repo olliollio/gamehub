@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { parseServerKeywords, type PublicServer, type ServerListResponse } from '@gamehub/dayz-core';
 import { parseRustTags, type GameServer, type GameServerListResponse } from '@gamehub/games';
 import type { SteamServerEntry } from './steam-list.js';
+import { DiscordDirectory, type InviteState } from './discord.js';
 
 export interface ModListState {
   ids: string[];
@@ -29,11 +30,21 @@ export interface Snapshot {
   modNames: Record<string, string>;
   /** Workshop download sizes with when they were read (absent in older snapshots). */
   modSizes?: Record<string, ModSize>;
+  /** Discord invites with what Discord said about them. */
+  discordInvites?: Record<string, InviteState>;
 }
 
 export interface ModSize {
   bytes: number;
   checkedAt: number;
+  /** Discord invites in the Workshop description; absent when read before this existed. */
+  discord?: string[];
+}
+
+/** What one Workshop details lookup tells the store about a mod. */
+export interface ModDetails {
+  bytes: number | null;
+  discord: string[];
 }
 
 export const serverKey = (ip: string, gamePort: number): string => `${ip}:${gamePort}`;
@@ -47,6 +58,7 @@ export abstract class BaseStore<P> {
   protected readonly servers = new Map<string, ServerRecord>();
   protected readonly modNames = new Map<string, string>();
   protected readonly modSizes = new Map<string, ModSize>();
+  protected readonly discord: DiscordDirectory;
   private cache: { body: Buffer; gzip: Buffer; etag: string; generatedAt: number } | null = null;
 
   constructor(
@@ -55,7 +67,9 @@ export abstract class BaseStore<P> {
     protected readonly now: () => number = Date.now,
     /** Snapshot file name; one per game. */
     private readonly snapshotFile = 'state.json',
-  ) {}
+  ) {
+    this.discord = new DiscordDirectory(now);
+  }
 
   get size(): number {
     return this.servers.size;
@@ -125,7 +139,7 @@ export abstract class BaseStore<P> {
     const stale: Array<[string, number]> = [];
     for (const id of used) {
       const known = this.modSizes.get(id);
-      if (!known) unknown.push(id);
+      if (!known || known.discord === undefined) unknown.push(id);
       else if (now - known.checkedAt > ttlMs) stale.push([id, known.checkedAt]);
     }
     stale.sort((a, b) => a[1] - b[1]);
@@ -138,10 +152,38 @@ export abstract class BaseStore<P> {
     return [...unknown, ...stale.map(([id]) => id)].slice(0, limit);
   }
 
-  recordModSizes(sizes: Map<string, number>): void {
+  recordModDetails(details: Map<string, ModDetails>): void {
     const now = this.now();
-    for (const [id, bytes] of sizes) if (Number.isFinite(bytes) && bytes >= 0) this.modSizes.set(id, { bytes, checkedAt: now });
-    if (sizes.size > 0) this.cache = null;
+    for (const [id, d] of details) {
+      const bytes = d.bytes !== null && Number.isFinite(d.bytes) && d.bytes >= 0 ? d.bytes : (this.modSizes.get(id)?.bytes ?? null);
+      if (bytes === null) continue;
+      this.modSizes.set(id, { bytes, checkedAt: now, discord: d.discord });
+    }
+    if (details.size > 0) this.cache = null;
+  }
+
+  /** How many listed servers use each mod. */
+  protected modUsage(): Map<string, number> {
+    const usage = new Map<string, number>();
+    for (const rec of this.servers.values()) for (const id of rec.mods?.ids ?? []) usage.set(id, (usage.get(id) ?? 0) + 1);
+    return usage;
+  }
+
+  protected serverMods(rec: ServerRecord, usage: Map<string, number>) {
+    return (rec.mods?.ids ?? []).map((id) => ({ users: usage.get(id) ?? 0, title: this.modNames.get(id) ?? null, discord: this.modSizes.get(id)?.discord }));
+  }
+
+  /** Invite codes Discord should be asked about next (server names, server-specific mods). */
+  discordInvitesDue(limit: number): string[] {
+    const usage = this.modUsage();
+    const codes: string[] = [];
+    for (const rec of this.servers.values()) codes.push(...this.discord.candidates(rec.name, this.serverMods(rec, usage)));
+    return this.discord.due(codes, limit);
+  }
+
+  recordDiscordInvite(code: string, name: string | null, valid: boolean): void {
+    this.discord.record(code, name, valid);
+    this.cache = null;
   }
 
   recordCrawlFailure(key: string): void {
@@ -181,12 +223,13 @@ export abstract class BaseStore<P> {
       withModList: all.filter((s) => s.mods).length,
       modNames: this.modNames.size,
       modSizes: this.modSizes.size,
+      discordInvites: this.discord.size,
     };
   }
 
   /** Everything needed to pick up after a restart (servers, crawled mod lists, mod names). */
   snapshot(): Snapshot {
-    return { version: 1, servers: [...this.servers.values()], modNames: Object.fromEntries(this.modNames), modSizes: Object.fromEntries(this.modSizes) };
+    return { version: 1, servers: [...this.servers.values()], modNames: Object.fromEntries(this.modNames), modSizes: Object.fromEntries(this.modSizes), discordInvites: this.discord.snapshot() };
   }
 
   /** Loads a snapshot from {@link snapshot}; anything unexpected is ignored. */
@@ -195,6 +238,7 @@ export abstract class BaseStore<P> {
     if (!s || s.version !== 1 || !Array.isArray(s.servers)) return;
     for (const rec of s.servers) this.servers.set(serverKey(rec.ip, rec.gamePort), rec);
     for (const [id, name] of Object.entries(s.modNames ?? {})) this.modNames.set(id, name);
+    this.discord.restore(s.discordInvites);
     for (const [id, size] of Object.entries(s.modSizes ?? {})) {
       if (size && typeof size.bytes === 'number' && typeof size.checkedAt === 'number') this.modSizes.set(id, size);
     }
@@ -220,7 +264,7 @@ export abstract class BaseStore<P> {
 
 /** DayZ: servers with crawled mod lists. Snapshot file name kept from the first version. */
 export class ServerStore extends BaseStore<PublicServer> {
-  toPublic(rec: ServerRecord): PublicServer {
+  toPublic(rec: ServerRecord, usage: Map<string, number> = this.modUsage()): PublicServer {
     const k = parseServerKeywords(rec.keywords);
     return {
       address: serverKey(rec.ip, rec.gamePort),
@@ -239,11 +283,13 @@ export class ServerStore extends BaseStore<PublicServer> {
       modsIncomplete: rec.mods?.incomplete ?? false,
       lastPopulated: rec.lastPopulated,
       passwordProtected: rec.password ?? null,
+      discord: this.discord.pick(rec.name, this.serverMods(rec, usage)),
     };
   }
 
   protected payload(generatedAt: number, sorted: ServerRecord[]): ServerListResponse {
-    const servers = sorted.map((s) => this.toPublic(s));
+    const usage = this.modUsage();
+    const servers = sorted.map((s) => this.toPublic(s, usage));
     const used = new Set(servers.flatMap((s) => s.modIds ?? []));
     const modNames: Record<string, string> = {};
     const modSizes: Record<string, number> = {};

@@ -62,7 +62,7 @@ describe('ServerStore', () => {
     const asked: string[][] = [];
     const fetchDetails = (async (ids: string[]) => {
       asked.push(ids);
-      return { details: new Map(ids.filter((id) => id !== '1564026768').map((id) => [id, { fileSize: 5_000_000 } as never])), failed: [] };
+      return { details: new Map(ids.filter((id) => id !== '1564026768').map((id) => [id, { fileSize: 5_000_000, discordInvites: [] } as never])), failed: [] };
     }) as never;
     await updateModSizes(store, { ttlMs: 1000, fetchDetails }, silentLogger);
     expect([...asked[0]!].sort()).toEqual(['1559212036', '1564026768']);
@@ -169,5 +169,36 @@ describe('multi-game API', () => {
     } finally {
       server.close();
     }
+  });
+});
+
+describe('Discord links', () => {
+  it('publishes only confirmed invites that clearly belong to the server', async () => {
+    const now = 0;
+    const store = new ServerStore(mkdtempSync(path.join(tmpdir(), 'store-')), 1e12, () => now);
+    store.applySteamList([
+      entry('1.1.1.1', 10, { name: 'Rearmed EU4 | Solo Duo Trio' }),
+      entry('2.2.2.2', 10, { name: 'Clash Vanilla | discord.gg/dayz-clash' }),
+      entry('3.3.3.3', 10, { name: 'Random PvE' }),
+    ]);
+    store.recordMods('1.1.1.1:2302', [{ workshopId: '111', name: 'Rearmed Server Pack' }, { workshopId: '222', name: 'Some Weapons' }], false);
+    store.recordMods('3.3.3.3:2302', [{ workshopId: '222', name: 'Some Weapons' }], false);
+    const discord: Record<string, string[]> = { '111': ['rearmed'], '222': ['weaponsguy'] };
+    const fetchDetails = (async (ids: string[]) => ({ details: new Map(ids.map((id) => [id, { fileSize: 1, discordInvites: discord[id] ?? [] } as never])), failed: [] })) as never;
+    await updateModSizes(store, { ttlMs: 1000, fetchDetails }, silentLogger);
+
+    expect(store.discordInvitesDue(10).sort()).toEqual(['dayz-clash', 'rearmed', 'weaponsguy']);
+    store.recordDiscordInvite('rearmed', 'Rearmed DayZ', true);
+    store.recordDiscordInvite('weaponsguy', "Guy's Mods", true);
+    store.recordDiscordInvite('dayz-clash', 'DayZ Clash', true);
+    expect(store.discordInvitesDue(10)).toEqual([]);
+
+    expect(store.getPublic('1.1.1.1:2302')!.discord).toEqual({ code: 'rearmed', name: 'Rearmed DayZ' });
+    expect(store.getPublic('2.2.2.2:2302')!.discord).toEqual({ code: 'dayz-clash', name: 'DayZ Clash' });
+    // The weapon mod's author Discord has nothing to do with "Random PvE".
+    expect(store.getPublic('3.3.3.3:2302')!.discord).toBeNull();
+
+    store.recordDiscordInvite('rearmed', null, false);
+    expect(store.getPublic('1.1.1.1:2302')!.discord).toBeNull();
   });
 });
