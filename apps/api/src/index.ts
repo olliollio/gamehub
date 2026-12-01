@@ -100,6 +100,7 @@ const INVITE_STEP_MS = 1_500;
 let inviteQueue: string[] = [];
 let invitePausedUntil = 0;
 let inviteBusy = false;
+let invitesSinceSave = 0;
 const inviteTimer = setInterval(() => {
   if (inviteBusy || Date.now() < invitePausedUntil) return;
   if (inviteQueue.length === 0) inviteQueue = dayz.discordInvitesDue(200);
@@ -116,6 +117,11 @@ const inviteTimer = setInterval(() => {
         return;
       }
       dayz.recordDiscordInvite(code, result.name, result.valid);
+      // Saved every 40 checks, so a restart (e.g. tsx watch in development) keeps the progress.
+      if (++invitesSinceSave >= 40 && !refreshing) {
+        invitesSinceSave = 0;
+        void saveState(dayz, 'dayz').catch((err) => log.warn('[discord] save failed:', (err as Error).message));
+      }
     })
     .finally(() => {
       inviteBusy = false;
