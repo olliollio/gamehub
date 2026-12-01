@@ -38,7 +38,7 @@ export function SortHeader({
   align?: 'left' | 'right';
 }) {
   return (
-    <th className={`${className} font-medium`} aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'}>
+    <th className={`${className} font-normal`} aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'}>
       <button
         type="button"
         onClick={onClick}
