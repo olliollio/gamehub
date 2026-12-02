@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Compass, Settings as SettingsIcon, Star } from 'lucide-react';
+import { Compass, Settings as SettingsIcon } from 'lucide-react';
 import { PuzzleTilted } from './components/icons';
 import type { GameId, GameMeta, PingStatus as PingProgress, Settings } from '../../shared/ipc';
 import { api } from './lib/api';
@@ -11,17 +11,15 @@ import { SetupHint } from './components/SetupCheck';
 import { UpdateHint } from './components/AppUpdate';
 import { SideNav, type NavItem } from './components/SideNav';
 import { ThemeWelcome } from './components/ThemePicker';
-import { ServersPage } from './pages/ServersPage';
-import { BrowsePage } from './pages/BrowsePage';
+import { BrowsePage, SHOW_FAVORITES_EVENT } from './pages/BrowsePage';
 import { RustBrowsePage } from './pages/RustBrowsePage';
 import { ModsPage } from './pages/ModsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
-type Page = 'browse' | 'servers' | 'mods' | 'settings';
+type Page = 'browse' | 'mods' | 'settings';
 
 const NAV: Array<NavItem<Page>> = [
   { id: 'browse', label: 'Browse', icon: Compass, pop: { rotate: [0, -35, 15, 0], scale: [1, 1.12, 1] } },
-  { id: 'servers', label: 'My servers', icon: Star, pop: { scale: [1, 1.35, 1], rotate: [0, 18, 0] } },
   { id: 'mods', label: 'Mods', icon: PuzzleTilted, pop: { rotate: [0, -14, 10, 0], y: [0, -2, 0] } },
   { id: 'settings', label: 'Settings', icon: SettingsIcon, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
 ];
@@ -78,11 +76,13 @@ export function App() {
           <BrowsePage settings={settings} onSettings={setSettings} />
         </div>
         {page === 'browse' && game === 'rust' && <RustBrowsePage />}
-        {page === 'servers' && game === 'dayz' && <ServersPage settings={settings} onSettings={setSettings} />}
         {page === 'mods' && game === 'dayz' && <ModsPage />}
         {page === 'settings' && <SettingsPage settings={settings} onSettings={setSettings} onOpenMods={() => setPage('mods')} />}
       </div>
-      <DzsaImport onImported={async () => setSettings(await api.getSettings())} onShowServers={() => setPage('servers')} />
+      <DzsaImport onImported={async () => setSettings(await api.getSettings())} onShowServers={() => {
+          setPage('browse');
+          window.dispatchEvent(new Event(SHOW_FAVORITES_EVENT));
+        }} />
       {/* After DzsaImport so it lies on top: the look is asked first, the DZSA import right after. */}
       <ThemeWelcome />
     </div>
