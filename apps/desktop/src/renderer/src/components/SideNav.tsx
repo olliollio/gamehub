@@ -21,7 +21,8 @@ const REST: TargetAndTransition = { scale: 1, rotate: 0, y: 0 };
 /**
  * Vertical menu: a soft pill glides to the active item, the icon plays a small move, and every
  * press gives a little squeeze. Users who turned off animations in Windows get no motion.
- * `iconOnly`: square icon buttons; the name shows as a tooltip on hover or keyboard focus.
+ * `iconOnly`: bare icons without pill (the active one turns green); the name shows as a tooltip
+ * on hover or keyboard focus.
  */
 export function SideNav<Id extends string>({
   items,
@@ -38,7 +39,7 @@ export function SideNav<Id extends string>({
     <MotionConfig reducedMotion="user">
       <LayoutGroup id="side-nav">
         <ul className={`flex flex-col ${iconOnly ? '' : 'gap-nav-gap px-3'}`}>
-          {items.map((item, i) => {
+          {items.map((item) => {
             const isActive = item.id === active;
             const Icon = item.icon;
             return (
@@ -54,16 +55,11 @@ export function SideNav<Id extends string>({
                   } transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${isActive ? 'text-nav-text-active' : 'text-nav-text hover:text-nav-text-active'}`}
                 >
                   {/* The pill travels across the other items, so it sits below every icon and label (z-0 vs z-10). */}
-                  {isActive && (
+                  {isActive && !iconOnly && (
                     <motion.span
                       layoutId="side-nav-indicator"
                       transition={GLIDE}
-                      className={`absolute inset-0 z-0 bg-nav-indicator ${
-                        // Icon-only: the pill fills the box edge to edge, so only the outer corners are round.
-                        iconOnly
-                          ? `${i === 0 ? 'rounded-t-box' : ''} ${i === items.length - 1 ? 'rounded-b-box' : ''}`
-                          : 'rounded-nav border border-nav-indicator-line'
-                      }`}
+                      className="absolute inset-0 z-0 rounded-nav border border-nav-indicator-line bg-nav-indicator"
                       aria-hidden
                     />
                   )}
