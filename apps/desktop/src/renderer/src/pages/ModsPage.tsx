@@ -147,7 +147,7 @@ export function ModsPage() {
   }, [rows, filter, search, sort, now, since]);
 
   const attentionRows = rows.filter(needsAttention);
-  const selectedRows = rows.filter((r) => selected.has(r.workshopId));
+  const selectedRows = rows.filter((r) => selected.has(r.workshopId) && !r.removalPending);
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -199,7 +199,9 @@ export function ModsPage() {
     setSort((s) => nextSort(s, key, key === 'size' || key === 'lastUsed' || key === 'updated'));
   }
 
-  const allVisibleSelected = visible.length > 0 && visible.every((r) => selected.has(r.workshopId));
+  // Mods already being removed can't be selected; they are greyed out and ignore clicks.
+  const selectable = visible.filter((r) => !r.removalPending);
+  const allVisibleSelected = selectable.length > 0 && selectable.every((r) => selected.has(r.workshopId));
   const failedChecks = checks?.filter((c) => !c.ok) ?? [];
 
   return (
@@ -332,7 +334,7 @@ export function ModsPage() {
                     onChange={() =>
                       setSelected((prev) => {
                         const next = new Set(prev);
-                        for (const r of visible) allVisibleSelected ? next.delete(r.workshopId) : next.add(r.workshopId);
+                        for (const r of selectable) allVisibleSelected ? next.delete(r.workshopId) : next.add(r.workshopId);
                         return next;
                       })
                     }
@@ -349,7 +351,13 @@ export function ModsPage() {
             </thead>
             <tbody>
               {visible.map((r) => (
-                <tr key={r.workshopId} className={`border-t border-line/60 hover:bg-panel-2 ${selected.has(r.workshopId) ? 'bg-panel-2' : ''}`}>
+                <tr
+                  key={r.workshopId}
+                  aria-disabled={r.removalPending || undefined}
+                  className={`border-t border-line/60 ${
+                    r.removalPending ? 'pointer-events-none opacity-50 select-none' : `hover:bg-panel-2 ${selected.has(r.workshopId) ? 'bg-panel-2' : ''}`
+                  }`}
+                >
                   <td className="py-2 pl-4">
                     <Checkbox label={`Select ${r.name ?? r.workshopId}`} checked={selected.has(r.workshopId)} onChange={() => toggle(r.workshopId)} />
                   </td>
