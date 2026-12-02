@@ -6,6 +6,7 @@ import { ProfileField } from '../components/ProfileField';
 import { ThemePicker } from '../components/ThemePicker';
 import { SetupCheck } from '../components/SetupCheck';
 import { UpdateCard } from '../components/AppUpdate';
+import { DzsaImportButton } from '../components/DzsaImport';
 import { getPinFilters, getScanLan, setPinFilters, setScanLan } from '../lib/prefs';
 import { requestCheckAllMods } from '../lib/mod-format';
 import { FileSearch, FolderOpen } from 'lucide-react';
@@ -116,13 +117,20 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
         />
         <SwitchRow
           label="Scan home network"
-          hint="My servers also lists DayZ servers running on other computers at home. Their query port must be reachable. Nothing leaves your network."
+          hint="Direct connect (on Browse) also lists DayZ servers running on other computers at home. Their query port must be reachable. Nothing leaves your network."
           checked={scanLan}
           onChange={(on) => {
             setScanLan(on);
             setScanLanState(on);
           }}
         />
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="text-sm text-ink">Import from DZSA Launcher</div>
+            <p className="mt-0.5 font-ui text-[11px] leading-snug text-muted">Takes over your favorites and recently played servers. Servers already in GameHub are kept.</p>
+          </div>
+          <DzsaImportButton />
+        </div>
       </Card>
 
       <Card className="space-y-4 p-5">
