@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { DownloadEstimate, DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Check, ChevronRight, Clock, Copy, RefreshCw, X } from 'lucide-react';
+import { Check, ChevronRight, Clock, Copy, RefreshCw } from 'lucide-react';
 import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
 import { useAnimate, useReducedMotion } from 'motion/react';
 import { ProgressBar } from './DownloadManager';
 import { rememberModSizes } from '../lib/mod-format';
-import { Badge, Button, Card, Input, Notice, Spinner, StarIcon } from './ui';
+import { Badge, Button, Card, CloseButton, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
@@ -321,9 +321,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             <RefreshCw className="size-4" aria-hidden />
           </button>
           {onClose && (
-            <button type="button" onClick={onClose} title="Close" aria-label="Close" className={`${TOOL_BUTTON} ml-auto text-muted hover:text-ink`}>
-              <X className="size-4" aria-hidden />
-            </button>
+            <CloseButton onClick={onClose} className="ml-auto" />
           )}
         </div>
         <div className="relative px-5 pt-4 pb-5">

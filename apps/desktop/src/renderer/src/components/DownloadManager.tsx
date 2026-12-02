@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { DownloadQueueAction, DownloadQueueItem, DownloadQueueView } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
 import { OPEN_DOWNLOADS_EVENT, formatEta, formatSpeed, modSize, percent } from '../lib/mod-format';
-import { Badge } from './ui';
+import { Badge, CloseButton } from './ui';
 
 const POLL_BUSY_MS = 1000;
 const POLL_IDLE_MS = 4000;
@@ -162,9 +162,7 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
                 : 'Nothing is downloading'}
             </p>
           </div>
-          <IconButton title="Close (Esc)" onClick={onClose}>
-            <X className="size-4" />
-          </IconButton>
+          <CloseButton title="Close (Esc)" onClick={onClose} />
         </header>
 
         {!view.steamReady && (
