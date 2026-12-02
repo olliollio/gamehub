@@ -6,7 +6,7 @@ import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
 import { useAnimate, useReducedMotion } from 'motion/react';
 import { ProgressBar } from './DownloadManager';
-import { rememberModSizes } from '../lib/mod-format';
+import { modsText, rememberModSizes } from '../lib/mod-format';
 import { useHoverGlide } from './HoverGlide';
 import { Badge, Button, Card, CloseButton, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
@@ -313,8 +313,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <button
             type="button"
             onClick={onToggleFavorite}
-            title={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
-            aria-label={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
+            title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
             aria-pressed={isFavorite}
             className={`${TOOL_BUTTON} ${isFavorite ? 'bg-close-hover text-close-text-hover' : 'bg-close text-close-text'}`}
           >
@@ -434,7 +434,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             </div>
           ) : needed.length > 0 ? (
             <>
-              {needed.length} mod(s) to download · {formatBytes(neededSize)}
+              {modsText(needed.length)} to download · {formatBytes(neededSize)}
               {waitSeconds !== null && <WaitHint seconds={waitSeconds} />}
             </>
           ) : (
@@ -489,7 +489,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           )}
           {needed.length > 0 && !joinQueued && (
             <Button variant="secondary" className="flex-1 whitespace-nowrap" onClick={() => void download()}>
-              Download {needed.length} mod(s)
+              Download {modsText(needed.length)}
             </Button>
           )}
           <Button
