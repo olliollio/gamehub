@@ -195,7 +195,7 @@ export function SearchBar({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
             transition={{ duration: 0.14, ease: 'easeOut' }}
-            className="absolute inset-x-0 top-full z-30 mt-2 rounded-box search-panel border border-box-line bg-panel shadow-2xl"
+            className="absolute inset-x-0 top-full z-30 mt-2 rounded-box search-panel border border-box-line bg-panel shadow-search-panel"
             role="dialog"
             aria-label="Filters"
           >
