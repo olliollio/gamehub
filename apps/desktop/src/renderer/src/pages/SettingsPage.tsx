@@ -5,7 +5,7 @@ import { Badge, Button, Card, Input, SwitchRow } from '../components/ui';
 import { ProfileField } from '../components/ProfileField';
 import { SetupCheck } from '../components/SetupCheck';
 import { UpdateCard } from '../components/AppUpdate';
-import { getScanLan, setScanLan } from '../lib/prefs';
+import { getPinFilters, getScanLan, setPinFilters, setScanLan } from '../lib/prefs';
 import { requestCheckAllMods } from '../lib/mod-format';
 import { FileSearch, FolderOpen } from 'lucide-react';
 
@@ -17,6 +17,7 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
   const [emptyWorld, setEmptyWorld] = useState(settings.emptyWorld);
   const [saved, setSaved] = useState(false);
   const [scanLan, setScanLanState] = useState(getScanLan);
+  const [pinFilters, setPinFiltersState] = useState(getPinFilters);
 
   useEffect(() => {
     void api.getEnvironment().then(setEnv);
@@ -95,6 +96,15 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
 
       <Card className="space-y-4 p-5">
         <h2 className="text-sm font-semibold">Servers</h2>
+        <SwitchRow
+          label="Always show filters"
+          hint="Shows all filters under the search on Browse. Off: only the search bar; the filters open when you click into it (or press Ctrl+K)."
+          checked={pinFilters}
+          onChange={(on) => {
+            setPinFilters(on);
+            setPinFiltersState(on);
+          }}
+        />
         <SwitchRow
           label="Scan home network"
           hint="My servers also lists DayZ servers running on other computers at home. Their query port must be reachable. Nothing leaves your network."
