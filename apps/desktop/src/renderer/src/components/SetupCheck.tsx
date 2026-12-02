@@ -46,10 +46,10 @@ export function SetupCheck() {
     <Card className="space-y-3 p-5">
       <div className="flex items-center gap-3">
         <h2 className="flex-1 text-sm font-semibold">Setup check</h2>
-        <Button variant="ghost" onClick={check} disabled={checking}>
+        <Button onClick={check} disabled={checking}>
           {checking ? <Spinner /> : null} Check again
         </Button>
-        <Button variant="ghost" onClick={copy} disabled={!status} title="Copies a report without your user name or folder paths">
+        <Button onClick={copy} disabled={!status} title="Copies a report without your user name or folder paths">
           {copied ? 'Copied' : 'Copy report'}
         </Button>
       </div>
