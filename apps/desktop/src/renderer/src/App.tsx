@@ -105,11 +105,15 @@ function PingStatus() {
       clearInterval(timer);
     };
   }, []);
-  if (!snap?.running) return null;
+  // Only a thin line while the first pass runs; the numbers sit in the tooltip. The later "refining" pass shows nothing.
+  if (!snap?.running || !snap.total || snap.measured >= snap.total) return null;
+  const pct = Math.round((snap.measured / snap.total) * 100);
+  const label = `Measuring ping ${snap.measured}/${snap.total}`;
   return (
-    <div className="flex items-center gap-2 text-xs text-muted">
-      <Spinner />
-      {snap.measured < snap.total ? `Measuring ping ${snap.measured}/${snap.total}` : 'Refining ping…'}
+    <div className="px-1 py-1" title={label} role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-0.5 overflow-hidden rounded-full bg-line/60">
+        <div className="h-full rounded-full bg-muted/50 transition-[width] duration-700" style={{ width: `${pct}%` }} />
+      </div>
     </div>
   );
 }
