@@ -67,6 +67,8 @@
   --radius-box: 0.375rem; /* rounded-box */
   /* Text fields (search, address, notes) */
   --color-field: #080907; /* bg-field: a touch darker than the page */
+  /* Row under the pointer in lists (useHoverGlide in components/HoverGlide.tsx); it glides from row to row. */
+  --color-row-hover: var(--color-panel-2);
   /* Close buttons (CloseButton in components/ui.tsx): a visible button at rest, accent when pointed at. */
   --color-close: var(--color-panel-2);
   --color-close-text: var(--color-muted);
