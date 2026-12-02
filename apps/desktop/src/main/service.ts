@@ -184,7 +184,7 @@ export class GameHubService {
 
   async listServers(): Promise<Result<BrowseList>> {
     if (!apiBaseUrl()) {
-      return { ok: false, error: 'The server browser is not available in this test version yet. Use My servers to connect by address or to import your DZSA favourites.' };
+      return { ok: false, error: 'The server browser is not available in this test version yet. Use Direct connect to join by address, or import your DZSA favourites in Settings.' };
     }
     try {
       const list = await this.serverList.fetch();

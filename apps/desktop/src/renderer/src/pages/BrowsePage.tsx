@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownToLine, Clock, Eye, Gauge, Play, Puzzle, RotateCcw, SearchX, Users } from 'lucide-react';
-import type { BrowseList, BrowseServer, ServerDetails, Settings } from '../../../shared/ipc';
+import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
 import { modSize, rememberModSizes } from '../lib/mod-format';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from '../lib/eta';
@@ -16,6 +16,12 @@ import { isRoleplay } from '../lib/roleplay';
 import { getPinFilters, setPinFilters } from '../lib/prefs';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 import { useHoverGlide } from '../components/HoverGlide';
+import { DirectConnect } from '../components/DirectConnect';
+import { OfflinePanel } from '../components/OfflinePanel';
+
+type Scope = 'all' | 'favorites' | 'played' | 'direct';
+/** Window event that switches Browse to the Favorites tab, e.g. after the DZSA import. */
+export const SHOW_FAVORITES_EVENT = 'gamehub:show-favorites';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -77,8 +83,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [hidePassword, setHidePassword] = useState(false);
   const [minPlayers, setMinPlayers] = useState(0);
   const [requiredMod, setRequiredMod] = useState('');
-  /** Tabs above the list: every server, only favourites, or only servers joined before. Not a filter: "Clear all" keeps it. */
-  const [scope, setScope] = useState<'all' | 'favorites' | 'played'>('all');
+  /** Tabs above the list: every server, only favourites, only servers joined before, or join by address. Not a filter: "Clear all" keeps it. */
+  const [scope, setScope] = useState<Scope>('all');
   /** Only servers whose name says they were wiped within the last week. */
   const [freshWipe, setFreshWipe] = useState(false);
   /** Only roleplay servers, going by the name (RP, Roleplay, Semi-RP …). */
@@ -105,6 +111,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [enterFrom, setEnterFrom] = useState<'above' | 'below' | undefined>(undefined);
   const [opening, setOpening] = useState<string | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
+  /** A saved server that is not in the list and did not answer when picked: shown greyed out in the details column. */
+  const [offline, setOffline] = useState<{ server: SavedServer; error: string } | null>(null);
   const [refreshing, setRefreshing] = useState<Set<string>>(new Set());
   /** Filters always visible under the search (Settings → Always show filters) instead of in its panel. */
   const [pinFilters, setPinFiltersState] = useState(getPinFilters);
@@ -141,6 +149,13 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   useEffect(() => {
     void load();
   }, [load]);
+
+  // "Show favorites" after the DZSA import lands here.
+  useEffect(() => {
+    const show = () => setScope('favorites');
+    window.addEventListener(SHOW_FAVORITES_EVENT, show);
+    return () => window.removeEventListener(SHOW_FAVORITES_EVENT, show);
+  }, []);
 
   // The "Steam is not running" note goes away by itself once Steam has started.
   useEffect(() => {
@@ -266,20 +281,28 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, freshWipe, roleplay, wipes, favoriteSet, filterPingOf, sort]);
 
   const filtered = useMemo(
-    () => (scope === 'all' ? matching : matching.filter((s) => (scope === 'favorites' ? favoriteSet : recentSet).has(s.address))),
+    () =>
+      scope === 'all' ? matching : scope === 'direct' ? [] : matching.filter((s) => (scope === 'favorites' ? favoriteSet : recentSet).has(s.address)),
     [matching, scope, favoriteSet, recentSet],
   );
+  // Saved servers missing from the server list (offline, or not listed by Steam right now): greyed out
+  // at the end of the Favorites / Played tab. Only the search applies to them, the filters need list data.
+  const unlisted = useMemo(() => {
+    if (!list) return { favorites: [], played: [] };
+    const listed = new Set(list.servers.map((s) => s.address));
+    const q = search.trim().toLowerCase();
+    const keep = (s: SavedServer) => !listed.has(key(s)) && (!q || (s.name ?? '').toLowerCase().includes(q) || key(s).includes(q));
+    return { favorites: settings.favorites.filter(keep), played: settings.recent.filter(keep) };
+  }, [list, search, settings.favorites, settings.recent]);
+  const unlistedHere = scope === 'favorites' ? unlisted.favorites : scope === 'played' ? unlisted.played : [];
   // Tab counts follow the filters, so a tab shows exactly as many servers as its number says.
   const scopeCounts = useMemo(
-    () => ({ favorites: matching.filter((s) => favoriteSet.has(s.address)).length, played: matching.filter((s) => recentSet.has(s.address)).length }),
-    [matching, favoriteSet, recentSet],
+    () => ({
+      favorites: matching.filter((s) => favoriteSet.has(s.address)).length + unlisted.favorites.length,
+      played: matching.filter((s) => recentSet.has(s.address)).length + unlisted.played.length,
+    }),
+    [matching, favoriteSet, recentSet, unlisted],
   );
-  // Saved servers missing from the server list (offline, or not listed by Steam right now).
-  const notListed = useMemo(() => {
-    const listed = new Set((list?.servers ?? []).map((s) => s.address));
-    const saved = scope === 'favorites' ? settings.favorites : scope === 'played' ? settings.recent : [];
-    return saved.filter((s) => !listed.has(key(s))).length;
-  }, [list, scope, settings.favorites, settings.recent]);
 
   useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, scope, freshWipe, roleplay, sort]);
 
@@ -348,6 +371,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     const result = await api.queryServer(address, queryPort);
     setOpening(null);
     if (!result.ok) return setOpenError(result.error);
+    setOffline(null);
     // Slide direction: the new server is further down or further up the list than the open one.
     const before = selected ? filtered.findIndex((s) => s.address === key(selected)) : -1;
     const after = filtered.findIndex((s) => s.address === address);
@@ -355,7 +379,26 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setSelected(result.value);
   }
 
+  /** Opens a saved server that is not in the list: the full details if it answers, else the offline view. */
+  async function openSaved(saved: SavedServer) {
+    const address = key(saved);
+    setOpening(address);
+    setOpenError(null);
+    const result = await api.queryServer(address, saved.queryPort);
+    setOpening(null);
+    if (result.ok) {
+      setEnterFrom(undefined);
+      setOffline(null);
+      setSelected(result.value);
+    } else {
+      setSelected(null);
+      setOffline({ server: saved, error: result.error });
+    }
+  }
+
   const isFavorite = selected ? favoriteSet.has(key(selected)) : false;
+  /** Server shown in the details column, marked in the list. */
+  const shown = selected ? key(selected) : offline ? key(offline.server) : null;
 
   const label = (pairs: Array<[string, string]>, v: string) => pairs.find(([k]) => k === v)?.[1] ?? v;
   /** Filters that are on, as removable chips for the search bar. */
@@ -443,7 +486,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       {!steamRunning && (
         <Notice tone="warn">Steam is not running. The server list works without it, but you need Steam to download mods and join a server. Start Steam; this note goes away by itself.</Notice>
       )}
-      {openError && <Notice tone="bad">{openError}</Notice>}
+      {openError && scope !== 'direct' && <Notice tone="bad">{openError}</Notice>}
 
       {/* Tabs sit right on top of the list box, the active one merges into it. */}
       <div className="flex min-h-0 flex-1 flex-col">
@@ -453,14 +496,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
             onChange={setScope}
             counts={scopeCounts}
           />
-          {list && notListed > 0 && (
-            <span className="pb-2 normal-case tracking-normal text-muted/80" title="Offline right now or not in the server list. My servers shows them with their status.">
-              {notListed} not in the list (offline?)
-            </span>
-          )}
-          {list && (
+          {list && scope !== 'direct' && (
             <span className="ml-auto pb-2">
-              {filtered.length} servers · {totalPlayers.toLocaleString()} players online
+              {filtered.length} server{filtered.length === 1 ? '' : 's'} · {totalPlayers.toLocaleString()} players online
               {loadedAt && ` · updated ${new Date(loadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}
             </span>
           )}
@@ -470,6 +508,10 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         <div className="@container/cols relative flex min-h-0 flex-1 gap-5">
           <div className="@container flex min-w-0 flex-1 flex-col">
             <Card className={`flex min-h-0 flex-1 flex-col overflow-hidden ${scope === 'all' ? 'rounded-tl-none' : ''}`}>
+              {scope === 'direct' ? (
+                <DirectConnect loading={opening !== null} error={openError} onQuery={(address, queryPort) => void open(address, queryPort)} />
+              ) : (
+              <>
               {/* Both reserve the scrollbar's room, so the titles line up with the rows. */}
               <div className={`${GRID} h-list-head shrink-0 overflow-hidden border-b border-line px-4 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
                 <SortHeader label={<StarIcon />} title="Favorites first" k="fav" sort={sort} onSort={toggleSort} hideArrows />
@@ -487,7 +529,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
               <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
               {!list ? (
                 <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> Loading servers…</> : 'No server list.'}</div>
-              ) : filtered.length === 0 ? (
+              ) : filtered.length === 0 && unlistedHere.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 px-5 py-16 text-center">
                   <SearchX className="size-8 text-muted/60" aria-hidden />
                   <div className="text-ink">{search.trim() || filtersActive ? 'No servers match your filters.' : 'The server list is empty.'}</div>
@@ -516,7 +558,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                         onClick={() => open(s.address, s.queryPort)}
                         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(s.address, s.queryPort)}
                         className={`${GRID} relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none focus-visible:bg-panel-2 ${
-                          selected && key(selected) === s.address ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
+                          shown === s.address ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
                         }`}
                       >
                         {downloadFor?.address === s.address && (
@@ -606,6 +648,17 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                       </div>
                     </li>
                   ))}
+                  {unlistedHere.map((s) => (
+                    <UnlistedRow
+                      key={key(s)}
+                      server={s}
+                      active={shown === key(s)}
+                      busy={opening === key(s)}
+                      favorite={favoriteSet.has(key(s))}
+                      onToggleFavorite={async () => onSettings(await api.toggleFavorite(s))}
+                      onOpen={() => void openSaved(s)}
+                    />
+                  ))}
                 </ul>
                 </div>
               )}
@@ -617,10 +670,13 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 </div>
               )}
               </div>
+              </>
+              )}
             </Card>
           </div>
-          {selected && (
+          {(selected || offline) && (
             <div className="absolute inset-y-0 right-0 z-20 flex w-[min(26rem,92%)] flex-col rounded-box shadow-(--shadow-overlay) @5xl/cols:static @5xl/cols:w-[clamp(360px,45%,480px)] @5xl/cols:shrink-0 @5xl/cols:shadow-none">
+              {selected ? (
               <ServerPanel
                 server={selected}
                 isFavorite={isFavorite}
@@ -640,6 +696,24 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                   })
                 }
               />
+              ) : offline ? (
+                <OfflinePanel
+                  server={offline.server}
+                  error={offline.error}
+                  busy={opening === key(offline.server)}
+                  isFavorite={favoriteSet.has(key(offline.server))}
+                  isRecent={recentSet.has(key(offline.server))}
+                  onRetry={() => void openSaved(offline.server)}
+                  onToggleFavorite={async () => onSettings(await api.toggleFavorite(offline.server))}
+                  onRemoveRecent={async () => {
+                    onSettings(await api.removeRecent(key(offline.server)));
+                    setOffline(null);
+                  }}
+                  note={settings.notes[key(offline.server)] ?? ''}
+                  onSaveNote={async (text) => onSettings(await api.setServerNote(key(offline.server), text))}
+                  onClose={() => setOffline(null)}
+                />
+              ) : null}
             </div>
           )}
         </div>
@@ -717,23 +791,24 @@ function DownloadingBadge({ percent }: { percent: number }) {
   );
 }
 
-/** All · Favourites · Played: which servers the list shows, independent of the filters. */
+/** All · Favorites · Played · Direct connect: which servers the list shows, independent of the filters. */
 function ScopeTabs({
   value,
   onChange,
   counts,
 }: {
-  value: 'all' | 'favorites' | 'played';
-  onChange: (v: 'all' | 'favorites' | 'played') => void;
+  value: Scope;
+  onChange: (v: Scope) => void;
   counts: { favorites: number; played: number };
 }) {
-  const tabs: { id: 'all' | 'favorites' | 'played'; label: string; count?: number; title: string }[] = [
+  const tabs: { id: Scope; label: string; count?: number; title: string }[] = [
     { id: 'all', label: 'All servers', title: 'Every server' },
     { id: 'favorites', label: 'Favorites', count: counts.favorites, title: 'Only your favorite servers' },
     { id: 'played', label: 'Played', count: counts.played, title: 'Servers you joined before' },
+    { id: 'direct', label: 'Direct connect', title: 'Join by IP address, or a server running on this PC' },
   ];
   return (
-    <div role="tablist" aria-label="Which servers" className="flex items-end gap-0.5">
+    <div role="tablist" aria-label="Which servers" className="flex items-end gap-1.5">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -742,7 +817,7 @@ function ScopeTabs({
           aria-selected={value === t.id}
           title={t.title}
           onClick={() => onChange(t.id)}
-          className={`rounded-t-box px-4 py-2.5 uppercase tracking-wide transition-colors ${
+          className={`rounded-t-box px-5 py-2.5 uppercase tracking-wide transition-colors ${
             value === t.id ? 'bg-panel text-ink shadow-[inset_0_2px_0_var(--color-accent)]' : 'bg-panel/40 hover:bg-panel/70 hover:text-ink'
           }`}
         >
@@ -751,6 +826,73 @@ function ScopeTabs({
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * A favorite or played server that is not in the server list right now (offline, wiping, or not
+ * listed by Steam): greyed out, at the end of its tab. Clicking asks the server itself.
+ */
+function UnlistedRow({
+  server: s,
+  active,
+  busy,
+  favorite,
+  onToggleFavorite,
+  onOpen,
+}: {
+  server: SavedServer;
+  active: boolean;
+  busy: boolean;
+  favorite: boolean;
+  onToggleFavorite: () => void;
+  onOpen: () => void;
+}) {
+  const address = key(s);
+  return (
+    <li>
+      <div
+        role="button"
+        tabIndex={0}
+        data-glide
+        onClick={onOpen}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen()}
+        title="Not in the server list right now (offline?). Click to ask the server directly."
+        className={`${GRID} relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none focus-visible:bg-panel-2 ${
+          active ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
+        }`}
+      >
+        <button
+          type="button"
+          title={favorite ? 'Remove from favorites' : 'Add to favorites'}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleFavorite();
+          }}
+          className={`flex h-7 w-7 items-center justify-center rounded hover:bg-bg/60 ${favorite ? 'text-accent/50' : 'text-muted/30 hover:text-muted'}`}
+        >
+          <StarIcon />
+        </button>
+        <span className="min-w-0 opacity-50">
+          <span className="flex items-center gap-2">
+            {busy && <Spinner />}
+            <span className="truncate" title={s.name ?? address}>
+              {s.name ?? address}
+            </span>
+          </span>
+          <span className="mt-0.5 block truncate text-xs text-muted">
+            <span className="font-mono">{address}</span> · offline?
+          </span>
+        </span>
+        <span className={`font-mono text-[13px] text-muted/50 ${MEDIUM_UP}`}>–</span>
+        <span className="text-right text-muted/50">–</span>
+        <span className={`text-right ${WIDE_ONLY}`}>
+          <Badge>Not listed</Badge>
+        </span>
+        <span className="text-right font-mono text-[13px] text-muted/50">–</span>
+        <span />
+      </div>
+    </li>
   );
 }
 
