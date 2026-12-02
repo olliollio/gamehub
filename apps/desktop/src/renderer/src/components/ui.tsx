@@ -60,7 +60,7 @@ export function Notice({ tone = 'warn', children }: { tone?: Tone; children: Rea
 }
 
 export function Spinner() {
-  return <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />;
+  return <span className="inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />;
 }
 
 const THUMB_SPRING = { type: 'spring', stiffness: 700, damping: 40 } as const;
