@@ -7,6 +7,7 @@ import { SECTION_HEAD } from '../components/DirectConnect';
 import { Badge, Button, Card, Notice, Spinner, StarIcon } from '../components/ui';
 import { DirectConnect } from '../components/DirectConnect';
 import { DzsaImportButton } from '../components/DzsaImport';
+import { useHoverGlide } from '../components/HoverGlide';
 
 const key = (s: { host: string; port: number }) => `${s.host}:${s.port}`;
 
@@ -63,6 +64,8 @@ export function ServersPage({ settings, onSettings }: { settings: Settings; onSe
   }, [settings.favorites, settings.recent, query]);
 
   const isFavorite = selected ? settings.favorites.some((f) => key(f) === key(selected)) : false;
+  /** The server shown on the right, marked in the lists. */
+  const shown = selected ? key(selected) : offline ? key(offline.server) : null;
 
   async function toggleFavorite() {
     if (!selected) return;
@@ -75,8 +78,8 @@ export function ServersPage({ settings, onSettings }: { settings: Settings; onSe
       <aside className="flex min-h-0 w-[clamp(20rem,45%,36rem)] shrink-0 flex-col gap-4 overflow-y-auto">
         <DirectConnect loading={loading} error={error} onQuery={(addr, queryPort) => void query(addr, queryPort)} />
 
-        <ServerList title="Favorites" listClassName="max-h-[28rem]" servers={settings.favorites} summaries={summaries} pending={pending} onPick={(s) => query(key(s), s.queryPort, s)} empty="Star a server to keep it here." />
-        <ServerList title="Recently played" servers={settings.recent} summaries={summaries} pending={pending} onPick={(s) => query(key(s), s.queryPort, s)} empty="Servers you join appear here." />
+        <ServerList title="Favorites" listClassName="max-h-[28rem]" servers={settings.favorites} summaries={summaries} pending={pending} active={shown} onPick={(s) => query(key(s), s.queryPort, s)} empty="Star a server to keep it here." />
+        <ServerList title="Recently played" servers={settings.recent} summaries={summaries} pending={pending} active={shown} onPick={(s) => query(key(s), s.queryPort, s)} empty="Servers you join appear here." />
         <div className="grid grid-cols-2 gap-2">
           <Button variant="secondary" onClick={refreshList} title="Asks every saved server for its current players and ping">
             <RefreshCw className="size-3.5" aria-hidden />
@@ -128,6 +131,7 @@ function ServerList({
   servers,
   summaries,
   pending,
+  active,
   onPick,
   empty,
   listClassName = 'max-h-72',
@@ -139,21 +143,31 @@ function ServerList({
   summaries: Record<string, ServerSummary>;
   /** Server being asked right now: shows a spinner instead of its dot. */
   pending: string | null;
+  /** Server shown on the right: green bar on the left, like the selected row in Browse. */
+  active: string | null;
   onPick: (s: SavedServer) => void;
   empty: string;
 }) {
+  const glide = useHoverGlide<HTMLUListElement>();
   return (
-    <Card className="flex min-h-0 flex-col">
+    <Card className="flex min-h-0 flex-col overflow-hidden">
       <h3 className={SECTION_HEAD}>{title}</h3>
       {servers.length === 0 ? (
         <p className="px-4 py-3 font-ui text-[13px] text-muted">{empty}</p>
       ) : (
-        <ul className={`${listClassName} overflow-y-auto`}>
+        <ul ref={glide.ref} {...glide.handlers} className={`${listClassName} relative overflow-y-auto`}>
+          {glide.highlight}
           {servers.map((s) => {
             const sum = summaries[key(s)];
             return (
               <li key={key(s)}>
-                <button type="button" onClick={() => onPick(s)} className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-panel-2">
+                <button
+                  type="button"
+                  data-glide
+                  aria-current={active === key(s) || undefined}
+                  onClick={() => onPick(s)}
+                  className={`relative flex w-full items-center gap-3 px-4 py-2 text-left ${active === key(s) ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''}`}
+                >
                   {pending === key(s) ? (
                     <span className="-mx-1 flex shrink-0 text-muted">
                       <Spinner />
