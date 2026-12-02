@@ -21,3 +21,23 @@ export function setScanLan(on: boolean): void {
     // Not stored: the switch still works until GameHub restarts.
   }
 }
+
+const PIN_FILTERS_KEY = 'gamehub.pinFilters';
+
+/** "Always show filters" (Settings) / "Pin filters" (Browse): the filters sit under the search instead of in its panel. */
+export function getPinFilters(): boolean {
+  try {
+    return localStorage.getItem(PIN_FILTERS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setPinFilters(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(PIN_FILTERS_KEY, '1');
+    else localStorage.removeItem(PIN_FILTERS_KEY);
+  } catch {
+    // Not stored: the choice holds until GameHub restarts.
+  }
+}
