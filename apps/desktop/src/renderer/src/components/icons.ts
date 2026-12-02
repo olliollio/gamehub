@@ -10,7 +10,8 @@ export const PuzzleUpright = createLucideIcon('puzzle-upright', [
     'path',
     {
       d: 'M6.5 6.5H12V4.5A2 2 0 0 1 16 4.5V6.5H21.5V12H20A2 2 0 0 0 20 16H21.5V21.5H16V20A2 2 0 0 0 12 20V21.5H6.5V16H4.5A2 2 0 0 1 4.5 12H6.5Z',
-      transform: 'translate(12 12) scale(0.95) translate(-12 -12)',
+      // Shifted left by one unit: the left tab makes the box itself sit right of centre, so it looks centred this way.
+      transform: 'translate(12 12) scale(0.95) translate(-13 -12)',
       key: 'puzzle-upright',
     },
   ],
