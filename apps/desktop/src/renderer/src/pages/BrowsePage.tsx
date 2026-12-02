@@ -712,7 +712,7 @@ function ScopeTabs({
   counts: { favorites: number; played: number };
 }) {
   const tabs: { id: 'all' | 'favorites' | 'played'; label: string; count?: number; title: string }[] = [
-    { id: 'all', label: 'All', title: 'Every server' },
+    { id: 'all', label: 'All servers', title: 'Every server' },
     { id: 'favorites', label: 'Favourites', count: counts.favorites, title: 'Only your favourite servers' },
     { id: 'played', label: 'Played', count: counts.played, title: 'Servers you joined before' },
   ];
