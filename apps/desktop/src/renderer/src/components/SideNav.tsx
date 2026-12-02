@@ -35,6 +35,8 @@ export function SideNav<Id extends string>({ items, active, onSelect }: { items:
                 <motion.button
                   type="button"
                   onClick={() => onSelect(item.id)}
+                  title={item.label}
+                  aria-label={item.label}
                   whileTap={PRESS}
                   aria-current={isActive ? 'page' : undefined}
                   className={`relative flex w-full items-center gap-3 rounded-nav px-nav-item-x py-nav-item-y text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${isActive ? 'text-nav-text-active' : 'text-nav-text hover:text-nav-text-active'}`}

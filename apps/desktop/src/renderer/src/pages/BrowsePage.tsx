@@ -36,7 +36,7 @@ const PAGE = 150;
  * small window, the Mods column is dropped and the others shrink, so the name keeps its room.
  */
 const GRID =
-  'grid grid-cols-[28px_minmax(0,1fr)_56px_64px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_88px_56px_64px_28px] @3xl:grid-cols-[28px_minmax(0,1fr)_minmax(0,120px)_72px_120px_96px_32px] @3xl:gap-3';
+  'grid grid-cols-[28px_minmax(0,1fr)_56px_64px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_88px_56px_64px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_minmax(140px,1fr)_72px_120px_96px_32px] @3xl:gap-3';
 /** The Map column needs a medium-wide list, the Mods column a wide one (see GRID). */
 const MEDIUM_UP = 'hidden @lg:block';
 const WIDE_ONLY = 'hidden @3xl:block';
@@ -557,7 +557,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                         data-glide
                         onClick={() => open(s.address, s.queryPort)}
                         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(s.address, s.queryPort)}
-                        className={`${GRID} relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none focus-visible:bg-panel-2 ${
+                        className={`${GRID} group relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none focus-visible:bg-panel-2 ${
                           shown === s.address ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
                         }`}
                       >
@@ -639,7 +639,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                             e.stopPropagation();
                             void refreshOne(s);
                           }}
-                          className="flex h-7 w-7 items-center justify-center rounded text-muted hover:bg-bg/60 hover:text-accent disabled:text-accent"
+                          className="flex h-7 w-7 items-center justify-center rounded text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 hover:bg-bg/60 hover:text-accent focus-visible:opacity-100 disabled:text-accent disabled:opacity-100"
                         >
                           <span className={refreshing.has(s.address) ? 'animate-spin' : ''}>
                             <RefreshIcon size={15} />
