@@ -372,7 +372,12 @@ export function ModsPage() {
                       {r.name ?? <span className="text-muted">Unnamed mod</span>}
                     </div>
                     <div className="font-mono text-[11px] text-muted">{r.workshopId}</div>
-                    {needsAttention(r) && <NeededFor row={r} />}
+                    {/* Only while the "Used on" column is hidden (narrow window); otherwise it would say the same twice. */}
+                    {needsAttention(r) && (
+                      <div className="@4xl:hidden">
+                        <NeededFor row={r} />
+                      </div>
+                    )}
                   </td>
                   <td className="px-3 py-2">
                     <StatusCell row={r} />
