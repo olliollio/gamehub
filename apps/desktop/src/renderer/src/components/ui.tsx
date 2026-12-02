@@ -151,7 +151,7 @@ export function Chip({ label, checked, onChange, title }: { label: string; check
       title={title}
       onClick={() => onChange(!checked)}
       className={`inline-flex items-center gap-1.5 rounded-chip px-3 py-1.5 font-ui text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${
-        checked ? 'bg-chip-on text-chip-text-on' : 'bg-chip text-chip-text hover:text-ink'
+        checked ? 'bg-chip-on text-chip-text-on' : 'bg-chip text-chip-text hover:bg-chip-hover hover:text-ink'
       }`}
     >
       {checked && <Check className="-ml-0.5 size-3.5" strokeWidth={2.5} aria-hidden />}
