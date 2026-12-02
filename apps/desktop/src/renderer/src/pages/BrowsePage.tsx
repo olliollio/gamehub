@@ -366,7 +366,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     maxPing !== 0 && { key: 'ping', label: label(PING_LIMITS, String(maxPing)), clear: () => setMaxPing(0) },
     minPlayers !== 0 && { key: 'players', label: label(MIN_PLAYERS, String(minPlayers)), clear: () => setMinPlayers(0) },
     requiredMod !== '' && { key: 'mod', label: `Needs ${requiredMod}`, clear: () => setRequiredMod('') },
-    haveMods && { key: 'have', label: 'Mods I have', clear: () => setHaveMods(false) },
+    haveMods && { key: 'have', label: 'Ready to play', clear: () => setHaveMods(false) },
     hideFull && { key: 'full', label: 'Not full', clear: () => setHideFull(false) },
     hidePassword && { key: 'password', label: 'No password', clear: () => setHidePassword(false) },
     freshWipe && { key: 'wipe', label: 'Fresh wipe', clear: () => setFreshWipe(false) },
@@ -396,7 +396,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       </div>
       {/* Quick filters: one click each. Favourites / played are the tabs above the list, 1PP is in the Perspective dropdown. */}
       <div className="flex min-h-9 flex-wrap items-center gap-2">
-        <Chip label="Mods I have" title="Only servers you can join without downloading anything" checked={haveMods} onChange={setHaveMods} />
+        <Chip label="Ready to play" title="All required mods installed: join without downloading anything" checked={haveMods} onChange={setHaveMods} />
         <Chip label="Not full" title="Hide servers with no free slot" checked={hideFull} onChange={setHideFull} />
         <Chip label="No password" title="Hide servers that need a password" checked={hidePassword} onChange={setHidePassword} />
         <Chip label="Fresh wipe" title="Wiped within the last 7 days, going by the server name" checked={freshWipe} onChange={setFreshWipe} />
