@@ -53,6 +53,15 @@ export function ServersPage({ settings, onSettings }: { settings: Settings; onSe
     void refreshList();
   }, [refreshList]);
 
+  // Opening the page shows the first favorite (or the last server played) right away instead of an empty half.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    const first = settings.favorites[0] ?? settings.recent[0];
+    if (first) void query(key(first), first.queryPort, first);
+  }, [settings.favorites, settings.recent, query]);
+
   const isFavorite = selected ? settings.favorites.some((f) => key(f) === key(selected)) : false;
 
   async function toggleFavorite() {
