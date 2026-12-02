@@ -72,10 +72,22 @@ export function SetupCheck() {
 }
 
 /** Small sidebar note when something blocks playing; opens the settings. */
-export function SetupHint({ onOpen }: { onOpen: () => void }) {
+export function SetupHint({ onOpen, compact = false }: { onOpen: () => void; compact?: boolean }) {
   const [status] = useSetupStatus();
   const first = status?.problems.find((p) => p.severity === 'error');
   if (!first) return null;
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        title={`${first.title}. ${first.fix}`}
+        className="flex h-10 items-center rounded-md bg-bad/10 px-3 font-ui text-[11px] tracking-wider text-bad uppercase transition-colors hover:bg-bad/20"
+      >
+        Can't play yet
+      </button>
+    );
+  }
   return (
     <button
       type="button"

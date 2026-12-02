@@ -24,9 +24,21 @@ function useUpdateStatus(): [UpdateStatus | null, (s: UpdateStatus) => void] {
 }
 
 /** Sidebar note once a new version is downloaded. */
-export function UpdateHint({ onOpen }: { onOpen: () => void }) {
+export function UpdateHint({ onOpen, compact = false }: { onOpen: () => void; compact?: boolean }) {
   const [status] = useUpdateStatus();
   if (status?.state !== 'ready') return null;
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        title={`GameHub ${status.version} installs when you restart.`}
+        className="flex h-10 items-center rounded-md bg-accent/10 px-3 font-ui text-[11px] tracking-wider text-accent uppercase transition-colors hover:bg-accent/20"
+      >
+        Update ready
+      </button>
+    );
+  }
   return (
     <button
       type="button"
