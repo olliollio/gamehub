@@ -68,8 +68,6 @@
   /* Text fields (search, address, notes) */
   --color-field: #080907; /* bg-field: a touch darker than the page */
 
-  /* Search panel under the Browse search bar: darker than the controls in it, so they stand out. */
-  --color-search-panel: var(--color-field);
   /* On/off switches (Toggle in components/ui.tsx). */
   --color-toggle-track: var(--color-line);
   --color-toggle-track-on: var(--color-accent);
@@ -144,6 +142,13 @@ textarea {
   100% {
     transform: translateX(300%);
   }
+}
+/* Inside the Browse search panel (bg-panel) the filter buttons get a lighter background,
+   otherwise they would blend into the panel. */
+.search-panel {
+  --color-dropdown-trigger: var(--color-panel-2);
+  --color-dropdown-trigger-open: var(--color-line);
+  --color-chip: var(--color-panel-2);
 }
 .launch-bar {
   animation: launch-bar 1.4s ease-in-out infinite;
