@@ -4,6 +4,7 @@ import { api, formatBytes, formatDate } from '../lib/api';
 import { formatAgo, openDownloads, percent, takeCheckAllRequest } from '../lib/mod-format';
 import { Badge, Button, Card, Checkbox, HoldToDeleteButton, Input, Notice, Spinner } from '../components/ui';
 import { useDownloadQueue } from '../components/DownloadManager';
+import { useHoverGlide } from '../components/HoverGlide';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 
 type Filter = 'all' | 'attention' | 'recent' | 'unused90' | 'never' | 'favorites';
@@ -70,6 +71,7 @@ export function ModsPage() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<SortState<SortKey>>({ key: 'name', desc: false });
+  const rowGlide = useHoverGlide<HTMLDivElement>();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
   const [checks, setChecks] = useState<ModCheckResult[] | null>(null);
@@ -325,6 +327,8 @@ export function ModsPage() {
             {rows.length === 0 ? 'No mods yet. Join a modded server or subscribe on the Steam Workshop.' : 'No mods match this search or filter.'}
           </div>
         ) : (
+          <div ref={rowGlide.ref} {...rowGlide.handlers} className="relative">
+          {rowGlide.highlight}
           <table className="w-full text-sm">
             <thead className="sticky top-0 z-10 bg-panel text-left font-ui text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -355,8 +359,9 @@ export function ModsPage() {
                 <tr
                   key={r.workshopId}
                   aria-disabled={r.removalPending || undefined}
-                  className={`group border-t border-line/60 ${
-                    r.removalPending ? 'pointer-events-none opacity-50 select-none' : `hover:bg-panel-2 ${selected.has(r.workshopId) ? 'bg-panel-2' : ''}`
+                  data-glide={r.removalPending ? 'off' : ''}
+                  className={`relative border-t border-line/60 ${
+                    r.removalPending ? 'pointer-events-none opacity-50 select-none' : selected.has(r.workshopId) ? 'bg-panel-2' : ''
                   }`}
                 >
                   <td className="py-2 pl-4">
@@ -382,7 +387,7 @@ export function ModsPage() {
                     {r.usedOn.length === 0 && r.requiredByFavorites.length === 0 && '–'}
                   </td>
                   <td className="hidden @6xl:table-cell px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatDate(r.timeUpdated)}</td>
-                  <td className={`sticky right-0 px-4 py-2 text-right ${selected.has(r.workshopId) ? 'bg-panel-2' : 'bg-panel group-hover:bg-panel-2'}`}>
+                  <td className={`sticky right-0 px-4 py-2 text-right ${selected.has(r.workshopId) ? 'bg-panel-2' : ''}`}>
                     <RowActions
                       row={r}
                       onDownload={() => queueDownloads([r.workshopId], r.installed ? 'mod' : 'mod')}
@@ -395,6 +400,7 @@ export function ModsPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
 
