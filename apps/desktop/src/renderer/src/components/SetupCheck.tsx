@@ -4,6 +4,8 @@ import { api } from '../lib/api';
 import { Button, Card, Spinner } from './ui';
 
 const RECHECK_MS = 30_000;
+/** While something blocks playing (e.g. Steam closed), look again often, so the note goes away soon after it is fixed. */
+const RECHECK_PROBLEM_MS = 5_000;
 
 /** Keeps the setup diagnosis fresh: on mount, every 30 s while mounted, and on demand. */
 export function useSetupStatus(): [SetupStatus | null, () => Promise<void>, boolean] {
@@ -19,9 +21,12 @@ export function useSetupStatus(): [SetupStatus | null, () => Promise<void>, bool
   }, []);
   useEffect(() => {
     void check();
-    const timer = setInterval(check, RECHECK_MS);
-    return () => clearInterval(timer);
   }, [check]);
+  const hasProblem = !!status?.problems.some((p) => p.severity === 'error');
+  useEffect(() => {
+    const timer = setInterval(check, hasProblem ? RECHECK_PROBLEM_MS : RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [check, hasProblem]);
   return [status, check, checking];
 }
 
