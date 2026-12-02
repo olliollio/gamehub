@@ -466,12 +466,13 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           )}
         </div>
         {/* The list box and the detail box start at the same height: column titles live inside the list box. */}
-        <div className="flex min-h-0 flex-1 gap-5">
+        {/* Wide enough: list and details side by side. Narrow: the details lie over the list as a panel, so the list keeps its width. */}
+        <div className="@container/cols relative flex min-h-0 flex-1 gap-5">
           <div className="@container flex min-w-0 flex-1 flex-col">
             <Card className={`flex min-h-0 flex-1 flex-col overflow-hidden ${scope === 'all' ? 'rounded-tl-none' : ''}`}>
               {/* Both reserve the scrollbar's room, so the titles line up with the rows. */}
               <div className={`${GRID} h-list-head shrink-0 overflow-hidden border-b border-line px-4 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
-                <SortHeader label={<StarIcon />} title="Favourites first" k="fav" sort={sort} onSort={toggleSort} hideArrows />
+                <SortHeader label={<StarIcon />} title="Favorites first" k="fav" sort={sort} onSort={toggleSort} hideArrows />
                 <SortHeader label="Name" k="name" sort={sort} onSort={toggleSort} />
                 <span className={MEDIUM_UP}>
                   <SortHeader label="Map" k="map" sort={sort} onSort={toggleSort} />
@@ -525,7 +526,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                         )}
                         <button
                           type="button"
-                          title={favoriteSet.has(s.address) ? 'Remove from favourites' : 'Add to favourites'}
+                          title={favoriteSet.has(s.address) ? 'Remove from favorites' : 'Add to favorites'}
                           onClick={(e) => {
                             e.stopPropagation();
                             void toggleFavorite(s);
@@ -566,13 +567,22 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                           <span className="block truncate" title={mapLabel(mapId(s.map))}>
                             {mapLabel(mapId(s.map))}
                           </span>
-                          <PlayableIn server={s} speed={speed} />
+                          {/* Without the Mods column the "playable in" time stays here, under the map. */}
+                          <span className="block @3xl:hidden">
+                            <PlayableIn server={s} speed={speed} />
+                          </span>
                         </span>
                         <span className="text-right">
                           <PingValue ms={pingOf(s)} />
                         </span>
                         <span className={`text-right ${WIDE_ONLY}`}>
                           {downloadFor?.address === s.address ? <DownloadingBadge percent={downloadShare ?? 0} /> : <ModsBadge server={s} />}
+                          {/* How soon the server is playable belongs to its mods. */}
+                          {downloadFor?.address !== s.address && (
+                            <span className="mt-1 flex justify-end">
+                              <PlayableIn server={s} speed={speed} />
+                            </span>
+                          )}
                         </span>
                         <span className="text-right font-mono text-[13px] tabular-nums">
                           {s.players}/{s.maxPlayers}
@@ -610,7 +620,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
             </Card>
           </div>
           {selected && (
-            <div className="flex w-[clamp(360px,45%,480px)] shrink-0 flex-col">
+            <div className="absolute inset-y-0 right-0 z-20 flex w-[min(26rem,92%)] flex-col rounded-box shadow-[-24px_0_48px_-12px_rgb(0_0_0/0.7)] @5xl/cols:static @5xl/cols:w-[clamp(360px,45%,480px)] @5xl/cols:shrink-0 @5xl/cols:shadow-none">
               <ServerPanel
                 server={selected}
                 isFavorite={isFavorite}
@@ -719,7 +729,7 @@ function ScopeTabs({
 }) {
   const tabs: { id: 'all' | 'favorites' | 'played'; label: string; count?: number; title: string }[] = [
     { id: 'all', label: 'All servers', title: 'Every server' },
-    { id: 'favorites', label: 'Favourites', count: counts.favorites, title: 'Only your favourite servers' },
+    { id: 'favorites', label: 'Favorites', count: counts.favorites, title: 'Only your favorite servers' },
     { id: 'played', label: 'Played', count: counts.played, title: 'Servers you joined before' },
   ];
   return (

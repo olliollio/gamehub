@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { DownloadQueueItem, ModCheckResult, ModOverview, ModOverviewEntry } from '../../../shared/ipc';
 import { api, formatBytes, formatDate } from '../lib/api';
-import { formatAgo, openDownloads, percent, takeCheckAllRequest } from '../lib/mod-format';
+import { formatAgo, modsText, openDownloads, percent, takeCheckAllRequest } from '../lib/mod-format';
 import { Badge, Button, Card, Checkbox, HoldToDeleteButton, Input, Notice, Spinner } from '../components/ui';
 import { useDownloadQueue } from '../components/DownloadManager';
 import { useHoverGlide } from '../components/HoverGlide';
@@ -192,7 +192,7 @@ export function ModsPage() {
     const result = await api.unsubscribeMods(ids);
     if (!result.ok) return setMessage({ tone: 'bad', text: result.error });
     setSelected(new Set());
-    setMessage({ tone: 'good', text: `Unsubscribed from ${result.value.unsubscribed} mod(s). Steam removes the files when you close GameHub.` });
+    setMessage({ tone: 'good', text: `Unsubscribed from ${modsText(result.value.unsubscribed)}. Steam removes the files when you close GameHub.` });
     await load();
   }
 
@@ -248,7 +248,7 @@ export function ModsPage() {
         <Chip active={filter === 'recent'} onClick={() => setFilter('recent')} label="Used this week" count={counts.recent} />
         <Chip active={filter === 'unused90'} onClick={() => setFilter('unused90')} label="Unused 90+ days" count={counts.unused90} />
         <Chip active={filter === 'never'} onClick={() => setFilter('never')} label="Not used via GameHub" count={counts.never} />
-        <Chip active={filter === 'favorites'} onClick={() => setFilter('favorites')} label="Needed by favourites" count={counts.favorites} />
+        <Chip active={filter === 'favorites'} onClick={() => setFilter('favorites')} label="Needed by favorites" count={counts.favorites} />
       </div>
 
       {(filter === 'unused90' || filter === 'never') && overview && (
@@ -262,7 +262,7 @@ export function ModsPage() {
       {checking > 0 && (
         <Notice tone="accent">
           <span className="inline-flex items-center gap-2">
-            <Spinner /> Checking the files of {checking} mod(s)…
+            <Spinner /> Checking the files of {modsText(checking)}…
           </span>
         </Notice>
       )}
@@ -271,11 +271,11 @@ export function ModsPage() {
           <div className="flex items-start gap-3">
             <div className="flex-1">
               {failedChecks.length === 0 ? (
-                `${checks.length} mod(s) checked, no problems found.`
+                `${modsText(checks.length)} checked, no problems found.`
               ) : (
                 <>
                   <div>
-                    {failedChecks.length} of {checks.length} checked mod(s) have problems:
+                    {failedChecks.length} of {modsText(checks.length)} {failedChecks.length === 1 ? 'has' : 'have'} problems:
                   </div>
                   <ul className="mt-1 list-disc pl-5">
                     {failedChecks.slice(0, 8).map((c) => (
@@ -576,7 +576,7 @@ function ConfirmUnsubscribe({ rows, onCancel, onConfirm }: { rows: Row[]; onCanc
         )}
         {favs.length > 0 && (
           <Notice tone="warn">
-            {favs.length} of them {favs.length === 1 ? 'is' : 'are'} needed by your favourite servers. GameHub downloads {favs.length === 1 ? 'it' : 'them'} again when you join.
+            {favs.length} of them {favs.length === 1 ? 'is' : 'are'} needed by your favorite servers. GameHub downloads {favs.length === 1 ? 'it' : 'them'} again when you join.
           </Notice>
         )}
         <div className="mt-5 flex justify-end gap-2">

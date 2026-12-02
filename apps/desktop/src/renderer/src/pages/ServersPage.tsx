@@ -203,7 +203,7 @@ function OfflinePanel({
           <button
             type="button"
             onClick={onToggleFavorite}
-            title={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
+            title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
             className={`-ml-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded hover:bg-bg/60 ${isFavorite ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
           >
             <StarIcon />
@@ -231,7 +231,7 @@ function OfflinePanel({
             {busy ? <Spinner /> : <RefreshCw className="size-4" aria-hidden />}
             Try again
           </Button>
-          {isFavorite && <Button onClick={onToggleFavorite}>Remove from favourites</Button>}
+          {isFavorite && <Button onClick={onToggleFavorite}>Remove from favorites</Button>}
           {isRecent && <Button onClick={onRemoveRecent}>Remove from recently played</Button>}
         </div>
         <div className="mt-auto">
