@@ -314,7 +314,8 @@ export function ModsPage() {
         </div>
       )}
 
-      <Card className="min-h-0 flex-1 overflow-y-auto">
+      {/* Narrow window: less important columns hide (container width), Actions stays pinned on the right. */}
+      <Card className="@container min-h-0 flex-1 overflow-auto">
         {!overview ? (
           <div className="flex items-center gap-2 p-5 text-muted">
             <Spinner /> Scanning Steam libraries…
@@ -343,10 +344,10 @@ export function ModsPage() {
                 <SortHeader label="Mod" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
                 <SortHeader label="Status" active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
                 <SortHeader label="Size" active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
-                <SortHeader label="Last used" active={sort.key === 'lastUsed'} desc={sort.desc} onClick={() => sortBy('lastUsed')} />
-                <th className="px-3 py-2 font-medium">Used on</th>
-                <SortHeader label="Updated" active={sort.key === 'updated'} desc={sort.desc} onClick={() => sortBy('updated')} />
-                <th className="px-4 py-2 text-right font-medium">Actions</th>
+                <SortHeader label="Last used" active={sort.key === 'lastUsed'} desc={sort.desc} onClick={() => sortBy('lastUsed')} className="hidden @5xl:table-cell px-3 py-2" />
+                <th className="hidden @4xl:table-cell px-3 py-2 font-medium">Used on</th>
+                <SortHeader label="Updated" active={sort.key === 'updated'} desc={sort.desc} onClick={() => sortBy('updated')} className="hidden @6xl:table-cell px-3 py-2" />
+                <th className="sticky right-0 bg-panel px-4 py-2 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -354,14 +355,14 @@ export function ModsPage() {
                 <tr
                   key={r.workshopId}
                   aria-disabled={r.removalPending || undefined}
-                  className={`border-t border-line/60 ${
+                  className={`group border-t border-line/60 ${
                     r.removalPending ? 'pointer-events-none opacity-50 select-none' : `hover:bg-panel-2 ${selected.has(r.workshopId) ? 'bg-panel-2' : ''}`
                   }`}
                 >
                   <td className="py-2 pl-4">
                     <Checkbox label={`Select ${r.name ?? r.workshopId}`} checked={selected.has(r.workshopId)} onChange={() => toggle(r.workshopId)} />
                   </td>
-                  <td className="max-w-72 px-3 py-2">
+                  <td className="w-full max-w-0 px-3 py-2">
                     <div className="truncate" title={r.name ?? r.workshopId}>
                       {r.name ?? <span className="text-muted">Unnamed mod</span>}
                     </div>
@@ -372,16 +373,16 @@ export function ModsPage() {
                     <StatusCell row={r} />
                   </td>
                   <td className="px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatBytes(r.size)}</td>
-                  <td className="px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums" title={r.joins ? `${r.joins} join(s) through GameHub` : undefined}>
+                  <td className="hidden @5xl:table-cell px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums" title={r.joins ? `${r.joins} join(s) through GameHub` : undefined}>
                     {formatAgo(r.lastUsed, now)}
                   </td>
-                  <td className="max-w-56 px-3 py-2 text-xs text-muted">
+                  <td className="hidden @4xl:table-cell max-w-56 px-3 py-2 text-xs text-muted">
                     {r.requiredByFavorites.length > 0 && <div className="truncate text-accent" title={r.requiredByFavorites.join(', ')}>★ {r.requiredByFavorites.join(', ')}</div>}
                     {r.usedOn.length > 0 && <div className="mt-0.5 truncate font-ui text-[11px]" title={r.usedOn.join(', ')}>{r.usedOn.join(', ')}</div>}
                     {r.usedOn.length === 0 && r.requiredByFavorites.length === 0 && '–'}
                   </td>
-                  <td className="px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatDate(r.timeUpdated)}</td>
-                  <td className="px-4 py-2 text-right">
+                  <td className="hidden @6xl:table-cell px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatDate(r.timeUpdated)}</td>
+                  <td className={`sticky right-0 px-4 py-2 text-right ${selected.has(r.workshopId) ? 'bg-panel-2' : 'bg-panel group-hover:bg-panel-2'}`}>
                     <RowActions
                       row={r}
                       onDownload={() => queueDownloads([r.workshopId], r.installed ? 'mod' : 'mod')}
