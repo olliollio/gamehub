@@ -133,13 +133,21 @@ textarea {
   user-select: text;
 }
 
+/* Thin scrollbars (Olli, 2026-12-02); a bit brighter when pointed at. */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--color-line);
-  border-radius: 5px;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-muted) 60%, transparent);
 }
 
 /* Indeterminate progress bar of the launch overlay. */
