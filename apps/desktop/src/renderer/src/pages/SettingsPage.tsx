@@ -22,6 +22,14 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
     void api.getEnvironment().then(setEnv);
   }, [settings.steamPath, settings.dayzPath]);
 
+  // "Steam client: not running" switches to "connected" by itself once Steam has started.
+  const steamReady = env?.steamApiReady ?? true;
+  useEffect(() => {
+    if (steamReady) return;
+    const timer = setInterval(() => void api.getEnvironment().then(setEnv), 5_000);
+    return () => clearInterval(timer);
+  }, [steamReady]);
+
   async function pick(field: 'steamPath' | 'dayzPath') {
     const dir = await api.pickFolder(field === 'steamPath' ? 'Select your Steam folder' : 'Select your DayZ folder');
     if (dir) onSettings(await api.updateSettings({ [field]: dir }));
