@@ -5,7 +5,7 @@ import { Import } from 'lucide-react';
 import { Button, Spinner } from './ui';
 
 const DISMISS_KEY = 'gamehub.dzsaImport.dismissed';
-/** Window event that opens the dialog on demand, e.g. from the My servers page. */
+/** Window event that opens the dialog on demand, e.g. from Settings → Servers. */
 const OPEN_EVENT = 'gamehub:open-dzsa-import';
 
 function dismissed(): boolean {
@@ -161,7 +161,7 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
                   onShowServers();
                 }}
               >
-                Show my servers
+                Show favorites
               </Button>
             </div>
           </>
@@ -179,7 +179,7 @@ export function DzsaImportButton() {
   return (
     <Button
       variant="ghost"
-      className="bg-accent/15 !text-accent hover:!bg-accent/25"
+      className="shrink-0 whitespace-nowrap bg-accent/15 !text-accent hover:!bg-accent/25"
       title="Takes over your favorites and recent servers from the DZSA Launcher"
       onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
     >

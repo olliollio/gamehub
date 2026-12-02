@@ -2,16 +2,16 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { LocalServer } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { RefreshCw } from 'lucide-react';
-import { Badge, Button, Card, Input, Notice, Spinner } from './ui';
+import { Badge, Button, Input, Notice, Spinner } from './ui';
 import { getScanLan } from '../lib/prefs';
+import { useHoverGlide } from './HoverGlide';
 
-/** Title line of the boxes on the My servers page. */
-export const SECTION_HEAD = 'border-b border-line px-4 py-2.5 font-ui text-[11px] tracking-wider text-muted uppercase';
+const HEAD = 'font-ui text-[11px] tracking-wider text-muted uppercase';
 
 /**
- * Direct Connect: join by address. Below it, only when one is found, DayZ servers running on this
- * PC (or, with "Scan home network" on in Settings, on another computer at home). Picking one opens
- * it like any other server, so its mods are checked and downloaded before the join.
+ * "Direct connect" tab on Browse: join by address. Below it, DayZ servers running on this PC
+ * (or, with "Scan home network" on in Settings, on another computer at home). Picking one opens
+ * it in the details column like any other server, so its mods are checked before the join.
  */
 export function DirectConnect({
   loading,
@@ -28,6 +28,7 @@ export function DirectConnect({
   // Home network scan is switched on in Settings → Servers.
   const [lan] = useState(getScanLan);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
+  const glide = useHoverGlide<HTMLUListElement>();
 
   const discover = useCallback(async (includeLan: boolean) => {
     setScanning(true);
@@ -39,7 +40,7 @@ export function DirectConnect({
     }
   }, []);
 
-  // This PC is always checked; the network only after the player asks for it.
+  // This PC is always checked; the network only when the player switched it on.
   useEffect(() => {
     void discover(lan);
   }, [discover, lan]);
@@ -53,14 +54,14 @@ export function DirectConnect({
   const onLan = servers.filter((s) => s.source === 'lan');
 
   return (
-    <>
-      <Card>
-        <h3 className={SECTION_HEAD}>
-          <label htmlFor="address">Direct connect</label>
-        </h3>
-        <form onSubmit={submit} className="space-y-2 p-4">
+    <div className="min-h-0 flex-1 overflow-y-auto p-5">
+      <div className="max-w-xl space-y-8">
+        <form onSubmit={submit} className="space-y-2">
+          <label htmlFor="address" className={`block ${HEAD}`}>
+            Server address
+          </label>
           <div className="flex gap-2">
-            <Input id="address" placeholder="IP:Port, e.g. 1.2.3.4:2302" value={address} onChange={(e) => setAddress(e.target.value)} />
+            <Input id="address" autoFocus placeholder="IP:Port, e.g. 1.2.3.4:2302" value={address} onChange={(e) => setAddress(e.target.value)} />
             <Button type="submit" variant="primary" disabled={loading}>
               {loading ? <Spinner /> : 'Go'}
             </Button>
@@ -68,13 +69,10 @@ export function DirectConnect({
           <p className="font-ui text-[11px] leading-snug text-muted">Join a server that is not in the list, e.g. one whose address was posted on Discord. Without a port, 2302 is used.</p>
           {error && <Notice tone="bad">{error}</Notice>}
         </form>
-      </Card>
 
-      {/* Only shown when a DayZ server runs on this PC (or, with the scan on, at home): for people who host one. */}
-      {servers.length > 0 && (
-        <Card>
-          <div className={`${SECTION_HEAD} flex items-center gap-2 py-1.5`}>
-            <h3 className="flex-1">{onLan.length > 0 ? 'Your servers at home' : 'Running on this PC'}</h3>
+        <section className="space-y-2">
+          <div className="flex items-center gap-2">
+            <h3 className={`flex-1 ${HEAD}`}>{lan ? 'On this PC and at home' : 'Running on this PC'}</h3>
             <button
               type="button"
               onClick={() => discover(lan)}
@@ -86,21 +84,32 @@ export function DirectConnect({
               <RefreshCw className={`size-3.5 ${scanning ? 'animate-spin' : ''}`} aria-hidden />
             </button>
           </div>
-          <ul className="px-4 py-2">
-            {[...onPc, ...onLan].map((s) => (
-              <LocalRow key={s.address} server={s} onPick={() => onQuery(s.address, s.queryPort)} />
-            ))}
-          </ul>
-        </Card>
-      )}
-    </>
+          {servers.length === 0 ? (
+            <p className="font-ui text-[11px] leading-snug text-muted">
+              {scanning
+                ? 'Searching…'
+                : lan
+                  ? 'No DayZ server found on this PC or at home.'
+                  : 'No DayZ server running on this PC. To also search other computers at home, switch on Settings → Scan home network.'}
+            </p>
+          ) : (
+            <ul ref={glide.ref} {...glide.handlers} className="relative -mx-2">
+              {glide.highlight}
+              {[...onPc, ...onLan].map((s) => (
+                <LocalRow key={s.address} server={s} onPick={() => onQuery(s.address, s.queryPort)} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }
 
 function LocalRow({ server, onPick }: { server: LocalServer; onPick: () => void }) {
   return (
     <li>
-      <button type="button" onClick={onPick} className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-panel-2">
+      <button type="button" data-glide onClick={onPick} className="relative flex w-full items-center gap-2 rounded px-2 py-1.5 text-left">
         <span className={`h-2 w-2 shrink-0 rounded-full ${server.answering ? 'bg-good' : 'bg-warn'}`} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm">{server.name}</span>

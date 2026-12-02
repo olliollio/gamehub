@@ -4,7 +4,7 @@
  */
 const SCAN_LAN_KEY = 'gamehub.scanHomeNetwork';
 
-/** "Scan home network" (Settings → Servers): My servers also lists DayZ servers on other PCs at home. */
+/** "Scan home network" (Settings → Servers): Browse → Direct connect also lists DayZ servers on other PCs at home. */
 export function getScanLan(): boolean {
   try {
     return localStorage.getItem(SCAN_LAN_KEY) === '1';
