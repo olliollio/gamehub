@@ -195,7 +195,7 @@ export function SearchBar({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
             transition={{ duration: 0.14, ease: 'easeOut' }}
-            className="absolute inset-x-0 top-full z-30 mt-2 rounded-box border border-box-line bg-search-panel shadow-2xl"
+            className="absolute inset-x-0 top-full z-30 mt-2 rounded-box search-panel border border-box-line bg-panel shadow-2xl"
             role="dialog"
             aria-label="Filters"
           >
@@ -214,7 +214,7 @@ export function SearchBar({
                         data-jump="1"
                         onClick={() => openServer(s)}
                         onMouseEnter={() => setActive(i)}
-                        className={`min-w-0 rounded-box p-3 text-left transition-colors ${i === active ? 'bg-chip-on' : 'bg-panel hover:bg-panel-2'}`}
+                        className={`min-w-0 rounded-box p-3 text-left transition-colors ${i === active ? 'bg-chip-on' : 'bg-panel-2 hover:bg-line'}`}
                       >
                         <div className="flex items-center gap-2">
                           <span className={`size-2 shrink-0 rounded-full ${s.online ? 'bg-good' : 'bg-line'}`} aria-hidden />
