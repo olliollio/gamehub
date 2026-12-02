@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { DownloadQueueItem, ModCheckResult, ModOverview, ModOverviewEntry } from '../../../shared/ipc';
 import { api, formatBytes, formatDate } from '../lib/api';
 import { formatAgo, openDownloads, percent, takeCheckAllRequest } from '../lib/mod-format';
-import { Badge, Button, Card, Checkbox, Input, Notice, Spinner } from '../components/ui';
+import { Badge, Button, Card, Checkbox, HoldToDeleteButton, Input, Notice, Spinner } from '../components/ui';
 import { useDownloadQueue } from '../components/DownloadManager';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 
@@ -369,7 +369,7 @@ export function ModsPage() {
                   </td>
                   <td className="max-w-56 px-3 py-2 text-xs text-muted">
                     {r.requiredByFavorites.length > 0 && <div className="truncate text-accent" title={r.requiredByFavorites.join(', ')}>★ {r.requiredByFavorites.join(', ')}</div>}
-                    {r.usedOn.length > 0 && <div className="truncate" title={r.usedOn.join(', ')}>{r.usedOn.join(', ')}</div>}
+                    {r.usedOn.length > 0 && <div className="mt-0.5 truncate font-ui text-[11px]" title={r.usedOn.join(', ')}>{r.usedOn.join(', ')}</div>}
                     {r.usedOn.length === 0 && r.requiredByFavorites.length === 0 && '–'}
                   </td>
                   <td className="px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatDate(r.timeUpdated)}</td>
@@ -379,6 +379,7 @@ export function ModsPage() {
                       onDownload={() => queueDownloads([r.workshopId], r.installed ? 'mod' : 'mod')}
                       onCheck={() => runChecks([r.workshopId])}
                       onUnsubscribe={() => setConfirmUnsub([r.workshopId])}
+                      onDelete={() => void unsubscribe([r.workshopId])}
                     />
                   </td>
                 </tr>
@@ -448,7 +449,19 @@ function StatusCell({ row }: { row: Row }) {
   return <Badge tone="good">Up to date</Badge>;
 }
 
-function RowActions({ row, onDownload, onCheck, onUnsubscribe }: { row: Row; onDownload: () => void; onCheck: () => void; onUnsubscribe: () => void }) {
+function RowActions({
+  row,
+  onDownload,
+  onCheck,
+  onUnsubscribe,
+  onDelete,
+}: {
+  row: Row;
+  onDownload: () => void;
+  onCheck: () => void;
+  onUnsubscribe: () => void;
+  onDelete: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -474,6 +487,16 @@ function RowActions({ row, onDownload, onCheck, onUnsubscribe }: { row: Row; onD
         <Button variant="primary" className="px-2.5 py-1 text-xs" onClick={onDownload}>
           {primary}
         </Button>
+      )}
+      {/* Always in the same spot, right of Update, so it lines up in every row. */}
+      {!row.removalPending && row.subscribed !== false ? (
+        <HoldToDeleteButton
+          onConfirm={onDelete}
+          label={`Delete ${row.name ?? row.workshopId}`}
+          title="Hold to delete: unsubscribes on Steam, the files are removed when GameHub closes"
+        />
+      ) : (
+        <span className="size-8 shrink-0" aria-hidden />
       )}
       <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setOpen((o) => !o)} aria-label="More actions" title="More actions">
         •••
