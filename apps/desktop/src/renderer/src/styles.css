@@ -2,6 +2,7 @@
 /* Fonts ship with the app (no download at runtime). Licence: SIL Open Font License 1.1. */
 @import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/oxanium';
 
 /*
  * Hand cursor on everything clickable. Tailwind v4 dropped the pointer that v3 gave every
@@ -60,6 +61,8 @@
   --spacing-nav-item-x: 0.75rem; /* px-nav-item-x */
   --spacing-nav-item-y: 0.5625rem; /* py-nav-item-y */
   --spacing-nav-gap: 0.25rem; /* gap between items */
+  --spacing-nav-tile: 3.5rem; /* size-nav-tile: square item of the icon-only sidebar */
+  --spacing-nav-icon-lg: 1.625rem; /* size-nav-icon-lg: its icon */
   /* Height of the server list's column titles; the details toolbar next to it uses the same, so both lines meet. */
   --spacing-list-head: 3rem; /* h-list-head */
   /* Boxes (Card, dialogs, panels inside boxes): no visible frame, small corners. */
@@ -110,6 +113,7 @@
    */
   --font-sans: 'Inter Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   --font-display: var(--font-sans);
+  --font-brand: 'Oxanium Variable', var(--font-display); /* GameHub wordmark and the game names in the top bar (as on the website) */
   --font-ui: 'JetBrains Mono Variable', 'Cascadia Mono', Consolas, monospace;
   --font-mono: 'JetBrains Mono Variable', 'Cascadia Mono', Consolas, monospace;
 }

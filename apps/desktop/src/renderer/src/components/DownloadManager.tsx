@@ -50,8 +50,11 @@ function useBatch(items: DownloadQueueItem[]) {
   return { busy, count: members.length, finished, total, got };
 }
 
-/** Sidebar entry: shows what is downloading and opens the manager. */
-export function DownloadDock() {
+/**
+ * Shows what is downloading and opens the manager. `compact`: a small button for the top bar,
+ * a pill with percentage, bar and speed while something downloads.
+ */
+export function DownloadDock({ compact = false }: { compact?: boolean }) {
   const [view, act] = useDownloadQueue();
   const [open, setOpen] = useState(false);
 
@@ -71,6 +74,48 @@ export function DownloadDock() {
   const speed = view?.speed ?? 0;
   const left = Math.max(batch.total - batch.got, view?.bytesRemaining ?? 0);
   const eta = speed > 0 && left > 0 ? left / speed : null;
+
+  if (compact) {
+    const busy = open_.length > 0;
+    const failed = view?.failed ?? 0;
+    const tip = busy
+      ? [`Downloading ${overall}%`, current && (current.name ?? `Mod ${current.workshopId}`), left > 0 && `${formatBytes(left)} left`, eta !== null && `~${formatEta(eta)}`].filter(Boolean).join(' · ')
+      : failed > 0
+        ? `Downloads: ${failed} failed`
+        : 'Downloads';
+    return (
+      <>
+        {view && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            title={tip}
+            aria-label={tip}
+            className={
+              busy
+                ? 'flex h-10 items-center gap-2.5 rounded-md bg-accent/10 px-3 font-mono text-[13px] text-ink tabular-nums shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_35%,transparent)] transition-colors hover:bg-accent/15'
+                : 'relative flex size-10 items-center justify-center rounded-md bg-panel text-muted transition-colors hover:bg-panel-2 hover:text-ink'
+            }
+          >
+            <ArrowDownToLine className={`size-4 ${busy ? 'text-accent' : ''}`} strokeWidth={2.25} aria-hidden />
+            {busy ? (
+              <>
+                <span>
+                  {overall}
+                  <span className="text-muted">%</span>
+                </span>
+                <ProgressBar value={overall} className="h-1 w-20" />
+                {speed > 0 && <span className="text-[11px] whitespace-nowrap text-muted">{formatSpeed(speed)}</span>}
+              </>
+            ) : (
+              failed > 0 && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-bad" aria-hidden />
+            )}
+          </button>
+        )}
+        {open && view && <DownloadPanel view={view} act={act} onClose={() => setOpen(false)} />}
+      </>
+    );
+  }
 
   return (
     <>
