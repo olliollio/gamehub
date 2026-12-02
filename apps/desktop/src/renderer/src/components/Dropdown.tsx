@@ -117,7 +117,7 @@ export function DropdownPanel({
             transition={FOLD}
             style={{ transformOrigin: align === 'left' ? 'top left' : 'top right' }}
             onKeyDown={onKeyDown}
-            className={`absolute top-full z-40 mt-2 overflow-hidden rounded-dropdown border border-box-line bg-dropdown shadow-dropdown ${align === 'left' ? 'left-0' : 'right-0'} ${className}`}
+            className={`absolute top-full z-40 mt-2 overflow-hidden rounded-dropdown border border-box-line bg-dropdown shadow-(--shadow-dropdown) ${align === 'left' ? 'left-0' : 'right-0'} ${className}`}
           >
             <LayoutGroup id={group}>{children}</LayoutGroup>
           </motion.div>

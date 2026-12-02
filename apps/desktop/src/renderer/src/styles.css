@@ -98,8 +98,8 @@
   --radius-dropdown: 0.5rem; /* rounded-dropdown */
   --radius-dropdown-item: 0.25rem; /* rounded-dropdown-item */
   --shadow-dropdown: 0 18px 40px -12px rgb(0 0 0 / 0.75), 0 4px 12px -4px rgb(0 0 0 / 0.5); /* shadow-dropdown */
-  /* Panel lying over the list (server details in a narrow window). */
-  --shadow-overlay: -24px 0 48px -12px rgb(0 0 0 / 0.7); /* shadow-overlay */
+  /* Panel lying over the list (server details in a narrow window). Used as shadow-(--shadow-overlay), so light mode can swap it. */
+  --shadow-overlay: -16px 0 36px -14px rgb(0 0 0 / 0.55);
   /* Filter bar on the Browse page. */
   --spacing-filter-y: 0.625rem; /* py-filter-y: inner height of dropdowns */
   --spacing-filter-gap: 0.875rem; /* gap-filter-gap: space between the filter rows */
@@ -132,7 +132,7 @@
   --color-good: #3f7d22;
   --color-scrim: #1c1e18;
   --shadow-dropdown: 0 18px 40px -12px rgb(28 30 24 / 0.25), 0 4px 12px -4px rgb(28 30 24 / 0.12);
-  --shadow-overlay: -20px 0 40px -12px rgb(28 30 24 / 0.25);
+  --shadow-overlay: -10px 0 24px -12px rgb(28 30 24 / 0.16);
 }
 
 /*
