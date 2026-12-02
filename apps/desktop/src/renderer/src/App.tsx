@@ -74,7 +74,7 @@ export function App() {
       <div className="flex min-h-0 flex-1">
       {/* Icon-only menu in its own box; the names show as tooltips. */}
       <nav className="shrink-0 py-5 pl-5" aria-label="Main">
-        <div className="rounded-box bg-panel p-2">
+        <div className="rounded-box bg-panel">
           <SideNav iconOnly items={game === 'dayz' ? NAV : NAV.filter((n) => n.id === 'browse' || n.id === 'settings')} active={page} onSelect={setPage} />
         </div>
       </nav>

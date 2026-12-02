@@ -37,8 +37,8 @@ export function SideNav<Id extends string>({
   return (
     <MotionConfig reducedMotion="user">
       <LayoutGroup id="side-nav">
-        <ul className={`flex flex-col gap-nav-gap ${iconOnly ? '' : 'px-3'}`}>
-          {items.map((item) => {
+        <ul className={`flex flex-col ${iconOnly ? '' : 'gap-nav-gap px-3'}`}>
+          {items.map((item, i) => {
             const isActive = item.id === active;
             const Icon = item.icon;
             return (
@@ -49,8 +49,8 @@ export function SideNav<Id extends string>({
                   aria-label={iconOnly ? item.label : undefined}
                   whileTap={PRESS}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`group relative flex items-center rounded-nav text-left text-sm outline-none ${
-                    iconOnly ? 'size-nav-tile justify-center' : 'w-full gap-3 px-nav-item-x py-nav-item-y'
+                  className={`group relative flex items-center text-left text-sm outline-none ${
+                    iconOnly ? 'size-nav-tile justify-center' : 'w-full rounded-nav gap-3 px-nav-item-x py-nav-item-y'
                   } transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${isActive ? 'text-nav-text-active' : 'text-nav-text hover:text-nav-text-active'}`}
                 >
                   {/* The pill travels across the other items, so it sits below every icon and label (z-0 vs z-10). */}
@@ -58,7 +58,12 @@ export function SideNav<Id extends string>({
                     <motion.span
                       layoutId="side-nav-indicator"
                       transition={GLIDE}
-                      className="absolute inset-0 z-0 rounded-nav border border-nav-indicator-line bg-nav-indicator"
+                      className={`absolute inset-0 z-0 bg-nav-indicator ${
+                        // Icon-only: the pill fills the box edge to edge, so only the outer corners are round.
+                        iconOnly
+                          ? `${i === 0 ? 'rounded-t-box' : ''} ${i === items.length - 1 ? 'rounded-b-box' : ''}`
+                          : 'rounded-nav border border-nav-indicator-line'
+                      }`}
                       aria-hidden
                     />
                   )}
