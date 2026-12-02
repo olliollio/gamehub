@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Compass, Settings as SettingsIcon } from 'lucide-react';
-import { PuzzleTilted } from './components/icons';
+import { PuzzleUpright } from './components/icons';
 import type { GameId, GameMeta, PingStatus as PingProgress, Settings } from '../../shared/ipc';
 import { api } from './lib/api';
 import { setGameTheme } from './lib/theme';
@@ -21,7 +21,7 @@ type Page = 'browse' | 'mods' | 'settings';
 
 const NAV: Array<NavItem<Page>> = [
   { id: 'browse', label: 'Browse', icon: Compass, pop: { rotate: [0, -35, 15, 0], scale: [1, 1.12, 1] } },
-  { id: 'mods', label: 'Mods', icon: PuzzleTilted, pop: { rotate: [0, -14, 10, 0], y: [0, -2, 0] } },
+  { id: 'mods', label: 'Mods', icon: PuzzleUpright, pop: { rotate: [0, -14, 10, 0], y: [0, -2, 0] } },
   { id: 'settings', label: 'Settings', icon: SettingsIcon, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
 ];
 
@@ -72,11 +72,9 @@ export function App() {
         }
       />
       <div className="flex min-h-0 flex-1">
-      {/* Icon-only menu in its own box; the names show as tooltips. */}
-      <nav className="shrink-0 py-5 pl-5" aria-label="Main">
-        <div className="rounded-box bg-panel">
-          <SideNav iconOnly items={game === 'dayz' ? NAV : NAV.filter((n) => n.id === 'browse' || n.id === 'settings')} active={page} onSelect={setPage} />
-        </div>
+      {/* Bare icon menu; the names show as tooltips. */}
+      <nav className="shrink-0 py-3 pl-3" aria-label="Main">
+        <SideNav iconOnly items={game === 'dayz' ? NAV : NAV.filter((n) => n.id === 'browse' || n.id === 'settings')} active={page} onSelect={setPage} />
       </nav>
       <div className="min-w-0 flex-1 overflow-hidden">
         {/* Browse stays mounted while other pages are open, so filters, the chosen server and a running mod download are still there on return. */}
