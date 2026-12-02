@@ -1,6 +1,6 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { Check, X } from 'lucide-react';
+import { Check, Trash2, X } from 'lucide-react';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -192,6 +192,68 @@ export function CloseButton({
       className={`flex shrink-0 items-center justify-center rounded-md bg-close text-close-text transition-colors hover:bg-close-hover hover:text-close-text-hover focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none ${CLOSE_SIZES[size]} ${className}`}
     >
       <X className={size === 'lg' ? 'size-5' : 'size-4'} aria-hidden />
+    </button>
+  );
+}
+
+const HOLD_MS = 900;
+
+/**
+ * Trash button that only fires after being held down (mouse, touch, or Space/Enter), so a mod is
+ * never deleted by a stray click. While held, a red fill runs through the button; letting go early
+ * cancels.
+ */
+export function HoldToDeleteButton({ onConfirm, title, label }: { onConfirm: () => void; title: string; label: string }) {
+  const [holding, setHolding] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  function start() {
+    if (timer.current !== undefined) return;
+    setHolding(true);
+    timer.current = window.setTimeout(() => {
+      timer.current = undefined;
+      setHolding(false);
+      onConfirm();
+    }, HOLD_MS);
+  }
+
+  function stop() {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    setHolding(false);
+  }
+
+  const isHoldKey = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter';
+
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={label}
+      onPointerDown={(e) => e.button === 0 && start()}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onKeyDown={(e) => {
+        if (!isHoldKey(e)) return;
+        e.preventDefault();
+        if (!e.repeat) start();
+      }}
+      onKeyUp={(e) => isHoldKey(e) && stop()}
+      onBlur={stop}
+      onContextMenu={(e) => e.preventDefault()}
+      className={`relative flex size-8 shrink-0 touch-none items-center justify-center overflow-hidden rounded-md bg-panel-2 transition-colors select-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none ${
+        holding ? 'text-bad' : 'text-muted hover:text-bad'
+      }`}
+    >
+      <span
+        aria-hidden
+        className="absolute inset-y-0 left-0 bg-bad/30 ease-linear"
+        style={{ width: holding ? '100%' : '0%', transition: `width ${holding ? HOLD_MS : 150}ms` }}
+      />
+      <Trash2 className={`relative size-4 transition-transform ${holding ? 'scale-90' : ''}`} aria-hidden />
     </button>
   );
 }
