@@ -62,7 +62,7 @@
   --spacing-nav-item-y: 0.5625rem; /* py-nav-item-y */
   --spacing-nav-gap: 0.25rem; /* gap between items */
   --spacing-nav-tile: 4.5rem; /* size-nav-tile: square item of the icon-only sidebar */
-  --spacing-nav-icon-lg: 1.625rem; /* size-nav-icon-lg: its icon */
+  --spacing-nav-icon-lg: 1.875rem; /* size-nav-icon-lg: its icon */
   /* Height of the server list's column titles; the details toolbar next to it uses the same, so both lines meet. */
   --spacing-list-head: 3rem; /* h-list-head */
   /* Boxes (Card, dialogs, panels inside boxes): no visible frame, small corners. */
