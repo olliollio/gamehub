@@ -431,7 +431,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
             disabled={loading}
             title="Reload server list"
             aria-label="Reload server list"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink transition hover:brightness-110 disabled:opacity-50"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-panel text-muted transition-colors hover:bg-chip-on hover:text-chip-text-on disabled:opacity-50"
           >
             {loading ? <Spinner /> : <RefreshIcon />}
           </button>
