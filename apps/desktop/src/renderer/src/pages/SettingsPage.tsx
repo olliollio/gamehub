@@ -46,7 +46,7 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-3xl space-y-5 p-5">
+      <div className="max-w-3xl space-y-5 p-5">
       <h1 className="text-lg font-semibold">Settings</h1>
 
       <SetupCheck />
