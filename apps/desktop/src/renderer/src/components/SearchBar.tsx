@@ -154,11 +154,8 @@ export function SearchBar({
             aria-label="Filters"
           >
             <div className="search-panel relative mt-2 rounded-box border border-box-line bg-panel p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-ui text-[11px] tracking-wider text-muted uppercase">Filters</h3>
-                <CloseButton onClick={close} title="Close filters (Esc)" size="sm" className="-my-1 -mr-1" />
-              </div>
-              {filters}
+              <CloseButton onClick={close} title="Close filters (Esc)" size="sm" className="absolute top-3 right-3 z-10" />
+              <div className="pr-9">{filters}</div>
             </div>
           </motion.div>
         )}
