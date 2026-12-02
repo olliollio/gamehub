@@ -116,7 +116,7 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
             </p>
             <ul className="mt-5 space-y-2">
               <li className="flex items-center justify-between rounded-box border border-box-line bg-bg px-4 py-2.5 text-sm">
-                <span>Favourite servers</span>
+                <span>Favorite servers</span>
                 <span className="font-semibold tabular-nums text-accent">{preview.favourites}</span>
               </li>
               <li className="flex items-center justify-between rounded-box border border-box-line bg-bg px-4 py-2.5 text-sm">
@@ -180,7 +180,7 @@ export function DzsaImportButton() {
     <Button
       variant="ghost"
       className="bg-accent/15 !text-accent hover:!bg-accent/25"
-      title="Takes over your favourites and recent servers from the DZSA Launcher"
+      title="Takes over your favorites and recent servers from the DZSA Launcher"
       onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
     >
       <Import className="size-3.5" aria-hidden />

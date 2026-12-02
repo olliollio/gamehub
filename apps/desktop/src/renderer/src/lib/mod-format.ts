@@ -65,3 +65,8 @@ export function takeCheckAllRequest(): boolean {
   checkAllPending = false;
   return pending;
 }
+
+/** "1 mod", "3 mods". */
+export function modsText(n: number): string {
+  return `${n} mod${n === 1 ? '' : 's'}`;
+}
