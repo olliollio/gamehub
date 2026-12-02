@@ -43,7 +43,7 @@ export function SortHeader({
         type="button"
         onClick={onClick}
         title={`Sort by ${label.toLowerCase()}`}
-        className={`inline-flex items-center gap-1.5 uppercase tracking-wide hover:text-ink ${align === 'right' ? 'w-full justify-end' : ''} ${active ? 'text-ink' : ''}`}
+        className={`inline-flex items-center gap-1.5 whitespace-nowrap uppercase tracking-wide hover:text-ink ${align === 'right' ? 'w-full justify-end' : ''} ${active ? 'text-ink' : ''}`}
       >
         {label}
         <SortArrows active={active} desc={desc} />
