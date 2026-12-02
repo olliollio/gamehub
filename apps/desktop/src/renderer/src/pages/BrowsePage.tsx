@@ -437,194 +437,196 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           </button>
         }
       />
-      <div className="-mt-1 flex items-center gap-4 font-ui text-[11px] uppercase tracking-wide text-muted">
-        <ScopeTabs
-          value={scope}
-          onChange={setScope}
-          counts={scopeCounts}
-        />
-        {list && notListed > 0 && (
-          <span className="normal-case tracking-normal text-muted/80" title="Offline right now or not in the server list. My servers shows them with their status.">
-            {notListed} not in the list (offline?)
-          </span>
-        )}
-        {list && (
-          <span className="ml-auto">
-            {filtered.length} servers · {totalPlayers.toLocaleString()} players online
-            {loadedAt && ` · updated ${new Date(loadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}
-          </span>
-        )}
-      </div>
-
       {error && <Notice tone="bad">{error}</Notice>}
       {!steamRunning && (
         <Notice tone="warn">Steam is not running. The server list works without it, but you need Steam to download mods and join a server. Start Steam; this note goes away by itself.</Notice>
       )}
       {openError && <Notice tone="bad">{openError}</Notice>}
 
-      {/* The list box and the detail box start at the same height: column titles live inside the list box. */}
-      <div className="flex min-h-0 flex-1 gap-5">
-        <div className="@container flex min-w-0 flex-1 flex-col">
-          <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            {/* Both reserve the scrollbar's room, so the titles line up with the rows. */}
-            <div className={`${GRID} h-list-head shrink-0 overflow-hidden border-b border-line px-4 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
-              <SortHeader label={<StarIcon />} title="Favourites first" k="fav" sort={sort} onSort={toggleSort} hideArrows />
-              <SortHeader label="Name" k="name" sort={sort} onSort={toggleSort} />
-              <span className={MEDIUM_UP}>
-                <SortHeader label="Map" k="map" sort={sort} onSort={toggleSort} />
-              </span>
-              <SortHeader label="Ping" k="ping" sort={sort} onSort={toggleSort} align="right" />
-              <span className="hidden justify-end @3xl:flex">
-                <SortHeader label="Mods" k="mods" sort={sort} onSort={toggleSort} align="right" />
-              </span>
-              <SortHeader label="Players" k="players" sort={sort} onSort={toggleSort} align="right" />
-              <span />
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-            {!list ? (
-              <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> Loading servers…</> : 'No server list.'}</div>
-            ) : filtered.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 px-5 py-16 text-center">
-                <SearchX className="size-8 text-muted/60" aria-hidden />
-                <div className="text-ink">{search.trim() || filtersActive ? 'No servers match your filters.' : 'The server list is empty.'}</div>
-                {(search.trim() || filtersActive) && (
-                  <div className="flex flex-wrap justify-center gap-2">
-                    {filtersActive && (
-                      <Button variant="primary" onClick={resetFilters}>
-                        <RotateCcw className="size-4" aria-hidden />
-                        Reset filter
-                      </Button>
-                    )}
-                    {search.trim() && <Button onClick={() => setSearch('')}>Clear search</Button>}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <ul>
-                {filtered.slice(0, limit).map((s) => (
-                  <li key={s.address}>
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => open(s.address, s.queryPort)}
-                      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(s.address, s.queryPort)}
-                      className={`${GRID} relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none hover:bg-panel-2 focus-visible:bg-panel-2 ${
-                        selected && key(selected) === s.address ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
-                      }`}
-                    >
-                      {downloadFor?.address === s.address && (
-                        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-accent/15" aria-hidden>
-                          <span className="block h-full bg-accent transition-[width] duration-500" style={{ width: `${downloadShare ?? 0}%` }} />
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        title={favoriteSet.has(s.address) ? 'Remove from favourites' : 'Add to favourites'}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void toggleFavorite(s);
-                        }}
-                        className={`flex h-7 w-7 items-center justify-center rounded hover:bg-bg/60 ${favoriteSet.has(s.address) ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
-                      >
-                        <StarIcon />
-                      </button>
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-2">
-                          {opening === s.address && <Spinner />}
-                          <span className="truncate" title={s.name}>
-                            {s.name}
-                          </span>
-                          {s.passwordProtected && <LockIcon />}
-                          {downloadFor?.address === s.address && (
-                            // Narrow list without the Mods column: the progress sits next to the name instead.
-                            <span className="inline-flex shrink-0 items-center gap-1 font-ui text-[11px] text-accent tabular-nums @3xl:hidden" title="Mods of this server are downloading">
-                              <ArrowDownToLine className="size-3" aria-hidden />
-                              {downloadShare ?? 0}%
-                            </span>
-                          )}
-                          {settings.notes[s.address] && (
-                            <span className="shrink-0 text-xs text-accent" title={`Your note: ${settings.notes[s.address]}`}>
-                              ✎
-                            </span>
-                          )}
-                        </span>
-                        <span className="mt-0.5 block truncate text-xs text-muted">
-                          <span className="font-mono">{s.address}</span>
-                          <span className="@lg:hidden"> · {mapLabel(mapId(s.map))}</span>
-                          {s.perspective ? ` · ${s.perspective}` : ''}
-                          {s.gameTime ? ` · ${s.gameTime}` : ''}
-                          <WipeHint info={wipes.get(s.address)} />
-                        </span>
-                      </span>
-                      <span className={`min-w-0 font-mono text-[13px] ${MEDIUM_UP}`}>
-                        <span className="block truncate" title={mapLabel(mapId(s.map))}>
-                          {mapLabel(mapId(s.map))}
-                        </span>
-                        <PlayableIn server={s} speed={speed} />
-                      </span>
-                      <span className="text-right">
-                        <PingValue ms={pingOf(s)} />
-                      </span>
-                      <span className={`text-right ${WIDE_ONLY}`}>
-                        {downloadFor?.address === s.address ? <DownloadingBadge percent={downloadShare ?? 0} /> : <ModsBadge server={s} />}
-                      </span>
-                      <span className="text-right font-mono text-[13px] tabular-nums">
-                        {s.players}/{s.maxPlayers}
-                        <FillBar players={s.players} max={s.maxPlayers} />
-                        {s.queue ? <span className="block text-xs text-warn">+{s.queue} queue</span> : null}
-                      </span>
-                      <button
-                        type="button"
-                        title="Refresh this server"
-                        disabled={refreshing.has(s.address)}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void refreshOne(s);
-                        }}
-                        className="flex h-7 w-7 items-center justify-center rounded text-muted hover:bg-bg/60 hover:text-accent disabled:text-accent"
-                      >
-                        <span className={refreshing.has(s.address) ? 'animate-spin' : ''}>
-                          <RefreshIcon size={15} />
-                        </span>
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {filtered.length > limit && (
-              <div className="p-3 text-center">
-                <Button variant="ghost" onClick={() => setLimit((l) => l + PAGE)}>
-                  Show more ({filtered.length - limit} left)
-                </Button>
-              </div>
-            )}
-            </div>
-          </Card>
+      {/* Tabs sit right on top of the list box, the active one merges into it. */}
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex items-end gap-4 font-ui text-[11px] uppercase tracking-wide text-muted">
+          <ScopeTabs
+            value={scope}
+            onChange={setScope}
+            counts={scopeCounts}
+          />
+          {list && notListed > 0 && (
+            <span className="pb-2 normal-case tracking-normal text-muted/80" title="Offline right now or not in the server list. My servers shows them with their status.">
+              {notListed} not in the list (offline?)
+            </span>
+          )}
+          {list && (
+            <span className="ml-auto pb-2">
+              {filtered.length} servers · {totalPlayers.toLocaleString()} players online
+              {loadedAt && ` · updated ${new Date(loadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}
+            </span>
+          )}
         </div>
-        {selected && (
-          <div className="flex w-[clamp(360px,45%,480px)] shrink-0 flex-col">
-            <ServerPanel
-              server={selected}
-              isFavorite={isFavorite}
-              onToggleFavorite={async () =>
-                onSettings(await api.toggleFavorite({ host: selected.host, port: selected.port, queryPort: selected.queryPort, name: selected.name }))
-              }
-              onRefresh={() => open(key(selected), selected.queryPort)}
-              onJoined={async () => onSettings(await api.getSettings())}
-              onClose={() => setSelected(null)}
-              note={settings.notes[key(selected)] ?? ''}
-              onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
-              enterFrom={enterFrom}
-              onDownloadStart={(ids) =>
-                setDownloadFor((prev) => {
-                  const address = key(selected);
-                  return prev?.address === address ? { address, ids: [...new Set([...prev.ids, ...ids])] } : { address, ids };
-                })
-              }
-            />
+        {/* The list box and the detail box start at the same height: column titles live inside the list box. */}
+        <div className="flex min-h-0 flex-1 gap-5">
+          <div className="@container flex min-w-0 flex-1 flex-col">
+            <Card className={`flex min-h-0 flex-1 flex-col overflow-hidden ${scope === 'all' ? 'rounded-tl-none' : ''}`}>
+              {/* Both reserve the scrollbar's room, so the titles line up with the rows. */}
+              <div className={`${GRID} h-list-head shrink-0 overflow-hidden border-b border-line px-4 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
+                <SortHeader label={<StarIcon />} title="Favourites first" k="fav" sort={sort} onSort={toggleSort} hideArrows />
+                <SortHeader label="Name" k="name" sort={sort} onSort={toggleSort} />
+                <span className={MEDIUM_UP}>
+                  <SortHeader label="Map" k="map" sort={sort} onSort={toggleSort} />
+                </span>
+                <SortHeader label="Ping" k="ping" sort={sort} onSort={toggleSort} align="right" />
+                <span className="hidden justify-end @3xl:flex">
+                  <SortHeader label="Mods" k="mods" sort={sort} onSort={toggleSort} align="right" />
+                </span>
+                <SortHeader label="Players" k="players" sort={sort} onSort={toggleSort} align="right" />
+                <span />
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+              {!list ? (
+                <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> Loading servers…</> : 'No server list.'}</div>
+              ) : filtered.length === 0 ? (
+                <div className="flex flex-col items-center gap-3 px-5 py-16 text-center">
+                  <SearchX className="size-8 text-muted/60" aria-hidden />
+                  <div className="text-ink">{search.trim() || filtersActive ? 'No servers match your filters.' : 'The server list is empty.'}</div>
+                  {(search.trim() || filtersActive) && (
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {filtersActive && (
+                        <Button variant="primary" onClick={resetFilters}>
+                          <RotateCcw className="size-4" aria-hidden />
+                          Reset filter
+                        </Button>
+                      )}
+                      {search.trim() && <Button onClick={() => setSearch('')}>Clear search</Button>}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <ul>
+                  {filtered.slice(0, limit).map((s) => (
+                    <li key={s.address}>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => open(s.address, s.queryPort)}
+                        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(s.address, s.queryPort)}
+                        className={`${GRID} relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none hover:bg-panel-2 focus-visible:bg-panel-2 ${
+                          selected && key(selected) === s.address ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
+                        }`}
+                      >
+                        {downloadFor?.address === s.address && (
+                          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-accent/15" aria-hidden>
+                            <span className="block h-full bg-accent transition-[width] duration-500" style={{ width: `${downloadShare ?? 0}%` }} />
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          title={favoriteSet.has(s.address) ? 'Remove from favourites' : 'Add to favourites'}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void toggleFavorite(s);
+                          }}
+                          className={`flex h-7 w-7 items-center justify-center rounded hover:bg-bg/60 ${favoriteSet.has(s.address) ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
+                        >
+                          <StarIcon />
+                        </button>
+                        <span className="min-w-0">
+                          <span className="flex items-center gap-2">
+                            {opening === s.address && <Spinner />}
+                            <span className="truncate" title={s.name}>
+                              {s.name}
+                            </span>
+                            {s.passwordProtected && <LockIcon />}
+                            {downloadFor?.address === s.address && (
+                              // Narrow list without the Mods column: the progress sits next to the name instead.
+                              <span className="inline-flex shrink-0 items-center gap-1 font-ui text-[11px] text-accent tabular-nums @3xl:hidden" title="Mods of this server are downloading">
+                                <ArrowDownToLine className="size-3" aria-hidden />
+                                {downloadShare ?? 0}%
+                              </span>
+                            )}
+                            {settings.notes[s.address] && (
+                              <span className="shrink-0 text-xs text-accent" title={`Your note: ${settings.notes[s.address]}`}>
+                                ✎
+                              </span>
+                            )}
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs text-muted">
+                            <span className="font-mono">{s.address}</span>
+                            <span className="@lg:hidden"> · {mapLabel(mapId(s.map))}</span>
+                            {s.perspective ? ` · ${s.perspective}` : ''}
+                            {s.gameTime ? ` · ${s.gameTime}` : ''}
+                            <WipeHint info={wipes.get(s.address)} />
+                          </span>
+                        </span>
+                        <span className={`min-w-0 font-mono text-[13px] ${MEDIUM_UP}`}>
+                          <span className="block truncate" title={mapLabel(mapId(s.map))}>
+                            {mapLabel(mapId(s.map))}
+                          </span>
+                          <PlayableIn server={s} speed={speed} />
+                        </span>
+                        <span className="text-right">
+                          <PingValue ms={pingOf(s)} />
+                        </span>
+                        <span className={`text-right ${WIDE_ONLY}`}>
+                          {downloadFor?.address === s.address ? <DownloadingBadge percent={downloadShare ?? 0} /> : <ModsBadge server={s} />}
+                        </span>
+                        <span className="text-right font-mono text-[13px] tabular-nums">
+                          {s.players}/{s.maxPlayers}
+                          <FillBar players={s.players} max={s.maxPlayers} />
+                          {s.queue ? <span className="block text-xs text-warn">+{s.queue} queue</span> : null}
+                        </span>
+                        <button
+                          type="button"
+                          title="Refresh this server"
+                          disabled={refreshing.has(s.address)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void refreshOne(s);
+                          }}
+                          className="flex h-7 w-7 items-center justify-center rounded text-muted hover:bg-bg/60 hover:text-accent disabled:text-accent"
+                        >
+                          <span className={refreshing.has(s.address) ? 'animate-spin' : ''}>
+                            <RefreshIcon size={15} />
+                          </span>
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {filtered.length > limit && (
+                <div className="p-3 text-center">
+                  <Button variant="ghost" onClick={() => setLimit((l) => l + PAGE)}>
+                    Show more ({filtered.length - limit} left)
+                  </Button>
+                </div>
+              )}
+              </div>
+            </Card>
           </div>
-        )}
+          {selected && (
+            <div className="flex w-[clamp(360px,45%,480px)] shrink-0 flex-col">
+              <ServerPanel
+                server={selected}
+                isFavorite={isFavorite}
+                onToggleFavorite={async () =>
+                  onSettings(await api.toggleFavorite({ host: selected.host, port: selected.port, queryPort: selected.queryPort, name: selected.name }))
+                }
+                onRefresh={() => open(key(selected), selected.queryPort)}
+                onJoined={async () => onSettings(await api.getSettings())}
+                onClose={() => setSelected(null)}
+                note={settings.notes[key(selected)] ?? ''}
+                onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
+                enterFrom={enterFrom}
+                onDownloadStart={(ids) =>
+                  setDownloadFor((prev) => {
+                    const address = key(selected);
+                    return prev?.address === address ? { address, ids: [...new Set([...prev.ids, ...ids])] } : { address, ids };
+                  })
+                }
+              />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -715,7 +717,7 @@ function ScopeTabs({
     { id: 'played', label: 'Played', count: counts.played, title: 'Servers you joined before' },
   ];
   return (
-    <div role="tablist" aria-label="Which servers" className="flex items-center gap-1">
+    <div role="tablist" aria-label="Which servers" className="flex items-end gap-0.5">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -724,7 +726,9 @@ function ScopeTabs({
           aria-selected={value === t.id}
           title={t.title}
           onClick={() => onChange(t.id)}
-          className={`rounded-md px-2.5 py-1 uppercase tracking-wide transition-colors ${value === t.id ? 'bg-panel-2 text-ink shadow-[inset_0_-2px_0_var(--color-accent)]' : 'hover:text-ink'}`}
+          className={`rounded-t-box px-4 py-2.5 uppercase tracking-wide transition-colors ${
+            value === t.id ? 'bg-panel text-ink shadow-[inset_0_2px_0_var(--color-accent)]' : 'bg-panel/40 hover:bg-panel/70 hover:text-ink'
+          }`}
         >
           {t.label}
           {t.count !== undefined && <span className="ml-1.5 text-muted/70">{t.count}</span>}
