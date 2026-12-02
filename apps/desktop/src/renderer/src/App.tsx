@@ -3,12 +3,14 @@ import { Compass, Settings as SettingsIcon, Star } from 'lucide-react';
 import { PuzzleTilted } from './components/icons';
 import type { GameId, GameMeta, PingStatus as PingProgress, Settings } from '../../shared/ipc';
 import { api } from './lib/api';
+import { setGameTheme } from './lib/theme';
 import { Spinner } from './components/ui';
 import { DownloadDock } from './components/DownloadManager';
 import { DzsaImport } from './components/DzsaImport';
 import { SetupHint } from './components/SetupCheck';
 import { UpdateHint } from './components/AppUpdate';
 import { SideNav, type NavItem } from './components/SideNav';
+import { ThemeWelcome } from './components/ThemePicker';
 import { ServersPage } from './pages/ServersPage';
 import { BrowsePage } from './pages/BrowsePage';
 import { RustBrowsePage } from './pages/RustBrowsePage';
@@ -33,6 +35,9 @@ export function App() {
   useEffect(() => {
     void api.listGames().then(setGames);
   }, []);
+
+  // Game theme follows the selected game (accent, fonts, effects); dark/light is separate (lib/theme.ts).
+  useEffect(() => setGameTheme(game), [game]);
 
   useEffect(() => {
     void api.getSettings().then((s) => {
@@ -78,6 +83,8 @@ export function App() {
         {page === 'settings' && <SettingsPage settings={settings} onSettings={setSettings} onOpenMods={() => setPage('mods')} />}
       </div>
       <DzsaImport onImported={async () => setSettings(await api.getSettings())} onShowServers={() => setPage('servers')} />
+      {/* After DzsaImport so it lies on top: the look is asked first, the DZSA import right after. */}
+      <ThemeWelcome />
     </div>
   );
 }
