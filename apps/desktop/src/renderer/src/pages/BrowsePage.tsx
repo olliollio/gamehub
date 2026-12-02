@@ -14,7 +14,7 @@ import { SortArrows } from '../components/SortHeader';
 import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
 import { isRoleplay } from '../lib/roleplay';
 import { getPinFilters, setPinFilters } from '../lib/prefs';
-import { SearchBar, type ActiveFilter, type JumpBackServer } from '../components/SearchBar';
+import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -371,30 +371,6 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     roleplay && { key: 'rp', label: 'Roleplay', clear: () => setRoleplay(false) },
   ].filter((f): f is ActiveFilter => !!f);
 
-  // "Jump back in": the last servers played, then favourites, with live numbers from the list.
-  const jumpBack = useMemo((): JumpBackServer[] => {
-    const byAddress = new Map((list?.servers ?? []).map((s) => [s.address, s]));
-    const seen = new Set<string>();
-    const out: JumpBackServer[] = [];
-    const add = (saved: { host: string; port: number; queryPort?: number; name?: string | null }, kind: JumpBackServer['kind']) => {
-      const address = key(saved);
-      if (seen.has(address) || out.length >= 4) return;
-      seen.add(address);
-      const live = byAddress.get(address);
-      out.push({
-        address,
-        queryPort: live?.queryPort ?? saved.queryPort,
-        name: live?.name ?? saved.name ?? address,
-        detail: live ? `${live.players}/${live.maxPlayers} · ${mapLabel(mapId(live.map))}` : 'Not in the list right now',
-        kind,
-        online: !!live,
-      });
-    };
-    for (const r of settings.recent) add(r, 'Played');
-    for (const f of settings.favorites) add(f, 'Favourite');
-    return out;
-  }, [list, settings.recent, settings.favorites]);
-
   const filterControls = (
     <div className="flex flex-col gap-filter-gap">
       <div className="flex flex-wrap items-center gap-2">
@@ -443,8 +419,6 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         activeFilters={activeFilters}
         onClearAll={resetFilters}
         filters={filterControls}
-        jumpBack={jumpBack}
-        onOpenServer={(address, queryPort) => void open(address, queryPort)}
         pinned={pinFilters}
         onPinnedChange={(on) => {
           setPinFilters(on);
