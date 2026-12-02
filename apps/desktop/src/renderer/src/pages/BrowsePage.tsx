@@ -620,7 +620,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
             </Card>
           </div>
           {selected && (
-            <div className="absolute inset-y-0 right-0 z-20 flex w-[min(26rem,92%)] flex-col rounded-box shadow-overlay @5xl/cols:static @5xl/cols:w-[clamp(360px,45%,480px)] @5xl/cols:shrink-0 @5xl/cols:shadow-none">
+            <div className="absolute inset-y-0 right-0 z-20 flex w-[min(26rem,92%)] flex-col rounded-box shadow-(--shadow-overlay) @5xl/cols:static @5xl/cols:w-[clamp(360px,45%,480px)] @5xl/cols:shrink-0 @5xl/cols:shadow-none">
               <ServerPanel
                 server={selected}
                 isFavorite={isFavorite}
