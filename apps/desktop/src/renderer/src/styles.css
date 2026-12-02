@@ -75,6 +75,7 @@
   --color-toggle-thumb-on: var(--color-accent-ink);
   /* Quick filter chips (Chip in components/ui.tsx). */
   --color-chip: var(--color-panel); /* off */
+  --color-chip-hover: var(--color-dropdown-trigger-open); /* off, pointed at: same as a dropdown button */
   --color-chip-text: var(--color-muted);
   --color-chip-on: color-mix(in srgb, var(--color-accent) 16%, transparent); /* on */
   --color-chip-text-on: var(--color-accent);
@@ -149,6 +150,7 @@ textarea {
   --color-dropdown-trigger: var(--color-panel-2);
   --color-dropdown-trigger-open: var(--color-line);
   --color-chip: var(--color-panel-2);
+  --color-chip-hover: var(--color-line);
 }
 .launch-bar {
   animation: launch-bar 1.4s ease-in-out infinite;
