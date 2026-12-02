@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Pin, PinOff, Search, X } from 'lucide-react';
+import { CloseButton } from './ui';
 
 /** A filter that is switched on, shown as a removable chip in the search bar. */
 export interface ActiveFilter {
@@ -155,15 +156,7 @@ export function SearchBar({
             <div className="search-panel relative mt-2 rounded-box border border-box-line bg-panel p-4">
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="font-ui text-[11px] tracking-wider text-muted uppercase">Filters</h3>
-                <button
-                  type="button"
-                  onClick={close}
-                  title="Close filters (Esc)"
-                  aria-label="Close filters"
-                  className="-my-1 -mr-1 flex size-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-ink"
-                >
-                  <X className="size-4" aria-hidden />
-                </button>
+                <CloseButton onClick={close} title="Close filters (Esc)" size="sm" className="-my-1 -mr-1" />
               </div>
               {filters}
             </div>
