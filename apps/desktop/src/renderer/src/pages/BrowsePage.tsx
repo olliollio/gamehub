@@ -13,6 +13,8 @@ import { ModPicker, normalizeModName, type ModChoice } from '../components/ModPi
 import { SortArrows } from '../components/SortHeader';
 import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
 import { isRoleplay } from '../lib/roleplay';
+import { getPinFilters, setPinFilters } from '../lib/prefs';
+import { SearchBar, type ActiveFilter, type JumpBackServer } from '../components/SearchBar';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -102,6 +104,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [opening, setOpening] = useState<string | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState<Set<string>>(new Set());
+  /** Filters always visible under the search (Settings → Always show filters) instead of in its panel. */
+  const [pinFilters, setPinFiltersState] = useState(getPinFilters);
   /** The server whose mods are downloading (started in the details column), shown with its progress in the list. */
   const [downloadFor, setDownloadFor] = useState<{ address: string; ids: string[] } | null>(null);
   const [downloadShare, setDownloadShare] = useState<number | null>(null);
@@ -336,7 +340,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     onSettings(await api.toggleFavorite({ host: s.host, port: s.port, queryPort: s.queryPort, name: s.name }));
   }
 
-  async function open(address: string, queryPort: number) {
+  async function open(address: string, queryPort?: number) {
     setOpening(address);
     setOpenError(null);
     const result = await api.queryServer(address, queryPort);
@@ -350,64 +354,115 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   }
 
   const isFavorite = selected ? favoriteSet.has(key(selected)) : false;
+
+  const label = (pairs: Array<[string, string]>, v: string) => pairs.find(([k]) => k === v)?.[1] ?? v;
+  /** Filters that are on, as removable chips for the search bar. */
+  const activeFilters: ActiveFilter[] = [
+    map !== 'all' && { key: 'map', label: mapLabel(map), clear: () => setMap('all') },
+    perspective !== 'all' && { key: 'perspective', label: `${perspective} only`, clear: () => setPerspective('all') },
+    mods !== 'all' && { key: 'mods', label: mods === 'modded' ? 'Modded' : 'Vanilla', clear: () => setMods('all') },
+    maxPing !== 0 && { key: 'ping', label: label(PING_LIMITS, String(maxPing)), clear: () => setMaxPing(0) },
+    minPlayers !== 0 && { key: 'players', label: label(MIN_PLAYERS, String(minPlayers)), clear: () => setMinPlayers(0) },
+    requiredMod !== '' && { key: 'mod', label: `Needs ${requiredMod}`, clear: () => setRequiredMod('') },
+    haveMods && { key: 'have', label: 'Mods I have', clear: () => setHaveMods(false) },
+    hideFull && { key: 'full', label: 'Not full', clear: () => setHideFull(false) },
+    hidePassword && { key: 'password', label: 'No password', clear: () => setHidePassword(false) },
+    freshWipe && { key: 'wipe', label: 'Fresh wipe', clear: () => setFreshWipe(false) },
+    roleplay && { key: 'rp', label: 'Roleplay', clear: () => setRoleplay(false) },
+  ].filter((f): f is ActiveFilter => !!f);
+
+  // "Jump back in": the last servers played, then favourites, with live numbers from the list.
+  const jumpBack = useMemo((): JumpBackServer[] => {
+    const byAddress = new Map((list?.servers ?? []).map((s) => [s.address, s]));
+    const seen = new Set<string>();
+    const out: JumpBackServer[] = [];
+    const add = (saved: { host: string; port: number; queryPort?: number; name?: string | null }, kind: JumpBackServer['kind']) => {
+      const address = key(saved);
+      if (seen.has(address) || out.length >= 4) return;
+      seen.add(address);
+      const live = byAddress.get(address);
+      out.push({
+        address,
+        queryPort: live?.queryPort ?? saved.queryPort,
+        name: live?.name ?? saved.name ?? address,
+        detail: live ? `${live.players}/${live.maxPlayers} · ${mapLabel(mapId(live.map))}` : 'Not in the list right now',
+        kind,
+        online: !!live,
+      });
+    };
+    for (const r of settings.recent) add(r, 'Played');
+    for (const f of settings.favorites) add(f, 'Favourite');
+    return out;
+  }, [list, settings.recent, settings.favorites]);
+
+  const filterControls = (
+    <div className="flex flex-col gap-filter-gap">
+      <div className="flex flex-wrap items-center gap-2">
+        <MapPicker value={map} onChange={setMap} groups={mapGroups} />
+        <Dropdown label="Perspective" className="w-36" icon={Eye} value={perspective} onChange={setPerspective} options={opts<Perspective>([['all', '1PP + 3PP'], ['1PP', '1PP only'], ['3PP', '3PP only']])} />
+        <Dropdown
+          label="Mods"
+          icon={Puzzle}
+          value={mods}
+          onChange={setMods}
+          className="w-48"
+          options={opts<ModFilter>([
+            ['all', 'Modded + vanilla'],
+            ['modded', 'Modded'],
+            ['vanilla', 'Vanilla'],
+          ])}
+        />
+        <Dropdown label="Ping" className="w-40" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
+        <Dropdown label="Players" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
+        <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
+      </div>
+      {/* Quick filters: one click each. Favourites / played are the tabs above the list, 1PP is in the Perspective dropdown. */}
+      <div className="flex min-h-9 flex-wrap items-center gap-2">
+        <Chip label="Mods I have" title="Only servers you can join without downloading anything" checked={haveMods} onChange={setHaveMods} />
+        <Chip label="Not full" title="Hide servers with no free slot" checked={hideFull} onChange={setHideFull} />
+        <Chip label="No password" title="Hide servers that need a password" checked={hidePassword} onChange={setHidePassword} />
+        <Chip label="Fresh wipe" title="Wiped within the last 7 days, going by the server name" checked={freshWipe} onChange={setFreshWipe} />
+        <Chip label="Roleplay" title="Roleplay servers, going by the server name (RP, Roleplay, Semi-RP …)" checked={roleplay} onChange={setRoleplay} />
+        {filtersActive && (
+          <Button variant="ghost" className="ml-auto" onClick={resetFilters} title="Set all filters back to their defaults">
+            <RotateCcw className="size-4" aria-hidden />
+            Clear all
+          </Button>
+        )}
+      </div>
+    </div>
+  );
   const totalPlayers = useMemo(() => (list?.servers ?? []).reduce((sum, s) => sum + s.players, 0), [list]);
 
   return (
     <div className="flex h-full flex-col gap-4 p-5">
-      {/* Search and filters span the full width; the server list and its detail panel share the room below. */}
-      <div className="flex items-center gap-3">
-        <input
-          placeholder="Search name or address"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="min-w-0 flex-1 rounded-md border border-line bg-field px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
-        />
-        <button
-          type="button"
-          onClick={load}
-          disabled={loading}
-          title="Reload server list"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink transition hover:brightness-110 disabled:opacity-50"
-        >
-          {loading ? <Spinner /> : <RefreshIcon />}
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-filter-gap">
-        <div className="flex flex-wrap items-center gap-2">
-          <MapPicker value={map} onChange={setMap} groups={mapGroups} />
-          <Dropdown label="Perspective" className="w-36" icon={Eye} value={perspective} onChange={setPerspective} options={opts<Perspective>([['all', '1PP + 3PP'], ['1PP', '1PP only'], ['3PP', '3PP only']])} />
-          <Dropdown
-            label="Mods"
-            icon={Puzzle}
-            value={mods}
-            onChange={setMods}
-            className="w-48"
-            options={opts<ModFilter>([
-              ['all', 'Modded + vanilla'],
-              ['modded', 'Modded'],
-              ['vanilla', 'Vanilla'],
-            ])}
-          />
-          <Dropdown label="Ping" className="w-40" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
-          <Dropdown label="Players" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
-          <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
-        </div>
-        {/* Quick filters: one click each. Favourites / played are the tabs above the list, 1PP is in the Perspective dropdown. */}
-        <div className="flex min-h-9 flex-wrap items-center gap-2">
-          <Chip label="Mods I have" title="Only servers you can join without downloading anything" checked={haveMods} onChange={setHaveMods} />
-          <Chip label="Not full" title="Hide servers with no free slot" checked={hideFull} onChange={setHideFull} />
-          <Chip label="No password" title="Hide servers that need a password" checked={hidePassword} onChange={setHidePassword} />
-          <Chip label="Fresh wipe" title="Wiped within the last 7 days, going by the server name" checked={freshWipe} onChange={setFreshWipe} />
-          <Chip label="Roleplay" title="Roleplay servers, going by the server name (RP, Roleplay, Semi-RP …)" checked={roleplay} onChange={setRoleplay} />
-          {filtersActive && (
-            <Button variant="ghost" className="ml-auto" onClick={resetFilters} title="Set all filters back to their defaults">
-              <RotateCcw className="size-4" aria-hidden />
-              Clear all
-            </Button>
-          )}
-        </div>
-      </div>
+      {/* Search spans the full width; the filters open in its panel (or sit under it when pinned). */}
+      <SearchBar
+        value={search}
+        onChange={setSearch}
+        activeFilters={activeFilters}
+        onClearAll={resetFilters}
+        filters={filterControls}
+        jumpBack={jumpBack}
+        onOpenServer={(address, queryPort) => void open(address, queryPort)}
+        pinned={pinFilters}
+        onPinnedChange={(on) => {
+          setPinFilters(on);
+          setPinFiltersState(on);
+        }}
+        actions={
+          <button
+            type="button"
+            onClick={load}
+            disabled={loading}
+            title="Reload server list"
+            aria-label="Reload server list"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink transition hover:brightness-110 disabled:opacity-50"
+          >
+            {loading ? <Spinner /> : <RefreshIcon />}
+          </button>
+        }
+      />
       <div className="-mt-1 flex items-center gap-4 font-ui text-[11px] uppercase tracking-wide text-muted">
         <ScopeTabs
           value={scope}
