@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -166,5 +166,32 @@ export function StarIcon() {
     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" />
     </svg>
+  );
+}
+
+const CLOSE_SIZES = { sm: 'size-7', md: 'size-8', lg: 'size-10' } as const;
+
+/** The X that closes a panel, dialog or overlay. Same look everywhere: a visible button, accent when pointed at. */
+export function CloseButton({
+  onClick,
+  title = 'Close',
+  size = 'md',
+  className = '',
+}: {
+  onClick: () => void;
+  title?: string;
+  size?: keyof typeof CLOSE_SIZES;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      className={`flex shrink-0 items-center justify-center rounded-md bg-close text-close-text transition-colors hover:bg-close-hover hover:text-close-text-hover focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none ${CLOSE_SIZES[size]} ${className}`}
+    >
+      <X className={size === 'lg' ? 'size-5' : 'size-4'} aria-hidden />
+    </button>
   );
 }

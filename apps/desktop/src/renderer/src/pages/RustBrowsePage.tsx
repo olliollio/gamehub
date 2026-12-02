@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CalendarClock, Gauge, Globe, Hammer, Pickaxe, RotateCcw, SearchX, Users, UsersRound, X } from 'lucide-react';
+import { CalendarClock, Gauge, Globe, Hammer, Pickaxe, RotateCcw, SearchX, Users, UsersRound } from 'lucide-react';
 import {
   DEFAULT_RUST_FILTER,
   isDefaultRustFilter,
@@ -13,7 +13,7 @@ import {
 } from '@gamehub/games';
 import type { BrowseList, BrowseServer, ServerDetails } from '../../../shared/ipc';
 import { api } from '../lib/api';
-import { Badge, Button, Card, Notice, Spinner, Toggle } from '../components/ui';
+import { Badge, Button, Card, CloseButton, Notice, Spinner, Toggle } from '../components/ui';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { SortArrows } from '../components/SortHeader';
 
@@ -328,9 +328,7 @@ function RustPanel({ server, onJoin, onClose }: { server: ServerDetails; onJoin:
       <Card className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
         <div className="flex items-start gap-3">
           <h2 className="min-w-0 flex-1 text-base font-semibold leading-snug">{server.name}</h2>
-          <button type="button" onClick={onClose} title="Close" className="rounded p-1 text-muted hover:bg-panel-2 hover:text-ink">
-            <X className="size-4" aria-hidden />
-          </button>
+          <CloseButton onClick={onClose} size="sm" />
         </div>
         {r && r.modes.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

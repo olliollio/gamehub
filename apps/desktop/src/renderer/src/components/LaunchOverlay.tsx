@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CloseButton } from './ui';
 
 export type LaunchPhase = 'starting' | 'running' | 'slow';
 
@@ -14,14 +15,7 @@ export function LaunchOverlay({ phase, serverName, onClose, onCancel }: { phase:
   const text = TEXT[phase];
   return (
     <div role="dialog" aria-modal="true" aria-label={text.title} className="fixed inset-0 z-50 flex items-center justify-center bg-good/25 backdrop-blur-[3px]">
-      <button
-        type="button"
-        onClick={onClose}
-        title="Close"
-        className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-bg/60 text-xl text-ink hover:bg-bg/90"
-      >
-        ✕
-      </button>
+      <CloseButton onClick={onClose} size="lg" className="absolute top-4 right-4" />
       <div className="w-[440px] rounded-xl border border-good/50 bg-bg/85 p-8 text-center shadow-2xl">
         <div className="text-2xl font-semibold tracking-wide text-good">{text.title}</div>
         <div className="mt-2 truncate text-sm text-ink" title={serverName}>
