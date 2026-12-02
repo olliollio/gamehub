@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ProfilesView } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { Button, Input, Notice } from './ui';
+import { Dropdown } from './Dropdown';
 
 const OTHER = '__other__';
 
@@ -45,32 +46,31 @@ export function ProfileField({ value, onChange }: { value: string; onChange: (na
     <div className="space-y-2">
       <span className="text-sm text-muted">DayZ profile and in-game name</span>
       <div className="flex gap-2">
-        <select
-          aria-label="DayZ profile"
-          className="min-w-0 flex-1 rounded-md border border-line bg-field px-3 py-2 text-sm text-ink outline-none focus:border-accent"
-          value={selectValue}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v === OTHER) {
-              setCustom(true);
-              onChange('');
-            } else {
-              setCustom(false);
-              onChange(v);
-            }
-          }}
-        >
-          <option value="">Let DayZ choose (no -name)</option>
-          {profiles.map((p) => (
-            <option key={p.name} value={p.name}>
-              {p.name}
-              {p.location === 'main' ? ' (main profile)' : ''}
-              {p.hasKeybinds ? '' : ' (no own keybinds)'}
-            </option>
-          ))}
-          <option value={OTHER}>Another name…</option>
-        </select>
-        <Button variant="ghost" onClick={() => api.openProfilesFolder()} title={view?.profilesDir}>
+        <div className="min-w-0 flex-1">
+          <Dropdown
+            label="DayZ profile"
+            className="w-full"
+            value={selectValue}
+            onChange={(v) => {
+              if (v === OTHER) {
+                setCustom(true);
+                onChange('');
+              } else {
+                setCustom(false);
+                onChange(v);
+              }
+            }}
+            options={[
+              { value: '', label: 'Let DayZ choose (no -name)' },
+              ...profiles.map((p) => ({
+                value: p.name,
+                label: `${p.name}${p.location === 'main' ? ' (main profile)' : ''}${p.hasKeybinds ? '' : ' (no own keybinds)'}`,
+              })),
+              { value: OTHER, label: 'Another name…' },
+            ]}
+          />
+        </div>
+        <Button className="shrink-0" onClick={() => api.openProfilesFolder()} title={view?.profilesDir}>
           Open folder
         </Button>
       </div>
