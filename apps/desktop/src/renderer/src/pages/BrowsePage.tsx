@@ -136,6 +136,16 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     void load();
   }, [load]);
 
+  // The "Steam is not running" note goes away by itself once Steam has started.
+  useEffect(() => {
+    if (steamRunning) return;
+    const timer = setInterval(async () => {
+      const env = await api.getEnvironment().catch(() => null);
+      if (env?.steamApiReady) setSteamRunning(true);
+    }, 5_000);
+    return () => clearInterval(timer);
+  }, [steamRunning]);
+
   // Right after the first start the quick speed test is still running: pick up its result.
   useEffect(() => {
     if (speed !== null) return;
@@ -419,7 +429,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
 
       {error && <Notice tone="bad">{error}</Notice>}
       {!steamRunning && (
-        <Notice tone="warn">Steam is not running. The server list works without it, but you need Steam to download mods and join a server. Start Steam, then press Reload.</Notice>
+        <Notice tone="warn">Steam is not running. The server list works without it, but you need Steam to download mods and join a server. Start Steam; this note goes away by itself.</Notice>
       )}
       {openError && <Notice tone="bad">{openError}</Notice>}
 
