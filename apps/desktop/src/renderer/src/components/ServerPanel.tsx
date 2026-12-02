@@ -46,7 +46,8 @@ const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 
 
 /** Icon buttons in the header (refresh, close): square tile, accent on hover. */
 /** Small icon buttons in the details toolbar. */
-const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-panel-2';
+/** Toolbar buttons of the details column: same look as its close button (visible at rest, accent when pointed at). */
+const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-close-hover hover:text-close-text-hover';
 
 export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote, enterFrom, onDownloadStart }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
@@ -306,18 +307,18 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       <header className="relative border-b border-line">
         <span data-flash aria-hidden className="pointer-events-none absolute inset-0 rounded-t-box bg-accent/15 opacity-0" />
         {/* Same height and bottom line as the server list's column titles next to it. */}
-        <div className="relative flex h-list-head items-center gap-1 border-b border-line px-3.5">
+        <div className="relative flex h-list-head items-center gap-1.5 border-b border-line px-3.5">
           <button
             type="button"
             onClick={onToggleFavorite}
             title={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
             aria-label={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
             aria-pressed={isFavorite}
-            className={`${TOOL_BUTTON} ${isFavorite ? 'text-accent' : 'text-muted hover:text-ink'}`}
+            className={`${TOOL_BUTTON} ${isFavorite ? 'bg-close-hover text-close-text-hover' : 'bg-close text-close-text'}`}
           >
             <StarIcon />
           </button>
-          <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={`${TOOL_BUTTON} text-muted hover:text-ink`}>
+          <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={`${TOOL_BUTTON} bg-close text-close-text`}>
             <RefreshCw className="size-4" aria-hidden />
           </button>
           {onClose && (
