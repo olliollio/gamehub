@@ -15,6 +15,7 @@ import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
 import { isRoleplay } from '../lib/roleplay';
 import { getPinFilters, setPinFilters } from '../lib/prefs';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
+import { useHoverGlide } from '../components/HoverGlide';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -98,6 +99,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setRoleplay(false);
   };
   const [sort, setSort] = useState<Sort>({ key: 'players', dir: -1 });
+  const rowGlide = useHoverGlide<HTMLDivElement>();
   const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<ServerDetails | null>(null);
   const [enterFrom, setEnterFrom] = useState<'above' | 'below' | undefined>(undefined);
@@ -501,15 +503,18 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                   )}
                 </div>
               ) : (
+                <div ref={rowGlide.ref} {...rowGlide.handlers} className="relative">
+                  {rowGlide.highlight}
                 <ul>
                   {filtered.slice(0, limit).map((s) => (
                     <li key={s.address}>
                       <div
                         role="button"
                         tabIndex={0}
+                        data-glide
                         onClick={() => open(s.address, s.queryPort)}
                         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(s.address, s.queryPort)}
-                        className={`${GRID} relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none hover:bg-panel-2 focus-visible:bg-panel-2 ${
+                        className={`${GRID} relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none focus-visible:bg-panel-2 ${
                           selected && key(selected) === s.address ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
                         }`}
                       >
@@ -592,6 +597,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                     </li>
                   ))}
                 </ul>
+                </div>
               )}
               {filtered.length > limit && (
                 <div className="p-3 text-center">

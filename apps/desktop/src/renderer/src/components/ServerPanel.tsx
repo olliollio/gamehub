@@ -7,6 +7,7 @@ import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
 import { useAnimate, useReducedMotion } from 'motion/react';
 import { ProgressBar } from './DownloadManager';
 import { rememberModSizes } from '../lib/mod-format';
+import { useHoverGlide } from './HoverGlide';
 import { Badge, Button, Card, CloseButton, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
@@ -66,6 +67,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const [closing, setClosing] = useState(false);
   // Missing mods first by default; 'order' = the server's own load order.
   const [sort, setSort] = useState<SortState<ModSortKey>>({ key: 'status', desc: false });
+  const modGlide = useHoverGlide<HTMLDivElement>();
   /** Download speed measured on this PC, for "about 12 min" (null until a first download). */
   const [speed, setSpeed] = useState<DownloadEstimate | null>(null);
 
@@ -351,6 +353,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
         {mods.length === 0 ? (
           <p className="p-5 text-muted">This server runs without mods.</p>
         ) : (
+          <div ref={modGlide.ref} {...modGlide.handlers} className="relative">
+          {modGlide.highlight}
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-panel text-left font-ui text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -364,7 +368,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
                 const p = progress[m.workshopId];
                 const pct = p && p.bytesTotal > 0 ? Math.round((p.bytesDone / p.bytesTotal) * 100) : null;
                 return (
-                  <tr key={m.workshopId} className="border-t border-line/60 hover:bg-panel-2">
+                  <tr key={m.workshopId} data-glide className="relative border-t border-line/60">
                     <td className="px-4 py-2">
                       <button type="button" className="text-left hover:text-accent" onClick={() => api.openWorkshopPage(m.workshopId)}>
                         {m.name || m.workshopId}
@@ -382,6 +386,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
       {onSaveNote && (
