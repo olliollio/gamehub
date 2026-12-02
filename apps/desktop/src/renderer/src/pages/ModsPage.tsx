@@ -91,6 +91,18 @@ export function ModsPage() {
     void load();
   }, [load]);
 
+  // The "Steam is not running" note goes away by itself: while Steam is missing, look every 5 s
+  // and reload the mod list once Steam is there.
+  const steamMissing = overview ? !overview.steamReady : false;
+  useEffect(() => {
+    if (!steamMissing) return;
+    const timer = setInterval(async () => {
+      const env = await api.getEnvironment().catch(() => null);
+      if (env?.steamApiReady) void load();
+    }, 5_000);
+    return () => clearInterval(timer);
+  }, [steamMissing, load]);
+
   // Re-read the overview when a download finishes, so sizes and update states are fresh.
   const doneCount = queue?.items.filter((i) => i.state === 'done').length ?? 0;
   const lastDone = useRef(doneCount);
