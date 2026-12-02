@@ -98,6 +98,8 @@
   --radius-dropdown: 0.5rem; /* rounded-dropdown */
   --radius-dropdown-item: 0.25rem; /* rounded-dropdown-item */
   --shadow-dropdown: 0 18px 40px -12px rgb(0 0 0 / 0.75), 0 4px 12px -4px rgb(0 0 0 / 0.5); /* shadow-dropdown */
+  /* Panel lying over the list (server details in a narrow window). */
+  --shadow-overlay: -24px 0 48px -12px rgb(0 0 0 / 0.7); /* shadow-overlay */
   /* Filter bar on the Browse page. */
   --spacing-filter-y: 0.625rem; /* py-filter-y: inner height of dropdowns */
   --spacing-filter-gap: 0.875rem; /* gap-filter-gap: space between the filter rows */
@@ -110,6 +112,36 @@
   --font-display: var(--font-sans);
   --font-ui: 'JetBrains Mono Variable', 'Cascadia Mono', Consolas, monospace;
   --font-mono: 'JetBrains Mono Variable', 'Cascadia Mono', Consolas, monospace;
+}
+
+/*
+ * Light mode (Olli, 2026-12-02). lib/theme.ts sets data-mode="light" on <html>. Only base surfaces,
+ * text, status colours and shadows change here; everything built from them (chips, dropdowns,
+ * switches, close buttons...) follows by itself. The game theme below adjusts its accent.
+ */
+:root[data-mode='light'] {
+  --color-bg: #e9e8e0;
+  --color-panel: #f7f6f0;
+  --color-panel-2: #ecebe3;
+  --color-line: #d6d5ca;
+  --color-ink: #1c1e18;
+  --color-muted: #63655a;
+  --color-field: #ffffff;
+  --color-warn: #a86a12;
+  --color-bad: #c03a2b;
+  --color-good: #3f7d22;
+  --color-scrim: #1c1e18;
+  --shadow-dropdown: 0 18px 40px -12px rgb(28 30 24 / 0.25), 0 4px 12px -4px rgb(28 30 24 / 0.12);
+  --shadow-overlay: -20px 0 40px -12px rgb(28 30 24 / 0.25);
+}
+
+/*
+ * Game themes: data-game on <html> (lib/theme.ts). Each game sets its accent, fonts and effects,
+ * for dark (default) and light. DayZ's dark accent is the default in @theme above.
+ */
+:root[data-game='dayz'][data-mode='light'] {
+  --color-accent: #5c7a12; /* darker green: readable on light surfaces */
+  --color-accent-ink: #ffffff;
 }
 
 html,

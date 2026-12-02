@@ -3,6 +3,7 @@ import type { EnvironmentStatus, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { Badge, Button, Card, Input, SwitchRow } from '../components/ui';
 import { ProfileField } from '../components/ProfileField';
+import { ThemePicker } from '../components/ThemePicker';
 import { SetupCheck } from '../components/SetupCheck';
 import { UpdateCard } from '../components/AppUpdate';
 import { getPinFilters, getScanLan, setPinFilters, setScanLan } from '../lib/prefs';
@@ -48,6 +49,14 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
       <h1 className="text-lg font-semibold">Settings</h1>
 
       <SetupCheck />
+
+      <Card className="space-y-4 p-5">
+        <div>
+          <h2 className="text-sm font-semibold">Theme</h2>
+          <p className="mt-1 text-xs text-muted">System follows Windows, e.g. light during the day and dark in the evening.</p>
+        </div>
+        <ThemePicker />
+      </Card>
 
       <Card className="space-y-4 p-5">
         <h2 className="text-sm font-semibold">Game folders</h2>
