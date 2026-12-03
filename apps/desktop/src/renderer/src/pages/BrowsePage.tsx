@@ -316,13 +316,13 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     return { favorites: settings.favorites.filter(keep), played: settings.recent.filter(keep) };
   }, [list, search, settings.favorites, settings.recent]);
   const unlistedHere = scope === 'favorites' ? unlisted.favorites : scope === 'played' ? unlisted.played : [];
-  // Saved servers in the list that the search or filters hide: said under the Favorites / Played tab,
+  // Saved servers that the search or filters hide: said under the Favorites / Played tab,
   // otherwise it looks as if they were gone.
   const hiddenSaved = useMemo(() => {
     if (!list || (scope !== 'favorites' && scope !== 'played')) return 0;
-    const saved = scope === 'favorites' ? favoriteSet : recentSet;
-    return list.servers.filter((s) => saved.has(s.address)).length - filtered.length;
-  }, [list, scope, favoriteSet, recentSet, filtered]);
+    const saved = scope === 'favorites' ? settings.favorites : settings.recent;
+    return Math.max(0, new Set(saved.map(key)).size - filtered.length - unlistedHere.length);
+  }, [list, scope, settings.favorites, settings.recent, filtered, unlistedHere]);
   // Tab counts follow the filters, so a tab shows exactly as many servers as its number says.
   const scopeCounts = useMemo(
     () => ({
