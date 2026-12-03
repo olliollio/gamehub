@@ -57,7 +57,9 @@ async function refresh(): Promise<void> {
       const entries = await fetchPopulatedServers(config.steamApiKey, GAMES.dayz.steamAppId);
       dayz.applySteamList(entries);
       log.info(`[dayz] ${entries.length} populated servers`);
-      await crawlRound(dayz, { concurrency: config.crawlConcurrency, ttlMs: config.modListTtlMs }, log);
+      // MOD_CRAWL=0 where the host blocks outgoing UDP (Mittwald): every query would only time out
+      // and hold up the next list refresh. The app then reads mods when a server is opened.
+      if (process.env['MOD_CRAWL'] !== '0') await crawlRound(dayz, { concurrency: config.crawlConcurrency, ttlMs: config.modListTtlMs }, log);
       // Download sizes for the "playable in about 12 min" hint in the app. Kept in the snapshot,
       // so a restart asks Steam only for new mods; known sizes are re-read once a week
       // (they change little, and only when a mod updates).
