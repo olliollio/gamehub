@@ -15,6 +15,11 @@ const api = import.meta.env.GAMEHUB_API_URL;
     Download for Windows
   </a>
   <span class="meta" data-version>Checking the latest version…</span>
+  <!-- GameHub is new and not yet code-signed, so browsers and Windows warn once. -->
+  <span class="meta hint" data-download-hint hidden>
+    New and not yet signed, so your browser or Windows may warn once. Chrome: open Downloads and choose
+    “Download anyway”. Windows: “More info” → “Run anyway”.
+  </span>
 </div>
 
 <script>
@@ -32,6 +37,7 @@ const api = import.meta.env.GAMEHUB_API_URL;
     .then((release) => {
       if (!release?.version) return show('Coming soon · Windows 10 and 11');
       buttons.forEach((b) => b.removeAttribute('aria-disabled'));
+      document.querySelectorAll<HTMLElement>('[data-download-hint]').forEach((h) => (h.hidden = false));
       const date = release.releaseDate ? ' · ' + new Date(release.releaseDate).toLocaleDateString() : '';
       show(`Version ${release.version}${date} · Windows 10 and 11`);
     })
@@ -43,5 +49,9 @@ const api = import.meta.env.GAMEHUB_API_URL;
     display: flex;
     flex-direction: column;
     gap: 10px;
+  }
+  .hint {
+    max-width: 38ch;
+    font-size: 12px;
   }
 </style>
