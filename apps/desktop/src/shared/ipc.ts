@@ -420,6 +420,8 @@ export interface ModOverviewEntry {
   attention: 'outdated' | 'missing' | 'failed' | null;
   /** Unsubscribed but still on disk: Steam removes it when GameHub closes. */
   removalPending: boolean;
+  /** A map (terrain) mod, from its Workshop tags or a well-known map name. */
+  isMap: boolean;
 }
 
 export interface ModOverview {

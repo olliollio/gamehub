@@ -18,6 +18,8 @@ pub struct Details {
     pub file_size: Option<u64>,
     /// The Workshop preview image, already sized for a thumbnail; only Steam's image hosts.
     pub preview_url: Option<String>,
+    /// Tagged as a map (terrain) on the Workshop.
+    pub is_map: bool,
 }
 
 #[derive(Default)]
@@ -90,11 +92,30 @@ pub async fn fetch_details(http: &reqwest::Client, ids: &[String]) -> DetailsRes
                     time_updated: num(d.get("time_updated")),
                     file_size: num(d.get("file_size")),
                     preview_url: d.get("preview_url").and_then(Value::as_str).and_then(thumbnail_url),
+                    is_map: has_map_tag(&d),
                 },
             );
         }
     }
     out
+}
+
+/// DayZ Workshop items carry tags like {"tag": "Terrain"}; maps use "Terrain" (some authors "Map").
+fn has_map_tag(d: &Value) -> bool {
+    d.get("tags").and_then(Value::as_array).is_some_and(|tags| {
+        tags.iter().filter_map(|t| t.get("tag").and_then(Value::as_str)).any(|t| matches!(t.trim().to_lowercase().as_str(), "terrain" | "map" | "maps"))
+    })
+}
+
+/// Well-known community maps, for mods whose Workshop entry has no map tag.
+const KNOWN_MAPS: [&str; 16] = [
+    "deerisle", "namalsk", "banov", "bitterroot", "esseker", "chiemsee", "takistan", "pripyat", "rostow", "valning", "alteria", "iztek", "melkart", "anastara", "swansisland", "onforin",
+];
+
+/// A map mod by its name (case and spaces ignored), e.g. "Deer Isle", "Namalsk Island".
+pub fn name_looks_like_map(name: &str) -> bool {
+    let n: String = name.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase();
+    KNOWN_MAPS.iter().any(|m| n.contains(m))
 }
 
 /// Steam's image hosts (also allowed by the page's Content-Security-Policy).
@@ -176,5 +197,21 @@ mod tests {
         );
         assert!(thumbnail_url("https://evil.example/x.png").is_none());
         assert!(thumbnail_url("http://images.steamusercontent.com/ugc/1/").is_none());
+    }
+}
+
+#[cfg(test)]
+mod map_tests {
+    use super::*;
+
+    #[test]
+    fn map_tag_and_names() {
+        let d: Value = serde_json::json!({ "tags": [{ "tag": "Mechanics" }, { "tag": "Terrain" }] });
+        assert!(has_map_tag(&d));
+        assert!(!has_map_tag(&serde_json::json!({ "tags": [{ "tag": "Weapon" }] })));
+        assert!(!has_map_tag(&serde_json::json!({})));
+        assert!(name_looks_like_map("Deer Isle"));
+        assert!(name_looks_like_map("@Namalsk Island"));
+        assert!(!name_looks_like_map("CF"));
     }
 }
