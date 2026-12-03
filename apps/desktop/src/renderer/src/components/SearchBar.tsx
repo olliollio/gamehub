@@ -73,9 +73,10 @@ export function SearchBar({
 
   return (
     <div onKeyDown={onKeyDown}>
-      <div className="flex items-center gap-3">
+      {/* The buttons stretch to the field's height. */}
+      <div className="flex items-stretch gap-3">
         <div
-          className={`flex min-w-0 flex-1 cursor-text flex-wrap items-center gap-1.5 rounded-md border bg-field py-1.5 pr-2 pl-3 transition-colors ${
+          className={`flex min-h-14 min-w-0 flex-1 cursor-text flex-wrap items-center gap-2 rounded-md border bg-field py-2 pr-3 pl-4 transition-colors ${
             panelOpen ? 'border-accent' : 'border-line hover:border-muted/60'
           }`}
           onMouseDown={(e) => {
@@ -85,7 +86,7 @@ export function SearchBar({
             }
           }}
         >
-          <Search className="size-4 shrink-0 text-muted" aria-hidden />
+          <Search className="size-5 shrink-0 text-muted" aria-hidden />
           {!pinned &&
             activeFilters.map((f) => (
               <span key={f.key} className="inline-flex items-center gap-1 rounded-chip bg-chip-on py-0.5 pr-1 pl-2.5 font-ui text-[12px] text-chip-text-on">
@@ -110,7 +111,7 @@ export function SearchBar({
             placeholder={activeFilters.length > 0 && !pinned ? 'Search…' : pinned ? 'Search name or address' : 'Search or filter…'}
             aria-label="Search servers"
             aria-expanded={panelOpen}
-            className="min-w-[10rem] flex-1 bg-transparent py-1 text-sm text-ink outline-none placeholder:text-muted/60"
+            className="min-w-[10rem] flex-1 bg-transparent py-1 text-base text-ink outline-none placeholder:text-muted/70"
           />
           {!pinned && activeFilters.length > 1 && (
             <button type="button" onClick={onClearAll} title="Remove all filters" className="rounded px-1.5 py-0.5 font-ui text-[11px] text-muted hover:text-ink">
@@ -129,7 +130,7 @@ export function SearchBar({
           }}
           aria-pressed={pinned}
           title={pinned ? 'Unpin filters: show them only when the search is open' : 'Pin filters: always show them under the search'}
-          className={`flex h-10 shrink-0 items-center gap-1.5 rounded-md px-3 font-ui text-[12px] transition-colors ${
+          className={`flex shrink-0 items-center gap-1.5 rounded-md px-4 font-ui text-[12px] transition-colors ${
             pinned ? 'bg-chip-on text-chip-text-on' : 'bg-panel text-muted hover:text-ink'
           }`}
         >
