@@ -96,3 +96,4 @@ export function App() {
       <ThemeWelcome />
     </div>
   );
+}
