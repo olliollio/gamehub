@@ -4,7 +4,7 @@ import { api, formatBytes } from '../lib/api';
 import { Check, ChevronRight, Clock, Copy, RefreshCw } from 'lucide-react';
 import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
-import { useAnimate, useReducedMotion } from 'motion/react';
+import { useAnimate } from 'motion/react';
 import { ProgressBar } from './DownloadManager';
 import { modsText, rememberModSizes } from '../lib/mod-format';
 import { useHoverGlide } from './HoverGlide';
@@ -26,8 +26,6 @@ interface Props {
   /** The player's own note for this server. */
   note?: string;
   onSaveNote?: (text: string) => void;
-  /** Where the new server sits in the list relative to the previous one; the panel slides in from there. */
-  enterFrom?: 'above' | 'below';
   /** Mods of this server were queued for download (so the server list can show the progress). */
   onDownloadStart?: (workshopIds: string[]) => void;
 }
@@ -50,7 +48,7 @@ const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 
 /** Toolbar buttons of the details column: same look as its close button (visible at rest, accent when pointed at). */
 const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-close-hover hover:text-close-text-hover';
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote, enterFrom, onDownloadStart }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote, onDownloadStart }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
@@ -99,23 +97,11 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setJoinQueued(false);
   }, [server.host, server.port]);
 
-  // Make a server change visible, but calmly (Olli, 2026-12-03): a short fade with a tiny drift from
-  // where the new server sits in the list, and a faint accent glow on the header.
-  // With "reduce motion" switched on in Windows only the fade and the glow stay.
+  // The slide in and out on a server change lives around the panel (BrowsePage); here only the header
+  // lights up briefly in the accent colour.
   const [scope, animate] = useAnimate<HTMLDivElement>();
-  const reduceMotion = useReducedMotion();
-  // Layout effect: start before the browser paints, so the new content never flashes up unanimated.
   useLayoutEffect(() => {
-    const el = scope.current;
-    if (!el) return;
-    el.style.opacity = '0';
-    const y = reduceMotion ? 0 : enterFrom === 'above' ? -4 : enterFrom === 'below' ? 4 : 0;
-    const x = reduceMotion || enterFrom ? 0 : 4;
-    // Clear the transform afterwards: a transformed parent would pin the fixed launch overlay to the panel.
-    void animate(el, { opacity: [0, 1], x: [x, 0], y: [y, 0] }, { duration: reduceMotion ? 0.12 : 0.22, ease: [0.25, 0.1, 0.25, 1] }).then(() => {
-      el.style.transform = '';
-    });
-    void animate('[data-flash]', { opacity: [0.5, 0] }, { duration: 0.6, ease: 'easeOut' });
+    void animate('[data-flash]', { opacity: [1, 0] }, { duration: 0.9, ease: 'easeOut' });
   }, [server.host, server.port]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => rememberModSizes(server.mods.map((m) => [m.workshopId, m.size])), [server.mods]);
@@ -307,7 +293,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       <div className="min-h-0 flex-1 overflow-y-auto">
       {/* Toolbar over the name (Olli, 2026-12-01): favourite and refresh left, close right; name and info get the full width. */}
       <header className="relative border-b border-line">
-        <span data-flash aria-hidden className="pointer-events-none absolute inset-0 rounded-t-box bg-accent/10 opacity-0" />
+        <span data-flash aria-hidden className="pointer-events-none absolute inset-0 rounded-t-box bg-accent/15 opacity-0" />
         {/* Same height and bottom line as the server list's column titles next to it. */}
         <div className="relative flex h-list-head items-center gap-1.5 border-b border-line px-3.5">
           <button
