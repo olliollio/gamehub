@@ -99,9 +99,9 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setJoinQueued(false);
   }, [server.host, server.port]);
 
-  // Make a server change visible: the panel slides in from where the new server sits in the list
-  // (from the right when that is unknown) and the header lights up in the accent colour.
-  // With "reduce motion" switched on in Windows only the fade and the light-up stay.
+  // Make a server change visible, but calmly (Olli, 2026-12-03): a short fade with a tiny drift from
+  // where the new server sits in the list, and a faint accent glow on the header.
+  // With "reduce motion" switched on in Windows only the fade and the glow stay.
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const reduceMotion = useReducedMotion();
   // Layout effect: start before the browser paints, so the new content never flashes up unanimated.
@@ -109,13 +109,13 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     const el = scope.current;
     if (!el) return;
     el.style.opacity = '0';
-    const y = reduceMotion ? 0 : enterFrom === 'above' ? -12 : enterFrom === 'below' ? 12 : 0;
-    const x = reduceMotion || enterFrom ? 0 : 12;
+    const y = reduceMotion ? 0 : enterFrom === 'above' ? -4 : enterFrom === 'below' ? 4 : 0;
+    const x = reduceMotion || enterFrom ? 0 : 4;
     // Clear the transform afterwards: a transformed parent would pin the fixed launch overlay to the panel.
-    void animate(el, { opacity: [0, 1], x: [x, 0], y: [y, 0] }, { duration: reduceMotion ? 0.12 : 0.2, ease: 'easeOut' }).then(() => {
+    void animate(el, { opacity: [0, 1], x: [x, 0], y: [y, 0] }, { duration: reduceMotion ? 0.12 : 0.22, ease: [0.25, 0.1, 0.25, 1] }).then(() => {
       el.style.transform = '';
     });
-    void animate('[data-flash]', { opacity: [1, 0] }, { duration: 0.9, ease: 'easeOut' });
+    void animate('[data-flash]', { opacity: [0.5, 0] }, { duration: 0.6, ease: 'easeOut' });
   }, [server.host, server.port]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => rememberModSizes(server.mods.map((m) => [m.workshopId, m.size])), [server.mods]);
@@ -307,7 +307,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       <div className="min-h-0 flex-1 overflow-y-auto">
       {/* Toolbar over the name (Olli, 2026-12-01): favourite and refresh left, close right; name and info get the full width. */}
       <header className="relative border-b border-line">
-        <span data-flash aria-hidden className="pointer-events-none absolute inset-0 rounded-t-box bg-accent/15 opacity-0" />
+        <span data-flash aria-hidden className="pointer-events-none absolute inset-0 rounded-t-box bg-accent/10 opacity-0" />
         {/* Same height and bottom line as the server list's column titles next to it. */}
         <div className="relative flex h-list-head items-center gap-1.5 border-b border-line px-3.5">
           <button
