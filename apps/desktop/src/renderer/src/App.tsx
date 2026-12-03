@@ -10,6 +10,7 @@ import { DzsaImport } from './components/DzsaImport';
 import { SetupHint } from './components/SetupCheck';
 import { UpdateHint } from './components/AppUpdate';
 import { SideNav, type NavItem } from './components/SideNav';
+import { CompassNeedle } from './components/NavIcons';
 import { ThemeWelcome } from './components/ThemePicker';
 import { GameBar } from './components/GameBar';
 import { BrowsePage, SHOW_FAVORITES_EVENT } from './pages/BrowsePage';
@@ -20,8 +21,10 @@ import { SettingsPage } from './pages/SettingsPage';
 type Page = 'browse' | 'mods' | 'settings';
 
 const NAV: Array<NavItem<Page>> = [
-  { id: 'browse', label: 'Browse', icon: Compass, pop: { rotate: [0, -35, 15, 0], scale: [1, 1.12, 1] } },
-  { id: 'mods', label: 'Mods', icon: PuzzleUpright, pop: { rotate: [0, -14, 10, 0], y: [0, -2, 0] } },
+  // Moves when an item becomes active (Olli, 2026-12-03): Browse turns only its needle a quarter turn
+  // clockwise, Mods and Settings turn the whole icon; all with the same timing and the same little bump.
+  { id: 'browse', label: 'Browse', icon: Compass, animatedIcon: CompassNeedle, pop: { scale: [1, 1.12, 1] } },
+  { id: 'mods', label: 'Mods', icon: PuzzleUpright, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
   { id: 'settings', label: 'Settings', icon: SettingsIcon, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
 ];
 
