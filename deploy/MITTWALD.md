@@ -42,6 +42,7 @@ mStudio has no field for environment variables, so the settings are two files in
   TRUST_PROXY=1            # Mittwald's front server sets X-Forwarded-For (rate limit per player)
   SERVE_UPDATES=1          # no Caddy here: the service serves updates/win/ itself
   UPDATES_DIR=updates
+  MOD_CRAWL=0              # Mittwald blocks outgoing UDP, so the service cannot read mod lists
   ```
 - `.env` with `STEAM_API_KEY=...` (a copy of the local `apps/api/.env`, never in the repository).
   The service also reads `~/.config/node/.env` if that exists.
@@ -61,7 +62,8 @@ SSH (`mittnitectl job restart`, `mittnitectl job status`, `mittnitectl job logs`
 
 Domains → add the subdomain `gamehub-api.ollio.de` → target: the Node.js app. TLS certificate:
 Let's Encrypt (mStudio does it). Check: https://gamehub-api.ollio.de/health shows the server count
-after a few minutes, and `withModList` grows (mod lists are read from the game servers over UDP).
+after a few minutes. `withModList` stays 0 on Mittwald: outgoing UDP to the game servers is blocked
+(seen 3 Dec 2026), so the list has no mod badges and the app reads a server's mods when it is opened.
 
 ## 6. Installer and updates
 
