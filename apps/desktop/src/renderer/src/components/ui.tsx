@@ -50,9 +50,13 @@ const badgeTones: Record<Tone, string> = {
   accent: 'text-accent bg-accent/15',
 };
 
-export function Badge({ tone = 'muted', children }: { tone?: Tone; children: ReactNode }) {
+export function Badge({ tone = 'muted', title, children }: { tone?: Tone; title?: string; children: ReactNode }) {
   // Test: pills without a frame; the tone's fill carries the colour (border-box-line is transparent).
-  return <span className={`inline-flex items-center rounded border border-box-line px-1.5 py-0.5 font-ui text-[11px] whitespace-nowrap ${badgeTones[tone]}`}>{children}</span>;
+  return (
+    <span title={title} className={`inline-flex items-center rounded border border-box-line px-1.5 py-0.5 font-ui text-[11px] whitespace-nowrap ${badgeTones[tone]}`}>
+      {children}
+    </span>
+  );
 }
 
 export function Notice({ tone = 'warn', children }: { tone?: Tone; children: ReactNode }) {
