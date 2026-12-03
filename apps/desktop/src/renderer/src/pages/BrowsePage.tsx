@@ -943,10 +943,15 @@ function UnlistedRow({
 function ModsBadge({ server: s }: { server: BrowseServer }) {
   if (s.modCount === null) return <span className="text-xs text-muted">{s.modded ? 'mods ?' : ''}</span>;
   if (s.modCount === 0) return <Badge>Vanilla</Badge>;
-  if (s.missingMods === 0) return <Badge tone="good">{s.modCount} mods ready</Badge>;
+  if (s.missingMods === 0)
+    return (
+      <Badge tone="good" title={`All ${s.modCount} mods are installed`}>
+        Ready
+      </Badge>
+    );
   return (
-    <Badge tone="warn">
-      {s.missingMods}/{s.modCount} missing
+    <Badge tone="warn" title={`${s.missingMods} of ${s.modCount} mods missing`}>
+      {s.missingMods}/{s.modCount}
     </Badge>
   );
 }
