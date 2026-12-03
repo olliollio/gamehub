@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { DownloadEstimate, DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Check, ChevronRight, Clock, Copy, RefreshCw } from 'lucide-react';
+import { Check, ChevronRight, CircleArrowUp, CircleCheck, CircleX, Clock, Copy, RefreshCw } from 'lucide-react';
 import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
 import { useAnimate } from 'motion/react';
@@ -34,12 +34,55 @@ interface Props {
   onAutoJoin?: () => void;
 }
 
-const statusBadge: Record<ServerMod['status'], { tone: 'good' | 'warn' | 'bad' | 'accent'; label: string }> = {
-  installed: { tone: 'good', label: 'Installed' },
-  outdated: { tone: 'warn', label: 'Update' },
-  missing: { tone: 'bad', label: 'Missing' },
-  downloading: { tone: 'accent', label: 'Downloading' },
+const STATUS_LABEL: Record<ServerMod['status'], string> = {
+  installed: 'Installed',
+  outdated: 'Update needed',
+  missing: 'Missing',
+  downloading: 'Downloading',
 };
+
+/** A mod's state as an icon in a circle (the text is the tooltip); a progress ring while it downloads. */
+function ModStatusIcon({ status, percent }: { status: ServerMod['status']; percent: number | null }) {
+  const label = status === 'downloading' && percent !== null ? `${STATUS_LABEL[status]} ${percent}%` : STATUS_LABEL[status];
+  const icon =
+    status === 'installed' ? (
+      <CircleCheck className="size-[18px] text-good" aria-hidden />
+    ) : status === 'missing' ? (
+      <CircleX className="size-[18px] text-bad" aria-hidden />
+    ) : status === 'outdated' ? (
+      <CircleArrowUp className="size-[18px] text-warn" aria-hidden />
+    ) : (
+      <ProgressRing percent={percent} />
+    );
+  return (
+    <span className="inline-flex" title={label} role="img" aria-label={label}>
+      {icon}
+    </span>
+  );
+}
+
+function ProgressRing({ percent }: { percent: number | null }) {
+  const r = 7.25;
+  const length = 2 * Math.PI * r;
+  const known = percent !== null;
+  return (
+    <svg viewBox="0 0 18 18" className={`size-[18px] -rotate-90 text-accent ${known ? '' : 'animate-spin'}`} aria-hidden>
+      <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeOpacity={0.25} strokeWidth="1.75" />
+      <circle
+        cx="9"
+        cy="9"
+        r={r}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeDasharray={length}
+        strokeDashoffset={length * (1 - (known ? Math.max(percent, 3) : 25) / 100)}
+        className="transition-[stroke-dashoffset] duration-500"
+      />
+    </svg>
+  );
+}
 
 type ModSortKey = 'order' | 'name' | 'size' | 'status';
 
@@ -379,11 +422,10 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
                       </span>
                     </td>
                     <td className="px-2 py-2 font-mono text-[11px] whitespace-nowrap text-muted">{formatBytes(m.size)}</td>
-                    <td className="px-4 py-2 text-right">
-                      <Badge tone={statusBadge[m.status].tone}>
-                        {statusBadge[m.status].label}
-                        {m.status === 'downloading' && pct !== null ? ` ${pct}%` : ''}
-                      </Badge>
+                    <td className="px-4 py-2">
+                      <span className="flex justify-end">
+                        <ModStatusIcon status={m.status} percent={pct} />
+                      </span>
                     </td>
                   </tr>
                 );
