@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 
 export interface Config {
@@ -24,9 +25,14 @@ const int = (value: string | undefined, fallback: number): number => {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 };
 
-/** Reads configuration from the environment; `.env` in the working directory is loaded if present. */
+/**
+ * Reads configuration from the environment. Loaded if present: `.env` in the working directory, and
+ * `~/.config/node/.env`, where Mittwald keeps the settings of a Node.js app (outside the web folder).
+ */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  if (env === process.env && existsSync('.env')) process.loadEnvFile('.env');
+  if (env === process.env) {
+    for (const file of ['.env', path.join(homedir(), '.config', 'node', '.env')]) if (existsSync(file)) process.loadEnvFile(file);
+  }
   const steamApiKey = env['STEAM_API_KEY']?.trim();
   if (!steamApiKey) throw new Error('STEAM_API_KEY is not set (put it into apps/api/.env)');
   return {

@@ -11,6 +11,7 @@ coverage/
 Thumbs.db
 smoke-out/
 apps/api/data/
+apps/api/bundle/
 
 # Server deployment
 deploy/.env
