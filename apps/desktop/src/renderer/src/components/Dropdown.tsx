@@ -158,7 +158,8 @@ export function DropdownItem({
         onClick={onSelect}
         className={`relative flex w-full items-center gap-2.5 rounded-dropdown-item px-2.5 py-2 text-left text-sm outline-none ${selected ? 'text-dropdown-selected' : active ? 'text-ink' : 'text-ink/80'}`}
       >
-        {active && <motion.span layoutId="dropdown-highlight" transition={GLIDE} className="absolute inset-0 rounded-dropdown-item bg-dropdown-highlight" aria-hidden />}
+        {/* The highlight glides across other items: -z-10 keeps it under every text (the panel is the stacking context). */}
+        {active && <motion.span layoutId="dropdown-highlight" transition={GLIDE} className="absolute inset-0 -z-10 rounded-dropdown-item bg-dropdown-highlight" aria-hidden />}
         {Icon && <Icon className={`relative size-4 shrink-0 ${selected ? '' : 'text-muted'}`} aria-hidden />}
         <span className="relative min-w-0 flex-1 truncate">{label}</span>
         {meta !== undefined && <span className="relative shrink-0 text-xs text-muted tabular-nums">{meta}</span>}
