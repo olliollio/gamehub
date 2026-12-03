@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:ollio": "node scripts/build-ollio.mjs",
     "preview": "astro preview"
   },
   "dependencies": {

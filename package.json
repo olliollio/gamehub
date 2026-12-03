@@ -1,7 +1,7 @@
 {
   "name": "gamehub",
   "private": true,
-  "description": "GameHub – DayZ server browser and mod launcher",
+  "description": "GameHub \u2013 DayZ server browser and mod launcher",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -17,6 +17,7 @@
     "dist": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run dist -w @gamehub/desktop",
     "web": "npm --prefix website install --no-audit --no-fund && npm --prefix website run dev",
     "api": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run dev -w @gamehub/api",
+    "api:bundle": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run bundle -w @gamehub/api",
     "tauri:dev": "npm run dev"
   },
   "overrides": {

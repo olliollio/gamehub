@@ -3,10 +3,12 @@ interface Props {
   big?: boolean;
 }
 const { big = false } = Astro.props;
+// The GameHub server: the same domain on the VPS, its own address elsewhere (see astro.config.mjs).
+const api = import.meta.env.GAMEHUB_API_URL;
 ---
 
 <div class="dl">
-  <a class:list={['btn', { 'btn--big': big }]} href="/download/windows" data-download aria-disabled="true">
+  <a class:list={['btn', { 'btn--big': big }]} href={`${api}/download/windows`} data-download data-api={api} aria-disabled="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"></path>
     </svg>
@@ -24,7 +26,8 @@ const { big = false } = Astro.props;
   const labels = document.querySelectorAll<HTMLElement>('[data-version]');
   const show = (text: string) => labels.forEach((l) => (l.textContent = text));
 
-  fetch('/v1/app/latest')
+  const api = buttons[0]?.dataset.api ?? '';
+  fetch(`${api}/v1/app/latest`)
     .then((r) => (r.ok ? (r.json() as Promise<Release>) : null))
     .then((release) => {
       if (!release?.version) return show('Coming soon · Windows 10 and 11');

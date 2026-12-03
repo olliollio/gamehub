@@ -22,7 +22,8 @@ npm run build      # writes the finished site to website/dist/
 npm run preview    # optional: look at the built version on http://localhost:4321
 ```
 
-`dist/` can be served by any web server. On the VPS, Caddy serves `deploy/site/` today (the small
+`dist/` can be served by any web server. For the test phase on ollio.de/gamehub use
+`npm run build:ollio` instead (see deploy/MITTWALD.md). On the VPS, Caddy serves `deploy/site/` today (the small
 placeholder page); switching it to this site is a later step.
 
 ## Where things are

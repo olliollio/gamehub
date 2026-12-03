@@ -89,6 +89,8 @@ log.info(`[start] ${dayz.size} DayZ servers from ${db ? 'database' : 'snapshot'}
 const server = createHttpServer(rust ? { dayz, rust } : { dayz }, {
   trustProxy: process.env['TRUST_PROXY'] === '1',
   releases: new ReleaseReader(config.updatesDir),
+  // SERVE_UPDATES=1: this process serves the update files itself (no Caddy in front, e.g. Mittwald).
+  updatesDir: process.env['SERVE_UPDATES'] === '1' ? config.updatesDir : null,
 });
 server.listen(config.port, config.host, () => log.info(`[http] listening on http://${config.host}:${config.port}`));
 

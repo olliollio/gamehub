@@ -1,4 +1,7 @@
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import path from 'node:path';
 import { GAMES, isGameId, type GameId } from '@gamehub/games';
 import type { ReleaseReader } from './releases.js';
 import type { BaseStore, ServerStore } from './store.js';
@@ -12,7 +15,16 @@ export interface HttpOptions {
   now?: () => number;
   /** Serves the latest desktop release (`/v1/app/latest`, `/download/windows`). */
   releases?: ReleaseReader;
+  /**
+   * Folder with the update files (`win/latest.json`, `win/GameHub-Setup-<version>.exe`), served at
+   * `/updates/win/...`. Needed where no web server in front serves them (Mittwald); behind Caddy it
+   * stays unset and Caddy serves the folder itself.
+   */
+  updatesDir?: string | null;
 }
+
+/** Only these names are served from the update folder: no paths, no dotfiles. */
+const UPDATE_FILE = /^\/updates\/win\/([\w+-][\w.+-]*\.(?:exe|json))$/;
 
 /** One store per game; `/v1/servers` without a game stays an alias for DayZ. */
 export type GameStores = Partial<Record<GameId, BaseStore<unknown>>> & { dayz: ServerStore };
@@ -62,6 +74,8 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
     }
 
     if (url.pathname === '/v1/app/latest' || url.pathname === '/download/windows') {
+      // The download page may live on another domain (ollio.de/gamehub) and asks for the version.
+      if (url.pathname === '/v1/app/latest') res.setHeader('Access-Control-Allow-Origin', '*');
       void (options.releases?.latest() ?? Promise.resolve(null)).then(
         (release) => {
           if (!release) return send(res, 404, { error: 'no release yet' });
@@ -70,6 +84,29 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
           res.end();
         },
         () => send(res, 500, { error: 'internal error' }),
+      );
+      return;
+    }
+
+    const updateFile = options.updatesDir ? url.pathname.match(UPDATE_FILE)?.[1] : undefined;
+    if (updateFile) {
+      const file = path.join(options.updatesDir!, 'win', updateFile);
+      void stat(file).then(
+        (info) => {
+          if (!info.isFile()) return send(res, 404, { error: 'not found' });
+          const json = updateFile.endsWith('.json');
+          res.writeHead(200, {
+            'Content-Type': json ? 'application/json; charset=utf-8' : 'application/octet-stream',
+            'Content-Length': String(info.size),
+            // latest.json must be read fresh; an installer's name carries its version and never changes.
+            'Cache-Control': json ? 'no-cache' : 'public, max-age=604800',
+          });
+          if (req.method === 'HEAD') return res.end();
+          createReadStream(file)
+            .on('error', () => res.destroy())
+            .pipe(res);
+        },
+        () => send(res, 404, { error: 'not found' }),
       );
       return;
     }

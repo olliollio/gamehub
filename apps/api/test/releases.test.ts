@@ -86,6 +86,49 @@ describe('release endpoints', () => {
     }
   });
 
+  it('serves update files itself when asked to (no web server in front)', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'updates-'));
+    mkdirSync(path.join(dir, 'win'));
+    writeFileSync(path.join(dir, 'win', 'latest.json'), LATEST_JSON);
+    writeFileSync(path.join(dir, 'win', 'GameHub-Setup-0.3.0.exe'), 'MZ-installer');
+    writeFileSync(path.join(dir, 'win', '.env'), 'STEAM_API_KEY=secret');
+    writeFileSync(path.join(dir, 'secret.json'), '{}');
+    const server = createHttpServer(new ServerStore(dir, 1000), { releases: new ReleaseReader(dir), updatesDir: dir });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const json = await fetch(`${base}/updates/win/latest.json`);
+      expect(json.status).toBe(200);
+      expect(json.headers.get('cache-control')).toBe('no-cache');
+      expect(await json.json()).toMatchObject({ version: '0.3.0' });
+      const exe = await fetch(`${base}/updates/win/GameHub-Setup-0.3.0.exe`);
+      expect(exe.headers.get('content-type')).toBe('application/octet-stream');
+      expect(await exe.text()).toBe('MZ-installer');
+      expect((await fetch(`${base}/updates/win/.env`)).status).toBe(404);
+      expect((await fetch(`${base}/updates/win/missing.exe`)).status).toBe(404);
+      expect((await fetch(`${base}/updates/win/..%2Fsecret.json`)).status).toBe(404);
+      expect((await fetch(`${base}/updates/secret.json`)).status).toBe(404);
+      const latest = await fetch(`${base}/v1/app/latest`);
+      expect(latest.headers.get('access-control-allow-origin')).toBe('*');
+    } finally {
+      server.close();
+    }
+  });
+
+  it('does not serve update files unless configured', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'updates-'));
+    mkdirSync(path.join(dir, 'win'));
+    writeFileSync(path.join(dir, 'win', 'latest.json'), LATEST_JSON);
+    const server = createHttpServer(new ServerStore(dir, 1000), { releases: new ReleaseReader(dir) });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      expect((await fetch(`${base}/updates/win/latest.json`)).status).toBe(404);
+    } finally {
+      server.close();
+    }
+  });
+
   it('answers 404 when no update folder is configured', async () => {
     expect(await new ReleaseReader(null).latest()).toBeNull();
   });

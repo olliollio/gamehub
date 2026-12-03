@@ -75,6 +75,10 @@ docker compose exec -T db pg_dump -U gamehub gamehub | gzip > /root/gamehub-$(da
 
 The data can always be rebuilt from Steam within an hour, so losing it is annoying (crawled mod lists, statistics), not fatal.
 
+## Without a VPS (test phase)
+
+See [MITTWALD.md](MITTWALD.md): the service runs as one Node.js file on Mittwald hosting.
+
 ## Without Docker (development)
 
 `npm run api` still works without a database: state then goes to JSON files in `apps/api/data`. Set `DATABASE_URL=postgres://...` to use Postgres locally; an existing JSON snapshot is taken over on the first start.
