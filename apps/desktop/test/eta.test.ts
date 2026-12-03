@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { downloadSeconds, formatWait, formatWaitShort } from '../src/renderer/src/lib/eta';
-import { missingBytes } from '../src/main/server-list';
-import { vi } from 'vitest';
-
-vi.mock('electron', () => ({ app: { isPackaged: false }, net: { isOnline: () => true } }));
 
 describe('download time estimates', () => {
   it('needs a speed', () => {
@@ -20,13 +16,5 @@ describe('download time estimates', () => {
     expect(formatWait(181 * 60)).toBe('about 3 h');
     expect(formatWaitShort(130 * 60)).toBe('2 h 10');
     expect(formatWaitShort(20)).toBe('<1 min');
-  });
-
-  it('adds up only missing mods and gives up on unknown sizes', () => {
-    const installed = new Set(['1']);
-    expect(missingBytes(['1', '2', '3'], installed, { '2': 100, '3': 50 })).toBe(150);
-    expect(missingBytes(['1', '2', '3'], installed, { '2': 100 })).toBeNull();
-    expect(missingBytes(['1'], installed, {})).toBe(0);
-    expect(missingBytes(null, installed, {})).toBeNull();
   });
 });

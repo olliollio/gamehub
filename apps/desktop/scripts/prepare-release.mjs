@@ -1,4 +1,4 @@
-// Collects a signed release build into apps/desktop-tauri/release for upload to the server:
+// Collects a signed release build into apps/desktop/release for upload to the server:
 //   GameHub-Setup-<version>.exe  the installer (renamed: no spaces in the download address)
 //   latest.json                  what installed copies read to find and verify the update
 //

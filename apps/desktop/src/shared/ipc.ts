@@ -3,9 +3,9 @@ import type { GameId, GameMeta, RustServerInfo } from '@gamehub/games';
 export type { GameId, GameMeta } from '@gamehub/games';
 
 /**
- * Contract between the Electron main process and the renderer. The preload script
- * exposes exactly these methods as `window.gamehub`; every call goes through
- * `ipcRenderer.invoke('gamehub:<method>', ...args)` and is validated in main.
+ * Contract between the interface and the Rust backend. src/bridge.ts provides exactly these
+ * methods as `window.gamehub`; each calls a Tauri command in src-tauri/src/lib.rs, which
+ * checks its arguments.
  */
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };

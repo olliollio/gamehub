@@ -1,17 +1,18 @@
-//! Takes over the Electron app's data on the first start, so favourites, notes, settings, mod
-//! history and the DZSA import state carry over. The files have the same format in both apps.
-//! Copies only (Electron keeps working), and only when this app has no settings yet.
+//! Takes over the data of earlier GameHub builds on the first start (the Electron app and the
+//! "GameHub Tauri Test" trial), so favourites, notes, settings, mod history and the DZSA import
+//! state carry over. The files have the same format. Copies only, and only when this app has no
+//! settings yet; the newest of the old folders wins.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 const FILES: [&str; 6] = ["settings.json", "mod-update-stamps.json", "mod-usage.json", "download-speed.json", "dzsa-import.json", "dzsa-folder.json"];
 
-/// Where the Electron app keeps its data: installed builds use the product name, development
-/// builds the package name.
+/// Where earlier builds kept their data: the Electron app (installed builds use the product
+/// name, development builds the package name) and the Tauri trial (its identifier).
 pub fn electron_dirs() -> Vec<PathBuf> {
     let Some(appdata) = std::env::var_os("APPDATA").map(PathBuf::from) else { return Vec::new() };
-    vec![appdata.join("GameHub"), appdata.join("@gamehub").join("desktop")]
+    vec![appdata.join("GameHub"), appdata.join("@gamehub").join("desktop"), appdata.join("app.gamehub.launcher.tauri-trial")]
 }
 
 /// Copies the data of the candidate folder whose settings.json changed last. Returns the folder
