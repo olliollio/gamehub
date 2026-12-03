@@ -6,6 +6,7 @@ import { Badge, Button, Card, Checkbox, HoldToDeleteButton, Input, Notice, Spinn
 import { useDownloadQueue } from '../components/DownloadManager';
 import { useHoverGlide } from '../components/HoverGlide';
 import { showContextMenu } from '../components/ContextMenu';
+import { ModThumb } from '../components/ModThumb';
 import { ArrowDownToLine, Copy, ExternalLink, FolderOpen, ShieldCheck, Trash2 } from 'lucide-react';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 
@@ -386,16 +387,21 @@ export function ModsPage() {
                     <Checkbox label={`Select ${r.name ?? r.workshopId}`} checked={selected.has(r.workshopId)} onChange={() => toggle(r.workshopId)} />
                   </td>
                   <td className="w-full max-w-0 px-3 py-2">
-                    <div className="truncate" title={r.name ?? r.workshopId}>
-                      {r.name ?? <span className="text-muted">Unnamed mod</span>}
-                    </div>
-                    <div className="font-mono text-[11px] text-muted">{r.workshopId}</div>
-                    {/* Only while the "Used on" column is hidden (narrow window); otherwise it would say the same twice. */}
-                    {needsAttention(r) && (
-                      <div className="@4xl:hidden">
-                        <NeededFor row={r} />
+                    <div className="flex items-center gap-3">
+                      <ModThumb workshopId={r.workshopId} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate" title={r.name ?? r.workshopId}>
+                          {r.name ?? <span className="text-muted">Unnamed mod</span>}
+                        </div>
+                        <div className="font-mono text-[11px] text-muted">{r.workshopId}</div>
+                        {/* Only while the "Used on" column is hidden (narrow window); otherwise it would say the same twice. */}
+                        {needsAttention(r) && (
+                          <div className="@4xl:hidden">
+                            <NeededFor row={r} />
+                          </div>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </td>
                   <td className="px-3 py-2">
                     <StatusCell row={r} />
