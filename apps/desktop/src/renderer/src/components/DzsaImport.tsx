@@ -142,14 +142,17 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
         ) : (
           <>
             <div className="text-xs uppercase tracking-wide text-good">Import finished</div>
-            <h2 className="mt-1 text-xl font-semibold">Your servers are in GameHub</h2>
-            <p className="mt-3 text-sm text-muted">
-              Added {result.favourites} favourite{result.favourites === 1 ? '' : 's'} and {result.recent} recently played server
-              {result.recent === 1 ? '' : 's'}.
-              {result.skipped > 0
-                ? ` ${result.skipped} saved server${result.skipped === 1 ? ' no longer answers' : 's no longer answer'} (offline or moved) and ${result.skipped === 1 ? 'was' : 'were'} left out.`
-                : ''}
-            </p>
+            <h2 className="mt-1 text-xl font-semibold">{result.favourites + result.recent > 0 ? 'Your servers are in GameHub' : 'Nothing new to import'}</h2>
+            <ul className="mt-5 space-y-2">
+              <ResultRow label="Favorite servers" added={result.favourites} known={result.favouritesKnown} />
+              <ResultRow label="Recently played servers" added={result.recent} known={result.recentKnown} />
+            </ul>
+            {result.skipped > 0 && (
+              <p className="mt-4 text-sm text-muted">
+                {result.skipped} saved server{result.skipped === 1 ? ' no longer answers' : 's no longer answer'} (offline, closed or moved) and{' '}
+                {result.skipped === 1 ? 'was' : 'were'} left out.
+              </p>
+            )}
             <div className="mt-6 flex justify-end gap-3">
               <Button variant="ghost" onClick={() => setOpen(false)}>
                 Close
@@ -168,6 +171,18 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
         )}
       </div>
     </div>
+  );
+}
+
+function ResultRow({ label, added, known }: { label: string; added: number; known: number }) {
+  return (
+    <li className="flex items-center justify-between gap-4 rounded-box border border-box-line bg-bg px-4 py-2.5 text-sm">
+      <span>{label}</span>
+      <span className="font-ui text-[12px] text-muted">
+        <span className={`font-semibold tabular-nums ${added > 0 ? 'text-accent' : ''}`}>{added} new</span>
+        {known > 0 && <span> · {known} already in GameHub</span>}
+      </span>
+    </li>
   );
 }
 

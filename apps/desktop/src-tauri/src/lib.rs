@@ -1032,9 +1032,13 @@ async fn pick_dzsa_folder(app: tauri::AppHandle, state: State<'_, AppState>) -> 
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct DzsaImportResult {
     favourites: usize,
     recent: usize,
+    /// Found and reachable, but already in GameHub.
+    favourites_known: usize,
+    recent_known: usize,
     skipped: usize,
 }
 
@@ -1045,7 +1049,7 @@ struct DzsaImportResult {
 async fn run_dzsa_import(state: State<'_, AppState>) -> Result<DzsaImportResult, ()> {
     let data = state.dzsa.read();
     if !data.found {
-        return Ok(DzsaImportResult { favourites: 0, recent: 0, skipped: 0 });
+        return Ok(DzsaImportResult { favourites: 0, recent: 0, favourites_known: 0, recent_known: 0, skipped: 0 });
     }
     let from_list = match state.list.lock().await.fetch().await {
         Ok(list) => list.game_ports(),
@@ -1097,11 +1101,13 @@ async fn run_dzsa_import(state: State<'_, AppState>) -> Result<DzsaImportResult,
     };
     let favourites: Vec<SavedServer> = data.favourites.iter().filter_map(|e| to_saved(e, None)).collect();
     let recent: Vec<SavedServer> = data.recent.iter().filter_map(|r| to_saved(&r.endpoint, Some(r.joined))).collect();
+    let (fav_found, recent_found) = (favourites.len(), recent.len());
     let (fav_added, recent_added) = state.settings().import_servers(favourites, recent);
     let skipped = endpoints.iter().filter(|e| !resolved.contains_key(&e.key())).count();
     state.dzsa.mark_imported(now_ms() as f64);
-    log::info!("[DZSA] imported {fav_added} favourites, {recent_added} recent, {skipped} offline skipped");
-    Ok(DzsaImportResult { favourites: fav_added, recent: recent_added, skipped })
+    let (fav_known, recent_known) = (fav_found.saturating_sub(fav_added), recent_found.saturating_sub(recent_added));
+    log::info!("[DZSA] imported {fav_added} favourites, {recent_added} recent ({fav_known} + {recent_known} already in GameHub), {skipped} offline skipped");
+    Ok(DzsaImportResult { favourites: fav_added, recent: recent_added, favourites_known: fav_known, recent_known, skipped })
 }
 
 /// Watches whether DayZ runs; pings pause meanwhile so the game's connection stays clean.

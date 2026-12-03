@@ -456,6 +456,9 @@ export interface DzsaImportResult {
   /** New entries added (servers already in GameHub are not counted). */
   favourites: number;
   recent: number;
+  /** Found and reachable, but already in GameHub (so nothing to add). */
+  favouritesKnown: number;
+  recentKnown: number;
   /** Servers that did not answer, so their game port is unknown. */
   skipped: number;
 }
