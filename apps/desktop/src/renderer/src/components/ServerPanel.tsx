@@ -28,6 +28,9 @@ interface Props {
   onSaveNote?: (text: string) => void;
   /** Mods of this server were queued for download (so the server list can show the progress). */
   onDownloadStart?: (workshopIds: string[]) => void;
+  /** Join right away once shown (right-click "Join server" in the list); onAutoJoin confirms it was started. */
+  autoJoin?: boolean;
+  onAutoJoin?: () => void;
 }
 
 const statusBadge: Record<ServerMod['status'], { tone: 'good' | 'warn' | 'bad' | 'accent'; label: string }> = {
@@ -48,7 +51,7 @@ const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 
 /** Toolbar buttons of the details column: same look as its close button (visible at rest, accent when pointed at). */
 const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-close-hover hover:text-close-text-hover';
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote, onDownloadStart }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
@@ -232,6 +235,13 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     if (!closed.ok) return setMessage({ tone: 'bad', text: closed.error });
     await join(true, true);
   }
+
+  useEffect(() => {
+    if (!autoJoin) return;
+    onAutoJoin?.();
+    void join();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request
+  }, [autoJoin]);
 
   async function join(dayzClosed = false, versionConfirmed = false) {
     if (joining || launch || closing) return;
