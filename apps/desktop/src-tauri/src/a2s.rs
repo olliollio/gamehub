@@ -346,7 +346,12 @@ pub async fn query_dayz_server(host: &str, game_port: u16, query_port: Option<u1
     };
     // No mod list is not "offline": the info answer above already proved the server is up.
     let addr = resolve(host, query_port).await?;
-    match request(addr, A2S_RULES, timeout).await.and_then(|raw| parse_rules(&raw)) {
+    // Rules take more packets than info, so busy lines lose them more often: one retry.
+    let mut rules = request(addr, A2S_RULES, timeout).await.and_then(|raw| parse_rules(&raw));
+    if rules.is_err() {
+        rules = request(addr, A2S_RULES, timeout).await.and_then(|raw| parse_rules(&raw));
+    }
+    match rules {
         Ok(rules) => Ok(DayZQuery { query_port, info, dayz: decode_dayz_rules(&rules), rules_error: None }),
         Err(e) => Ok(DayZQuery { query_port, info, dayz: None, rules_error: Some(e) }),
     }

@@ -7,6 +7,8 @@ use std::time::Duration;
 const DETAILS_URL: &str = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/";
 /// Steam silently drops items beyond roughly 100 per request.
 const CHUNK: usize = 100;
+/// Requests running at the same time.
+const PARALLEL: usize = 3;
 
 #[derive(Debug, Clone)]
 pub struct Details {
@@ -42,35 +44,35 @@ pub async fn fetch_details(http: &reqwest::Client, ids: &[String]) -> DetailsRes
         }
     }
     let mut out = DetailsResult::default();
+    // A few requests at a time: many parallel ones (hundreds of mods at start) get slow or refused.
+    let limit = std::sync::Arc::new(tokio::sync::Semaphore::new(PARALLEL));
     let mut jobs = tokio::task::JoinSet::new();
     for chunk in unique.chunks(CHUNK) {
         let chunk = chunk.to_vec();
         let http = http.clone();
+        let limit = limit.clone();
         jobs.spawn(async move {
-            let mut form: Vec<(String, String)> = vec![("itemcount".into(), chunk.len().to_string())];
-            form.extend(chunk.iter().enumerate().map(|(i, id)| (format!("publishedfileids[{i}]"), id.clone())));
-            let body = form.iter().map(|(k, v)| format!("{}={}", urlencode(k), urlencode(v))).collect::<Vec<_>>().join("&");
-            let res = http
-                .post(DETAILS_URL)
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .body(body)
-                .timeout(Duration::from_secs(10))
-                .send()
-                .await;
-            let parsed: Result<Value, String> = match res {
-                Ok(r) if r.status().is_success() => r.json().await.map_err(|e| e.to_string()),
-                Ok(r) => Err(format!("HTTP {}", r.status().as_u16())),
-                Err(e) => Err(e.to_string()),
-            };
+            let _slot = limit.acquire_owned().await;
+            let mut parsed = request_chunk(&http, &chunk).await;
+            if parsed.is_err() {
+                tokio::time::sleep(Duration::from_millis(1500)).await;
+                parsed = request_chunk(&http, &chunk).await;
+            }
             (chunk, parsed)
         });
     }
     while let Some(Ok((chunk, parsed))) = jobs.join_next().await {
-        let list = parsed.ok().and_then(|v| v.get("response")?.get("publishedfiledetails")?.as_array().cloned());
-        let Some(list) = list else {
-            log::warn!("[Workshop] details request failed");
-            out.failed.extend(chunk);
-            continue;
+        let list = match parsed {
+            Ok(v) => v.get("response").and_then(|r| r.get("publishedfiledetails")).and_then(Value::as_array).cloned().ok_or_else(|| "unexpected answer".to_string()),
+            Err(e) => Err(e),
+        };
+        let list = match list {
+            Ok(list) => list,
+            Err(e) => {
+                log::warn!("[Workshop] details request failed for {} mods: {e}", chunk.len());
+                out.failed.extend(chunk);
+                continue;
+            }
         };
         for d in list {
             let id = match d.get("publishedfileid") {
@@ -132,6 +134,25 @@ pub async fn previews(http: &reqwest::Client, ids: &[String]) -> HashMap<String,
     }
     let known = cache.lock().unwrap();
     ids.iter().filter_map(|id| Some((id.clone(), known.get(id)?.clone()?))).collect()
+}
+
+/// One GetPublishedFileDetails call; the error says why it failed (for the log).
+async fn request_chunk(http: &reqwest::Client, chunk: &[String]) -> Result<Value, String> {
+    let mut form: Vec<(String, String)> = vec![("itemcount".into(), chunk.len().to_string())];
+    form.extend(chunk.iter().enumerate().map(|(i, id)| (format!("publishedfileids[{i}]"), id.clone())));
+    let body = form.iter().map(|(k, v)| format!("{}={}", urlencode(k), urlencode(v))).collect::<Vec<_>>().join("&");
+    let res = http
+        .post(DETAILS_URL)
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .body(body)
+        .timeout(Duration::from_secs(25))
+        .send()
+        .await;
+    match res {
+        Ok(r) if r.status().is_success() => r.json().await.map_err(|e| format!("bad answer: {e}")),
+        Ok(r) => Err(format!("HTTP {}", r.status().as_u16())),
+        Err(e) => Err(format!("{e} ({:?})", std::error::Error::source(&e).map(|s| s.to_string()))),
+    }
 }
 
 fn urlencode(s: &str) -> String {
