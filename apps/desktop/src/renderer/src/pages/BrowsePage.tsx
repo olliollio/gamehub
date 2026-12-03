@@ -827,12 +827,12 @@ function ScopeTabs({
           aria-selected={value === t.id}
           title={t.title}
           onClick={() => onChange(t.id)}
-          className={`rounded-t-box px-5 py-2.5 uppercase tracking-wide transition-colors ${
+          className={`rounded-t-box px-5 py-2.5 font-brand text-[15px] font-semibold tracking-wider uppercase transition-colors ${
             value === t.id ? 'bg-panel text-ink shadow-[inset_0_2px_0_var(--color-accent)]' : 'bg-panel/40 hover:bg-panel/70 hover:text-ink'
           }`}
         >
           {t.label}
-          {t.count !== undefined && <span className="ml-1.5 text-muted/70">{t.count}</span>}
+          {t.count !== undefined && <span className="ml-2 font-ui text-xs font-normal text-muted/70">{t.count}</span>}
         </button>
       ))}
     </div>
