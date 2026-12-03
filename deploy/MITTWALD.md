@@ -25,9 +25,13 @@ The server needs only Node.js (20.12 or newer), no `npm install`.
 
 Apps → create app → **Node.js**.
 
+- Name: `GameHub API`
+- Installation folder: `gamehub-api` (mStudio puts every app under `/html/`, so `/html/gamehub-api`)
 - Start command (entrypoint): `node gamehub-api.mjs`
-- Note the installation folder mStudio shows afterwards. Do **not** put it inside `html/` next to
-  the other web projects: everything in `html/` may be readable on ollio.de.
+
+`/html` may also be served on ollio.de by the existing web app, so put a `.htaccess` with
+`Require all denied` into `/html/gamehub-api` (blocks ollio.de/gamehub-api/...; the Node.js app
+itself is not affected). The Steam key never goes into this folder (next step).
 
 ## 3. Settings (Steam key)
 
