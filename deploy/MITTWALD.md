@@ -27,39 +27,35 @@ Apps → create app → **Node.js**.
 
 - Name: `GameHub API`
 - Installation folder: `gamehub-api` (mStudio puts every app under `/html/`, so `/html/gamehub-api`)
-- Start command (entrypoint): `node gamehub-api.mjs`
+- Start command (entrypoint): `node gamehub-api.mjs` (changed in step 4)
 
-`/html` may also be served on ollio.de by the existing web app, so put a `.htaccess` with
-`Require all denied` into `/html/gamehub-api` (blocks ollio.de/gamehub-api/...; the Node.js app
-itself is not affected). The Steam key never goes into this folder (next step).
+`/html` may also be served on ollio.de by the existing web app, so the folder gets a `.htaccess`
+with `Require all denied` (blocks ollio.de/gamehub-api/...; the Node.js app itself is not affected).
 
-## 3. Settings (Steam key)
+## 3. Settings and upload
 
-Mittwald reads the app's settings from `~/.config/node/.env` (outside the web folders). The service
-also reads this file itself. Content:
+mStudio has no field for environment variables, so the settings are two files in the app folder:
 
-```ini
-STEAM_API_KEY=...        # from steamcommunity.com/dev/apikey, never in the repository
-HOST=0.0.0.0
-TRUST_PROXY=1            # Mittwald's front server sets X-Forwarded-For (rate limit per player)
-SERVE_UPDATES=1          # no Caddy here: the service serves updates/win/ itself
-UPDATES_DIR=updates
-```
+- `settings.env` (no secrets):
+  ```ini
+  HOST=0.0.0.0
+  TRUST_PROXY=1            # Mittwald's front server sets X-Forwarded-For (rate limit per player)
+  SERVE_UPDATES=1          # no Caddy here: the service serves updates/win/ itself
+  UPDATES_DIR=updates
+  ```
+- `.env` with `STEAM_API_KEY=...` (a copy of the local `apps/api/.env`, never in the repository).
+  The service also reads `~/.config/node/.env` if that exists.
 
 `PORT` is set by Mittwald and must not be set by hand.
 
-## 4. Upload and start
+Upload into `/html/gamehub-api` (SFTP, e.g. Cyberduck): `gamehub-api.mjs`, `settings.env`, `.env`,
+`.htaccess` (`Require all denied`) and the empty folder `updates/win`.
 
-Upload `gamehub-api.mjs` into the installation folder (SFTP) and create the folder `updates/win`
-next to it. Then restart the app over SSH:
+## 4. Start
 
-```bash
-mittnitectl job restart
-mittnitectl job status
-mittnitectl job logs     # crawler and API log
-```
-
-Same for every new version of the service: upload the file, restart.
+Configuration → start command: `node --env-file=settings.env gamehub-api.mjs`. Changing the start
+command restarts the app. For a new version of the service: upload the file, then restart, e.g. over
+SSH (`mittnitectl job restart`, `mittnitectl job status`, `mittnitectl job logs`).
 
 ## 5. Domain
 
