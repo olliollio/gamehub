@@ -5,6 +5,7 @@ import mods from '../assets/shots/mods-after-downloads.png';
 import launch from '../assets/shots/launch-overlay.png';
 import dzsa from '../assets/shots/dzsa-welcome.png';
 import light from '../assets/shots/light-favorites.png';
+import eta from '../assets/shots/time-to-join.png';
 
 const features = [
   {
@@ -22,8 +23,15 @@ const features = [
     alt: 'Mods page: installed mods with preview images, status icons, size, last use and the servers they are used on. One mod is downloading, others are waiting or need an update.',
   },
   {
+    title: 'Know when you are in.',
+    text: 'Every server in the list tells you how long until you can play: now, or the minutes its missing mods need. Open one and you see which mods, how big and about how long, measured on your own connection.',
+    tags: ['Time to join', 'Missing mods', 'Your speed'],
+    img: eta,
+    alt: 'Server list where every server shows how long until you can join, from "now" to "7 min". The selected server needs 3 mods, 2.8 GB, about 6 minutes.',
+  },
+  {
     title: 'One click to join.',
-    text: 'Press Join and DayZ starts with exactly the right mods, straight onto the server. Mods missing? Download & join does both and tells you how long it takes. No launch parameters, no copy and paste.',
+    text: 'Press Join and DayZ starts with exactly the right mods, straight onto the server. Mods missing? Download & join gets them first and starts the game the moment they are ready. No launch parameters, no copy and paste.',
     tags: ['Download & join', 'Right mods', 'Queue info'],
     img: launch,
     alt: 'Overlay "Game is starting" while DayZ loads and connects to the chosen server.',
