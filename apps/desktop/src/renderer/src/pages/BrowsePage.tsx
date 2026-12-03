@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
 import { ArrowDownToLine, Clock, Eye, Gauge, Play, Puzzle, RotateCcw, SearchX, Users } from 'lucide-react';
 import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
@@ -60,6 +61,23 @@ const MIN_PLAYERS: Array<[string, string]> = [
 
 const key = (s: { host: string; port: number }) => `${s.host}:${s.port}`;
 
+/**
+ * Details column on open, close and server change (Olli, 2026-12-03: slower and further): the old
+ * server slides out, then the new one slides in from where it sits in the list (up or down), or
+ * from the right when the column opens. `custom` is the direction of the new server.
+ */
+type SlideFrom = 'above' | 'below' | undefined;
+const SLIDE = 40;
+const PANEL_SLIDE: Variants = {
+  enter: (from: SlideFrom) => (from ? { opacity: 0, x: 0, y: from === 'below' ? SLIDE : -SLIDE } : { opacity: 0, x: SLIDE * 1.5, y: 0 }),
+  center: { opacity: 1, x: 0, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
+  exit: (from: SlideFrom) => ({
+    opacity: 0,
+    ...(from ? { x: 0, y: from === 'below' ? -SLIDE : SLIDE } : { x: SLIDE * 1.5, y: 0 }),
+    transition: { duration: 0.25, ease: [0.4, 0, 1, 1] },
+  }),
+};
+
 export function BrowsePage({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
   const [list, setList] = useState<BrowseList | null>(null);
   const [pings, setPings] = useState<Record<string, number | null>>({});
@@ -106,6 +124,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   };
   const [sort, setSort] = useState<Sort>({ key: 'players', dir: -1 });
   const rowGlide = useHoverGlide<HTMLDivElement>();
+  const reduceMotion = useReducedMotion();
   const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<ServerDetails | null>(null);
   const [enterFrom, setEnterFrom] = useState<'above' | 'below' | undefined>(undefined);
@@ -684,8 +703,17 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
               )}
             </Card>
           </div>
+          <AnimatePresence mode="wait" initial={false} custom={enterFrom}>
           {(selected || offline) && (
-            <div className="absolute inset-y-0 right-0 z-20 flex w-[min(26rem,92%)] flex-col rounded-box shadow-(--shadow-overlay) @5xl/cols:static @5xl/cols:w-[clamp(360px,45%,480px)] @5xl/cols:shrink-0 @5xl/cols:shadow-none">
+            <motion.div
+              key={shown}
+              custom={enterFrom}
+              variants={reduceMotion ? undefined : PANEL_SLIDE}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              className="absolute inset-y-0 right-0 z-20 flex w-[min(26rem,92%)] flex-col rounded-box shadow-(--shadow-overlay) @5xl/cols:static @5xl/cols:w-[clamp(360px,45%,480px)] @5xl/cols:shrink-0 @5xl/cols:shadow-none"
+            >
               {selected ? (
               <ServerPanel
                 server={selected}
@@ -695,10 +723,12 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 }
                 onRefresh={() => open(key(selected), selected.queryPort)}
                 onJoined={async () => onSettings(await api.getSettings())}
-                onClose={() => setSelected(null)}
+                onClose={() => {
+                  setEnterFrom(undefined); // closing slides out to the right
+                  setSelected(null);
+                }}
                 note={settings.notes[key(selected)] ?? ''}
                 onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
-                enterFrom={enterFrom}
                 onDownloadStart={(ids) =>
                   setDownloadFor((prev) => {
                     const address = key(selected);
@@ -721,11 +751,15 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                   }}
                   note={settings.notes[key(offline.server)] ?? ''}
                   onSaveNote={async (text) => onSettings(await api.setServerNote(key(offline.server), text))}
-                  onClose={() => setOffline(null)}
+                  onClose={() => {
+                    setEnterFrom(undefined);
+                    setOffline(null);
+                  }}
                 />
               ) : null}
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
       </div>
     </div>
