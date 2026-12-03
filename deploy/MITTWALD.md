@@ -67,10 +67,20 @@ after a few minutes. `withModList` stays 0 on Mittwald: outgoing UDP to the game
 
 ## 6. Installer and updates
 
-GitHub → Actions → **GameHub release** → Run workflow with the address `https://gamehub-api.ollio.de`
-(or the repository variable `GAMEHUB_RELEASE_API_URL`). Download the artifact `gamehub-release` and
-upload into `updates/win/` of the app folder, **installer first, `latest.json` last**. The download
-button on the website and the updater in installed copies pick it up right away.
+GitHub Actions is not available on the current account, so the release is built on Olli's
+Workstation with `npm run dist:release -w @gamehub/desktop` and these settings:
+
+- `GAMEHUB_RELEASE_API_URL=https://gamehub-api.ollio.de` (baked into the app: server list and updates)
+- `TAURI_SIGNING_PRIVATE_KEY` = path of `gamehub-updater.key`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
+  (both from the key backup, never in the repository)
+
+The Workstation's network is too slow for Tauri's own download of NSIS from GitHub; unpacking
+`nsis-3.13.zip` into `%LOCALAPPDATA%\tauri\` (giving `NSIS-3.13\`) beforehand avoids it.
+
+Upload `apps/desktop/release/GameHub-Setup-<version>.exe` and `latest.json` into `updates/win/` of the
+app folder, **installer first, `latest.json` last**. The download button on the website and the
+updater in installed copies pick it up right away. For an update, raise `version` in
+`apps/desktop/src-tauri/tauri.conf.json` first.
 
 ## 7. Website
 
