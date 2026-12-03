@@ -5,9 +5,9 @@ import { formatAgo, modsText, openDownloads, percent, takeCheckAllRequest } from
 import { Badge, Button, Card, Checkbox, HoldToDeleteButton, Input, Notice, Spinner } from '../components/ui';
 import { useDownloadQueue } from '../components/DownloadManager';
 import { useHoverGlide } from '../components/HoverGlide';
-import { showContextMenu } from '../components/ContextMenu';
+import { showContextMenu, showMenuBelow } from '../components/ContextMenu';
 import { ModThumb } from '../components/ModThumb';
-import { ArrowDownToLine, ChevronRight, Copy, Eraser, ExternalLink, FolderOpen, ShieldCheck, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ChevronRight, Copy, Eraser, ExternalLink, FolderOpen, RotateCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 
 type Filter = 'all' | 'attention' | 'recent' | 'unused90' | 'never' | 'favorites';
@@ -221,14 +221,14 @@ export function ModsPage() {
         )}
         <div className="flex-1" />
         <Input placeholder="Search name or Workshop id" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-64" />
-        <Button variant="ghost" onClick={() => setCleanUp(true)} disabled={!overview} title="Remove mods you don't need, to free disk space">
+        <Button variant="secondary" onClick={() => setCleanUp(true)} disabled={!overview} title="Remove mods you don't need, to free disk space">
           <Eraser className="size-4" aria-hidden />
           Clean up
         </Button>
-        <Button variant="ghost" onClick={openDownloads}>
+        <Button variant="secondary" onClick={openDownloads}>
           Downloads
         </Button>
-        <Button variant="ghost" onClick={load} disabled={loading}>
+        <Button variant="secondary" onClick={load} disabled={loading}>
           {loading ? <Spinner /> : null} Reload
         </Button>
       </div>
@@ -522,15 +522,6 @@ function RowActions({
   onUnsubscribe: () => void;
   onDelete: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    window.addEventListener('mousedown', close);
-    return () => window.removeEventListener('mousedown', close);
-  }, [open]);
-
   const primary = isBusy(row)
     ? null
     : row.queue?.state === 'failed'
@@ -542,7 +533,7 @@ function RowActions({
           : null;
 
   return (
-    <div ref={ref} className="relative inline-flex items-center gap-1">
+    <div className="inline-flex items-center gap-1">
       {primary && (
         <Button variant="primary" className="px-2.5 py-1 text-xs" onClick={onDownload}>
           {primary}
@@ -558,32 +549,26 @@ function RowActions({
       ) : (
         <span className="size-8 shrink-0" aria-hidden />
       )}
-      <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setOpen((o) => !o)} aria-label="More actions" title="More actions">
+      <Button
+        variant="ghost"
+        className="px-2 py-1 text-xs"
+        aria-label="More actions"
+        title="More actions"
+        onClick={(e) =>
+          showMenuBelow(e.currentTarget, [
+            row.installed && { label: 'Check files', icon: ShieldCheck, onSelect: onCheck },
+            row.installed && { label: 'Re-download from Steam', icon: RotateCw, onSelect: onDownload },
+            row.installed && { label: 'Open mod folder', icon: FolderOpen, onSelect: () => void api.openModFolder(row.workshopId) },
+            { label: 'Open Workshop page', icon: ExternalLink, onSelect: () => void api.openWorkshopPage(row.workshopId) },
+            { label: 'Copy Workshop id', icon: Copy, onSelect: () => void navigator.clipboard.writeText(row.workshopId) },
+            !row.removalPending && row.subscribed !== false && 'separator',
+            !row.removalPending && row.subscribed !== false && { label: 'Unsubscribe…', icon: Trash2, danger: true, onSelect: onUnsubscribe },
+          ])
+        }
+      >
         •••
       </Button>
-      {open && (
-        <div className="absolute right-0 top-full z-20 mt-1 w-52 rounded-md border border-line bg-panel py-1 text-left shadow-xl" onClick={() => setOpen(false)}>
-          {row.installed && <MenuItem onClick={onCheck}>Check files</MenuItem>}
-          {row.installed && <MenuItem onClick={onDownload}>Re-download from Steam</MenuItem>}
-          {row.installed && <MenuItem onClick={() => api.openModFolder(row.workshopId)}>Open mod folder</MenuItem>}
-          <MenuItem onClick={() => api.openWorkshopPage(row.workshopId)}>Open Workshop page</MenuItem>
-          <MenuItem onClick={() => void navigator.clipboard.writeText(row.workshopId)}>Copy Workshop id</MenuItem>
-          {!row.removalPending && row.subscribed !== false && (
-            <MenuItem onClick={onUnsubscribe} danger>
-              Unsubscribe
-            </MenuItem>
-          )}
-        </div>
-      )}
     </div>
-  );
-}
-
-function MenuItem({ onClick, danger, children }: { onClick: () => void; danger?: boolean; children: ReactNode }) {
-  return (
-    <button type="button" onClick={onClick} className={`block w-full px-3 py-1.5 text-left font-ui text-[13px] hover:bg-panel-2 ${danger ? 'text-bad' : 'text-ink'}`}>
-      {children}
-    </button>
   );
 }
 
