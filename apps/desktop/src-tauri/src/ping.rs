@@ -216,11 +216,14 @@ impl PingSweeper {
             return;
         }
 
-        // Pass 3: ICMP per IP refines the values where the origin answers.
+        // Pass 3: ICMP per IP refines the values where the origin answers. Only for servers that
+        // answered A2S: the silent ones are mostly offline, and each of them would cost a full ICMP
+        // timeout (this pass took most of a ten-minute sweep, Olli 2026-12-03).
+        let answered = answered.into_inner().unwrap_or_else(|e| e.into_inner());
         let mut by_ip: HashMap<Ipv4Addr, Vec<String>> = HashMap::new();
         let mut order: Vec<Ipv4Addr> = Vec::new();
         let priority = self.lock().priority.clone();
-        for t in priority.iter().filter_map(|a| by_address.get(a)).chain(targets.iter()) {
+        for t in priority.iter().filter_map(|a| by_address.get(a)).chain(targets.iter()).filter(|t| answered.contains(&t.address)) {
             let list = by_ip.entry(t.host).or_default();
             if list.is_empty() {
                 order.push(t.host);
@@ -229,6 +232,7 @@ impl PingSweeper {
                 list.push(t.address.clone());
             }
         }
+        let ips = order.len();
         let sem = Arc::new(tokio::sync::Semaphore::new(ICMP_CONCURRENCY));
         let mut jobs = tokio::task::JoinSet::new();
         for ip in order {
@@ -248,7 +252,7 @@ impl PingSweeper {
                 }
             }
         }
-        log::info!("[Ping] {}/{} answered A2S, {} IPs refined by ICMP", answered_count, targets.len(), refined);
+        log::info!("[Ping] {}/{} answered A2S, {}/{} IPs refined by ICMP", answered_count, targets.len(), refined, ips);
     }
 
     /// One server, as fast as possible: A2S and ICMP start together, ICMP wins when it answers.
