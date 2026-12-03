@@ -8,6 +8,7 @@ import { useAnimate } from 'motion/react';
 import { ProgressBar } from './DownloadManager';
 import { modsText, rememberModSizes } from '../lib/mod-format';
 import { useHoverGlide } from './HoverGlide';
+import { ModThumb } from './ModThumb';
 import { Badge, Button, Card, CloseButton, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
@@ -370,9 +371,12 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
                 return (
                   <tr key={m.workshopId} data-glide className="relative border-t border-line/60">
                     <td className="px-4 py-2">
-                      <button type="button" className="text-left hover:text-accent" onClick={() => api.openWorkshopPage(m.workshopId)}>
-                        {m.name || m.workshopId}
-                      </button>
+                      <span className="flex items-center gap-2.5">
+                        <ModThumb workshopId={m.workshopId} size={24} />
+                        <button type="button" className="text-left hover:text-accent" onClick={() => api.openWorkshopPage(m.workshopId)}>
+                          {m.name || m.workshopId}
+                        </button>
+                      </span>
                     </td>
                     <td className="px-2 py-2 font-mono text-[11px] whitespace-nowrap text-muted">{formatBytes(m.size)}</td>
                     <td className="px-4 py-2 text-right">

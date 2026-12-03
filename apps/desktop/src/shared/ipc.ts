@@ -242,6 +242,8 @@ export interface GameHubApi {
   getGameStatus(): Promise<GameStatus>;
   toggleFavorite(server: SavedServer): Promise<Settings>;
   openWorkshopPage(workshopId: string): Promise<void>;
+  /** Small Workshop preview images of these mods (id → URL); mods without one are left out. */
+  getModPreviews(workshopIds: string[]): Promise<Record<string, string>>;
   /** Opens a server's Discord invite (https://discord.gg/<code>) in the browser or Discord app. */
   openDiscordInvite(code: string): Promise<void>;
   // --- DayZ mod manager ---
@@ -326,6 +328,7 @@ export const API_METHODS = [
   'getGameStatus',
   'toggleFavorite',
   'openWorkshopPage',
+  'getModPreviews',
   'openDiscordInvite',
   'getModOverview',
   'getDownloadQueue',
