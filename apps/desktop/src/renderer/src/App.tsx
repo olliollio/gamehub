@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Compass, Settings as SettingsIcon } from 'lucide-react';
 import { PuzzleUpright } from './components/icons';
-import type { GameId, GameMeta, PingStatus as PingProgress, Settings } from '../../shared/ipc';
+import type { GameId, GameMeta, Settings } from '../../shared/ipc';
 import { api } from './lib/api';
 import { setGameTheme } from './lib/theme';
 import { Spinner } from './components/ui';
@@ -67,7 +67,6 @@ export function App() {
         }}
         right={
           <>
-            <PingStatus />
             <SetupHint compact onOpen={() => setPage('settings')} />
             <UpdateHint compact onOpen={() => setPage('settings')} />
             <DownloadDock compact />
@@ -97,33 +96,3 @@ export function App() {
       <ThemeWelcome />
     </div>
   );
-}
-
-/** Quiet background-task note at the bottom of the sidebar. */
-function PingStatus() {
-  const [snap, setSnap] = useState<PingProgress | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const tick = async () => {
-      const next = await api.getPingStatus();
-      if (alive) setSnap(next);
-    };
-    void tick();
-    const timer = setInterval(tick, 2000);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, []);
-  // Only a thin line while the first pass runs; the numbers sit in the tooltip. The later "refining" pass shows nothing.
-  if (!snap?.running || !snap.total || snap.measured >= snap.total) return null;
-  const pct = Math.round((snap.measured / snap.total) * 100);
-  const label = `Measuring ping ${snap.measured}/${snap.total}`;
-  return (
-    <div className="w-24 px-1 py-2" title={label} role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-0.5 overflow-hidden rounded-full bg-line/60">
-        <div className="h-full rounded-full bg-muted/50 transition-[width] duration-700" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-}
