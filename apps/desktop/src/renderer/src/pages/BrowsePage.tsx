@@ -345,13 +345,18 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   async function refreshOne(s: BrowseServer) {
     setRefreshing((prev) => new Set(prev).add(s.address));
     // Ping first – it is back after one round trip; players and mods follow.
-    const pingDone = api.pingServer(s.address, s.queryPort).then((ping) =>
-      setPings((prev) => ({ ...prev, [s.address]: ping })),
-    );
+    // An open details column for this server takes the new values too, so both show the same.
+    const pingDone = api.pingServer(s.address, s.queryPort).then((ping) => {
+      setPings((prev) => ({ ...prev, [s.address]: ping }));
+      if (ping !== null) setSelected((cur) => (cur && key(cur) === s.address ? { ...cur, pingMs: ping } : cur));
+    });
     const result = await api.refreshServer(s.address, s.queryPort);
     if (result.ok) {
       const server = result.value;
       setList((prev) => (prev ? { ...prev, servers: prev.servers.map((x) => (x.address === server.address ? server : x)) } : prev));
+      setSelected((cur) =>
+        cur && key(cur) === server.address ? { ...cur, players: server.players, maxPlayers: server.maxPlayers, queue: server.queue } : cur,
+      );
     }
     await pingDone;
     setRefreshing((prev) => {
