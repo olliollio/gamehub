@@ -364,6 +364,8 @@ struct ServerDetails {
     game_time: Option<String>,
     mods: Vec<ServerMod>,
     mod_list_incomplete: bool,
+    /// The server answered but did not send its mod list at all: mods unknown, not "vanilla".
+    mod_list_unavailable: bool,
     ping_ms: u64,
     discord: Option<server_list::Discord>,
 }
@@ -442,6 +444,7 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
         game_time: k.game_time,
         mods,
         mod_list_incomplete: q.dayz.map(|d| d.truncated).unwrap_or(false),
+        mod_list_unavailable: q.rules_error.is_some(),
         ping_ms,
         discord,
     })
@@ -515,13 +518,18 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         return Ok(Err("The server did not answer.".to_string()).into());
     };
     let k = a2s::parse_keywords(&q.info.keywords);
-    let mod_ids: Vec<String> = q.dayz.as_ref().map(|d| d.mods.iter().map(|m| m.workshop_id.clone()).collect()).unwrap_or_default();
     let installed = state.scan(false).await.ids();
     let key = format!("{host}:{port}");
     let mut browse = state.last_browse.lock().unwrap_or_else(|e| e.into_inner());
     let sizes = browse.as_ref().map(|b| b.mod_sizes.clone()).unwrap_or_default();
-    let missing: Vec<&String> = mod_ids.iter().filter(|id| !installed.contains(*id)).collect();
     let previous = browse.as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).cloned());
+    // Mod list withheld: keep what the list knew instead of turning the row into "vanilla".
+    let mod_ids: Option<Vec<String>> = if q.rules_error.is_some() {
+        previous.as_ref().and_then(|p| p.mod_ids.clone())
+    } else {
+        Some(q.dayz.as_ref().map(|d| d.mods.iter().map(|m| m.workshop_id.clone()).collect()).unwrap_or_default())
+    };
+    let missing: Option<Vec<&String>> = mod_ids.as_ref().map(|ids| ids.iter().filter(|id| !installed.contains(*id)).collect());
     let server = server_list::BrowseServer {
         address: key.clone(),
         host,
@@ -535,12 +543,12 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         perspective: k.perspective.map(String::from),
         game_time: k.game_time,
         version: q.info.version,
-        modded: k.modded || !mod_ids.is_empty(),
-        mod_count: Some(mod_ids.len()),
-        missing_mods: Some(missing.len()),
-        missing_bytes: missing.iter().map(|id| sizes.get(*id).copied()).sum(),
+        modded: k.modded || mod_ids.as_ref().is_some_and(|m| !m.is_empty()),
+        mod_count: mod_ids.as_ref().map(Vec::len),
+        missing_mods: missing.as_ref().map(Vec::len),
+        missing_bytes: missing.as_ref().and_then(|m| m.iter().map(|id| sizes.get(*id).copied()).sum()),
         discord: previous.and_then(|p| p.discord),
-        mod_ids: Some(mod_ids),
+        mod_ids,
         password_protected: Some(q.info.password_protected),
     };
     if let Some(b) = browse.as_mut() {
