@@ -645,6 +645,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                           disabled={refreshing.has(s.address)}
                           onClick={(e) => {
                             e.stopPropagation();
+                            // With the details column open, refreshing another row shows that server there.
+                            if ((selected || offline) && shown !== s.address) void open(s.address, s.queryPort);
                             void refreshOne(s);
                           }}
                           className="flex h-7 w-7 items-center justify-center rounded text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 hover:bg-bg/60 hover:text-accent focus-visible:opacity-100 disabled:text-accent disabled:opacity-100"
