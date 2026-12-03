@@ -5,6 +5,8 @@ import { formatAgo, modsText, openDownloads, percent, takeCheckAllRequest } from
 import { Badge, Button, Card, Checkbox, HoldToDeleteButton, Input, Notice, Spinner } from '../components/ui';
 import { useDownloadQueue } from '../components/DownloadManager';
 import { useHoverGlide } from '../components/HoverGlide';
+import { showContextMenu } from '../components/ContextMenu';
+import { ArrowDownToLine, Copy, ExternalLink, FolderOpen, ShieldCheck, Trash2 } from 'lucide-react';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 
 type Filter = 'all' | 'attention' | 'recent' | 'unused90' | 'never' | 'favorites';
@@ -358,6 +360,22 @@ export function ModsPage() {
               {visible.map((r) => (
                 <tr
                   key={r.workshopId}
+                  onContextMenu={(e) =>
+                    showContextMenu(e, [
+                      !isBusy(r) &&
+                        (r.attention === 'missing' || r.attention === 'outdated' || r.queue?.state === 'failed') && {
+                          label: r.attention === 'outdated' ? 'Update' : 'Download',
+                          icon: ArrowDownToLine,
+                          onSelect: () => queueDownloads([r.workshopId], 'mod'),
+                        },
+                      r.installed && { label: 'Open mod folder', icon: FolderOpen, onSelect: () => void api.openModFolder(r.workshopId) },
+                      { label: 'Open Workshop page', icon: ExternalLink, onSelect: () => void api.openWorkshopPage(r.workshopId) },
+                      { label: 'Copy Workshop id', icon: Copy, onSelect: () => void navigator.clipboard.writeText(r.workshopId) },
+                      r.installed && { label: 'Check files', icon: ShieldCheck, onSelect: () => void runChecks([r.workshopId]) },
+                      !r.removalPending && r.subscribed !== false && 'separator',
+                      !r.removalPending && r.subscribed !== false && { label: 'Unsubscribe…', icon: Trash2, danger: true, onSelect: () => setConfirmUnsub([r.workshopId]) },
+                    ])
+                  }
                   aria-disabled={r.removalPending || undefined}
                   data-glide={r.removalPending ? 'off' : ''}
                   className={`relative border-t border-line/60 ${

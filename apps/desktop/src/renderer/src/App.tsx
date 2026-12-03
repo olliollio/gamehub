@@ -12,6 +12,7 @@ import { UpdateHint } from './components/AppUpdate';
 import { SideNav, type NavItem } from './components/SideNav';
 import { CompassNeedle } from './components/NavIcons';
 import { ThemeWelcome } from './components/ThemePicker';
+import { ContextMenuHost } from './components/ContextMenu';
 import { GameBar } from './components/GameBar';
 import { BrowsePage, SHOW_FAVORITES_EVENT } from './pages/BrowsePage';
 import { RustBrowsePage } from './pages/RustBrowsePage';
@@ -94,6 +95,7 @@ export function App() {
         }} />
       {/* After DzsaImport so it lies on top: the look is asked first, the DZSA import right after. */}
       <ThemeWelcome />
+      <ContextMenuHost />
     </div>
   );
 }
