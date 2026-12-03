@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { LayoutGroup, MotionConfig, motion, type TargetAndTransition, type Transition } from 'motion/react';
 
@@ -7,7 +8,12 @@ export interface NavItem<Id extends string> {
   icon: LucideIcon;
   /** Little move the icon plays when its item becomes active. */
   pop?: TargetAndTransition;
+  /** Icon that animates a part of itself (e.g. only the compass needle); gets told whether its item is active. */
+  animatedIcon?: ComponentType<{ active: boolean; className?: string; strokeWidth?: number }>;
 }
+
+/** Timing of every icon move, including parts that move inside an icon (Olli: all like Settings). */
+export const POP_TRANSITION: Transition = { duration: 0.45, ease: 'easeOut' };
 
 /**
  * How the selection moves. Colours and sizes are theme tokens in styles.css (--color-nav-*,
@@ -67,9 +73,13 @@ export function SideNav<Id extends string>({
                     className={`relative z-10 flex shrink-0 transition-colors ${isActive ? 'text-nav-icon-active' : ''}`}
                     initial={false}
                     animate={isActive ? (item.pop ?? DEFAULT_POP) : REST}
-                    transition={{ duration: 0.45, ease: 'easeOut' }}
+                    transition={POP_TRANSITION}
                   >
-                    <Icon className={iconOnly ? 'size-nav-icon-lg' : 'size-nav-icon'} strokeWidth={iconOnly ? 1.75 : 2} aria-hidden />
+                    {item.animatedIcon ? (
+                      <item.animatedIcon active={isActive} className={iconOnly ? 'size-nav-icon-lg' : 'size-nav-icon'} strokeWidth={iconOnly ? 1.75 : 2} />
+                    ) : (
+                      <Icon className={iconOnly ? 'size-nav-icon-lg' : 'size-nav-icon'} strokeWidth={iconOnly ? 1.75 : 2} aria-hidden />
+                    )}
                   </motion.span>
                   {iconOnly ? (
                     <span
