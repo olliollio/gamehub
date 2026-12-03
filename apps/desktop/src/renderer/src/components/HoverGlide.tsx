@@ -1,27 +1,26 @@
-import { useRef, useState, type MouseEvent } from 'react';
-import { motion, useReducedMotion, type Transition } from 'motion/react';
+import { useRef, type MouseEvent, type ReactNode } from 'react';
+import { animate, motion, useMotionValue, useReducedMotion, useSpring, type SpringOptions } from 'motion/react';
 
 /** Same spring as the gliding highlight in the side navigation. */
-const GLIDE: Transition = { type: 'spring', stiffness: 380, damping: 30, mass: 1 };
-const JUMP: Transition = { duration: 0 };
-
-interface Glide {
-  top: number;
-  height: number;
-  /** True while the pointer is over the list. */
-  on: boolean;
-  /** The pointer just entered the list: appear on the row at once instead of sliding in from far away. */
-  jump: boolean;
-}
+const GLIDE: SpringOptions = { stiffness: 380, damping: 30, mass: 1 };
 
 /**
  * One hover background for a whole list that glides from row to row, like the side navigation.
  * Put `ref` and `handlers` on a `relative` element around the rows, render `highlight` as its first
  * child, and give each row `data-glide` and `relative` (so the row paints above the highlight).
+ *
+ * Runs outside React: the pointer only moves motion values, which move the highlight with a GPU
+ * transform. No re-render of the list on hover, so it stays smooth with hundreds of rows.
  */
 export function useHoverGlide<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  const [glide, setGlide] = useState<Glide | null>(null);
+  const reduceMotion = useReducedMotion();
+  const y = useSpring(0, GLIDE);
+  const height = useSpring(0, GLIDE);
+  const opacity = useMotionValue(0);
+  const on = useRef(false);
+  const last = useRef<{ top: number; height: number } | null>(null);
+  const highlight = useRef<ReactNode>(null);
 
   function onMouseOver(e: MouseEvent) {
     const root = ref.current;
@@ -30,27 +29,30 @@ export function useHoverGlide<T extends HTMLElement>() {
     const r = row.getBoundingClientRect();
     const c = root.getBoundingClientRect();
     const top = r.top - c.top + root.scrollTop;
-    setGlide((g) => (g?.on && g.top === top && g.height === r.height ? g : { top, height: r.height, on: true, jump: !g?.on }));
+    if (on.current && last.current?.top === top && last.current.height === r.height) return;
+    last.current = { top, height: r.height };
+    // Just entered the list: appear on the row at once instead of sliding in from far away.
+    if (!on.current || reduceMotion) {
+      y.jump(top);
+      height.jump(r.height);
+    } else {
+      y.set(top);
+      height.set(r.height);
+    }
+    if (!on.current) {
+      on.current = true;
+      animate(opacity, 1, { duration: 0.12 });
+    }
   }
 
   function onMouseLeave() {
-    setGlide((g) => g && { ...g, on: false });
+    on.current = false;
+    animate(opacity, 0, { duration: 0.12 });
   }
 
-  return { ref, handlers: { onMouseOver, onMouseLeave }, highlight: <Highlight glide={glide} /> };
-}
-
-function Highlight({ glide }: { glide: Glide | null }) {
-  const reduceMotion = useReducedMotion();
-  if (!glide) return null;
-  const move = reduceMotion || glide.jump ? JUMP : GLIDE;
-  return (
-    <motion.div
-      aria-hidden
-      className="pointer-events-none absolute inset-x-0 bg-row-hover"
-      initial={{ top: glide.top, height: glide.height, opacity: 0 }}
-      animate={{ top: glide.top, height: glide.height, opacity: glide.on ? 1 : 0 }}
-      transition={{ top: move, height: move, opacity: { duration: 0.12 } }}
-    />
+  highlight.current ??= (
+    <motion.div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 bg-row-hover will-change-transform" style={{ y, height, opacity }} />
   );
+
+  return { ref, handlers: { onMouseOver, onMouseLeave }, highlight: highlight.current };
 }

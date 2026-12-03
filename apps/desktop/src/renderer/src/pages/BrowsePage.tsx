@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
 import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, Puzzle, RotateCcw, SearchX, Star, StarOff, Users } from 'lucide-react';
 import { showContextMenu } from '../components/ContextMenu';
@@ -427,6 +427,25 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     ]);
   }
 
+  /** Row callbacks that never change identity (so memoised rows don't re-render), calling the latest handlers. */
+  const latest = useRef({ open, serverMenu, toggleFavorite, refreshRow });
+  latest.current = { open, serverMenu, toggleFavorite, refreshRow };
+  const rowActions = useMemo<RowActions>(
+    () => ({
+      open: (s) => void latest.current.open(s.address, s.queryPort),
+      menu: (e, s) => latest.current.serverMenu(e, s),
+      favorite: (s) => void latest.current.toggleFavorite(s),
+      refresh: (s) => latest.current.refreshRow(s),
+    }),
+    [],
+  );
+
+  function refreshRow(s: BrowseServer) {
+    // With the details column open, refreshing another row shows that server there.
+    if ((selected || offline) && shown !== s.address) void open(s.address, s.queryPort);
+    void refreshOne(s);
+  }
+
   /** Opens a saved server that is not in the list: the full details if it answers, else the offline view. */
   async function openSaved(saved: SavedServer) {
     const address = key(saved);
@@ -599,106 +618,20 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                   {rowGlide.highlight}
                 <ul>
                   {filtered.slice(0, limit).map((s) => (
-                    <li key={s.address}>
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        data-glide
-                        onClick={() => open(s.address, s.queryPort)}
-                        onContextMenu={(e) => serverMenu(e, s)}
-                        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(s.address, s.queryPort)}
-                        className={`${GRID} group relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none focus-visible:bg-panel-2 ${
-                          shown === s.address ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
-                        }`}
-                      >
-                        {downloadFor?.address === s.address && (
-                          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-accent/15" aria-hidden>
-                            <span className="block h-full bg-accent transition-[width] duration-500" style={{ width: `${downloadShare ?? 0}%` }} />
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          title={favoriteSet.has(s.address) ? 'Remove from favorites' : 'Add to favorites'}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void toggleFavorite(s);
-                          }}
-                          className={`flex h-7 w-7 items-center justify-center rounded hover:bg-bg/60 ${favoriteSet.has(s.address) ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
-                        >
-                          <StarIcon />
-                        </button>
-                        <span className="min-w-0">
-                          <span className="flex items-center gap-2">
-                            {opening === s.address && <Spinner />}
-                            <span className="truncate" title={s.name}>
-                              {s.name}
-                            </span>
-                            {s.passwordProtected && <LockIcon />}
-                            {downloadFor?.address === s.address && (
-                              // Narrow list without the Mods column: the progress sits next to the name instead.
-                              <span className="inline-flex shrink-0 items-center gap-1 font-ui text-[11px] text-accent tabular-nums @3xl:hidden" title="Mods of this server are downloading">
-                                <ArrowDownToLine className="size-3" aria-hidden />
-                                {downloadShare ?? 0}%
-                              </span>
-                            )}
-                            {settings.notes[s.address] && (
-                              <span className="shrink-0 text-xs text-accent" title={`Your note: ${settings.notes[s.address]}`}>
-                                ✎
-                              </span>
-                            )}
-                          </span>
-                          <span className="mt-0.5 block truncate text-xs text-muted">
-                            <span className="font-mono">{s.address}</span>
-                            <span className="@lg:hidden"> · {mapLabel(mapId(s.map))}</span>
-                            {s.perspective ? ` · ${s.perspective}` : ''}
-                            {s.gameTime ? ` · ${s.gameTime}` : ''}
-                            <WipeHint info={wipes.get(s.address)} />
-                          </span>
-                        </span>
-                        <span className={`min-w-0 font-mono text-[13px] ${MEDIUM_UP}`}>
-                          <span className="block truncate" title={mapLabel(mapId(s.map))}>
-                            {mapLabel(mapId(s.map))}
-                          </span>
-                          {/* Without the Mods column the "playable in" time stays here, under the map. */}
-                          <span className="block @3xl:hidden">
-                            <PlayableIn server={s} speed={speed} />
-                          </span>
-                        </span>
-                        <span className="text-right">
-                          <PingValue ms={pingOf(s)} />
-                        </span>
-                        <span className={`text-right ${WIDE_ONLY}`}>
-                          {downloadFor?.address === s.address ? <DownloadingBadge percent={downloadShare ?? 0} /> : <ModsBadge server={s} />}
-                          {/* How soon the server is playable belongs to its mods. */}
-                          {downloadFor?.address !== s.address && (
-                            <span className="mt-1 flex justify-end">
-                              <PlayableIn server={s} speed={speed} />
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-right font-mono text-[13px] tabular-nums">
-                          {s.players}/{s.maxPlayers}
-                          <FillBar players={s.players} max={s.maxPlayers} />
-                          {s.queue ? <span className="block text-xs text-warn">+{s.queue} queue</span> : null}
-                        </span>
-                        <button
-                          type="button"
-                          title="Refresh this server"
-                          disabled={refreshing.has(s.address)}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            // With the details column open, refreshing another row shows that server there.
-                            if ((selected || offline) && shown !== s.address) void open(s.address, s.queryPort);
-                            void refreshOne(s);
-                          }}
-                          className="flex h-7 w-7 items-center justify-center rounded text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 hover:bg-bg/60 hover:text-accent focus-visible:opacity-100 disabled:text-accent disabled:opacity-100"
-                        >
-                          <span className={refreshing.has(s.address) ? 'animate-spin' : ''}>
-                            <RefreshIcon size={15} />
-                          </span>
-                        </button>
-                      </div>
-                    </li>
+                    <ServerRow
+                      key={s.address}
+                      server={s}
+                      ping={pings[s.address]}
+                      favorite={favoriteSet.has(s.address)}
+                      active={shown === s.address}
+                      opening={opening === s.address}
+                      refreshing={refreshing.has(s.address)}
+                      download={downloadFor?.address === s.address ? (downloadShare ?? 0) : null}
+                      note={settings.notes[s.address]}
+                      wipe={wipes.get(s.address)}
+                      speed={speed}
+                      actions={rowActions}
+                    />
                   ))}
                   {unlistedHere.map((s) => (
                     <UnlistedRow
@@ -790,6 +723,145 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     </div>
   );
 }
+
+interface RowActions {
+  open: (s: BrowseServer) => void;
+  menu: (e: ReactMouseEvent, s: BrowseServer) => void;
+  favorite: (s: BrowseServer) => void;
+  refresh: (s: BrowseServer) => void;
+}
+
+/**
+ * One server row. Memoised: a ping update or a hover only re-renders the rows whose values changed,
+ * not all of them, so animations elsewhere (hover glide, dropdowns) stay smooth.
+ */
+const ServerRow = memo(function ServerRow({
+  server: s,
+  ping,
+  favorite,
+  active,
+  opening,
+  refreshing,
+  download,
+  note,
+  wipe,
+  speed,
+  actions,
+}: {
+  server: BrowseServer;
+  ping: number | null | undefined;
+  favorite: boolean;
+  active: boolean;
+  opening: boolean;
+  refreshing: boolean;
+  /** Download progress of this server's mods in percent, null when none is running. */
+  download: number | null;
+  note: string | undefined;
+  wipe: WipeInfo | undefined;
+  speed: number | null;
+  actions: RowActions;
+}) {
+  return (
+    <li key={s.address}>
+      <div
+        role="button"
+        tabIndex={0}
+        data-glide
+        onClick={() => actions.open(s)}
+        onContextMenu={(e) => actions.menu(e, s)}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && actions.open(s)}
+        className={`${GRID} group relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none focus-visible:bg-panel-2 ${
+          active ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
+        }`}
+      >
+        {download !== null && (
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-accent/15" aria-hidden>
+            <span className="block h-full bg-accent transition-[width] duration-500" style={{ width: `${download}%` }} />
+          </span>
+        )}
+        <button
+          type="button"
+          title={favorite ? 'Remove from favorites' : 'Add to favorites'}
+          onClick={(e) => {
+            e.stopPropagation();
+            actions.favorite(s);
+          }}
+          className={`flex h-7 w-7 items-center justify-center rounded hover:bg-bg/60 ${favorite ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
+        >
+          <StarIcon />
+        </button>
+        <span className="min-w-0">
+          <span className="flex items-center gap-2">
+            {opening && <Spinner />}
+            <span className="truncate" title={s.name}>
+              {s.name}
+            </span>
+            {s.passwordProtected && <LockIcon />}
+            {download !== null && (
+              // Narrow list without the Mods column: the progress sits next to the name instead.
+              <span className="inline-flex shrink-0 items-center gap-1 font-ui text-[11px] text-accent tabular-nums @3xl:hidden" title="Mods of this server are downloading">
+                <ArrowDownToLine className="size-3" aria-hidden />
+                {download}%
+              </span>
+            )}
+            {note && (
+              <span className="shrink-0 text-xs text-accent" title={`Your note: ${note}`}>
+                ✎
+              </span>
+            )}
+          </span>
+          <span className="mt-0.5 block truncate text-xs text-muted">
+            <span className="font-mono">{s.address}</span>
+            <span className="@lg:hidden"> · {mapLabel(mapId(s.map))}</span>
+            {s.perspective ? ` · ${s.perspective}` : ''}
+            {s.gameTime ? ` · ${s.gameTime}` : ''}
+            <WipeHint info={wipe} />
+          </span>
+        </span>
+        <span className={`min-w-0 font-mono text-[13px] ${MEDIUM_UP}`}>
+          <span className="block truncate" title={mapLabel(mapId(s.map))}>
+            {mapLabel(mapId(s.map))}
+          </span>
+          {/* Without the Mods column the "playable in" time stays here, under the map. */}
+          <span className="block @3xl:hidden">
+            <PlayableIn server={s} speed={speed} />
+          </span>
+        </span>
+        <span className="text-right">
+          <PingValue ms={ping} />
+        </span>
+        <span className={`text-right ${WIDE_ONLY}`}>
+          {download !== null ? <DownloadingBadge percent={download} /> : <ModsBadge server={s} />}
+          {/* How soon the server is playable belongs to its mods. */}
+          {download === null && (
+            <span className="mt-1 flex justify-end">
+              <PlayableIn server={s} speed={speed} />
+            </span>
+          )}
+        </span>
+        <span className="text-right font-mono text-[13px] tabular-nums">
+          {s.players}/{s.maxPlayers}
+          <FillBar players={s.players} max={s.maxPlayers} />
+          {s.queue ? <span className="block text-xs text-warn">+{s.queue} queue</span> : null}
+        </span>
+        <button
+          type="button"
+          title="Refresh this server"
+          disabled={refreshing}
+          onClick={(e) => {
+            e.stopPropagation();
+            actions.refresh(s);
+          }}
+          className="flex h-7 w-7 items-center justify-center rounded text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 hover:bg-bg/60 hover:text-accent focus-visible:opacity-100 disabled:text-accent disabled:opacity-100"
+        >
+          <span className={refreshing ? 'animate-spin' : ''}>
+            <RefreshIcon size={15} />
+          </span>
+        </button>
+      </div>
+    </li>
+  );
+});
 
 function PingValue({ ms }: { ms: number | null | undefined }) {
   if (ms === undefined) return <span className="text-muted/50">…</span>;
