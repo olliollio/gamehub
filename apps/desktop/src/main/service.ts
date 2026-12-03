@@ -232,7 +232,9 @@ export class GameHubService {
     if (!query) return { ok: false, error: 'The server did not answer.' };
 
     const k = parseServerKeywords(query.info.keywords);
-    const modIds = query.dayz?.mods.map((m) => m.workshopId) ?? [];
+    // Mod list withheld: keep what the list knew instead of turning the row into "vanilla".
+    const previous = this.lastBrowse?.servers.find((s) => s.address === key);
+    const modIds = query.rulesError ? (previous?.modIds ?? null) : (query.dayz?.mods.map((m) => m.workshopId) ?? []);
     const installed = new Set(this.scan().mods.map((m) => m.workshopId));
     const server: BrowseServer = {
       address: key,
@@ -247,10 +249,10 @@ export class GameHubService {
       perspective: k.perspective,
       gameTime: k.gameTime,
       version: query.info.version,
-      modded: k.modded || modIds.length > 0,
-      modCount: modIds.length,
-      missingMods: modIds.filter((id) => !installed.has(id)).length,
-      missingBytes: missingBytes(modIds, installed, this.lastBrowse?.modSizes ?? {}),
+      modded: k.modded || (modIds?.length ?? 0) > 0,
+      modCount: modIds ? modIds.length : null,
+      missingMods: modIds ? modIds.filter((id) => !installed.has(id)).length : null,
+      missingBytes: modIds ? missingBytes(modIds, installed, this.lastBrowse?.modSizes ?? {}) : null,
       modIds,
       passwordProtected: query.info.passwordProtected,
     };
@@ -371,6 +373,7 @@ export class GameHubService {
           pingMs,
           discord: this.lastBrowse?.servers.find((s) => s.address === `${parsed.host}:${parsed.port}`)?.discord ?? null,
           modListIncomplete: result.dayz?.truncated ?? false,
+          modListUnavailable: result.rulesError !== null,
           mods: serverMods.map((m) => ({
             workshopId: m.workshopId,
             name: m.name,

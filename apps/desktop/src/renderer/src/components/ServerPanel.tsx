@@ -336,7 +336,11 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       </header>
 
       <div>
-        {mods.length === 0 ? (
+        {server.modListUnavailable ? (
+          <p className="p-5 text-muted">
+            This server does not share its mod list, so GameHub cannot check or download its mods. You can still join; if a mod is missing, DayZ will tell you.
+          </p>
+        ) : mods.length === 0 ? (
           <p className="p-5 text-muted">This server runs without mods.</p>
         ) : (
           <div ref={modGlide.ref} {...modGlide.handlers} className="relative">
@@ -423,6 +427,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               {modsText(needed.length)} to download · {formatBytes(neededSize)}
               {waitSeconds !== null && <WaitHint seconds={waitSeconds} />}
             </>
+          ) : server.modListUnavailable ? (
+            <span className="text-muted">Mod list not available</span>
           ) : (
             'All mods are ready.'
           )}
