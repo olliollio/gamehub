@@ -5,6 +5,7 @@ import {
   decodeDayZRules,
   parseInfo,
   parseRules,
+  queryDayZServer,
   textRules,
   unescapeRulesBlob,
   type RawRule,
@@ -176,5 +177,37 @@ describe('buildRequest', () => {
     expect([...buildRequest(0x56)]).toEqual([0xff, 0xff, 0xff, 0xff, 0x56, 0xff, 0xff, 0xff, 0xff]);
     expect([...buildRequest(0x56, Buffer.from([1, 2, 3, 4]))].slice(5)).toEqual([1, 2, 3, 4]);
     expect(buildRequest(0x54).toString('latin1')).toContain('Source Engine Query\0');
+  });
+});
+
+describe('queryDayZServer', () => {
+  it('returns the info with rulesError when the server withholds its rules (mod list)', async () => {
+    const { default: dgram } = await import('node:dgram');
+    const info = Buffer.concat([
+      Buffer.from([0xff, 0xff, 0xff, 0xff, 0x49, 17]),
+      cstr('Quiet Server'),
+      cstr('chernarusplus'),
+      cstr('dayz'),
+      cstr('DayZ'),
+      u16(0),
+      Buffer.from([5, 60, 0, 'd'.charCodeAt(0), 'w'.charCodeAt(0), 0, 1]),
+      cstr('1.28.1'),
+      Buffer.from([0x80]),
+      u16(2302),
+    ]);
+    const server = dgram.createSocket('udp4');
+    // Answers A2S_INFO, stays silent on A2S_RULES (like Ground Zero US2, 2026-12-03).
+    server.on('message', (msg, rinfo) => {
+      if (msg[4] === 0x54) server.send(info, rinfo.port, rinfo.address);
+    });
+    await new Promise<void>((r) => server.bind(0, '127.0.0.1', () => r()));
+    try {
+      const result = await queryDayZServer('127.0.0.1', 2302, { queryPort: server.address().port, timeoutMs: 200 });
+      expect(result.info.name).toBe('Quiet Server');
+      expect(result.dayz).toBeNull();
+      expect(result.rulesError).toMatch(/timeout/i);
+    } finally {
+      server.close();
+    }
   });
 });
