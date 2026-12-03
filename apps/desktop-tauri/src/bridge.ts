@@ -25,6 +25,7 @@ const api: GameHubApi = {
   setServerNote: (address, text) => invoke('set_server_note', { address, text }),
   removeRecent: (address) => invoke('remove_recent', { address }),
   openWorkshopPage: (workshopId) => invoke('open_workshop_page', { workshopId }),
+  getModPreviews: (workshopIds) => invoke('get_mod_previews', { workshopIds }),
   openDiscordInvite: (code) => invoke('open_discord_invite', { code }),
   refreshServer: (address, queryPort, game) => invoke('refresh_server', { address, queryPort, game: game ?? null }),
   queryServer: (address, queryPort, game) => invoke('query_server', { address, queryPort: queryPort ?? null, game: game ?? null }),

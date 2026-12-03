@@ -14,6 +14,8 @@ pub struct Details {
     pub title: Option<String>,
     pub time_updated: Option<u64>,
     pub file_size: Option<u64>,
+    /// The Workshop preview image, already sized for a thumbnail; only Steam's image hosts.
+    pub preview_url: Option<String>,
 }
 
 #[derive(Default)]
@@ -85,11 +87,51 @@ pub async fn fetch_details(http: &reqwest::Client, ids: &[String]) -> DetailsRes
                     title: d.get("title").and_then(Value::as_str).filter(|t| !t.is_empty()).map(String::from),
                     time_updated: num(d.get("time_updated")),
                     file_size: num(d.get("file_size")),
+                    preview_url: d.get("preview_url").and_then(Value::as_str).and_then(thumbnail_url),
                 },
             );
         }
     }
     out
+}
+
+/// Steam's image hosts (also allowed by the page's Content-Security-Policy).
+const IMAGE_HOSTS: [&str; 2] = ["https://images.steamusercontent.com/", "https://steamuserimages-a.akamaihd.net/"];
+
+/// A preview URL from Steam, asking its image server for a small square version (96 px).
+fn thumbnail_url(url: &str) -> Option<String> {
+    let url = url.trim();
+    if !IMAGE_HOSTS.iter().any(|h| url.starts_with(h)) || url.chars().any(|c| c.is_whitespace() || c == '"' || c == '\'') {
+        return None;
+    }
+    let sep = if url.contains('?') { '&' } else { '?' };
+    Some(format!("{url}{sep}imw=96&imh=96&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false"))
+}
+
+/// Preview images already looked up this session (None: the mod has none).
+static PREVIEWS: std::sync::OnceLock<std::sync::Mutex<HashMap<String, Option<String>>>> = std::sync::OnceLock::new();
+
+/// Thumbnail URLs for these mods, from a session cache or one batched Workshop request.
+/// Mods without a preview (or whose lookup failed) are left out.
+pub async fn previews(http: &reqwest::Client, ids: &[String]) -> HashMap<String, String> {
+    let cache = PREVIEWS.get_or_init(Default::default);
+    let missing: Vec<String> = {
+        let known = cache.lock().unwrap();
+        ids.iter().filter(|id| !known.contains_key(*id)).take(1000).cloned().collect()
+    };
+    if !missing.is_empty() {
+        let result = fetch_details(http, &missing).await;
+        let mut known = cache.lock().unwrap();
+        for id in &missing {
+            if let Some(d) = result.details.get(id) {
+                known.insert(id.clone(), d.preview_url.clone());
+            } else if !result.failed.contains(id) {
+                known.insert(id.clone(), None); // unknown to the Workshop (removed or private)
+            }
+        }
+    }
+    let known = cache.lock().unwrap();
+    ids.iter().filter_map(|id| Some((id.clone(), known.get(id)?.clone()?))).collect()
 }
 
 fn urlencode(s: &str) -> String {
@@ -99,4 +141,19 @@ fn urlencode(s: &str) -> String {
             _ => format!("%{b:02X}"),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::thumbnail_url;
+
+    #[test]
+    fn thumbnails_only_from_steam_hosts() {
+        assert_eq!(
+            thumbnail_url("https://images.steamusercontent.com/ugc/123/ABC/").as_deref(),
+            Some("https://images.steamusercontent.com/ugc/123/ABC/?imw=96&imh=96&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false")
+        );
+        assert!(thumbnail_url("https://evil.example/x.png").is_none());
+        assert!(thumbnail_url("http://images.steamusercontent.com/ugc/1/").is_none());
+    }
 }

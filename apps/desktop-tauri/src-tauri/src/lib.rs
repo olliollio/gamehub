@@ -714,6 +714,11 @@ async fn get_mod_overview(state: State<'_, AppState>) -> Result<mods::Overview, 
 }
 
 #[tauri::command]
+async fn get_mod_previews(state: State<'_, AppState>, workshop_ids: Vec<String>) -> Result<std::collections::HashMap<String, String>, ()> {
+    Ok(workshop_api::previews(&state.http, &workshop_ids).await)
+}
+
+#[tauri::command]
 async fn check_mods(state: State<'_, AppState>, workshop_ids: Vec<String>) -> Result<Vec<mods::ModCheckResult>, ()> {
     let scan = state.scan(false).await;
     Ok(state.mods.check(&workshop_ids, &scan))
@@ -1222,6 +1227,7 @@ pub fn run() {
             set_server_note,
             remove_recent,
             open_workshop_page,
+            get_mod_previews,
             open_discord_invite,
             query_server,
             query_servers,
