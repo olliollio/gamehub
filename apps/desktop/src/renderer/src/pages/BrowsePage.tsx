@@ -372,6 +372,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setOpening(null);
     if (!result.ok) return setOpenError(result.error);
     setOffline(null);
+    // Same ping in the row as in the details column (the backend measured it the list's way).
+    setPings((prev) => ({ ...prev, [address]: result.value.pingMs }));
     // Slide direction: the new server is further down or further up the list than the open one.
     const before = selected ? filtered.findIndex((s) => s.address === key(selected)) : -1;
     const after = filtered.findIndex((s) => s.address === address);
@@ -389,6 +391,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     if (result.ok) {
       setEnterFrom(undefined);
       setOffline(null);
+      setPings((prev) => ({ ...prev, [address]: result.value.pingMs }));
       setSelected(result.value);
     } else {
       setSelected(null);
