@@ -486,7 +486,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
 
   const filterControls = (
     <div className="flex flex-col gap-filter-gap">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* In the search panel the close button sits top right: keep the dropdowns clear of it. */}
+      <div className={`flex flex-wrap items-center gap-2 ${pinFilters ? '' : 'pr-9'}`}>
         <MapPicker value={map} onChange={setMap} groups={mapGroups} />
         <Dropdown label="Perspective" className="w-36" icon={Eye} value={perspective} onChange={setPerspective} options={opts<Perspective>([['all', '1PP + 3PP'], ['1PP', '1PP only'], ['3PP', '3PP only']])} />
         <Dropdown
@@ -513,7 +514,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         <Chip label="Fresh wipe" title="Wiped within the last 7 days, going by the server name" checked={freshWipe} onChange={setFreshWipe} />
         <Chip label="Roleplay" title="Roleplay servers, going by the server name (RP, Roleplay, Semi-RP …)" checked={roleplay} onChange={setRoleplay} />
         {filtersActive && (
-          <Button variant="ghost" className="ml-auto" onClick={resetFilters} title="Set all filters back to their defaults">
+          <Button variant="secondary" className="ml-auto" onClick={resetFilters} title="Set all filters back to their defaults">
             <RotateCcw className="size-4" aria-hidden />
             Clear all
           </Button>

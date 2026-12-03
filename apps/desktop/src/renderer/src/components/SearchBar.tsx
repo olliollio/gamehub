@@ -156,7 +156,7 @@ export function SearchBar({
           >
             <div className="search-panel relative mt-2 rounded-box border border-box-line bg-panel p-4">
               <CloseButton onClick={close} title="Close filters (Esc)" size="sm" className="absolute top-3 right-3 z-10" />
-              <div className="pr-9">{filters}</div>
+              {filters}
             </div>
           </motion.div>
         )}
