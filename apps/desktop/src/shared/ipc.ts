@@ -77,6 +77,8 @@ export interface ServerDetails {
   mods: ServerMod[];
   /** The server did not publish its full mod list. */
   modListIncomplete: boolean;
+  /** The server answered but did not send its mod list at all: mods unknown, not "vanilla". */
+  modListUnavailable?: boolean;
   pingMs: number;
   /** DayZ version of the installed game (`1.30.164423`), when it could be read. */
   clientVersion?: string | null;

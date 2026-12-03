@@ -362,6 +362,11 @@ export interface DayZServerQuery {
   info: ServerInfo;
   rules: Record<string, string>;
   dayz: DayZRulesInfo | null;
+  /**
+   * Set when the server answered A2S_INFO but not A2S_RULES (where DayZ sends its mod list).
+   * Some hosts withhold it; the server is online, only its mods are unknown.
+   */
+  rulesError: string | null;
 }
 
 /**
@@ -402,6 +407,11 @@ export async function queryDayZServer(
     info = found.info;
   }
 
-  const raw = await queryRules(host, queryPort, options);
-  return { queryPort, info, rules: textRules(raw), dayz: decodeDayZRules(raw) };
+  // No mod list is not "offline": the info answer above already proved the server is up.
+  try {
+    const raw = await queryRules(host, queryPort, options);
+    return { queryPort, info, rules: textRules(raw), dayz: decodeDayZRules(raw), rulesError: null };
+  } catch (e) {
+    return { queryPort, info, rules: {}, dayz: null, rulesError: e instanceof Error ? e.message : String(e) };
+  }
 }
