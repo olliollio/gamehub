@@ -13,8 +13,9 @@
     "windows": [
       {
         "title": "GameHub",
-        "width": 1280,
-        "height": 820,
+        "width": 1680,
+        "height": 1000,
+        "center": true,
         "minWidth": 960,
         "minHeight": 640,
         "backgroundColor": "#0e0f0d",
