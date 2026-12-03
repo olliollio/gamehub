@@ -148,7 +148,7 @@ export function ContextMenuHost() {
                     item.danger ? 'text-bad' : active === i ? 'text-ink' : 'text-ink/80'
                   }`}
                 >
-                  {active === i && <motion.span layoutId="context-highlight" transition={GLIDE} className="absolute inset-0 rounded-dropdown-item bg-dropdown-highlight" aria-hidden />}
+                  {active === i && <motion.span layoutId="context-highlight" transition={GLIDE} className="absolute inset-0 -z-10 rounded-dropdown-item bg-dropdown-highlight" aria-hidden />}
                   {item.icon && <item.icon className={`relative size-4 shrink-0 ${item.danger ? '' : 'text-muted'}`} aria-hidden />}
                   <span className="relative min-w-0 flex-1 truncate">{item.label}</span>
                 </button>
