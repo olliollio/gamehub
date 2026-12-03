@@ -221,6 +221,16 @@ export function ModsPage() {
         )}
         <div className="flex-1" />
         <Input placeholder="Search name or Workshop id" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-64" />
+        {attentionRows.length > 0 && (
+          <Button
+            variant="primary"
+            onClick={() => queueDownloads(attentionRows.map((r) => r.workshopId), 'mods')}
+            title={`${attentionRows.length} mod${attentionRows.length === 1 ? ' needs' : 's need'} attention: ${summarizeAttention(attentionRows)}`}
+          >
+            <ArrowDownToLine className="size-4" aria-hidden />
+            Fix all ({attentionRows.length})
+          </Button>
+        )}
         <Button variant="secondary" onClick={() => setCleanUp(true)} disabled={!overview} title="Remove mods you don't need, to free disk space">
           <Eraser className="size-4" aria-hidden />
           Clean up
@@ -238,17 +248,6 @@ export function ModsPage() {
       )}
       {overview?.updateCheckFailed && <Notice>The Steam Workshop could not be reached, so update states are unknown.</Notice>}
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
-
-      {attentionRows.length > 0 && (
-        <div className="flex items-center gap-3 rounded-md border border-warn/40 bg-warn/10 px-4 py-2.5 font-ui text-[13px]">
-          <span className="flex-1 text-warn">
-            {attentionRows.length} mod{attentionRows.length === 1 ? ' needs' : 's need'} attention: {summarizeAttention(attentionRows)}.
-          </span>
-          <Button variant="primary" onClick={() => queueDownloads(attentionRows.map((r) => r.workshopId), 'mods')}>
-            Fix all ({attentionRows.length})
-          </Button>
-        </div>
-      )}
 
       <div className="flex flex-wrap items-center gap-2 font-ui text-[13px]">
         <Chip active={filter === 'all'} onClick={() => setFilter('all')} label="All" count={counts.all} />
