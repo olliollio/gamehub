@@ -1,12 +1,11 @@
 /**
- * `window.gamehub` for the Tauri build. The interface is the same one the Electron preload
- * provides (apps/desktop/src/shared/ipc.ts), so the UI runs unchanged.
+ * `window.gamehub`: the interface the UI talks to (src/shared/ipc.ts), backed by Tauri.
  *
  * Every method calls a Rust command in src-tauri/src/lib.rs. Argument names are camelCase here
  * and snake_case in Rust; Tauri converts between them.
  */
 import { invoke } from '@tauri-apps/api/core';
-import type { GameHubApi } from '../../desktop/src/shared/ipc';
+import type { GameHubApi } from './shared/ipc';
 
 const api: GameHubApi = {
   listGames: () => invoke('list_games'),

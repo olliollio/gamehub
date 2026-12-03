@@ -23,6 +23,19 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  desktop-rust:
+    # The app's Rust backend (apps/desktop/src-tauri): compiles and runs its tests on Windows.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - name: Rust tests
+        working-directory: apps/desktop/src-tauri
+        run: cargo test
+
   server:
     # Server list service against a real Postgres, and the Docker image the VPS runs.
     runs-on: ubuntu-latest
@@ -36,8 +49,6 @@ jobs:
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U gamehub" --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

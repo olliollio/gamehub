@@ -29,7 +29,7 @@ export function parseLatestYml(text: string): Omit<ReleaseInfo, 'url'> | null {
 }
 
 /**
- * Reads the Tauri updater's latest.json (written by apps/desktop-tauri/scripts/prepare-release.mjs).
+ * Reads the Tauri updater's latest.json (written by apps/desktop/scripts/prepare-release.mjs).
  * The installer address is a full URL; only its file name is used, so the download stays on this server.
  */
 export function parseLatestJson(text: string): Omit<ReleaseInfo, 'url'> | null {

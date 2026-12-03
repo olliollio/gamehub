@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "GameHub Tauri Test",
+  "productName": "GameHub",
   "version": "0.1.0",
-  "identifier": "app.gamehub.launcher.tauri-trial",
+  "identifier": "app.gamehub.launcher",
   "build": {
     "beforeDevCommand": "npx vite",
     "devUrl": "http://localhost:5183",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "GameHub (Tauri test)",
+        "title": "GameHub",
         "width": 1280,
         "height": 820,
         "minWidth": 960,
@@ -48,7 +48,7 @@
       "steam/steam_api64.dll": "steam_api64.dll"
     }
   },
-  "mainBinaryName": "gamehub-tauri",
+  "mainBinaryName": "GameHub",
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI5ODFDQUQxNEI3MjMwNjMKUldSak1ISkwwY3FCdWFOQm1nRVFCZldjRlRjbTRxdFlTY25pWmZjSDJyMlFDdEo0bWVMZWt2MnEK",

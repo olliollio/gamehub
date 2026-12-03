@@ -2,15 +2,9 @@ import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { getThemeMode, setThemeMode, themeChosen, type ThemeMode } from '../lib/theme';
 import { Button } from './ui';
+import { THEME_SKETCH } from '../../../shared/theme';
 
-/**
- * Colours of the small previews only. The real colours live in styles.css; these just sketch
- * how each mode looks, so they can be shown side by side whatever mode is active.
- */
-const SKETCH = {
-  dark: { bg: '#0e0f0d', panel: '#1f221b', line: '#2c3026', ink: '#e7e5dc', accent: '#b5c45a' },
-  light: { bg: '#e9e8e0', panel: '#f7f6f0', line: '#d6d5ca', ink: '#1c1e18', accent: '#5c7a12' },
-} as const;
+const SKETCH = THEME_SKETCH;
 
 const OPTIONS: Array<{ id: ThemeMode; label: string; hint: string }> = [
   { id: 'dark', label: 'Dark', hint: 'Default' },

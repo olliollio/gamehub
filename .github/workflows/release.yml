@@ -48,22 +48,22 @@ jobs:
           key: tauri-bundler-tools-cli-2.13.0
       - run: npm ci
       - run: npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games
-      - name: Typecheck bridge
-        run: npm run typecheck -w @gamehub/desktop-tauri
+      - name: Typecheck
+        run: npm run typecheck -w @gamehub/desktop
       - name: Rust tests
-        working-directory: apps/desktop-tauri/src-tauri
+        working-directory: apps/desktop/src-tauri
         run: cargo test --release
       - name: Build, sign and collect the release
-        run: npm run dist:release -w @gamehub/desktop-tauri
+        run: npm run dist:release -w @gamehub/desktop
       - name: Summary
         shell: pwsh
         run: |
-          $exe = Get-ChildItem apps/desktop-tauri/release/*.exe | Select-Object -First 1
+          $exe = Get-ChildItem apps/desktop/release/*.exe | Select-Object -First 1
           $line = '{0}: {1:N1} MB, update address {2}' -f $exe.Name, ($exe.Length / 1MB), $env:GAMEHUB_RELEASE_API_URL
           $line
           $line | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
           name: gamehub-release
-          path: apps/desktop-tauri/release/*
+          path: apps/desktop/release/*
           retention-days: 30

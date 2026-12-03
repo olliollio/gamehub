@@ -1,5 +1,5 @@
 //! GameHub's backend for the Tauri trial: the commands behind `window.gamehub` that are
-//! already ported from the Electron main process (see src/bridge.ts for the full list).
+//! the interface calls (see src/bridge.ts for the full list).
 
 mod a2s;
 mod download_speed;
