@@ -8,7 +8,7 @@ import { useHoverGlide } from '../components/HoverGlide';
 import { showContextMenu, showMenuBelow } from '../components/ContextMenu';
 import { ModThumb } from '../components/ModThumb';
 import { StatusIcon } from '../components/StatusIcon';
-import { ArrowDownToLine, ChevronRight, Copy, Eraser, ExternalLink, FolderOpen, RotateCw, ShieldCheck, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ChevronRight, Copy, Eraser, ExternalLink, FolderOpen, RefreshCw, RotateCw, ShieldCheck, Trash2, Wrench } from 'lucide-react';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 
 type Filter = 'all' | 'attention' | 'recent' | 'unused90' | 'never' | 'favorites';
@@ -220,15 +220,17 @@ export function ModsPage() {
             {overview.mods.length} mods · {formatBytes(overview.totalSize)} on disk
           </span>
         )}
-        <div className="flex-1" />
-        <Input placeholder="Search name or Workshop id" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-64" />
+      </div>
+
+      <div className="-mt-1 flex flex-wrap items-center gap-3">
+        <Input placeholder="Search name or Workshop id" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-80" />
         {attentionRows.length > 0 && (
           <Button
             variant="primary"
             onClick={() => queueDownloads(attentionRows.map((r) => r.workshopId), 'mods')}
             title={`${attentionRows.length} mod${attentionRows.length === 1 ? ' needs' : 's need'} attention: ${summarizeAttention(attentionRows)}`}
           >
-            <ArrowDownToLine className="size-4" aria-hidden />
+            <Wrench className="size-4" aria-hidden />
             Fix all ({attentionRows.length})
           </Button>
         )}
@@ -236,11 +238,11 @@ export function ModsPage() {
           <Eraser className="size-4" aria-hidden />
           Clean up
         </Button>
-        <Button variant="secondary" onClick={openDownloads}>
-          Downloads
+        <Button variant="secondary" className="px-2.5!" onClick={openDownloads} title="Downloads" aria-label="Downloads">
+          <ArrowDownToLine className="size-4" aria-hidden />
         </Button>
-        <Button variant="secondary" onClick={load} disabled={loading}>
-          {loading ? <Spinner /> : null} Reload
+        <Button variant="secondary" className="px-2.5!" onClick={load} disabled={loading} title="Reload mods" aria-label="Reload mods">
+          <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
         </Button>
       </div>
 
