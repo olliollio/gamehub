@@ -82,6 +82,8 @@ pub struct OverviewEntry {
     required_by_favorites: Vec<String>,
     attention: Option<&'static str>,
     removal_pending: bool,
+    /// A map (terrain) mod: big, and kept by the clean-up when asked.
+    is_map: bool,
 }
 
 #[derive(Serialize)]
@@ -301,6 +303,10 @@ impl ModManager {
         };
         self.fill_titles(ctx.http, &unknown_titles).await;
 
+        let map_tagged: HashSet<String> = {
+            let checker = ctx.updates.lock().unwrap_or_else(|e| e.into_inner());
+            scan.mods.iter().filter(|m| checker.is_map(&m.workshop_id)).map(|m| m.workshop_id.clone()).collect()
+        };
         let usage = lock(&self.usage);
         let queue = lock(&self.queue);
         let titles = lock(&self.titles);
@@ -337,6 +343,7 @@ impl ModManager {
             } else {
                 None
             };
+            let is_map = map_tagged.contains(id) || name.as_deref().is_some_and(crate::workshop_api::name_looks_like_map);
             OverviewEntry {
                 workshop_id: id.clone(),
                 name,
@@ -353,6 +360,7 @@ impl ModManager {
                 required_by_favorites: favorites.iter().filter(|(_, mods)| mods.contains(id)).map(|(n, _)| n.clone()).collect(),
                 attention,
                 removal_pending,
+                is_map,
             }
         };
         let mut mods: Vec<OverviewEntry> = scan.mods.iter().map(|m| entry(&m.workshop_id, m.name.clone(), m.size, m.time_updated, true)).collect();

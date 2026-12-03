@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DownloadQueueItem, ModCheckResult, ModOverview, ModOverviewEntry } from '../../../shared/ipc';
 import { api, formatBytes, formatDate } from '../lib/api';
 import { formatAgo, modsText, openDownloads, percent, takeCheckAllRequest } from '../lib/mod-format';
-import { Button, Card, Checkbox, HoldToDeleteButton, Input, Notice, Spinner } from '../components/ui';
+import { Button, Card, Checkbox, HoldToConfirmButton, HoldToDeleteButton, Input, Notice, Spinner } from '../components/ui';
 import { useDownloadQueue } from '../components/DownloadManager';
 import { useHoverGlide } from '../components/HoverGlide';
 import { showContextMenu, showMenuBelow } from '../components/ContextMenu';
@@ -589,13 +589,16 @@ function Chip({ active, onClick, label, count, tone }: { active: boolean; onClic
 function CleanUpDialog({ rows, steamReady, onCancel, onConfirm }: { rows: Row[]; steamReady: boolean; onCancel: () => void; onConfirm: (ids: string[]) => void }) {
   const [keepFavorites, setKeepFavorites] = useState(true);
   const [keepPlayed, setKeepPlayed] = useState(true);
+  const [keepMaps, setKeepMaps] = useState(true);
   const [showList, setShowList] = useState(false);
   const removable = rows.filter((r) => r.installed && r.subscribed !== false && !r.removalPending && !isBusy(r));
   const favoriteCount = removable.filter((r) => r.requiredByFavorites.length > 0).length;
   const playedCount = removable.filter((r) => r.lastUsed !== null || r.joins > 0).length;
+  const mapCount = removable.filter((r) => r.isMap).length;
   const candidates = removable
     .filter((r) => !(keepFavorites && r.requiredByFavorites.length > 0))
     .filter((r) => !(keepPlayed && (r.lastUsed !== null || r.joins > 0)))
+    .filter((r) => !(keepMaps && r.isMap))
     .sort((a, b) => b.size - a.size);
   const size = candidates.reduce((s, r) => s + r.size, 0);
 
@@ -614,6 +617,10 @@ function CleanUpDialog({ rows, steamReady, onCancel, onConfirm }: { rows: Row[];
           <label className="flex cursor-pointer items-center gap-2.5">
             <Checkbox label="Keep mods of servers I played" checked={keepPlayed} onChange={setKeepPlayed} />
             Keep mods of servers I played <span className="font-ui text-[12px] text-muted">{playedCount}</span>
+          </label>
+          <label className="flex cursor-pointer items-center gap-2.5" title="Map mods are big downloads (Deer Isle, Namalsk, …)">
+            <Checkbox label="Keep maps" checked={keepMaps} onChange={setKeepMaps} />
+            Keep maps <span className="font-ui text-[12px] text-muted">{mapCount}</span>
           </label>
         </div>
         <div className="mt-4 rounded-md bg-panel-2 px-4 py-3">
@@ -649,9 +656,13 @@ function CleanUpDialog({ rows, steamReady, onCancel, onConfirm }: { rows: Row[];
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="danger" disabled={candidates.length === 0 || !steamReady} onClick={() => onConfirm(candidates.map((r) => r.workshopId))}>
-            Remove {candidates.length} mod{candidates.length === 1 ? '' : 's'}
-          </Button>
+          <HoldToConfirmButton
+            disabled={candidates.length === 0 || !steamReady}
+            title="Hold to remove"
+            onConfirm={() => onConfirm(candidates.map((r) => r.workshopId))}
+          >
+            Hold to remove {candidates.length} mod{candidates.length === 1 ? '' : 's'}
+          </HoldToConfirmButton>
         </div>
       </div>
     </div>

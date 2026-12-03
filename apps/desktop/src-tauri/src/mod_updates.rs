@@ -25,6 +25,7 @@ pub struct UpdateReport {
 struct Entry {
     checked_at: Instant,
     remote_updated: Option<u64>,
+    is_map: bool,
 }
 
 pub struct ModUpdateChecker {
@@ -48,8 +49,17 @@ impl ModUpdateChecker {
     pub fn store(&mut self, ids: &[String], result: &DetailsResult) {
         let now = Instant::now();
         for id in ids.iter().filter(|id| !result.failed.contains(id)) {
-            self.cache.insert(id.clone(), Entry { checked_at: now, remote_updated: result.details.get(id).and_then(|d| d.time_updated) });
+            self.cache.insert(id.clone(), Entry {
+                    checked_at: now,
+                    remote_updated: result.details.get(id).and_then(|d| d.time_updated),
+                    is_map: result.details.get(id).is_some_and(|d| d.is_map),
+                },);
         }
+    }
+
+    /// Tagged as a map on the Workshop (known after the last check).
+    pub fn is_map(&self, id: &str) -> bool {
+        self.cache.get(id).is_some_and(|e| e.is_map)
     }
 
     pub fn report(&self, mods: &[InstalledMod], api_error: bool) -> UpdateReport {

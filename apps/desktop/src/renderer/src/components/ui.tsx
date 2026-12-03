@@ -207,20 +207,21 @@ const HOLD_MS = 900;
  * never deleted by a stray click. While held, a red fill runs through the button; letting go early
  * cancels.
  */
-export function HoldToDeleteButton({ onConfirm, title, label }: { onConfirm: () => void; title: string; label: string }) {
+/** Press-and-hold: fires onConfirm after `ms`, letting go early cancels. Mouse, touch, Space or Enter. */
+function useHold(onConfirm: () => void, ms: number, disabled = false) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   function start() {
-    if (timer.current !== undefined) return;
+    if (timer.current !== undefined || disabled) return;
     setHolding(true);
     timer.current = window.setTimeout(() => {
       timer.current = undefined;
       setHolding(false);
       onConfirm();
-    }, HOLD_MS);
+    }, ms);
   }
 
   function stop() {
@@ -230,24 +231,32 @@ export function HoldToDeleteButton({ onConfirm, title, label }: { onConfirm: () 
   }
 
   const isHoldKey = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter';
+  const handlers = {
+    onPointerDown: (e: { button: number }) => e.button === 0 && start(),
+    onPointerUp: stop,
+    onPointerLeave: stop,
+    onPointerCancel: stop,
+    onKeyDown: (e: KeyboardEvent) => {
+      if (!isHoldKey(e)) return;
+      e.preventDefault();
+      if (!e.repeat) start();
+    },
+    onKeyUp: (e: KeyboardEvent) => isHoldKey(e) && stop(),
+    onBlur: stop,
+    onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
+  };
+  return { holding, handlers };
+}
+
+export function HoldToDeleteButton({ onConfirm, title, label }: { onConfirm: () => void; title: string; label: string }) {
+  const { holding, handlers } = useHold(onConfirm, HOLD_MS);
 
   return (
     <button
       type="button"
       title={title}
       aria-label={label}
-      onPointerDown={(e) => e.button === 0 && start()}
-      onPointerUp={stop}
-      onPointerLeave={stop}
-      onPointerCancel={stop}
-      onKeyDown={(e) => {
-        if (!isHoldKey(e)) return;
-        e.preventDefault();
-        if (!e.repeat) start();
-      }}
-      onKeyUp={(e) => isHoldKey(e) && stop()}
-      onBlur={stop}
-      onContextMenu={(e) => e.preventDefault()}
+      {...handlers}
       className={`relative flex size-8 shrink-0 touch-none items-center justify-center overflow-hidden rounded-md bg-panel-2 transition-colors select-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none ${
         holding ? 'text-bad' : 'text-muted hover:text-bad'
       }`}
@@ -258,6 +267,42 @@ export function HoldToDeleteButton({ onConfirm, title, label }: { onConfirm: () 
         style={{ width: holding ? '100%' : '0%', transition: `width ${holding ? HOLD_MS : 150}ms` }}
       />
       <Trash2 className={`relative size-4 transition-transform ${holding ? 'scale-90' : ''}`} aria-hidden />
+    </button>
+  );
+}
+
+/**
+ * A red button for big removals that fires only after being held (like the trash button): the red
+ * fills the button from the left while it is held, letting go early cancels.
+ */
+export function HoldToConfirmButton({
+  onConfirm,
+  disabled = false,
+  title,
+  children,
+  ms = 1500,
+}: {
+  onConfirm: () => void;
+  disabled?: boolean;
+  title?: string;
+  children: ReactNode;
+  ms?: number;
+}) {
+  const { holding, handlers } = useHold(onConfirm, ms, disabled);
+  return (
+    <button
+      type="button"
+      title={title}
+      disabled={disabled}
+      {...handlers}
+      className="relative inline-flex touch-none items-center justify-center gap-2 overflow-hidden rounded-md bg-bad/25 px-3.5 py-2 font-ui text-[13px] text-ink transition select-none hover:bg-bad/35 focus-visible:ring-2 focus-visible:ring-bad/60 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      <span
+        aria-hidden
+        className="absolute inset-y-0 left-0 bg-bad ease-linear"
+        style={{ width: holding ? '100%' : '0%', transition: `width ${holding ? ms : 150}ms` }}
+      />
+      <span className={`relative transition-colors ${holding ? 'text-bad-ink' : ''}`}>{children}</span>
     </button>
   );
 }
