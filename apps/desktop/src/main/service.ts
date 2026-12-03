@@ -330,16 +330,21 @@ export class GameHubService {
       const result = await queryDayZServer(parsed.host, parsed.port, { queryPort, timeoutMs: 3000 }).catch(() =>
         queryDayZServer(parsed.host, parsed.port, { queryPort, timeoutMs: 6000 }),
       );
-      const pingMs = Date.now() - started;
+      // The full query takes several round trips, so its duration is not the ping. The list's own
+      // measurement (A2S round trip, ICMP where it answers) is used instead, and stored for the list too.
+      const elapsedMs = Date.now() - started;
+      const ping = this.pinger.pingOne(`${parsed.host}:${parsed.port}`, parsed.host, result.queryPort).catch(() => null);
       const scan = this.scan(true);
       const serverMods = result.dayz?.mods ?? [];
       const match = matchRequiredMods(serverMods.map((m) => m.workshopId), scan);
       const installedIds = new Set(match.installed.map((m) => m.workshopId));
       const installedMods = scan.mods.filter((m) => installedIds.has(m.workshopId));
-      const [report, details] = await Promise.all([
+      const [report, details, measured] = await Promise.all([
         this.updates.check(installedMods),
         fetchPublishedFileDetails(match.missing, { logger: this.logger }),
+        ping,
       ]);
+      const pingMs = measured ?? elapsedMs;
       const outdated = new Set(report.outdated);
       const k = parseServerKeywords(result.info.keywords);
       const dayzPath = this.settings.get().dayzPath;
