@@ -6,6 +6,9 @@ import { silentLogger } from './logger.js';
 const DETAILS_URL = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 /** Steam silently drops items beyond roughly 100 per request. */
 const CHUNK_SIZE = 100;
+/** Requests at the same time: many parallel ones (hundreds of mods) get slow or time out. */
+const PARALLEL = 3;
+const RETRY_DELAY_MS = 1500;
 
 export interface PublishedFileDetails {
   workshopId: string;
@@ -27,6 +30,8 @@ export interface PublishedFileDetails {
 export interface FetchDetailsOptions {
   fetch?: typeof fetch;
   timeoutMs?: number;
+  /** Pause before the one retry of a failed chunk (tests set 0). */
+  retryDelayMs?: number;
   logger?: Logger;
 }
 
@@ -45,7 +50,8 @@ export async function fetchPublishedFileDetails(
   options: FetchDetailsOptions = {},
 ): Promise<FetchDetailsResult> {
   const doFetch = options.fetch ?? fetch;
-  const timeoutMs = options.timeoutMs ?? 10_000;
+  const timeoutMs = options.timeoutMs ?? 25_000;
+  const retryDelayMs = options.retryDelayMs ?? RETRY_DELAY_MS;
   const log = options.logger ?? silentLogger;
 
   const unique = [...new Set(ids.map(String).filter(isWorkshopId))];
@@ -54,31 +60,44 @@ export async function fetchPublishedFileDetails(
 
   const result: FetchDetailsResult = { details: new Map(), failed: [] };
 
-  await Promise.all(
-    chunks.map(async (chunk) => {
-      const body = new URLSearchParams({ itemcount: String(chunk.length) });
-      chunk.forEach((id, i) => body.append(`publishedfileids[${i}]`, id));
+  const request = async (chunk: string[]): Promise<void> => {
+    const body = new URLSearchParams({ itemcount: String(chunk.length) });
+    chunk.forEach((id, i) => body.append(`publishedfileids[${i}]`, id));
+    const res = await doFetch(DETAILS_URL, {
+      method: 'POST',
+      body,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = (await res.json()) as { response?: { publishedfiledetails?: unknown[] } };
+    const list = json.response?.publishedfiledetails;
+    if (!Array.isArray(list)) throw new Error('unexpected response shape');
+    for (const raw of list) {
+      const d = parseDetails(raw);
+      if (d) result.details.set(d.workshopId, d);
+    }
+  };
+
+  // A few chunks at a time, each with one retry after a short pause.
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < chunks.length) {
+      const chunk = chunks[next++]!;
       try {
-        const res = await doFetch(DETAILS_URL, {
-          method: 'POST',
-          body,
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          signal: AbortSignal.timeout(timeoutMs),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = (await res.json()) as { response?: { publishedfiledetails?: unknown[] } };
-        const list = json.response?.publishedfiledetails;
-        if (!Array.isArray(list)) throw new Error('unexpected response shape');
-        for (const raw of list) {
-          const d = parseDetails(raw);
-          if (d) result.details.set(d.workshopId, d);
+        await request(chunk);
+      } catch {
+        await new Promise((r) => setTimeout(r, retryDelayMs));
+        try {
+          await request(chunk);
+        } catch (err) {
+          log.warn(`[Workshop] details request failed for ${chunk.length} mods:`, (err as Error).message);
+          result.failed.push(...chunk);
         }
-      } catch (err) {
-        log.warn('[Workshop] details request failed:', (err as Error).message);
-        result.failed.push(...chunk);
       }
-    }),
-  );
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PARALLEL, chunks.length) }, worker));
   return result;
 }
 
