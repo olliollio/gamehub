@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion, type Transition } from 'motion/react';
 import { Check, ChevronDown, X, type LucideIcon } from 'lucide-react';
 
@@ -18,7 +19,10 @@ export function useDropdown(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      // The open menu is drawn outside `root` (on top of the page), so clicks in it count as inside.
+      const inMenu = target instanceof Element && target.closest('[data-dropdown-panel]');
+      if (!root.current?.contains(target) && !inMenu) setOpen(false);
     };
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
@@ -91,7 +95,11 @@ export function DropdownTrigger({
   );
 }
 
-/** The menu that folds out under the trigger. Put it next to the trigger inside a `relative` box. */
+/**
+ * The menu that folds out under the trigger. Put it next to the trigger inside a `relative` box.
+ * It is drawn on top of the whole page (a portal with fixed position), so no list, card or
+ * folding panel can cover or clip it; it follows the trigger when the page scrolls or resizes.
+ */
 export function DropdownPanel({
   open,
   align = 'left',
@@ -106,24 +114,51 @@ export function DropdownPanel({
   children: ReactNode;
 }) {
   const group = useId();
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState<{ top: number; left?: number; right?: number } | null>(null);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const box = anchor.current?.parentElement;
+    if (!box) return;
+    const place = () => {
+      const r = box.getBoundingClientRect();
+      setPos(align === 'left' ? { top: r.bottom + 8, left: r.left } : { top: r.bottom + 8, right: window.innerWidth - r.right });
+    };
+    place();
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    };
+  }, [open, align]);
+
   return (
-    <MotionConfig reducedMotion="user">
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: -6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: -4, transition: { duration: 0.12 } }}
-            transition={FOLD}
-            style={{ transformOrigin: align === 'left' ? 'top left' : 'top right' }}
-            onKeyDown={onKeyDown}
-            className={`absolute top-full z-40 mt-2 overflow-hidden rounded-dropdown border border-box-line bg-dropdown shadow-(--shadow-dropdown) ${align === 'left' ? 'left-0' : 'right-0'} ${className}`}
-          >
-            <LayoutGroup id={group}>{children}</LayoutGroup>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </MotionConfig>
+    <>
+      <span ref={anchor} hidden />
+      {createPortal(
+        <MotionConfig reducedMotion="user">
+          <AnimatePresence>
+            {open && pos && (
+              <motion.div
+                data-dropdown-panel=""
+                initial={{ opacity: 0, scale: 0.95, y: -6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.97, y: -4, transition: { duration: 0.12 } }}
+                transition={FOLD}
+                style={{ ...pos, transformOrigin: align === 'left' ? 'top left' : 'top right' }}
+                onKeyDown={onKeyDown}
+                className={`fixed z-[90] overflow-hidden rounded-dropdown border border-box-line bg-dropdown shadow-(--shadow-dropdown) ${className}`}
+              >
+                <LayoutGroup id={group}>{children}</LayoutGroup>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </MotionConfig>,
+        document.body,
+      )}
+    </>
   );
 }
 
