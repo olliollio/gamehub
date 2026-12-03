@@ -21,7 +21,7 @@ import { SettingsPage } from './pages/SettingsPage';
 type Page = 'browse' | 'mods' | 'settings';
 
 const NAV: Array<NavItem<Page>> = [
-  // Moves when an item becomes active (Olli, 2026-12-03): Browse turns only its needle a quarter turn
+  // Moves when an item becomes active (Olli, 2026-12-03): Browse turns only its needle half a turn
   // clockwise, Mods and Settings turn the whole icon; all with the same timing and the same little bump.
   { id: 'browse', label: 'Browse', icon: Compass, animatedIcon: CompassNeedle, pop: { scale: [1, 1.12, 1] } },
   { id: 'mods', label: 'Mods', icon: PuzzleUpright, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
