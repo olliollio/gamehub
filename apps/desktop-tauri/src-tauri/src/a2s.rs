@@ -295,6 +295,9 @@ pub struct DayZQuery {
     pub query_port: u16,
     pub info: ServerInfo,
     pub dayz: Option<DayZRules>,
+    /// The server answered A2S_INFO but not A2S_RULES (where DayZ sends its mod list). Some hosts
+    /// withhold it; the server is online, only its mods are unknown.
+    pub rules_error: Option<String>,
 }
 
 /// Query ports DayZ hosts commonly use when only the game port is known (27016 is the default).
@@ -341,9 +344,12 @@ pub async fn query_dayz_server(host: &str, game_port: u16, query_port: Option<u1
             found.ok_or_else(|| format!("no query port answered for {host}:{game_port}"))?
         }
     };
+    // No mod list is not "offline": the info answer above already proved the server is up.
     let addr = resolve(host, query_port).await?;
-    let rules = parse_rules(&request(addr, A2S_RULES, timeout).await?)?;
-    Ok(DayZQuery { query_port, info, dayz: decode_dayz_rules(&rules) })
+    match request(addr, A2S_RULES, timeout).await.and_then(|raw| parse_rules(&raw)) {
+        Ok(rules) => Ok(DayZQuery { query_port, info, dayz: decode_dayz_rules(&rules), rules_error: None }),
+        Err(e) => Ok(DayZQuery { query_port, info, dayz: None, rules_error: Some(e) }),
+    }
 }
 
 /// DayZ's keywords, e.g. `battleye,no3rd,external,lqs0,etm4.000000,mod,14:05`.
@@ -546,6 +552,26 @@ mod tests {
         assert_eq!(q.info.name, "Test Server");
         let ids: Vec<&str> = q.dayz.as_ref().unwrap().mods.iter().map(|m| m.workshop_id.as_str()).collect();
         assert_eq!(ids, vec!["1559212036", "2545327648", "3171576913"]);
+    }
+
+    #[tokio::test]
+    async fn server_without_rules_still_returns_info() {
+        let server = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let port = server.local_addr().unwrap().port();
+        let info = info_payload(2302);
+        tokio::spawn(async move {
+            let mut buf = [0u8; 1500];
+            loop {
+                let (n, from) = server.recv_from(&mut buf).await.unwrap();
+                if buf[..n][4] == 0x54 {
+                    server.send_to(&info, from).await.unwrap();
+                }
+            }
+        });
+        let q = query_dayz_server("127.0.0.1", 2302, Some(port), Duration::from_millis(300)).await.unwrap();
+        assert_eq!(q.info.name, "Test Server");
+        assert!(q.dayz.is_none());
+        assert!(q.rules_error.is_some());
     }
 
     #[test]
