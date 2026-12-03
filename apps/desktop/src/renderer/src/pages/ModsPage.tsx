@@ -7,7 +7,7 @@ import { useDownloadQueue } from '../components/DownloadManager';
 import { useHoverGlide } from '../components/HoverGlide';
 import { showContextMenu } from '../components/ContextMenu';
 import { ModThumb } from '../components/ModThumb';
-import { ArrowDownToLine, Copy, ExternalLink, FolderOpen, ShieldCheck, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ChevronRight, Copy, Eraser, ExternalLink, FolderOpen, ShieldCheck, Trash2 } from 'lucide-react';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 
 type Filter = 'all' | 'attention' | 'recent' | 'unused90' | 'never' | 'favorites';
@@ -81,6 +81,7 @@ export function ModsPage() {
   /** Number of mods whose files are being checked right now (0 = none). */
   const [checking, setChecking] = useState(0);
   const [confirmUnsub, setConfirmUnsub] = useState<string[] | null>(null);
+  const [cleanUp, setCleanUp] = useState(false);
   const [queue] = useDownloadQueue();
 
   const load = useCallback(async () => {
@@ -220,6 +221,10 @@ export function ModsPage() {
         )}
         <div className="flex-1" />
         <Input placeholder="Search name or Workshop id" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-64" />
+        <Button variant="ghost" onClick={() => setCleanUp(true)} disabled={!overview} title="Remove mods you don't need, to free disk space">
+          <Eraser className="size-4" aria-hidden />
+          Clean up
+        </Button>
         <Button variant="ghost" onClick={openDownloads}>
           Downloads
         </Button>
@@ -433,6 +438,17 @@ export function ModsPage() {
         )}
       </Card>
 
+      {cleanUp && overview && (
+        <CleanUpDialog
+          rows={rows}
+          steamReady={overview.steamReady}
+          onCancel={() => setCleanUp(false)}
+          onConfirm={(ids) => {
+            setCleanUp(false);
+            void unsubscribe(ids);
+          }}
+        />
+      )}
       {confirmUnsub && (
         <ConfirmUnsubscribe
           rows={rows.filter((r) => confirmUnsub.includes(r.workshopId))}
@@ -583,6 +599,82 @@ function Chip({ active, onClick, label, count, tone }: { active: boolean; onClic
   );
 }
 
+
+/**
+ * "Clean up": unsubscribes every installed mod that no kept server needs, to free disk space.
+ * Played = joined through GameHub at least once (mods used only via other launchers don't count).
+ */
+function CleanUpDialog({ rows, steamReady, onCancel, onConfirm }: { rows: Row[]; steamReady: boolean; onCancel: () => void; onConfirm: (ids: string[]) => void }) {
+  const [keepFavorites, setKeepFavorites] = useState(true);
+  const [keepPlayed, setKeepPlayed] = useState(true);
+  const [showList, setShowList] = useState(false);
+  const removable = rows.filter((r) => r.installed && r.subscribed !== false && !r.removalPending && !isBusy(r));
+  const favoriteCount = removable.filter((r) => r.requiredByFavorites.length > 0).length;
+  const playedCount = removable.filter((r) => r.lastUsed !== null || r.joins > 0).length;
+  const candidates = removable
+    .filter((r) => !(keepFavorites && r.requiredByFavorites.length > 0))
+    .filter((r) => !(keepPlayed && (r.lastUsed !== null || r.joins > 0)))
+    .sort((a, b) => b.size - a.size);
+  const size = candidates.reduce((s, r) => s + r.size, 0);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={onCancel}>
+      <div className="w-[500px] max-w-full rounded-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Clean up mods">
+        <h2 className="text-lg font-semibold">Clean up mods</h2>
+        <p className="mt-2 text-sm text-muted">
+          Removes the mods you don't need right now. Steam deletes their files when you close GameHub, and GameHub downloads a mod again when a server needs it.
+        </p>
+        <div className="mt-4 flex flex-col gap-2.5 text-sm">
+          <label className="flex cursor-pointer items-center gap-2.5">
+            <Checkbox label="Keep mods of favorite servers" checked={keepFavorites} onChange={setKeepFavorites} />
+            Keep mods of favorite servers <span className="font-ui text-[12px] text-muted">{favoriteCount}</span>
+          </label>
+          <label className="flex cursor-pointer items-center gap-2.5">
+            <Checkbox label="Keep mods of servers I played" checked={keepPlayed} onChange={setKeepPlayed} />
+            Keep mods of servers I played <span className="font-ui text-[12px] text-muted">{playedCount}</span>
+          </label>
+        </div>
+        <div className="mt-4 rounded-md bg-panel-2 px-4 py-3">
+          <div className="font-mono text-2xl font-semibold tabular-nums">
+            {formatBytes(size)} <span className="text-sm font-normal text-muted">freed</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowList((v) => !v)}
+            disabled={candidates.length === 0}
+            className="mt-1 flex items-center gap-1 font-ui text-[12px] text-muted hover:text-ink disabled:hover:text-muted"
+          >
+            <ChevronRight className={`size-3.5 transition-transform ${showList ? 'rotate-90' : ''}`} aria-hidden />
+            {candidates.length} mod{candidates.length === 1 ? '' : 's'} to remove
+          </button>
+          {showList && candidates.length > 0 && (
+            <ul className="mt-2 max-h-56 overflow-auto pr-1 text-sm">
+              {candidates.map((r) => (
+                <li key={r.workshopId} className="flex items-center gap-2.5 py-1">
+                  <ModThumb workshopId={r.workshopId} size={20} />
+                  <span className="min-w-0 flex-1 truncate">{r.name ?? r.workshopId}</span>
+                  <span className="font-mono text-[11px] text-muted">{formatBytes(r.size)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {keepPlayed && <p className="mt-3 text-xs text-muted">Mods you only used through another launcher count as not played.</p>}
+        {!steamReady && (
+          <Notice tone="warn">Steam is not running. Start Steam to remove mods.</Notice>
+        )}
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button variant="danger" disabled={candidates.length === 0 || !steamReady} onClick={() => onConfirm(candidates.map((r) => r.workshopId))}>
+            Remove {candidates.length} mod{candidates.length === 1 ? '' : 's'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function ConfirmUnsubscribe({ rows, onCancel, onConfirm }: { rows: Row[]; onCancel: () => void; onConfirm: () => void }) {
   const size = rows.reduce((s, r) => s + r.size, 0);
