@@ -83,7 +83,7 @@ export function SideNav<Id extends string>({
                   </motion.span>
                   {iconOnly ? (
                     <span
-                      className="pointer-events-none absolute top-1/2 left-[calc(50%+var(--spacing-nav-icon-lg)/2+0.625rem)] z-50 -translate-x-1 -translate-y-1/2 rounded-md bg-panel-2 px-2.5 py-1.5 font-ui text-[11px] tracking-wider whitespace-nowrap text-ink uppercase opacity-0 shadow-(--shadow-dropdown) transition-[opacity,translate] duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+                      className="pointer-events-none absolute top-1/2 left-[calc(50%+var(--spacing-nav-icon-lg)/2+0.625rem)] z-50 -translate-x-1 -translate-y-1/2 rounded-md bg-ink px-2.5 py-1.5 font-ui text-[11px] tracking-wider whitespace-nowrap text-bg uppercase opacity-0 shadow-(--shadow-dropdown) transition-[opacity,translate] duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
                       aria-hidden
                     >
                       {item.label}
