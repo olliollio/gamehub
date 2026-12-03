@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, Puzzle, RotateCcw, SearchX, Star, StarOff, Users } from 'lucide-react';
+import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, Puzzle, RotateCcw, SearchX, Star, StarOff, Trash2, Users } from 'lucide-react';
 import { showContextMenu } from '../components/ContextMenu';
 import { DiscordLogo } from '../components/icons';
 import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
@@ -515,7 +515,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         <Chip label="Roleplay" title="Roleplay servers, going by the server name (RP, Roleplay, Semi-RP …)" checked={roleplay} onChange={setRoleplay} />
         {filtersActive && (
           <Button variant="secondary" className="ml-auto" onClick={resetFilters} title="Set all filters back to their defaults">
-            <RotateCcw className="size-4" aria-hidden />
+            <Trash2 className="size-4" aria-hidden />
             Clear all
           </Button>
         )}
