@@ -1151,6 +1151,24 @@ fn data_dir(app: &tauri::App) -> PathBuf {
     app.path().app_data_dir().unwrap_or_else(|_| Path::new(".").join("gamehub-data"))
 }
 
+/// First start (nothing saved yet): 1680 × 1000, but at most 90 % of the screen's free area
+/// (laptops with 125–150 % scaling have only 1280–1536 usable pixels), centred.
+fn first_start_window_size(app: &tauri::App) {
+    let saved = app.path().app_config_dir().map(|d| d.join(tauri_plugin_window_state::DEFAULT_FILENAME).exists()).unwrap_or(false);
+    let Some(win) = app.get_webview_window("main") else { return };
+    if saved {
+        return;
+    }
+    if let Ok(Some(monitor)) = win.current_monitor() {
+        let scale = monitor.scale_factor();
+        let area = monitor.work_area().size;
+        let width = (1680.0f64).min(area.width as f64 / scale * 0.9).max(960.0);
+        let height = (1000.0f64).min(area.height as f64 / scale * 0.9).max(640.0);
+        let _ = win.set_size(tauri::LogicalSize::new(width, height));
+    }
+    let _ = win.center();
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(
@@ -1170,7 +1188,10 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        // Size, position and "maximised" come back as they were last time.
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(|app| {
+            first_start_window_size(app);
             migrate::from_electron(&migrate::electron_dirs(), &data_dir(app));
             let mut store = SettingsStore::open(&data_dir(app));
             let s = store.get();
