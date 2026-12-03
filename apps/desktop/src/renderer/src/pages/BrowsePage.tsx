@@ -316,6 +316,13 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     return { favorites: settings.favorites.filter(keep), played: settings.recent.filter(keep) };
   }, [list, search, settings.favorites, settings.recent]);
   const unlistedHere = scope === 'favorites' ? unlisted.favorites : scope === 'played' ? unlisted.played : [];
+  // Saved servers in the list that the search or filters hide: said under the Favorites / Played tab,
+  // otherwise it looks as if they were gone.
+  const hiddenSaved = useMemo(() => {
+    if (!list || (scope !== 'favorites' && scope !== 'played')) return 0;
+    const saved = scope === 'favorites' ? favoriteSet : recentSet;
+    return list.servers.filter((s) => saved.has(s.address)).length - filtered.length;
+  }, [list, scope, favoriteSet, recentSet, filtered]);
   // Tab counts follow the filters, so a tab shows exactly as many servers as its number says.
   const scopeCounts = useMemo(
     () => ({
@@ -598,7 +605,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
               <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
               {!list ? (
                 <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> Loading servers…</> : 'No server list.'}</div>
-              ) : filtered.length === 0 && unlistedHere.length === 0 ? (
+              ) : filtered.length === 0 && unlistedHere.length === 0 && hiddenSaved === 0 ? (
                 <div className="flex flex-col items-center gap-3 px-5 py-16 text-center">
                   <SearchX className="size-8 text-muted/60" aria-hidden />
                   <div className="text-ink">{search.trim() || filtersActive ? 'No servers match your filters.' : 'The server list is empty.'}</div>
@@ -646,6 +653,19 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                     />
                   ))}
                 </ul>
+                {hiddenSaved > 0 && (
+                  <div className="flex flex-wrap items-center justify-center gap-3 border-t border-line/60 px-5 py-4 text-sm text-muted">
+                    {hiddenSaved} more {scope === 'favorites' ? 'favorite' : 'played'} server{hiddenSaved === 1 ? ' is' : 's are'} hidden by your{' '}
+                    {search.trim() && filtersActive ? 'search and filters' : search.trim() ? 'search' : 'filters'}.
+                    {filtersActive && (
+                      <Button variant="secondary" onClick={resetFilters}>
+                        <RotateCcw className="size-4" aria-hidden />
+                        Reset filter
+                      </Button>
+                    )}
+                    {search.trim() && <Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>}
+                  </div>
+                )}
                 </div>
               )}
               {filtered.length > limit && (
