@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { ArrowDownToLine, Clock, Eye, Gauge, Play, Puzzle, RotateCcw, SearchX, Users } from 'lucide-react';
+import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, Puzzle, RotateCcw, SearchX, Star, StarOff, Users } from 'lucide-react';
+import { showContextMenu } from '../components/ContextMenu';
+import { DiscordLogo } from '../components/icons';
 import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
 import { modSize, rememberModSizes } from '../lib/mod-format';
@@ -389,12 +391,15 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     onSettings(await api.toggleFavorite({ host: s.host, port: s.port, queryPort: s.queryPort, name: s.name }));
   }
 
-  async function open(address: string, queryPort?: number) {
+  async function open(address: string, queryPort?: number): Promise<boolean> {
     setOpening(address);
     setOpenError(null);
     const result = await api.queryServer(address, queryPort);
     setOpening(null);
-    if (!result.ok) return setOpenError(result.error);
+    if (!result.ok) {
+      setOpenError(result.error);
+      return false;
+    }
     setOffline(null);
     // Same ping in the row as in the details column (the backend measured it the list's way).
     setPings((prev) => ({ ...prev, [address]: result.value.pingMs }));
@@ -403,6 +408,23 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     const after = filtered.findIndex((s) => s.address === address);
     setEnterFrom(before < 0 || after < 0 || before === after ? undefined : after > before ? 'below' : 'above');
     setSelected(result.value);
+    return true;
+  }
+
+  /** Server to join as soon as its details are open (right-click "Join server"). */
+  const [autoJoin, setAutoJoin] = useState<string | null>(null);
+
+  /** Right-click menu of a server row. */
+  function serverMenu(e: ReactMouseEvent, s: BrowseServer) {
+    const favorite = favoriteSet.has(s.address);
+    showContextMenu(e, [
+      { label: 'Join server', icon: Play, onSelect: () => void open(s.address, s.queryPort).then((ok) => ok && setAutoJoin(s.address)) },
+      { label: 'Show details', icon: Info, onSelect: () => void open(s.address, s.queryPort) },
+      'separator',
+      { label: favorite ? 'Remove from favorites' : 'Add to favorites', icon: favorite ? StarOff : Star, onSelect: () => void toggleFavorite(s) },
+      { label: 'Copy address', icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.address) },
+      s.discord && { label: 'Open Discord', icon: DiscordLogo, onSelect: () => void api.openDiscordInvite(s.discord!.code) },
+    ]);
   }
 
   /** Opens a saved server that is not in the list: the full details if it answers, else the offline view. */
@@ -583,6 +605,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                         tabIndex={0}
                         data-glide
                         onClick={() => open(s.address, s.queryPort)}
+                        onContextMenu={(e) => serverMenu(e, s)}
                         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open(s.address, s.queryPort)}
                         className={`${GRID} group relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none focus-visible:bg-panel-2 ${
                           shown === s.address ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
@@ -722,6 +745,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                   onSettings(await api.toggleFavorite({ host: selected.host, port: selected.port, queryPort: selected.queryPort, name: selected.name }))
                 }
                 onRefresh={() => open(key(selected), selected.queryPort)}
+                autoJoin={autoJoin === key(selected)}
+                onAutoJoin={() => setAutoJoin(null)}
                 onJoined={async () => onSettings(await api.getSettings())}
                 onClose={() => {
                   setEnterFrom(undefined); // closing slides out to the right
@@ -900,6 +925,14 @@ function UnlistedRow({
         tabIndex={0}
         data-glide
         onClick={onOpen}
+        onContextMenu={(e) =>
+          showContextMenu(e, [
+            { label: 'Show details', icon: Info, onSelect: onOpen },
+            'separator',
+            { label: favorite ? 'Remove from favorites' : 'Add to favorites', icon: favorite ? StarOff : Star, onSelect: onToggleFavorite },
+            { label: 'Copy address', icon: Copy, onSelect: () => void navigator.clipboard.writeText(address) },
+          ])
+        }
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen()}
         title="Not in the server list right now (offline?). Click to ask the server directly."
         className={`${GRID} relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none focus-visible:bg-panel-2 ${
