@@ -146,6 +146,7 @@ describe('ModUpdateChecker', () => {
     banned: false,
     visibility: 0,
     available: true,
+    discordInvites: [],
   });
   const mod = (id: string, timeUpdated: number) => ({ workshopId: id, size: 1, timeUpdated, timeTouched: 0, name: null, dir: id });
   const now = 1_800_000_000_000;

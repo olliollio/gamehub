@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractDiscordInvites } from '../src/discord';
+import { extractDiscordInvites } from '../src/discord.js';
 
 describe('extractDiscordInvites', () => {
   it('finds invite codes in names and descriptions', () => {
