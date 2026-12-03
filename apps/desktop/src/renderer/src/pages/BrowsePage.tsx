@@ -503,7 +503,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
             disabled={loading}
             title="Reload server list"
             aria-label="Reload server list"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-panel text-muted transition-colors hover:bg-chip-on hover:text-chip-text-on disabled:opacity-50"
+            className="flex w-14 shrink-0 items-center justify-center rounded-md bg-panel text-muted transition-colors hover:bg-chip-on hover:text-chip-text-on disabled:opacity-50"
           >
             {loading ? <Spinner /> : <RefreshIcon />}
           </button>
@@ -515,8 +515,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       )}
       {openError && scope !== 'direct' && <Notice tone="bad">{openError}</Notice>}
 
-      {/* Tabs sit right on top of the list box, the active one merges into it. */}
-      <div className="flex min-h-0 flex-1 flex-col">
+      {/* Tabs sit right on top of the list box, the active one merges into it. A bit more room above them. */}
+      <div className="mt-3 flex min-h-0 flex-1 flex-col">
         <div className="flex items-end gap-4 font-ui text-[11px] uppercase tracking-wide text-muted">
           <ScopeTabs
             value={scope}
