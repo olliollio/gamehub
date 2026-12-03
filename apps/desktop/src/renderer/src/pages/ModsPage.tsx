@@ -222,7 +222,7 @@ export function ModsPage() {
         )}
       </div>
 
-      <div className="-mt-1 flex flex-wrap items-center gap-3">
+      <div className="-mt-1 mb-3 flex flex-wrap items-center gap-3">
         <Input placeholder="Search name or Workshop id" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-80" />
         {attentionRows.length > 0 && (
           <Button
