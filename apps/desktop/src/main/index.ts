@@ -103,6 +103,7 @@ const argSchemas: Record<ApiMethod, z.ZodTuple> = {
   getGameStatus: z.tuple([]),
   toggleFavorite: z.tuple([schemas.savedServer]),
   openWorkshopPage: z.tuple([id]),
+  getModPreviews: z.tuple([ids]),
   openDiscordInvite: z.tuple([z.string().regex(/^[A-Za-z0-9-]{2,32}$/)]),
   getModOverview: z.tuple([]),
   getDownloadQueue: z.tuple([]),

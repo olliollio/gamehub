@@ -487,6 +487,11 @@ export class GameHubService {
     await shell.openExternal(`https://discord.gg/${code}`);
   }
 
+  /** Mod images are a Tauri-only feature (Electron is being replaced): none here. */
+  async getModPreviews(_ids: string[]): Promise<Record<string, string>> {
+    return {};
+  }
+
   async openWorkshopPage(id: string): Promise<void> {
     if (isWorkshopId(id)) await shell.openExternal(`https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`);
   }
