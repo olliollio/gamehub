@@ -389,14 +389,20 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
             return Ok(Err("The server did not answer. It may be offline, or its query port is blocked.".to_string()).into());
         }
     };
-    let ping_ms = started.elapsed().as_millis() as u64;
+    // The full query takes several round trips, so its duration is not the ping. The list's own
+    // measurement (A2S round trip, ICMP where it answers) is used instead, and stored for the list too.
+    let elapsed_ms = started.elapsed().as_millis() as u64;
+    let pings = state.pings.clone();
+    let ping_key = format!("{host}:{port}");
+    let ping = pings.ping_one(&ping_key, &host, q.query_port);
     let scan = state.scan(true).await;
     let server_mods = q.dayz.as_ref().map(|d| d.mods.clone()).unwrap_or_default();
     let ids: Vec<String> = server_mods.iter().map(|m| m.workshop_id.clone()).collect();
     let matched = workshop_local::match_required(&ids, &scan);
     let installed_ids: HashSet<String> = matched.installed.iter().map(|(_, id)| id.clone()).collect();
     let installed_mods: Vec<_> = scan.mods.iter().filter(|m| installed_ids.contains(&m.workshop_id)).cloned().collect();
-    let (report, details) = tokio::join!(mod_updates::check(&state.updates, &state.http, &installed_mods), workshop_api::fetch_details(&state.http, &matched.missing));
+    let (report, details, measured) = tokio::join!(mod_updates::check(&state.updates, &state.http, &installed_mods), workshop_api::fetch_details(&state.http, &matched.missing), ping);
+    let ping_ms = measured.map(u64::from).unwrap_or(elapsed_ms);
     let outdated: HashSet<&String> = report.outdated.iter().collect();
     let k = a2s::parse_keywords(&q.info.keywords);
     let client_version = state.settings().get().dayz_path.and_then(|d| game_version::read_dayz_version(Path::new(&d)));
