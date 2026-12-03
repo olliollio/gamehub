@@ -34,7 +34,7 @@ placeholder page); switching it to this site is a later step.
 | `src/components/` | One file per section (`Hero`, `Features`, `Faq`, …) with its own styles |
 | `src/styles/tokens.css` | Colours, fonts, sizes. Same values as the launcher |
 | `src/scripts/motion.ts` | Smooth scrolling ([Lenis](https://lenis.darkroom.engineering)) and all scroll animations ([GSAP ScrollTrigger](https://gsap.com/docs/v3/Plugins/ScrollTrigger/)) |
-| `src/assets/shots/` | Launcher screenshots (placeholders). Astro turns them into small WebP files |
+| `src/assets/shots/` | Launcher screenshots (December 2026 interface, demo data: no personal names or Steam IDs). Astro turns them into small WebP files |
 
 ## Motion and accessibility
 
