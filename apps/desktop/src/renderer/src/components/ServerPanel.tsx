@@ -400,7 +400,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <div ref={modGlide.ref} {...modGlide.handlers} className="relative">
           {modGlide.highlight}
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-panel text-left font-ui text-[11px] uppercase tracking-wide text-muted">
+            <thead className="sticky top-0 z-20 bg-panel text-left font-ui shadow-[0_1px_0_var(--color-line)] text-[11px] uppercase tracking-wide text-muted">
               <tr>
                 <SortHeader label={`Mod (${mods.length})`} className="px-4 py-2" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
                 <SortHeader label="Size" active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />

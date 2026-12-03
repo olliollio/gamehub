@@ -15,7 +15,8 @@ export type ContextMenuItem =
   | { label: string; icon?: LucideIcon; onSelect: () => void; danger?: boolean; disabled?: boolean }
   | 'separator';
 
-type MenuState = { x: number; y: number; items: ContextMenuItem[] };
+/** x/y is the pointer; with alignRight, x is the menu's right edge (menus opened from a button). */
+type MenuState = { x: number; y: number; items: ContextMenuItem[]; alignRight?: boolean };
 
 const SHOW_EVENT = 'gamehub:context-menu';
 const FOLD: Transition = { type: 'spring', stiffness: 520, damping: 34, mass: 0.7 };
@@ -28,6 +29,14 @@ export function showContextMenu(e: ReactMouseEvent, items: Array<ContextMenuItem
   const list = items.filter((i): i is ContextMenuItem => !!i);
   if (list.length === 0) return;
   window.dispatchEvent(new CustomEvent<MenuState>(SHOW_EVENT, { detail: { x: e.clientX, y: e.clientY, items: list } }));
+}
+
+/** The same menu, opened from a button ("•••"): below it, right edges aligned, above everything. */
+export function showMenuBelow(anchor: HTMLElement, items: Array<ContextMenuItem | false | null | undefined>) {
+  const list = items.filter((i): i is ContextMenuItem => !!i);
+  if (list.length === 0) return;
+  const r = anchor.getBoundingClientRect();
+  window.dispatchEvent(new CustomEvent<MenuState>(SHOW_EVENT, { detail: { x: r.right, y: r.bottom + 4, items: list, alignRight: true } }));
 }
 
 function keepsBrowserMenu(target: EventTarget | null): boolean {
@@ -82,7 +91,11 @@ export function ContextMenuHost() {
     if (!menu || !ref.current) return;
     const { width, height } = ref.current.getBoundingClientRect();
     const pad = 8;
-    const x = menu.x + width + pad > window.innerWidth ? Math.max(pad, menu.x - width) : menu.x;
+    const x = menu.alignRight
+      ? Math.max(pad, menu.x - width)
+      : menu.x + width + pad > window.innerWidth
+        ? Math.max(pad, menu.x - width)
+        : menu.x;
     const y = menu.y + height + pad > window.innerHeight ? Math.max(pad, menu.y - height) : menu.y;
     setPos({ x, y });
     ref.current.focus();
