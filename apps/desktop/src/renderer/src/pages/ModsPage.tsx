@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DownloadQueueItem, ModCheckResult, ModOverview, ModOverviewEntry } from '../../../shared/ipc';
 import { api, formatBytes, formatDate } from '../lib/api';
 import { formatAgo, modsText, openDownloads, percent, takeCheckAllRequest } from '../lib/mod-format';
-import { Badge, Button, Card, Checkbox, HoldToDeleteButton, Input, Notice, Spinner } from '../components/ui';
+import { Button, Card, Checkbox, HoldToDeleteButton, Input, Notice, Spinner } from '../components/ui';
 import { useDownloadQueue } from '../components/DownloadManager';
 import { useHoverGlide } from '../components/HoverGlide';
 import { showContextMenu, showMenuBelow } from '../components/ContextMenu';
 import { ModThumb } from '../components/ModThumb';
+import { StatusIcon } from '../components/StatusIcon';
 import { ArrowDownToLine, ChevronRight, Copy, Eraser, ExternalLink, FolderOpen, RotateCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 
@@ -488,24 +489,19 @@ function summarizeAttention(rows: Row[]): string {
 
 function StatusCell({ row }: { row: Row }) {
   const q = row.queue;
-  if (row.removalPending) return <Badge>Removed when GameHub closes</Badge>;
+  if (row.removalPending) return <StatusIcon kind="removed" label="Removed when GameHub closes" />;
   if (q?.state === 'downloading') {
-    return <Badge tone="accent">{q.bytesTotal > 0 ? `Downloading ${percent(q.bytesDone, q.bytesTotal)}%` : 'Starting…'}</Badge>;
+    const pct = q.bytesTotal > 0 ? percent(q.bytesDone, q.bytesTotal) : null;
+    return <StatusIcon kind="downloading" label={pct !== null ? `Downloading ${pct}%` : 'Starting…'} percent={pct} />;
   }
-  if (q?.state === 'queued') return <Badge tone="accent">Queued</Badge>;
-  if (q?.state === 'failed') {
-    return (
-      <span title={q.message ?? undefined}>
-        <Badge tone="bad">Download failed</Badge>
-      </span>
-    );
-  }
-  if (q?.state === 'done') return <Badge tone="good">{q.kind === 'update' ? 'Updated' : 'Installed'}</Badge>;
-  if (row.attention === 'missing') return <Badge tone="bad">Not installed</Badge>;
-  if (row.attention === 'outdated') return <Badge tone="warn">Update available</Badge>;
-  if (row.subscribed === false) return <Badge>Not subscribed</Badge>;
-  if (row.update === 'unknown') return <Badge>Unknown</Badge>;
-  return <Badge tone="good">Up to date</Badge>;
+  if (q?.state === 'queued') return <StatusIcon kind="queued" label="Queued" />;
+  if (q?.state === 'failed') return <StatusIcon kind="failed" label={q.message ? `Download failed: ${q.message}` : 'Download failed'} />;
+  if (q?.state === 'done') return <StatusIcon kind="ok" label={q.kind === 'update' ? 'Updated' : 'Installed'} />;
+  if (row.attention === 'missing') return <StatusIcon kind="missing" label="Not installed" />;
+  if (row.attention === 'outdated') return <StatusIcon kind="update" label="Update available" />;
+  if (row.subscribed === false) return <StatusIcon kind="unsubscribed" label="Not subscribed" />;
+  if (row.update === 'unknown') return <StatusIcon kind="unknown" label="Update state unknown" />;
+  return <StatusIcon kind="ok" label="Up to date" />;
 }
 
 function RowActions({
