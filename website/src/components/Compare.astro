@@ -18,7 +18,7 @@ const rows: { label: string; cells: [Cell, Cell, Cell] }[] = [
   { label: 'Missing mods download before you join', cells: ['yes', 'yes', 'partial'] },
   { label: 'Join with the right mods in one click', cells: ['yes', 'yes', 'partial'] },
   { label: 'Clean up mods by size and last use', cells: ['yes', 'no', 'no'] },
-  { label: 'Queue info before you join', cells: ['yes', 'no', 'no'] },
+  { label: 'Queue info before you join', cells: ['yes', '?', 'no'] },
   { label: 'Notes on servers', cells: ['yes', 'no', 'no'] },
   { label: 'Import favourites from DZSA Launcher', cells: ['yes', 'n/a', 'no'] },
   { label: 'More games than DayZ', cells: ['soon', 'no', 'no'] },
@@ -77,7 +77,7 @@ const words: Record<string, string> = { yes: 'Yes', no: 'No', partial: 'Partly',
         </tbody>
       </table>
     </div>
-    <p class="fine meta" data-reveal>As of December 2026. "Partly" means it works, but not for every server or not every time.</p>
+    <p class="fine meta" data-reveal>As of December 2026. "Partly" means it works, but not for every server or not every time. "?" means we could not check it for sure.</p>
   </div>
 </section>
 

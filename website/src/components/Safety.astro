@@ -1,0 +1,213 @@
+---
+/*
+ * "Is it safe?": how to check the installer, and an honest list of everything GameHub talks to.
+ * Only write what is true for the current build (checked in apps/desktop/src-tauri).
+ *
+ * Fill these in for every new installer. While they are empty, the page says the values follow
+ * with the first public installer instead of showing a broken link.
+ */
+const VIRUSTOTAL_URL = ''; // e.g. https://www.virustotal.com/gui/file/<sha256>
+const SHA256 = ''; // SHA-256 of GameHub-Setup-<version>.exe, lower case
+const SHA_VERSION = ''; // the version the two values above belong to, e.g. 0.2.0
+
+const hosts = [
+  { who: 'GameHub server', what: 'The server list and app updates.' },
+  { who: 'Steam', what: 'Workshop mods, their details and preview images.' },
+  { who: 'DayZ servers', what: 'Ping and player count, asked directly like the game does.' },
+  {
+    who: 'Cloudflare',
+    what: 'One quick speed test for the "time to join" estimate, only until a real mod download has been measured.',
+  },
+];
+
+const facts = [
+  { title: 'No account, no tracking', text: 'Nothing about you or your PC is sent anywhere. No analytics, no ads.' },
+  {
+    title: 'Not signed yet',
+    text: 'The installer is not code-signed yet, so Windows SmartScreen asks once ("More info", then "Run anyway").',
+  },
+  { title: 'Easy to remove', text: 'Uninstall it like any other Windows app. Your DayZ and your mods stay as they are.' },
+];
+---
+
+<section class="safety" id="safety">
+  <div class="wrap">
+    <p class="eyebrow" data-reveal>Is it safe?</p>
+    <h2 class="display title" data-reveal>Check it<br /><span class="accent">yourself.</span></h2>
+
+    <div class="grid">
+      <div class="panel check" data-reveal>
+        <h3>Check the installer</h3>
+        <div class="row">
+          <span class="label meta">Virus scan</span>
+          {
+            VIRUSTOTAL_URL ? (
+              <a class="link" href={VIRUSTOTAL_URL} target="_blank" rel="noopener">
+                VirusTotal report{SHA_VERSION && ` for ${SHA_VERSION}`} <span aria-hidden="true">↗</span>
+              </a>
+            ) : (
+              <span class="pending">The VirusTotal report follows with the first public installer.</span>
+            )
+          }
+        </div>
+        <div class="row">
+          <span class="label meta">SHA-256{SHA_VERSION && ` · ${SHA_VERSION}`}</span>
+          {
+            SHA256 ? (
+              <code class="hash">{SHA256}</code>
+            ) : (
+              <span class="pending">The checksum follows with the first public installer.</span>
+            )
+          }
+        </div>
+        <p class="how">
+          Compare it with your download: open PowerShell in your Downloads folder and run
+          <code>Get-FileHash .\GameHub-Setup-*.exe</code>. Both values must match exactly.
+        </p>
+      </div>
+
+      <div class="panel talks" data-reveal>
+        <h3>Who GameHub talks to</h3>
+        <ul>
+          {
+            hosts.map((h) => (
+              <li>
+                <span class="who">{h.who}</span>
+                <span class="what">{h.what}</span>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="how">That is all. Discord or Steam pages only open when you click them.</p>
+      </div>
+    </div>
+
+    <ul class="facts">
+      {
+        facts.map((f) => (
+          <li data-reveal>
+            <h4>{f.title}</h4>
+            <p>{f.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .safety {
+    padding: clamp(60px, 10vh, 120px) 0 clamp(90px, 16vh, 180px);
+    border-top: 1px solid var(--line);
+  }
+  .accent {
+    color: var(--accent);
+  }
+  .title {
+    margin-top: 24px;
+    font-size: clamp(56px, 9vw, 150px);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 12px;
+    margin-top: clamp(48px, 8vh, 88px);
+  }
+  .panel {
+    padding: 30px 28px 32px;
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+  }
+  h3 {
+    margin: 0 0 22px;
+    font: 700 clamp(24px, 2.2vw, 32px) / 1.05 var(--font-display);
+    text-transform: uppercase;
+  }
+  .row {
+    display: grid;
+    gap: 8px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+  }
+  .label {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 12px;
+  }
+  .link {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .link:hover {
+    text-decoration: underline;
+  }
+  .pending {
+    color: var(--muted);
+  }
+  .hash {
+    font: 500 13px/1.5 var(--font-ui);
+    color: var(--ink);
+    word-break: break-all;
+    user-select: all;
+  }
+  .how {
+    margin: 16px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .how code {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--panel-2);
+    color: var(--ink);
+    font: 500 13px/1.6 var(--font-ui);
+    white-space: nowrap;
+  }
+  .talks ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .talks li {
+    display: grid;
+    grid-template-columns: 9.5em 1fr;
+    gap: 16px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+  .who {
+    font: 600 14px/1.5 var(--font-ui);
+    color: var(--accent);
+  }
+  .what {
+    color: var(--muted);
+  }
+  @media (max-width: 520px) {
+    .talks li {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 28px 40px;
+    margin: 40px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  h4 {
+    margin: 0;
+    font: 700 18px/1.2 var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  .facts p {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+</style>
