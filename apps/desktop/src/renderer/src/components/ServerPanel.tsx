@@ -15,8 +15,10 @@ import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
 
-const SLOW_AFTER_MS = 120_000;
-const CLOSE_AFTER_RUNNING_MS = 4_000;
+/** DayZ often needs 1–2 minutes until its window shows; only after 3 the overlay calls it slow. */
+const SLOW_AFTER_MS = 180_000;
+/** Once the DayZ window is there, the overlay stays this long before it goes away by itself. */
+const CLOSE_AFTER_RUNNING_MS = 5_000;
 
 interface Props {
   server: ServerDetails;
@@ -81,17 +83,33 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   /** Download speed measured on this PC, for "about 12 min" (null until a first download). */
   const [speed, setSpeed] = useState<DownloadEstimate | null>(null);
 
-  // While the overlay is up, watch for the DayZ process to appear.
+  // While the overlay is up, follow the start: DayZ's process appears within seconds ('loading'),
+  // its window often only after 1–2 minutes ('running'). The overlay stays until that window is there.
+  const watching = launch === 'starting' || launch === 'loading' || launch === 'slow';
   useEffect(() => {
-    if (launch !== 'starting' && launch !== 'slow') return;
+    if (!watching) return;
+    let live = true;
     const started = Date.now();
+    let sawGame = false;
+    let goneChecks = 0;
     const timer = setInterval(async () => {
       const status = await api.getGameStatus();
-      if (status.running) setLaunch('running');
-      else if (Date.now() - started > SLOW_AFTER_MS) setLaunch('slow');
+      if (!live) return;
+      if (status.window) return setLaunch('running');
+      if (status.running) {
+        sawGame = true;
+        goneChecks = 0;
+      } else if (sawGame && ++goneChecks >= 2) {
+        // Two checks in a row without DayZ: it ended before its window opened (not the BattlEye hand-over).
+        return setLaunch('exited');
+      }
+      setLaunch(Date.now() - started > SLOW_AFTER_MS ? 'slow' : sawGame ? 'loading' : 'starting');
     }, 2000);
-    return () => clearInterval(timer);
-  }, [launch === 'starting' || launch === 'slow']); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [watching]);
 
   useEffect(() => {
     if (launch !== 'running') return;

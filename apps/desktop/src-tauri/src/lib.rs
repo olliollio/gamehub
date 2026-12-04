@@ -566,12 +566,15 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
 struct GameStatus {
     running: bool,
     starting: bool,
+    /// DayZ's own window is open (its loading screen or menu), not only its process.
+    window: bool,
 }
 
 #[tauri::command]
 async fn get_game_status(state: State<'_, AppState>) -> Result<GameStatus, ()> {
     let running = process::is_dayz_running().await;
-    Ok(GameStatus { running, starting: !running && state.starting() })
+    let window = running && process::is_dayz_window_open().await;
+    Ok(GameStatus { running, starting: !running && state.starting(), window })
 }
 
 #[derive(Serialize)]

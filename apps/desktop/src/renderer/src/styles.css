@@ -225,4 +225,10 @@ textarea {
     animation: none;
     display: none;
   }
+  /* No sweeping bar: a calm, half-strength full bar still says "busy". */
+  .launch-bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
 }

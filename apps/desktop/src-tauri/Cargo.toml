@@ -37,6 +37,8 @@ tauri-plugin-window-state = "2"
 winreg = "0.56"
 # Steam Workshop (subscribe, download, item state). Links steam_api64.dll, shipped next to the exe.
 steamworks = "0.13"
+# Is the DayZ window open yet (not only its process)? EnumWindows and friends.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 
 [profile.release]
 # Small binary: the point of the trial is to see what Tauri saves.
