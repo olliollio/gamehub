@@ -1,8 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, Puzzle, RotateCcw, SearchX, Star, StarOff, Trash2, Users } from 'lucide-react';
+import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, RotateCcw, SearchX, Star, StarOff, Trash2, Users } from 'lucide-react';
 import { showContextMenu } from '../components/ContextMenu';
-import { DiscordLogo } from '../components/icons';
+import { DiscordLogo, PuzzleUpright } from '../components/icons';
 import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
 import { modSize, rememberModSizes } from '../lib/mod-format';
@@ -514,7 +514,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         <Dropdown label="Perspective" className="w-36" icon={Eye} value={perspective} onChange={setPerspective} options={opts<Perspective>([['all', '1PP + 3PP'], ['1PP', '1PP only'], ['3PP', '3PP only']])} />
         <Dropdown
           label="Mods"
-          icon={Puzzle}
+          icon={PuzzleUpright}
           value={mods}
           onChange={setMods}
           className="w-48"
