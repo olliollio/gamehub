@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { DownloadEstimate, DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Check, ChevronRight, Clock, Copy, RefreshCw } from 'lucide-react';
+import { Check, ChevronRight, Clock, Copy, RefreshCw, ShieldAlert } from 'lucide-react';
 import { StatusIcon } from './StatusIcon';
 import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
@@ -366,6 +366,12 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           {server.gameTime && <Badge>{server.gameTime}</Badge>}
           {server.passwordProtected && <Badge tone="warn">Password</Badge>}
           <WipeBadges name={server.name} />
+          {server.suspect?.length ? (
+            <Badge tone="warn" title={`Why: ${server.suspect.join(' · ')}`}>
+              <ShieldAlert className="mr-1 size-3" aria-hidden />
+              Suspicious
+            </Badge>
+          ) : null}
           <span title={server.versionMismatch ? `Your DayZ is ${server.clientVersion}. Servers on another version usually refuse the join.` : undefined}>
             <Badge tone={server.versionMismatch ? 'warn' : 'muted'}>v{server.version}</Badge>
           </span>

@@ -21,6 +21,7 @@ mod settings;
 mod setup;
 mod steam;
 mod steam_ugc;
+mod suspicion;
 mod updates;
 mod workshop_api;
 mod workshop_local;
@@ -324,6 +325,14 @@ fn open_workshop_page(app: tauri::AppHandle, workshop_id: String) {
     }
 }
 
+/// The Steam store page of a DayZ DLC (only the ones GameHub knows).
+#[tauri::command]
+fn open_dlc_store_page(app: tauri::AppHandle, dlc: String) {
+    if let Some(d) = suspicion::dlc_by_id(&dlc) {
+        let _ = app.opener().open_url(format!("https://store.steampowered.com/app/{}/", d.app_id), None::<&str>);
+    }
+}
+
 #[tauri::command]
 fn open_discord_invite(app: tauri::AppHandle, code: String) {
     if (2..=32).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
@@ -368,6 +377,34 @@ struct ServerDetails {
     mod_list_unavailable: bool,
     ping_ms: u64,
     discord: Option<server_list::Discord>,
+    /// Why this may be a fake server: the service's reasons plus the live bot check.
+    suspect: Vec<String>,
+    /// Paid DLCs the server needs, and whether this player owns them.
+    dlcs: Vec<DlcNeed>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DlcNeed {
+    id: &'static str,
+    name: &'static str,
+    steam_app_id: u32,
+    /// Null while Steam is not running (then GameHub cannot tell).
+    owned: Option<bool>,
+}
+
+/// Bot-check reasons are replaced by the live check: it is newer than the list's.
+fn is_player_reason(reason: &str) -> bool {
+    reason.contains("likely bots") || (reason.starts_with("Shows ") && reason.contains(" are connected"))
+}
+
+fn merge_suspect(listed: &[String], live: Option<&[f32]>, reported: u32) -> Vec<String> {
+    let Some(durations) = live else { return listed.to_vec() };
+    let mut out: Vec<String> = listed.iter().filter(|r| !is_player_reason(r)).cloned().collect();
+    if let Some(reason) = suspicion::judge_players(reported, durations) {
+        out.insert(0, reason);
+    }
+    out
 }
 
 #[tauri::command]
@@ -402,20 +439,29 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
     let pings = state.pings.clone();
     let ping_key = format!("{host}:{port}");
     let ping = pings.ping_one(&ping_key, &host, q.query_port);
+    let players = a2s::query_players(&host, q.query_port, Duration::from_secs(3));
     let scan = state.scan(true).await;
     let server_mods = q.dayz.as_ref().map(|d| d.mods.clone()).unwrap_or_default();
     let ids: Vec<String> = server_mods.iter().map(|m| m.workshop_id.clone()).collect();
     let matched = workshop_local::match_required(&ids, &scan);
     let installed_ids: HashSet<String> = matched.installed.iter().map(|(_, id)| id.clone()).collect();
     let installed_mods: Vec<_> = scan.mods.iter().filter(|m| installed_ids.contains(&m.workshop_id)).cloned().collect();
-    let (report, details, measured) = tokio::join!(mod_updates::check(&state.updates, &state.http, &installed_mods), workshop_api::fetch_details(&state.http, &matched.missing), ping);
+    let (report, details, measured, players) =
+        tokio::join!(mod_updates::check(&state.updates, &state.http, &installed_mods), workshop_api::fetch_details(&state.http, &matched.missing), ping, players);
     let ping_ms = measured.map(u64::from).unwrap_or(elapsed_ms);
     let outdated: HashSet<&String> = report.outdated.iter().collect();
     let k = a2s::parse_keywords(&q.info.keywords);
     let client_version = state.settings().get().dayz_path.and_then(|d| game_version::read_dayz_version(Path::new(&d)));
     let key = format!("{host}:{port}");
     state.mods.remember_server_mods(&key, Some(q.info.name.clone()), &ids);
-    let discord = state.last_browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).and_then(|s| s.discord.clone()));
+    let listed = state.last_browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).cloned());
+    let discord = listed.as_ref().and_then(|s| s.discord.clone());
+    let suspect = merge_suspect(listed.as_ref().map(|s| s.suspect.as_slice()).unwrap_or_default(), players.ok().as_deref(), q.info.players as u32);
+    let dlc_flags = q.dayz.as_ref().map(|d| d.dlc_flags).unwrap_or(0);
+    let dlcs = suspicion::required_dlcs(&q.info.keywords, dlc_flags)
+        .into_iter()
+        .map(|d| DlcNeed { id: d.id, name: d.name, steam_app_id: d.app_id, owned: state.mods.workshop.owns_dlc(d.app_id) })
+        .collect();
     let mods = server_mods
         .iter()
         .map(|m| ServerMod {
@@ -452,6 +498,8 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
         mod_list_unavailable: q.rules_error.is_some(),
         ping_ms,
         discord,
+        suspect,
+        dlcs,
     })
     .into())
 }
@@ -552,6 +600,8 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         mod_count: mod_ids.as_ref().map(Vec::len),
         missing_mods: missing.as_ref().map(Vec::len),
         missing_bytes: missing.as_ref().and_then(|m| m.iter().map(|id| sizes.get(*id).copied()).sum()),
+        dlcs: suspicion::required_dlcs(&q.info.keywords, q.dayz.as_ref().map(|d| d.dlc_flags).unwrap_or(0)).iter().map(|d| d.id.to_string()).collect(),
+        suspect: previous.as_ref().map(|p| p.suspect.clone()).unwrap_or_default(),
         discord: previous.and_then(|p| p.discord),
         mod_ids,
         password_protected: Some(q.info.password_protected),
@@ -1264,6 +1314,7 @@ pub fn run() {
             open_workshop_page,
             get_mod_previews,
             open_discord_invite,
+            open_dlc_store_page,
             query_server,
             query_servers,
             refresh_server,

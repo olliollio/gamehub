@@ -10,9 +10,11 @@ use tokio::net::UdpSocket;
 
 const A2S_INFO: u8 = 0x54;
 const A2S_RULES: u8 = 0x56;
+const A2S_PLAYER: u8 = 0x55;
 const S2C_CHALLENGE: u8 = 0x41;
 const S2A_INFO: u8 = 0x49;
 const S2A_RULES: u8 = 0x45;
+const S2A_PLAYER: u8 = 0x44;
 
 /// Builds a request. Without a challenge, RULES sends -1 to ask the server for one.
 pub fn build_request(kind: u8, challenge: Option<&[u8]>) -> Vec<u8> {
@@ -64,7 +66,11 @@ impl SplitAssembler {
 
 /// Sends one A2S request and returns the payload (including the -1 header).
 pub async fn request(addr: SocketAddr, kind: u8, timeout: Duration) -> Result<Vec<u8>, String> {
-    let expected = if kind == A2S_INFO { S2A_INFO } else { S2A_RULES };
+    let expected = match kind {
+        A2S_INFO => S2A_INFO,
+        A2S_PLAYER => S2A_PLAYER,
+        _ => S2A_RULES,
+    };
     let socket = UdpSocket::bind("0.0.0.0:0").await.map_err(|e| e.to_string())?;
     socket.connect(addr).await.map_err(|e| e.to_string())?;
     let work = async {
@@ -248,6 +254,8 @@ pub struct DayZMod {
 
 #[derive(Debug, Clone, Default)]
 pub struct DayZRules {
+    /// DLCs the server runs (bit 2 Frostline, bit 4 Badlands), see `dlc::required`.
+    pub dlc_flags: u16,
     pub mods: Vec<DayZMod>,
     /// The blob ended before all advertised mods were read.
     pub truncated: bool,
@@ -269,6 +277,7 @@ pub fn decode_dayz_rules(rules: &[(Vec<u8>, Vec<u8>)]) -> Option<DayZRules> {
         r.u8()?; // protocol version
         r.u8()?; // overflow flags
         let mut dlc = r.u16()?;
+        result.dlc_flags = dlc;
         while dlc != 0 {
             r.u32()?; // one hash per owned DLC
             dlc &= dlc - 1;
@@ -343,6 +352,35 @@ pub fn join_port(query_port: u16, typed: u16, reported_game_port: Option<u16>) -
 
 pub async fn resolve(host: &str, port: u16) -> Result<SocketAddr, String> {
     tokio::net::lookup_host((host, port)).await.map_err(|e| e.to_string())?.find(|a| a.is_ipv4()).ok_or_else(|| format!("{host} has no IPv4 address"))
+}
+
+/// A2S_PLAYER: seconds each connected player has been on the server. DayZ sends no names, only one
+/// entry per player; the durations tell real players from bots (see `suspicion::judge_players`).
+pub fn parse_players(payload: &[u8]) -> Result<Vec<f32>, String> {
+    let mut r = Reader::new(payload);
+    r.bytes(4)?;
+    if r.u8()? != S2A_PLAYER {
+        return Err("not a player response".into());
+    }
+    let count = r.u8()?;
+    let mut out = Vec::new();
+    // A cut-off list still tells something: entries read so far are kept.
+    let _ = (|| -> Result<(), String> {
+        for _ in 0..count {
+            r.u8()?;
+            r.cstring_bytes()?;
+            r.u32()?;
+            let seconds = f32::from_le_bytes(r.bytes(4)?.try_into().unwrap());
+            out.push(if seconds.is_finite() && seconds > 0.0 { seconds } else { 0.0 });
+        }
+        Ok(())
+    })();
+    Ok(out)
+}
+
+pub async fn query_players(host: &str, query_port: u16, timeout: Duration) -> Result<Vec<f32>, String> {
+    let addr = resolve(host, query_port).await?;
+    parse_players(&request(addr, A2S_PLAYER, timeout).await?)
 }
 
 pub async fn query_info(host: &str, query_port: u16, timeout: Duration) -> Result<ServerInfo, String> {
@@ -647,6 +685,19 @@ mod tests {
         assert_eq!(d.mods[0].workshop_id, "1559212036");
         assert_eq!(d.mods[0].name, "CF");
         assert!(!d.truncated);
+    }
+
+    #[test]
+    fn reads_player_durations() {
+        let mut p = vec![0xff, 0xff, 0xff, 0xff, S2A_PLAYER, 2];
+        for secs in [90.0f32, 86_400.0 * 17.0] {
+            p.extend_from_slice(&[0, 0]); // index, empty name
+            p.extend_from_slice(&0u32.to_le_bytes());
+            p.extend_from_slice(&secs.to_le_bytes());
+        }
+        assert_eq!(parse_players(&p).unwrap(), vec![90.0, 86_400.0 * 17.0]);
+        // Cut off in the second entry: the first one is kept.
+        assert_eq!(parse_players(&p[..p.len() - 2]).unwrap(), vec![90.0]);
     }
 
     #[test]

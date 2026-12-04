@@ -1,4 +1,4 @@
-import { decodeDayZRules, fetchPublishedFileDetails, queryInfo, queryRules, type Logger } from '@gamehub/dayz-core';
+import { decodeDayZRules, fetchPublishedFileDetails, queryInfo, queryPlayers, queryRules, type Logger } from '@gamehub/dayz-core';
 import type { ServerStore } from './store.js';
 import { serverKey } from './store.js';
 
@@ -11,13 +11,19 @@ export interface CrawlerOptions {
   query?: typeof queryRules;
   /** A2S_INFO, asked alongside the rules for the password flag. */
   queryInfo?: typeof queryInfo;
+  /** A2S_PLAYER, asked on busy servers for the bot check. */
+  queryPlayers?: typeof queryPlayers;
 }
+
+/** Servers with fewer players are not checked for bots: too little to judge, and too many to ask. */
+const BOT_CHECK_MIN_PLAYERS = 8;
 
 /** Reads mod lists via A2S_RULES for servers whose list is missing or stale. */
 export async function crawlRound(store: ServerStore, options: CrawlerOptions, log: Logger): Promise<{ ok: number; failed: number }> {
   const due = store.dueForCrawl(options.ttlMs, options.batchSize ?? 2000);
   const query = options.query ?? queryRules;
   const info = options.queryInfo ?? queryInfo;
+  const players = options.queryPlayers ?? queryPlayers;
   let ok = 0;
   let failed = 0;
   let next = 0;
@@ -29,9 +35,13 @@ export async function crawlRound(store: ServerStore, options: CrawlerOptions, lo
         try {
           const opts = { timeoutMs: options.timeoutMs ?? 3000 };
           // The info answer only adds the password flag; a lost info packet must not fail the crawl.
-          const [rules, details] = await Promise.all([query(rec.ip, rec.queryPort, opts), info(rec.ip, rec.queryPort, opts).catch(() => null)]);
+          const [rules, details, times] = await Promise.all([
+            query(rec.ip, rec.queryPort, opts),
+            info(rec.ip, rec.queryPort, opts).catch(() => null),
+            rec.players >= BOT_CHECK_MIN_PLAYERS ? players(rec.ip, rec.queryPort, opts).catch(() => null) : Promise.resolve(null),
+          ]);
           const decoded = decodeDayZRules(rules);
-          store.recordMods(key, decoded?.mods ?? [], decoded?.truncated ?? false, details?.passwordProtected ?? null);
+          store.recordMods(key, decoded?.mods ?? [], decoded?.truncated ?? false, details?.passwordProtected ?? null, times);
           ok++;
         } catch {
           store.recordCrawlFailure(key);

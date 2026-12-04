@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, RotateCcw, SearchX, Star, StarOff, Trash2, Users } from 'lucide-react';
+import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, RotateCcw, SearchX, ShieldAlert, Star, StarOff, Trash2, Users } from 'lucide-react';
 import { showContextMenu } from '../components/ContextMenu';
 import { DiscordLogo, PuzzleUpright } from '../components/icons';
 import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
@@ -16,7 +16,7 @@ import { ModPicker, normalizeModName, type ModChoice } from '../components/ModPi
 import { SortArrows } from '../components/SortHeader';
 import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
 import { isRoleplay } from '../lib/roleplay';
-import { getPinFilters, setPinFilters } from '../lib/prefs';
+import { getPinFilters, getShowSuspect, setPinFilters, setShowSuspect } from '../lib/prefs';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 import { useHoverGlide } from '../components/HoverGlide';
 import { DirectConnect } from '../components/DirectConnect';
@@ -110,8 +110,15 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [freshWipe, setFreshWipe] = useState(false);
   /** Only roleplay servers, going by the name (RP, Roleplay, Semi-RP …). */
   const [roleplay, setRoleplay] = useState(false);
+  /** Servers that look fake (bots, copied names, test servers) are hidden from "All servers" unless this is on. */
+  const [showSuspect, setShowSuspectState] = useState(getShowSuspect);
+  const changeShowSuspect = (on: boolean) => {
+    setShowSuspect(on);
+    setShowSuspectState(on);
+  };
   // The search box is left alone: it is not one of the filters below it.
-  const filtersActive = map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || requiredMods.length > 0 || hideFull || hidePassword || freshWipe || roleplay;
+  const filtersActive =
+    map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || requiredMods.length > 0 || hideFull || hidePassword || freshWipe || roleplay || showSuspect;
   const resetFilters = () => {
     setMap('all');
     setPerspective('all');
@@ -124,6 +131,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setHidePassword(false);
     setFreshWipe(false);
     setRoleplay(false);
+    changeShowSuspect(false);
   };
   const [sort, setSort] = useState<Sort>({ key: 'players', dir: -1 });
   const rowGlide = useHoverGlide<HTMLDivElement>();
@@ -305,11 +313,19 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     });
   }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIdSets, freshWipe, roleplay, wipes, favoriteSet, filterPingOf, sort]);
 
+  // Suspicious servers only leave "All servers": a favourite or a played server stays in its tab, with its badge.
   const filtered = useMemo(
     () =>
-      scope === 'all' ? matching : scope === 'direct' ? [] : matching.filter((s) => (scope === 'favorites' ? favoriteSet : recentSet).has(s.address)),
-    [matching, scope, favoriteSet, recentSet],
+      scope === 'all'
+        ? showSuspect
+          ? matching
+          : matching.filter((s) => !s.suspect?.length)
+        : scope === 'direct'
+          ? []
+          : matching.filter((s) => (scope === 'favorites' ? favoriteSet : recentSet).has(s.address)),
+    [matching, scope, favoriteSet, recentSet, showSuspect],
   );
+  const suspectHidden = scope === 'all' && !showSuspect ? matching.length - filtered.length : 0;
   // Saved servers missing from the server list (offline, or not listed by Steam right now): greyed out
   // at the end of the Favorites / Played tab. Only the search applies to them, the filters need list data.
   const unlisted = useMemo(() => {
@@ -336,7 +352,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     [matching, favoriteSet, recentSet, unlisted],
   );
 
-  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIdSets, scope, freshWipe, roleplay, sort]);
+  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIdSets, scope, freshWipe, roleplay, showSuspect, sort]);
 
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
@@ -504,6 +520,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     hidePassword && { key: 'password', label: 'No password', clear: () => setHidePassword(false) },
     freshWipe && { key: 'wipe', label: 'Fresh wipe', clear: () => setFreshWipe(false) },
     roleplay && { key: 'rp', label: 'Roleplay', clear: () => setRoleplay(false) },
+    showSuspect && { key: 'suspect', label: 'Suspicious shown', clear: () => changeShowSuspect(false) },
   ].filter((f): f is ActiveFilter => !!f);
 
   const filterControls = (
@@ -535,6 +552,12 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         <Chip label="No password" title="Hide servers that need a password" checked={hidePassword} onChange={setHidePassword} />
         <Chip label="Fresh wipe" title="Wiped within the last 7 days, going by the server name" checked={freshWipe} onChange={setFreshWipe} />
         <Chip label="Roleplay" title="Roleplay servers, going by the server name (RP, Roleplay, Semi-RP …)" checked={roleplay} onChange={setRoleplay} />
+        <Chip
+          label="Show suspicious"
+          title="Also list servers that look fake: bots instead of players, copied names, test servers. Hover their warning sign to see why."
+          checked={showSuspect}
+          onChange={changeShowSuspect}
+        />
         {filtersActive && (
           <Button variant="secondary" className="ml-auto" onClick={resetFilters} title="Set all filters back to their defaults">
             <Trash2 className="size-4" aria-hidden />
@@ -590,6 +613,19 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           {list && scope !== 'direct' && (
             <span className="ml-auto pb-2">
               {filtered.length} server{filtered.length === 1 ? '' : 's'} · {totalPlayers.toLocaleString()} players online
+              {suspectHidden > 0 && (
+                <>
+                  {' · '}
+                  <button
+                    type="button"
+                    onClick={() => changeShowSuspect(true)}
+                    title="Servers that look fake: bots instead of players, copied names, test servers. Click to list them, with the reason."
+                    className="uppercase underline-offset-2 hover:text-ink hover:underline"
+                  >
+                    {suspectHidden} suspicious hidden
+                  </button>
+                </>
+              )}
               {loadedAt && ` · updated ${new Date(loadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}
             </span>
           )}
@@ -842,6 +878,7 @@ const ServerRow = memo(function ServerRow({
               {s.name}
             </span>
             {s.passwordProtected && <LockIcon />}
+            {s.suspect?.length ? <SuspectIcon reasons={s.suspect} /> : null}
             {download !== null && (
               // Narrow list without the Mods column: the progress sits next to the name instead.
               <span className="inline-flex shrink-0 items-center gap-1 font-ui text-[11px] text-accent tabular-nums @3xl:hidden" title="Mods of this server are downloading">
@@ -1134,6 +1171,15 @@ function SortHeader({
       {label}
       {!hideArrows && <SortArrows active={active} desc={sort.dir === -1} />}
     </button>
+  );
+}
+
+/** Warning sign after the name of a server that looks fake; the reasons show on hover. */
+export function SuspectIcon({ reasons }: { reasons: string[] }) {
+  return (
+    <span className="shrink-0 text-warn" title={`Suspicious: ${reasons.join(' · ')}`} role="img" aria-label={`Suspicious: ${reasons.join('. ')}`}>
+      <ShieldAlert className="size-3.5" aria-hidden />
+    </span>
   );
 }
 

@@ -88,6 +88,19 @@ export interface ServerDetails {
   rust?: RustServerInfo;
   /** The server's Discord (from the server list), when known. */
   discord?: ServerDiscord | null;
+  /** Why this may be a fake server (bots, copied name, test server); empty when nothing stands out. */
+  suspect?: string[];
+  /** Paid DLCs the server needs. */
+  dlcs?: DlcNeed[];
+}
+
+/** A paid DayZ DLC a server needs. */
+export interface DlcNeed {
+  id: 'frostline' | 'badlands';
+  name: string;
+  steamAppId: number;
+  /** Null while Steam is not running: GameHub cannot tell. */
+  owned: boolean | null;
 }
 
 /** A server's Discord: invite code (https://discord.gg/<code>) and the Discord server's name. */
@@ -175,6 +188,10 @@ export interface BrowseServer {
   passwordProtected: boolean | null;
   /** Rust servers: wipe, team limit, gather rate, modes and region from the Steam tags. */
   rust?: RustServerInfo;
+  /** Why this may be a fake server; empty when nothing stands out. */
+  suspect?: string[];
+  /** Paid DLCs the server needs (`frostline`, `badlands`). */
+  dlcs?: string[];
 }
 
 export interface BrowseList {
@@ -248,6 +265,8 @@ export interface GameHubApi {
   getModPreviews(workshopIds: string[]): Promise<Record<string, string>>;
   /** Opens a server's Discord invite (https://discord.gg/<code>) in the browser or Discord app. */
   openDiscordInvite(code: string): Promise<void>;
+  /** Opens the Steam store page of a DayZ DLC (`frostline`, `badlands`). */
+  openDlcStorePage(dlc: string): Promise<void>;
   // --- DayZ mod manager ---
   /** Every installed or subscribed mod with update, download and usage state. */
   getModOverview(): Promise<ModOverview>;
@@ -332,6 +351,7 @@ export const API_METHODS = [
   'openWorkshopPage',
   'getModPreviews',
   'openDiscordInvite',
+  'openDlcStorePage',
   'getModOverview',
   'getDownloadQueue',
   'controlDownloads',
