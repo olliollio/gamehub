@@ -102,7 +102,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [hideFull, setHideFull] = useState(false);
   const [hidePassword, setHidePassword] = useState(false);
   const [minPlayers, setMinPlayers] = useState(0);
-  const [requiredMod, setRequiredMod] = useState('');
+  /** "Needs mod": Workshop ids or name fragments; a server must have every one of them. */
+  const [requiredMods, setRequiredMods] = useState<string[]>([]);
   /** Tabs above the list: every server, only favourites, only servers joined before, or join by address. Not a filter: "Clear all" keeps it. */
   const [scope, setScope] = useState<Scope>('all');
   /** Only servers whose name says they were wiped within the last week. */
@@ -110,7 +111,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   /** Only roleplay servers, going by the name (RP, Roleplay, Semi-RP …). */
   const [roleplay, setRoleplay] = useState(false);
   // The search box is left alone: it is not one of the filters below it.
-  const filtersActive = map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || requiredMod !== '' || hideFull || hidePassword || freshWipe || roleplay;
+  const filtersActive = map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || requiredMods.length > 0 || hideFull || hidePassword || freshWipe || roleplay;
   const resetFilters = () => {
     setMap('all');
     setPerspective('all');
@@ -118,7 +119,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setHaveMods(false);
     setMaxPing(0);
     setMinPlayers(0);
-    setRequiredMod('');
+    setRequiredMods([]);
     setHideFull(false);
     setHidePassword(false);
     setFreshWipe(false);
@@ -244,14 +245,17 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       .sort((a, b) => b.servers - a.servers || a.name.localeCompare(b.name));
   }, [list]);
 
-  // A Workshop id picks exactly that mod; free text matches every mod whose name contains it.
-  const requiredIds = useMemo(() => {
-    const q = requiredMod.trim().toLowerCase();
-    if (!q) return null;
-    if (/^\d+$/.test(q)) return new Set([q]);
-    const norm = normalizeModName(q);
-    return new Set(modChoices.filter((m) => normalizeModName(m.name).includes(norm)).map((m) => m.id));
-  }, [requiredMod, modChoices]);
+  // One set per chosen entry, and a server needs a mod from each set. A Workshop id picks exactly
+  // that mod; free text matches every mod whose name contains it.
+  const requiredIdSets = useMemo(() => {
+    const sets = requiredMods.map((entry) => {
+      const q = entry.trim().toLowerCase();
+      if (/^\d+$/.test(q)) return new Set([q]);
+      const norm = normalizeModName(q);
+      return new Set(modChoices.filter((m) => normalizeModName(m.name).includes(norm)).map((m) => m.id));
+    });
+    return sets.length > 0 ? sets : null;
+  }, [requiredMods, modChoices]);
 
   /** Servers that pass the filters, before the All / Favourites / Played tab is applied. */
   const matching = useMemo(() => {
@@ -263,7 +267,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (hideFull && s.players >= s.maxPlayers) return false;
       if (hidePassword && s.passwordProtected === true) return false;
       if (minPlayers > 0 && s.players < minPlayers) return false;
-      if (requiredIds && !(s.modIds ?? []).some((id) => requiredIds.has(id))) return false;
+      if (requiredIdSets && !requiredIdSets.every((ids) => (s.modIds ?? []).some((id) => ids.has(id)))) return false;
       if (freshWipe && !isFreshWipe(wipes.get(s.address) ?? null)) return false;
       if (roleplay && !isRoleplay(s.name)) return false;
       // Unknown mod lists count as "might need a download" and stay out.
@@ -299,7 +303,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, freshWipe, roleplay, wipes, favoriteSet, filterPingOf, sort]);
+  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIdSets, freshWipe, roleplay, wipes, favoriteSet, filterPingOf, sort]);
 
   const filtered = useMemo(
     () =>
@@ -332,7 +336,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     [matching, favoriteSet, recentSet, unlisted],
   );
 
-  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIds, scope, freshWipe, roleplay, sort]);
+  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIdSets, scope, freshWipe, roleplay, sort]);
 
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
@@ -490,7 +494,11 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     mods !== 'all' && { key: 'mods', label: mods === 'modded' ? 'Modded' : 'Vanilla', clear: () => setMods('all') },
     maxPing !== 0 && { key: 'ping', label: label(PING_LIMITS, String(maxPing)), clear: () => setMaxPing(0) },
     minPlayers !== 0 && { key: 'players', label: label(MIN_PLAYERS, String(minPlayers)), clear: () => setMinPlayers(0) },
-    requiredMod !== '' && { key: 'mod', label: `Needs ${requiredMod}`, clear: () => setRequiredMod('') },
+    ...requiredMods.map((entry) => ({
+      key: `mod:${entry}`,
+      label: `Needs ${list?.modNames[entry] ?? entry}`,
+      clear: () => setRequiredMods((all) => all.filter((e) => e !== entry)),
+    })),
     haveMods && { key: 'have', label: 'Ready to play', clear: () => setHaveMods(false) },
     hideFull && { key: 'full', label: 'Not full', clear: () => setHideFull(false) },
     hidePassword && { key: 'password', label: 'No password', clear: () => setHidePassword(false) },
@@ -518,7 +526,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         />
         <Dropdown label="Ping" className="w-40" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
         <Dropdown label="Players" className="w-40" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
-        <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
+        <ModPicker value={requiredMods} onChange={setRequiredMods} mods={modChoices} />
       </div>
       {/* Quick filters: one click each. Favourites / played are the tabs above the list, 1PP is in the Perspective dropdown. */}
       <div className="flex min-h-9 flex-wrap items-center gap-2">

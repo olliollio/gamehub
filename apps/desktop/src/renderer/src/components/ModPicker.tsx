@@ -22,9 +22,10 @@ const MAX_SHOWN = 200;
 
 /**
  * "Needs mod" filter: dropdown with a search box and a scrollable list of mods, most used first.
- * `value` is a Workshop id (exact mod) or free text (name contains).
+ * Several mods can be ticked; the menu stays open while picking. Each entry of `value` is a
+ * Workshop id (exact mod) or free text (name contains).
  */
-export function ModPicker({ value, onChange, mods }: { value: string; onChange: (v: string) => void; mods: ModChoice[] }) {
+export function ModPicker({ value, onChange, mods }: { value: string[]; onChange: (v: string[]) => void; mods: ModChoice[] }) {
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -32,16 +33,26 @@ export function ModPicker({ value, onChange, mods }: { value: string; onChange: 
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
 
+  const chosen = useMemo(() => new Set(value), [value]);
+
   const matches = useMemo(() => {
     const q = normalizeModName(query);
-    return (q ? mods.filter((m) => normalizeModName(m.name).includes(q) || m.id === q) : mods).slice(0, MAX_SHOWN);
-  }, [mods, query]);
+    const found = q ? mods.filter((m) => normalizeModName(m.name).includes(q) || m.id === q) : mods;
+    // Without a search the ticked mods come first, so they can be unticked without scrolling.
+    const ordered = q ? found : [...found.filter((m) => chosen.has(m.id)), ...found.filter((m) => !chosen.has(m.id))];
+    return ordered.slice(0, MAX_SHOWN);
+    // Only re-sort when the menu opens or the search changes, not on every tick: rows would jump.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mods, query, open]);
 
   const label = useMemo(() => {
-    if (!value) return 'Needs mod…';
-    const exact = mods.find((m) => m.id === value);
-    return exact ? exact.name : `“${value}”`;
+    if (value.length === 0) return 'Needs mod…';
+    const name = (v: string) => mods.find((m) => m.id === v)?.name ?? `“${v}”`;
+    return value.length === 1 ? name(value[0]!) : `${name(value[0]!)} +${value.length - 1}`;
   }, [mods, value]);
+
+  /** Free-text entries (no Workshop id), shown above the list so they can be removed again. */
+  const textEntries = value.filter((v) => !mods.some((m) => m.id === v));
 
   useEffect(() => {
     if (!open) return;
@@ -58,15 +69,19 @@ export function ModPicker({ value, onChange, mods }: { value: string; onChange: 
     list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [active]);
 
-  function pick(v: string) {
-    onChange(v);
-    setOpen(false);
+  function toggle(v: string) {
+    onChange(chosen.has(v) ? value.filter((x) => x !== v) : [...value, v]);
+    // A click moves the focus to the row; put it back so typing searches on.
+    input.current?.focus();
   }
 
-  // Enter on a highlighted mod picks it; without a match the typed text filters by name.
+  // Enter on a highlighted mod ticks it; without a match the typed text is added as a name filter.
   const onEnter = () => {
-    if (matches[active]) pick(matches[active]!.id);
-    else if (query.trim()) pick(query.trim());
+    if (matches[active]) toggle(matches[active]!.id);
+    else if (query.trim() && !chosen.has(query.trim())) {
+      onChange([...value, query.trim()]);
+      setQuery('');
+    }
   };
 
   return (
@@ -76,25 +91,38 @@ export function ModPicker({ value, onChange, mods }: { value: string; onChange: 
         onToggle={() => setOpen((o) => !o)}
         icon={PackageSearch}
         label={<span className={value ? '' : 'text-muted'}>{label}</span>}
-        highlighted={!!value}
-        title="Only servers that use this mod"
+        highlighted={value.length > 0}
+        title="Only servers that use all of these mods"
         className="w-44"
-        onClear={value ? () => onChange('') : undefined}
+        onClear={value.length > 0 ? () => onChange([]) : undefined}
         clearTitle="Clear the mod filter"
       />
       <DropdownPanel open={open} align="right" className="w-80" onKeyDown={(e) => listKeys(e, matches.length, setActive, onEnter, () => setOpen(false))}>
         <DropdownSearch inputRef={input} value={query} onChange={setQuery} placeholder="Search mod name or Workshop id" />
-        <ul ref={list} className="max-h-80 overflow-y-auto p-1.5" role="listbox" aria-label="Mods">
+        {value.length > 0 && (
+          <div className="flex items-center gap-2 border-b border-dropdown-line px-3 py-1.5 text-xs text-muted">
+            <span className="flex-1">
+              {value.length} chosen · servers need all of them
+            </span>
+            <button type="button" onClick={() => onChange([])} className="rounded-dropdown-item px-1.5 py-0.5 hover:bg-dropdown-highlight hover:text-ink">
+              Clear
+            </button>
+          </div>
+        )}
+        <ul ref={list} className="max-h-80 overflow-y-auto p-1.5" role="listbox" aria-multiselectable="true" aria-label="Mods">
+          {textEntries.map((t) => (
+            <DropdownItem key={`text:${t}`} label={`Name contains “${t}”`} selected active={false} onPoint={() => setActive(-1)} onSelect={() => toggle(t)} />
+          ))}
           {matches.map((m, index) => (
             <DropdownItem
               key={m.id}
               index={index}
               label={m.name}
               meta={m.servers.toLocaleString()}
-              selected={m.id === value}
+              selected={chosen.has(m.id)}
               active={index === active}
               onPoint={() => setActive(index)}
-              onSelect={() => pick(m.id)}
+              onSelect={() => toggle(m.id)}
             />
           ))}
           {matches.length === 0 && (
