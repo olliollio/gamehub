@@ -266,7 +266,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   useEffect(() => {
     if (!autoJoin) return;
     onAutoJoin?.();
-    void join();
+    // Like the Join button: missing mods download first, then DayZ starts.
+    void requestJoin();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request
   }, [autoJoin]);
 

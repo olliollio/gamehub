@@ -398,25 +398,32 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     onSettings(await api.toggleFavorite({ host: s.host, port: s.port, queryPort: s.queryPort, name: s.name }));
   }
 
-  async function open(address: string, queryPort?: number): Promise<boolean> {
+  /** Opens a server in the details column; the server, or null when it did not answer. */
+  async function open(address: string, queryPort?: number): Promise<ServerDetails | null> {
     setOpening(address);
     setOpenError(null);
     const result = await api.queryServer(address, queryPort);
     setOpening(null);
     if (!result.ok) {
       setOpenError(result.error);
-      return false;
+      return null;
     }
     setOffline(null);
+    // The server's own address: a typed one may lack the port, or name the query port instead.
+    const found = key(result.value);
     // Same ping in the row as in the details column (the backend measured it the list's way).
-    setPings((prev) => ({ ...prev, [address]: result.value.pingMs }));
+    setPings((prev) => ({ ...prev, [found]: result.value.pingMs }));
     // Slide direction: the new server is further down or further up the list than the open one.
     const before = selected ? filtered.findIndex((s) => s.address === key(selected)) : -1;
-    const after = filtered.findIndex((s) => s.address === address);
+    const after = filtered.findIndex((s) => s.address === found);
     setEnterFrom(before < 0 || after < 0 || before === after ? undefined : after > before ? 'below' : 'above');
     setSelected(result.value);
-    return true;
+    return result.value;
   }
+
+  /** Server found through Direct connect: it gets a Join button right under the address field. */
+  const [directFound, setDirectFound] = useState<string | null>(null);
+  const directServer = selected && directFound === key(selected) ? selected : null;
 
   /** Server to join as soon as its details are open (right-click "Join server"). */
   const [autoJoin, setAutoJoin] = useState<string | null>(null);
@@ -585,7 +592,16 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           <div className="@container flex min-w-0 flex-1 flex-col">
             <Card className={`flex min-h-0 flex-1 flex-col overflow-hidden ${scope === 'all' ? 'rounded-tl-none' : ''}`}>
               {scope === 'direct' ? (
-                <DirectConnect loading={opening !== null} error={openError} onQuery={(address, queryPort) => void open(address, queryPort)} />
+                <DirectConnect
+                  loading={opening !== null}
+                  error={openError}
+                  onQuery={(address, queryPort) => {
+                    setDirectFound(null);
+                    void open(address, queryPort).then((s) => s && setDirectFound(key(s)));
+                  }}
+                  found={directServer}
+                  onJoin={() => directServer && setAutoJoin(key(directServer))}
+                />
               ) : (
               <>
               {/* Both reserve the scrollbar's room, so the titles line up with the rows. */}
