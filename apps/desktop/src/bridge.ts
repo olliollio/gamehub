@@ -31,6 +31,7 @@ const api: GameHubApi = {
   refreshServer: (address, queryPort, game) => invoke('refresh_server', { address, queryPort, game: game ?? null }),
   queryServer: (address, queryPort, game) => invoke('query_server', { address, queryPort: queryPort ?? null, game: game ?? null }),
   queryServers: (servers) => invoke('query_servers', { servers }),
+  previewServer: (address) => invoke('preview_server', { address }),
   listInstalledMods: () => invoke('list_installed_mods'),
   getGameStatus: () => invoke('get_game_status'),
   getFriends: () => invoke('get_friends'),

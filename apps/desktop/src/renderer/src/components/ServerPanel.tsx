@@ -37,6 +37,8 @@ interface Props {
   /** Join right away once shown (right-click "Join server" in the list); onAutoJoin confirms it was started. */
   autoJoin?: boolean;
   onAutoJoin?: () => void;
+  /** Fresh details are being fetched from the server right now (the refresh button spins). */
+  updating?: boolean;
 }
 
 const STATUS_LABEL: Record<ServerMod['status'], string> = {
@@ -64,7 +66,7 @@ const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 
 /** Toolbar buttons of the details column: same look as its close button (visible at rest, accent when pointed at). */
 const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-close-hover hover:text-close-text-hover';
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
@@ -81,6 +83,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const [passwordNow, setPasswordNow] = useState(false);
   /** Join was pressed while mods were missing: join by itself once the downloads are done. */
   const [joinQueued, setJoinQueued] = useState(false);
+  /** Join was pressed while the details still came from the list: join once the server itself has answered. */
+  const [joinAfterCheck, setJoinAfterCheck] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [closing, setClosing] = useState(false);
   // Missing mods first by default; 'order' = the server's own load order.
@@ -133,6 +137,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setAskDlc(false);
     setPasswordNow(false);
     setJoinQueued(false);
+    setJoinAfterCheck(false);
   }, [server.host, server.port]);
 
   // The slide in and out on a server change lives around the panel (BrowsePage); here only the header
@@ -233,9 +238,15 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   }
 
   /** Join button: joins right away when every mod is there, else downloads first and joins after. */
-  async function requestJoin(versionConfirmed = false, dlcConfirmed = false) {
-    if (joining || launch || closing || joinQueued) return;
+  async function requestJoin(versionConfirmed = false, dlcConfirmed = false, afterCheck = false) {
+    if (joining || launch || closing || joinQueued || (joinAfterCheck && !afterCheck)) return;
     setMessage(null);
+    // Mods, DLCs and version come from the server list until the server answers (a second or two):
+    // wait for its own answer instead of downloading or joining on old data.
+    if (server.preview) {
+      setJoinAfterCheck(true);
+      return;
+    }
     setAskVersion(false);
     setAskDlc(false);
     if (server.versionMismatch && !versionConfirmed) {
@@ -250,6 +261,13 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     if (needed.length > 0 && !(await download())) return;
     setJoinQueued(true);
   }
+
+  // A join pressed during the quick view goes on once the server's live details are in.
+  useEffect(() => {
+    if (!joinAfterCheck || server.preview) return;
+    setJoinAfterCheck(false);
+    void requestJoin(false, false, true);
+  }, [joinAfterCheck, server.preview]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A queued join starts as soon as the last mod is installed.
   useEffect(() => {
@@ -378,8 +396,15 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           >
             <StarIcon />
           </button>
-          <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={`${TOOL_BUTTON} bg-close text-close-text`}>
-            <RefreshCw className="size-4" aria-hidden />
+          <button
+            type="button"
+            onClick={onRefresh}
+            title={updating ? 'Asking the server for fresh details…' : 'Refresh'}
+            aria-label={updating ? 'Updating' : 'Refresh'}
+            aria-busy={updating}
+            className={`${TOOL_BUTTON} bg-close text-close-text`}
+          >
+            <RefreshCw className={`size-4 ${updating ? 'animate-spin text-accent' : ''}`} aria-hidden />
           </button>
           <ShareButton address={`${server.host}:${server.port}`} />
           {onClose && (
@@ -396,7 +421,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <Badge tone={server.players >= server.maxPlayers ? 'warn' : 'muted'}>
             {server.players}/{server.maxPlayers} players{server.queue ? ` · ${server.queue} in queue` : ''}
           </Badge>
-          <Badge>{server.pingMs} ms</Badge>
+          <Badge>{server.pingMs > 0 || !server.preview ? server.pingMs : '…'} ms</Badge>
           {friends?.length ? (
             <Badge tone="accent" title={`Friends here: ${friends.join(', ')}`}>
               <Users className="mr-1 size-3" aria-hidden />
@@ -439,6 +464,10 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
         {server.modListUnavailable ? (
           <p className="p-5 text-muted">
             This server does not share its mod list, so GameHub cannot check or download its mods. You can still join; if a mod is missing, DayZ will tell you.
+          </p>
+        ) : mods.length === 0 && server.preview ? (
+          <p className="flex items-center gap-2 p-5 text-muted">
+            <Spinner /> Loading the mod list…
           </p>
         ) : mods.length === 0 ? (
           <p className="p-5 text-muted">This server runs without mods.</p>
@@ -531,6 +560,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             </>
           ) : server.modListUnavailable ? (
             <span className="text-muted">Mod list not available</span>
+          ) : server.preview && mods.length === 0 ? (
+            <span className="text-muted">Checking the server…</span>
           ) : (
             'All mods are ready.'
           )}
@@ -610,12 +641,12 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <Button
             variant="primary"
             className="flex-1 whitespace-nowrap"
-            disabled={joinQueued || joining || closing || launch !== null}
+            disabled={joinQueued || joinAfterCheck || joining || closing || launch !== null}
             onClick={() => requestJoin()}
             title={ready ? undefined : 'Downloads the missing mods, then joins by itself'}
           >
-            {joining || closing || joinQueued ? <Spinner /> : null}{' '}
-            {closing ? 'Closing DayZ…' : joinQueued ? 'Joins after download…' : ready ? 'Join server' : needed.length > 0 ? 'Download & join' : 'Join after download'}
+            {joining || closing || joinQueued || joinAfterCheck ? <Spinner /> : null}{' '}
+            {closing ? 'Closing DayZ…' : joinAfterCheck ? 'Checking server…' : joinQueued ? 'Joins after download…' : ready ? 'Join server' : needed.length > 0 ? 'Download & join' : 'Join after download'}
           </Button>
           {/* The server's Discord, right of Join (Olli, 2026-12-01); only when a confirmed invite is known. */}
           {server.discord && (

@@ -115,6 +115,8 @@ export interface ServerDetails {
   suspect?: string[];
   /** Paid DLCs the server needs. */
   dlcs?: DlcNeed[];
+  /** Shown from the server list and local caches while the live query is still running. */
+  preview?: boolean;
 }
 
 /** A paid DayZ DLC a server needs. */
@@ -288,6 +290,8 @@ export interface GameHubApi {
   pickFolder(title: string): Promise<string | null>;
   queryServer(address: string, queryPort?: number, game?: GameId): Promise<Result<ServerDetails>>;
   queryServers(servers: SavedServer[]): Promise<ServerSummary[]>;
+  /** Details of a listed server at once, from the server list and local caches (no network); null when not listed. */
+  previewServer(address: string): Promise<ServerDetails | null>;
   listInstalledMods(): Promise<InstalledModsReport>;
   downloadMods(workshopIds: string[]): Promise<Result<{ viaSteamApp: boolean }>>;
   getDownloadProgress(workshopIds: string[]): Promise<DownloadProgress[]>;
@@ -396,6 +400,7 @@ export const API_METHODS = [
   'pickFolder',
   'queryServer',
   'queryServers',
+  'previewServer',
   'listInstalledMods',
   'downloadMods',
   'getDownloadProgress',

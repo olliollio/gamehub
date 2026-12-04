@@ -459,6 +459,93 @@ struct ServerDetails {
     suspect: Vec<String>,
     /// Paid DLCs the server needs, and whether this player owns them.
     dlcs: Vec<DlcNeed>,
+    /// Built from the server list and local caches only (`preview_server`): the live query is still on its way.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    preview: bool,
+}
+
+/// Status of each server mod on this PC: missing, outdated (known from the last update check) or installed.
+fn mod_status(id: &str, installed: &HashSet<String>, outdated: &HashSet<&String>) -> &'static str {
+    if !installed.contains(id) {
+        "missing"
+    } else if outdated.iter().any(|o| o.as_str() == id) {
+        "outdated"
+    } else {
+        "installed"
+    }
+}
+
+/// Details of a listed server at once, from the server list and what GameHub already knows locally
+/// (installed mods, the last update check, DLC ownership). No network: the details column shows this
+/// while `query_server` asks the server itself. None when the server is not in the list.
+#[tauri::command]
+async fn preview_server(state: State<'_, AppState>, address: String) -> Result<Option<ServerDetails>, ()> {
+    let (listed, names, sizes) = {
+        let browse = state.last_browse.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(list) = browse.as_ref() else { return Ok(None) };
+        let Some(s) = list.servers.iter().find(|s| s.address == address).cloned() else { return Ok(None) };
+        let ids = s.mod_ids.clone().unwrap_or_default();
+        let names: Vec<String> = ids.iter().map(|id| list.mod_names.get(id).cloned().unwrap_or_default()).collect();
+        let sizes: Vec<Option<u64>> = ids.iter().map(|id| list.mod_sizes.get(id).copied()).collect();
+        (s, names, sizes)
+    };
+    // Forced: only two file dates are compared, so mods downloaded a moment ago show as installed.
+    let scan = state.scan(true).await;
+    let ids = listed.mod_ids.clone().unwrap_or_default();
+    let matched = workshop_local::match_required(&ids, &scan);
+    let installed_ids: HashSet<String> = matched.installed.iter().map(|(_, id)| id.clone()).collect();
+    let installed_mods: Vec<_> = scan.mods.iter().filter(|m| installed_ids.contains(&m.workshop_id)).cloned().collect();
+    let report = state.updates.lock().unwrap_or_else(|e| e.into_inner()).report(&installed_mods, false);
+    let outdated: HashSet<&String> = report.outdated.iter().collect();
+    let mods = ids
+        .iter()
+        .zip(names)
+        .zip(sizes)
+        .map(|((id, name), size)| ServerMod {
+            workshop_id: id.clone(),
+            name,
+            status: mod_status(id, &installed_ids, &outdated),
+            size: size.or_else(|| scan.mods.iter().find(|x| &x.workshop_id == id).map(|x| x.size)),
+        })
+        .collect();
+    let client_version = state.settings().get().dayz_path.and_then(|d| game_version::read_dayz_version(Path::new(&d)));
+    let dlcs = listed
+        .dlcs
+        .iter()
+        .filter_map(|id| suspicion::dlc_by_id(id))
+        .map(|d| DlcNeed { id: d.id, name: d.name, steam_app_id: d.app_id, owned: state.mods.workshop.owns_dlc(d.app_id) })
+        .collect();
+    let perspective = match listed.perspective.as_deref() {
+        Some("1PP") => Some("1PP"),
+        Some("3PP") => Some("3PP"),
+        _ => None,
+    };
+    Ok(Some(ServerDetails {
+        host: listed.host,
+        port: listed.port,
+        query_port: listed.query_port,
+        name: listed.name,
+        map: listed.map,
+        players: listed.players.min(u8::MAX as u32) as u8,
+        max_players: listed.max_players.min(u8::MAX as u32) as u8,
+        queue: listed.queue,
+        version_mismatch: game_version::is_mismatch(Some(&listed.version), client_version.as_deref()),
+        client_version,
+        version: listed.version,
+        password_protected: listed.password_protected.unwrap_or(false),
+        battl_eye: false,
+        perspective,
+        game_time: listed.game_time,
+        mods,
+        mod_list_incomplete: false,
+        // Not known yet (the list has no mod ids for it): the live query fills it in.
+        mod_list_unavailable: false,
+        ping_ms: 0,
+        discord: listed.discord,
+        suspect: listed.suspect,
+        dlcs,
+        preview: true,
+    }))
 }
 
 #[derive(Serialize)]
@@ -495,10 +582,14 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
     };
     let started = Instant::now();
     // UDP gets dropped now and then (busy routers, rate limits): one slower retry before giving up.
-    let result = match a2s::query_dayz_server(&host, port, query_port, Duration::from_secs(3)).await {
-        Ok(r) => Ok(r),
-        Err(_) => a2s::query_dayz_server(&host, port, query_port, Duration::from_secs(6)).await,
+    // The local mod scan runs meanwhile instead of after the answer.
+    let query = async {
+        match a2s::query_dayz_server(&host, port, query_port, Duration::from_secs(3)).await {
+            Ok(r) => Ok(r),
+            Err(_) => a2s::query_dayz_server(&host, port, query_port, Duration::from_secs(6)).await,
+        }
     };
+    let (result, scan) = tokio::join!(query, state.scan(true));
     let q = match result {
         Ok(q) => q,
         Err(e) => {
@@ -517,15 +608,21 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
     let pings = state.pings.clone();
     let ping_key = format!("{host}:{port}");
     let ping = pings.ping_one(&ping_key, &host, q.query_port);
-    let players = a2s::query_players(&host, q.query_port, Duration::from_secs(3));
-    let scan = state.scan(true).await;
+    // Only for the bot check: servers that never answer A2S_PLAYER should not hold the details up long.
+    let players = a2s::query_players(&host, q.query_port, Duration::from_millis(1500));
     let server_mods = q.dayz.as_ref().map(|d| d.mods.clone()).unwrap_or_default();
     let ids: Vec<String> = server_mods.iter().map(|m| m.workshop_id.clone()).collect();
     let matched = workshop_local::match_required(&ids, &scan);
     let installed_ids: HashSet<String> = matched.installed.iter().map(|(_, id)| id.clone()).collect();
     let installed_mods: Vec<_> = scan.mods.iter().filter(|m| installed_ids.contains(&m.workshop_id)).cloned().collect();
+    // Sizes the server list already knows need no Workshop request.
+    let list_sizes: std::collections::HashMap<String, u64> = {
+        let browse = state.last_browse.lock().unwrap_or_else(|e| e.into_inner());
+        browse.as_ref().map(|b| ids.iter().filter_map(|id| b.mod_sizes.get(id).map(|s| (id.clone(), *s))).collect()).unwrap_or_default()
+    };
+    let unknown_sizes: Vec<String> = matched.missing.iter().filter(|id| !list_sizes.contains_key(*id)).cloned().collect();
     let (report, details, measured, players) =
-        tokio::join!(mod_updates::check(&state.updates, &state.http, &installed_mods), workshop_api::fetch_details(&state.http, &matched.missing), ping, players);
+        tokio::join!(mod_updates::check(&state.updates, &state.http, &installed_mods), workshop_api::fetch_details(&state.http, &unknown_sizes), ping, players);
     let ping_ms = measured.map(u64::from).unwrap_or(elapsed_ms);
     let outdated: HashSet<&String> = report.outdated.iter().collect();
     let k = a2s::parse_keywords(&q.info.keywords);
@@ -545,14 +642,13 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
         .map(|m| ServerMod {
             workshop_id: m.workshop_id.clone(),
             name: m.name.clone(),
-            status: if !installed_ids.contains(&m.workshop_id) {
-                "missing"
-            } else if outdated.contains(&m.workshop_id) {
-                "outdated"
-            } else {
-                "installed"
-            },
-            size: details.details.get(&m.workshop_id).and_then(|d| d.file_size).or_else(|| scan.mods.iter().find(|x| x.workshop_id == m.workshop_id).map(|x| x.size)),
+            status: mod_status(&m.workshop_id, &installed_ids, &outdated),
+            size: details
+                .details
+                .get(&m.workshop_id)
+                .and_then(|d| d.file_size)
+                .or_else(|| list_sizes.get(&m.workshop_id).copied())
+                .or_else(|| scan.mods.iter().find(|x| x.workshop_id == m.workshop_id).map(|x| x.size)),
         })
         .collect();
     Ok(Ok(ServerDetails {
@@ -578,6 +674,7 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
         discord,
         suspect,
         dlcs,
+        preview: false,
     })
     .into())
 }
@@ -1537,6 +1634,7 @@ pub fn run() {
             share_link,
             query_server,
             query_servers,
+            preview_server,
             refresh_server,
             get_game_status,
             list_installed_mods,

@@ -36,6 +36,10 @@ type SortKey = 'fav' | 'name' | 'map' | 'ping' | 'mods' | 'players';
 type Sort = { key: SortKey; dir: 1 | -1 };
 
 const PAGE = 150;
+/** Live details younger than this are shown again without asking the server. */
+const DETAILS_FRESH_MS = 15_000;
+/** Live details up to this age are shown at once on a click, while a fresh query runs behind them. */
+const DETAILS_KEEP_MS = 5 * 60_000;
 /**
  * Server list columns. The list sits in a size container: when the detail panel is open on a
  * small window, the Mods column is dropped and the others shrink, so the name keeps its room.
@@ -140,6 +144,15 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const reduceMotion = useReducedMotion();
   const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<ServerDetails | null>(null);
+  /** The server in the details column right now, also after an await. */
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  /** Last live answer per server address: a second click shows it at once. */
+  const detailsCache = useRef(new Map<string, { details: ServerDetails; at: number }>());
+  /** Address of the latest click: a slower answer for a server clicked before it does not replace it. */
+  const wanted = useRef<string | null>(null);
+  /** Server whose live details are still being fetched (the details column shows it as updating). */
+  const [updating, setUpdating] = useState<string | null>(null);
   const [enterFrom, setEnterFrom] = useState<'above' | 'below' | undefined>(undefined);
   const [opening, setOpening] = useState<string | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
@@ -442,26 +455,73 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     onSettings(await api.toggleFavorite({ host: s.host, port: s.port, queryPort: s.queryPort, name: s.name }));
   }
 
-  /** Opens a server in the details column; the server, or null when it did not answer. */
-  async function open(address: string, queryPort?: number): Promise<ServerDetails | null> {
-    setOpening(address);
+  /** Puts a server in the details column; the slide direction follows its place in the list. */
+  function show(details: ServerDetails) {
+    setOffline(null);
+    const found = key(details);
+    const cur = selectedRef.current;
+    if (!cur || key(cur) !== found) {
+      // Slide direction: the new server is further down or further up the list than the open one.
+      const before = cur ? filtered.findIndex((s) => s.address === key(cur)) : -1;
+      const after = filtered.findIndex((s) => s.address === found);
+      setEnterFrom(before < 0 || after < 0 || before === after ? undefined : after > before ? 'below' : 'above');
+    }
+    selectedRef.current = details;
+    setSelected(details);
+  }
+
+  /**
+   * Opens a server in the details column; the server, or null when it did not answer.
+   *
+   * The column shows at once: from the last live answer for this server (kept a few minutes), else
+   * from the server list and what GameHub knows locally. The live query (players, mod list, bot check,
+   * DLCs, ping) then runs in the background and replaces it. `force` always asks the server again.
+   */
+  async function open(address: string, queryPort?: number, force = false): Promise<ServerDetails | null> {
+    wanted.current = address;
     setOpenError(null);
+    const cached = detailsCache.current.get(address);
+    const age = cached ? Date.now() - cached.at : Infinity;
+    let early = false;
+    if (!force && cached && age < DETAILS_KEEP_MS) {
+      show(cached.details);
+      early = true;
+      if (age < DETAILS_FRESH_MS) return cached.details;
+    } else if (!force) {
+      const preview = await api.previewServer(address).catch(() => null);
+      if (wanted.current !== address) return null;
+      if (preview) {
+        show({ ...preview, pingMs: pings[address] ?? preview.pingMs });
+        early = true;
+      }
+    }
+    const current = selectedRef.current;
+    const inColumn = early || (current !== null && key(current) === address);
+    if (!inColumn) setOpening(address);
+    setUpdating(address);
     const result = await api.queryServer(address, queryPort);
-    setOpening(null);
+    setUpdating((cur) => (cur === address ? null : cur));
+    setOpening((cur) => (cur === address ? null : cur));
+    if (result.ok) {
+      // The server's own address: a typed one may lack the port, or name the query port instead.
+      const found = key(result.value);
+      const entry = { details: result.value, at: Date.now() };
+      detailsCache.current.set(found, entry);
+      if (found !== address) detailsCache.current.set(address, entry);
+      // Same ping in the row as in the details column (the backend measured it the list's way).
+      setPings((prev) => ({ ...prev, [found]: result.value.pingMs }));
+    }
+    // Another server was clicked meanwhile: this answer only goes into the cache.
+    if (wanted.current !== address) return result.ok ? result.value : null;
     if (!result.ok) {
+      if (inColumn) {
+        // Keep what is shown, but stop waiting for the live answer (a join then uses the list's data).
+        setSelected((cur) => (cur && key(cur) === address ? { ...cur, preview: false } : cur));
+      }
       setOpenError(result.error);
       return null;
     }
-    setOffline(null);
-    // The server's own address: a typed one may lack the port, or name the query port instead.
-    const found = key(result.value);
-    // Same ping in the row as in the details column (the backend measured it the list's way).
-    setPings((prev) => ({ ...prev, [found]: result.value.pingMs }));
-    // Slide direction: the new server is further down or further up the list than the open one.
-    const before = selected ? filtered.findIndex((s) => s.address === key(selected)) : -1;
-    const after = filtered.findIndex((s) => s.address === found);
-    setEnterFrom(before < 0 || after < 0 || before === after ? undefined : after > before ? 'below' : 'above');
-    setSelected(result.value);
+    show(result.value);
     return result.value;
   }
 
@@ -517,10 +577,12 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   /** Opens a saved server that is not in the list: the full details if it answers, else the offline view. */
   async function openSaved(saved: SavedServer) {
     const address = key(saved);
+    wanted.current = address;
     setOpening(address);
     setOpenError(null);
     const result = await api.queryServer(address, saved.queryPort);
-    setOpening(null);
+    setOpening((cur) => (cur === address ? null : cur));
+    if (wanted.current !== address) return;
     if (result.ok) {
       setEnterFrom(undefined);
       setOffline(null);
@@ -800,23 +862,27 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 onToggleFavorite={async () =>
                   onSettings(await api.toggleFavorite({ host: selected.host, port: selected.port, queryPort: selected.queryPort, name: selected.name }))
                 }
-                onRefresh={() => open(key(selected), selected.queryPort)}
+                onRefresh={() => open(key(selected), selected.queryPort, true)}
+                updating={updating === key(selected)}
                 autoJoin={autoJoin === key(selected)}
                 onAutoJoin={() => setAutoJoin(null)}
                 onJoined={async () => onSettings(await api.getSettings())}
                 onClose={() => {
                   setEnterFrom(undefined); // closing slides out to the right
+                  wanted.current = null; // a live answer still on its way does not open it again
                   setSelected(null);
                 }}
                 note={settings.notes[key(selected)] ?? ''}
                 friends={friendsOn.get(key(selected))}
                 onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
-                onDownloadStart={(ids) =>
+                onDownloadStart={(ids) => {
+                  // Its mod states change now: the next click asks the server again instead of showing the old ones.
+                  detailsCache.current.delete(key(selected));
                   setDownloadFor((prev) => {
                     const address = key(selected);
                     return prev?.address === address ? { address, ids: [...new Set([...prev.ids, ...ids])] } : { address, ids };
-                  })
-                }
+                  });
+                }}
               />
               ) : offline ? (
                 <OfflinePanel
