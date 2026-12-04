@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { DownloadEstimate, DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Check, ChevronRight, Clock, Copy, RefreshCw, ShieldAlert, Users } from 'lucide-react';
+import { Check, ChevronRight, Clock, Copy, RefreshCw, Share2, ShieldAlert, Users } from 'lucide-react';
 import { StatusIcon } from './StatusIcon';
 import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
@@ -381,6 +381,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <button type="button" onClick={onRefresh} title="Refresh" aria-label="Refresh" className={`${TOOL_BUTTON} bg-close text-close-text`}>
             <RefreshCw className="size-4" aria-hidden />
           </button>
+          <ShareButton address={`${server.host}:${server.port}`} />
           {onClose && (
             <CloseButton onClick={onClose} className="ml-auto" />
           )}
@@ -732,6 +733,33 @@ export function NoteField({ note, onSave, collapsible = false }: { note: string;
         />
       )}
     </div>
+  );
+}
+
+/** Copies a link to the server that Discord shows as a card, with "Open in GameHub" on its page. */
+function ShareButton({ address }: { address: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  useEffect(() => {
+    if (state === 'idle') return;
+    const timer = setTimeout(() => setState('idle'), 1800);
+    return () => clearTimeout(timer);
+  }, [state]);
+  const label = state === 'copied' ? 'Link copied: paste it in Discord or a chat' : state === 'failed' ? 'This server cannot be shared' : 'Copy share link';
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        const link = await api.shareLink(address).catch(() => null);
+        if (!link) return setState('failed');
+        await navigator.clipboard.writeText(link);
+        setState('copied');
+      }}
+      title={label}
+      aria-label={label}
+      className={`${TOOL_BUTTON} bg-close ${state === 'copied' ? 'text-accent' : 'text-close-text'}`}
+    >
+      {state === 'copied' ? <Check className="size-4" aria-hidden /> : <Share2 className="size-4" aria-hidden />}
+    </button>
   );
 }
 

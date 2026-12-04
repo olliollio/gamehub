@@ -5,6 +5,8 @@ import path from 'node:path';
 import { GAMES, isGameId, type GameId } from '@gamehub/games';
 import type { ReleaseReader } from './releases.js';
 import type { BaseStore, ServerStore } from './store.js';
+import { SHARE_PAGE_CSP, sharePage } from './share.js';
+import type { PublicServer } from '@gamehub/dayz-core';
 
 const RATE_LIMIT = 120; // requests per minute and client IP
 const WINDOW_MS = 60_000;
@@ -109,6 +111,20 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
         () => send(res, 404, { error: 'not found' }),
       );
       return;
+    }
+
+    // Shared server link: a card in Discord & co., a page with "Open in GameHub" in the browser.
+    const shared = url.pathname.match(/^\/s\/(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})\/?$/);
+    if (shared) {
+      const address = shared[1]!;
+      const html = sharePage(address, stores.dayz.getPublic(address) as PublicServer | null);
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': SHARE_PAGE_CSP,
+        'Referrer-Policy': 'no-referrer',
+        'Cache-Control': 'public, max-age=60',
+      });
+      return res.end(req.method === 'HEAD' ? undefined : html);
     }
 
     if (url.pathname === '/v1/games') {

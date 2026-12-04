@@ -215,3 +215,27 @@ describe('Discord links', () => {
     expect(store.getPublic('1.1.1.1:2302')!.discord).toBeNull();
   });
 });
+
+describe('share page', () => {
+  it('shows the server as a link card and escapes its name', async () => {
+    const store = new ServerStore(mkdtempSync(path.join(tmpdir(), 'store-')), 1e12, () => 1_000_000);
+    store.applySteamList([entry('1.2.3.4', 12, { name: '<b>Best</b> & "Co"', map: 'sakhal' })]);
+    const server = createHttpServer(store);
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const port = (server.address() as { port: number }).port;
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/s/1.2.3.4:2302`);
+      const html = await res.text();
+      expect(res.headers.get('content-type')).toMatch(/text\/html/);
+      expect(res.headers.get('content-security-policy')).toMatch(/default-src 'none'/);
+      expect(html).toContain('<meta property="og:title" content="&lt;b&gt;Best&lt;/b&gt; &amp; &quot;Co&quot;">');
+      expect(html).toContain('Sakhal · 12/60 players');
+      expect(html).toContain('href="gamehub://connect/1.2.3.4:2302"');
+      const unknown = await (await fetch(`http://127.0.0.1:${port}/s/9.9.9.9:2302`)).text();
+      expect(unknown).toContain('DayZ server 9.9.9.9:2302');
+      expect((await fetch(`http://127.0.0.1:${port}/s/evil`)).status).toBe(404);
+    } finally {
+      server.close();
+    }
+  });
+});

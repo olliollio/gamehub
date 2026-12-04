@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Compass, Settings as SettingsIcon } from 'lucide-react';
 import { PuzzleUpright } from './components/icons';
-import type { GameId, GameMeta, Settings } from '../../shared/ipc';
+import { OPEN_REQUEST_EVENT, type GameId, type GameMeta, type Settings } from '../../shared/ipc';
 import { api } from './lib/api';
 import { setGameTheme } from './lib/theme';
 import { Spinner } from './components/ui';
@@ -14,7 +14,7 @@ import { CompassNeedle } from './components/NavIcons';
 import { ThemeWelcome } from './components/ThemePicker';
 import { ContextMenuHost } from './components/ContextMenu';
 import { GameBar } from './components/GameBar';
-import { BrowsePage, SHOW_FAVORITES_EVENT } from './pages/BrowsePage';
+import { BrowsePage, OPEN_SERVER_EVENT, SHOW_FAVORITES_EVENT } from './pages/BrowsePage';
 import { RustBrowsePage } from './pages/RustBrowsePage';
 import { ModsPage } from './pages/ModsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -48,6 +48,29 @@ export function App() {
       if (!s.dayzPath) setPage('settings');
     });
   }, []);
+
+  // A shared server link (gamehub://connect/ip:port) opens that server in Browse: at start, and
+  // when a link arrives while GameHub runs. Waits for the settings, so Browse is there to open it.
+  const ready = settings !== null;
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    const take = () =>
+      void api.takeOpenRequest().then((address) => {
+        if (!live || !address) return;
+        setGame('dayz');
+        setPage('browse');
+        window.dispatchEvent(new CustomEvent(OPEN_SERVER_EVENT, { detail: address }));
+      }, () => undefined);
+    take();
+    window.addEventListener(OPEN_REQUEST_EVENT, take);
+    window.addEventListener('focus', take);
+    return () => {
+      live = false;
+      window.removeEventListener(OPEN_REQUEST_EVENT, take);
+      window.removeEventListener('focus', take);
+    };
+  }, [ready]);
 
   if (!settings) {
     return (

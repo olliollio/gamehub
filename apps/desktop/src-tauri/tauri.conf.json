@@ -51,6 +51,11 @@
   },
   "mainBinaryName": "GameHub",
   "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["gamehub"]
+      }
+    },
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI5ODFDQUQxNEI3MjMwNjMKUldSak1ISkwwY3FCdWFOQm1nRVFCZldjRlRjbTRxdFlTY25pWmZjSDJyMlFDdEo0bWVMZWt2MnEK",
       "windows": {

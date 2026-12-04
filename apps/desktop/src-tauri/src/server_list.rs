@@ -19,6 +19,19 @@ pub fn api_base_url() -> Option<String> {
     Some(from_env.unwrap_or_else(|| "http://127.0.0.1:8787".to_string()))
 }
 
+/// Public address for share links (`<base>/s/<ip:port>`): the release's service, else
+/// GAMEHUB_SHARE_URL, else the test service. Never the local development API: nobody else can open that.
+pub fn share_base_url() -> String {
+    if let Some(baked) = option_env!("GAMEHUB_RELEASE_API_URL").map(str::trim).filter(|u| u.starts_with("https://")) {
+        return baked.trim_end_matches('/').to_string();
+    }
+    std::env::var("GAMEHUB_SHARE_URL")
+        .ok()
+        .map(|u| u.trim().trim_end_matches('/').to_string())
+        .filter(|u| u.starts_with("https://") || u.starts_with("http://"))
+        .unwrap_or_else(|| "https://gamehub-api.ollio.de".to_string())
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Discord {
     pub code: String,
