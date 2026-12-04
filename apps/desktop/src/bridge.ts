@@ -32,6 +32,7 @@ const api: GameHubApi = {
   queryServers: (servers) => invoke('query_servers', { servers }),
   listInstalledMods: () => invoke('list_installed_mods'),
   getGameStatus: () => invoke('get_game_status'),
+  getFriends: () => invoke('get_friends'),
   downloadMods: (workshopIds) => invoke('download_mods', { workshopIds }),
   queueModDownloads: (workshopIds) => invoke('queue_mod_downloads', { workshopIds }),
   getDownloadProgress: (workshopIds) => invoke('get_download_progress', { workshopIds }),

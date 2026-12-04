@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { DownloadEstimate, DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Check, ChevronRight, Clock, Copy, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Check, ChevronRight, Clock, Copy, RefreshCw, ShieldAlert, Users } from 'lucide-react';
 import { StatusIcon } from './StatusIcon';
 import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
@@ -29,6 +29,8 @@ interface Props {
   onClose?: () => void;
   /** The player's own note for this server. */
   note?: string;
+  /** Names of Steam friends playing on this server. */
+  friends?: string[];
   onSaveNote?: (text: string) => void;
   /** Mods of this server were queued for download (so the server list can show the progress). */
   onDownloadStart?: (workshopIds: string[]) => void;
@@ -62,7 +64,7 @@ const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 
 /** Toolbar buttons of the details column: same look as its close button (visible at rest, accent when pointed at). */
 const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-close-hover hover:text-close-text-hover';
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
@@ -394,6 +396,12 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             {server.players}/{server.maxPlayers} players{server.queue ? ` · ${server.queue} in queue` : ''}
           </Badge>
           <Badge>{server.pingMs} ms</Badge>
+          {friends?.length ? (
+            <Badge tone="accent" title={`Friends here: ${friends.join(', ')}`}>
+              <Users className="mr-1 size-3" aria-hidden />
+              {friends.length === 1 ? friends[0] : `${friends.length} friends`}
+            </Badge>
+          ) : null}
           {server.perspective && <Badge>{server.perspective}</Badge>}
           {server.gameTime && <Badge>{server.gameTime}</Badge>}
           {server.passwordProtected && <Badge tone="warn">Password</Badge>}

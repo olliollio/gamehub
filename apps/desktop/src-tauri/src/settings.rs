@@ -51,6 +51,9 @@ pub struct Settings {
     pub favorites: Vec<SavedServer>,
     pub recent: Vec<SavedServer>,
     pub notes: BTreeMap<String, String>,
+    /// Show which Steam friends play DayZ and where. Off until the player turns it on: it reads the
+    /// friends list from the Steam client on this PC (nothing leaves the PC).
+    pub show_friends: bool,
 }
 
 impl Default for Settings {
@@ -65,6 +68,7 @@ impl Default for Settings {
             favorites: Vec::new(),
             recent: Vec::new(),
             notes: BTreeMap::new(),
+            show_friends: false,
         }
     }
 }
@@ -81,6 +85,7 @@ pub struct SettingsPatch {
     pub extra_args: Option<String>,
     pub windowed: Option<bool>,
     pub empty_world: Option<bool>,
+    pub show_friends: Option<bool>,
 }
 
 /// Tells "field missing" (no change) apart from "field is null" (clear it).
@@ -141,6 +146,9 @@ impl SettingsStore {
         }
         if let Some(v) = patch.empty_world {
             d.empty_world = v;
+        }
+        if let Some(v) = patch.show_friends {
+            d.show_friends = v;
         }
         self.data = std::mem::take(&mut self.data).sanitise();
         self.save();
