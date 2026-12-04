@@ -115,7 +115,7 @@ export function DropdownPanel({
 }) {
   const group = useId();
   const anchor = useRef<HTMLSpanElement>(null);
-  const [pos, setPos] = useState<{ top: number; left?: number; right?: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left?: number; right?: number; minWidth: number } | null>(null);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -123,7 +123,10 @@ export function DropdownPanel({
     if (!box) return;
     const place = () => {
       const r = box.getBoundingClientRect();
-      setPos(align === 'left' ? { top: r.bottom + 8, left: r.left } : { top: r.bottom + 8, right: window.innerWidth - r.right });
+      // At least as wide as the trigger, otherwise as wide as the content (or the width the caller sets).
+      // Not min-w-full: the panel is fixed on the page, so 100 % would mean the whole window.
+      const minWidth = r.width;
+      setPos(align === 'left' ? { top: r.bottom + 8, left: r.left, minWidth } : { top: r.bottom + 8, right: window.innerWidth - r.right, minWidth });
     };
     place();
     window.addEventListener('scroll', place, true);
@@ -316,7 +319,6 @@ export function Dropdown<V extends string>({
       <DropdownPanel
         open={open}
         align={align}
-        className="min-w-full"
         onKeyDown={(e) => listKeys(e, options.length, setActive, () => options[active] && pick(options[active]!.value), () => setOpen(false))}
       >
         <ul ref={list} tabIndex={-1} role="listbox" aria-label={label} className="p-1.5 outline-none" onMouseLeave={() => setActive(-1)}>
