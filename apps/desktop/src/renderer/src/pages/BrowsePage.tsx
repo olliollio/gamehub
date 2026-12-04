@@ -517,7 +517,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           ])}
         />
         <Dropdown label="Ping" className="w-40" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
-        <Dropdown label="Players" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
+        <Dropdown label="Players" className="w-40" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
         <ModPicker value={requiredMod} onChange={setRequiredMod} mods={modChoices} />
       </div>
       {/* Quick filters: one click each. Favourites / played are the tabs above the list, 1PP is in the Perspective dropdown. */}
