@@ -44,6 +44,7 @@ const api: GameHubApi = {
   checkMods: (workshopIds) => invoke('check_mods', { workshopIds }),
   openModFolder: (workshopId) => invoke('open_mod_folder', { workshopId }),
   joinServer: (request, game) => invoke('join_server', { request, game: game ?? null }),
+  checkJoin: (host, port, queryPort, modIds) => invoke('check_join', { host, port, queryPort, modIds }),
   closeDayZ: () => invoke('close_dayz'),
   listProfiles: () => invoke('list_profiles'),
   cloneProfile: (sourceName, newName) => invoke('clone_profile', { sourceName, newName }),

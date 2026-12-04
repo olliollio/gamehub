@@ -73,6 +73,10 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const [askClose, setAskClose] = useState(false);
   /** The server runs another DayZ version: ask before starting a join that will likely fail. */
   const [askVersion, setAskVersion] = useState(false);
+  /** The server needs a DLC this Steam account does not own: say so before DayZ refuses the join. */
+  const [askDlc, setAskDlc] = useState(false);
+  /** The server set a password after the details opened: show the field. */
+  const [passwordNow, setPasswordNow] = useState(false);
   /** Join was pressed while mods were missing: join by itself once the downloads are done. */
   const [joinQueued, setJoinQueued] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -124,6 +128,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setPassword('');
     setAskClose(false);
     setAskVersion(false);
+    setAskDlc(false);
+    setPasswordNow(false);
     setJoinQueued(false);
   }, [server.host, server.port]);
 
@@ -168,6 +174,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const inFlight = mods.filter((m) => m.status === 'downloading');
   const neededSize = needed.reduce((sum, m) => sum + (m.size ?? 0), 0);
   const ready = needed.length === 0 && inFlight.length === 0;
+  const missingDlcs = (server.dlcs ?? []).filter((d) => d.owned === false);
+  const needsPassword = server.passwordProtected || passwordNow;
 
   useEffect(() => {
     void api.getDownloadEstimate().then(setSpeed);
@@ -223,12 +231,17 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   }
 
   /** Join button: joins right away when every mod is there, else downloads first and joins after. */
-  async function requestJoin(versionConfirmed = false) {
+  async function requestJoin(versionConfirmed = false, dlcConfirmed = false) {
     if (joining || launch || closing || joinQueued) return;
     setMessage(null);
     setAskVersion(false);
+    setAskDlc(false);
     if (server.versionMismatch && !versionConfirmed) {
       setAskVersion(true);
+      return;
+    }
+    if (missingDlcs.length > 0 && !dlcConfirmed) {
+      setAskDlc(true);
       return;
     }
     if (ready) return join(false, true);
@@ -284,13 +297,32 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       return;
     }
     setJoining(true);
+    // One more look at the server right before DayZ starts: a changed mod list or a new password
+    // gets a clear message here instead of DayZ's cryptic one after a long load.
+    const shownIds = server.mods.map((m) => m.workshopId);
+    const check = await api.checkJoin(server.host, server.port, server.queryPort, shownIds).catch(() => null);
+    if (check?.answered && check.passwordProtected && !needsPassword) {
+      setJoining(false);
+      setPasswordNow(true);
+      return setMessage({ tone: 'warn', text: 'This server needs a password now. Enter it below, then press Join again.' });
+    }
+    if (check?.answered && check.missing.length > 0) {
+      setJoining(false);
+      setMessage({
+        tone: 'warn',
+        text: `The server changed its mods since you opened it: ${modsText(check.missing.length)} to download. The list is updated, press the button again to download and join.`,
+      });
+      onRefresh();
+      return;
+    }
     setLaunch('starting');
     const result = await api.joinServer({
       host: server.host,
       port: server.port,
       queryPort: server.queryPort,
       name: server.name,
-      modIds: server.mods.map((m) => m.workshopId),
+      // The server's mods of right now (all installed, checked above), else the ones shown.
+      modIds: check?.answered && check.modIds ? check.modIds : shownIds,
       password: password || undefined,
     });
     setJoining(false);
@@ -366,6 +398,21 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           {server.gameTime && <Badge>{server.gameTime}</Badge>}
           {server.passwordProtected && <Badge tone="warn">Password</Badge>}
           <WipeBadges name={server.name} />
+          {server.dlcs?.map((d) => (
+            <Badge
+              key={d.id}
+              tone={d.owned === false ? 'warn' : 'muted'}
+              title={
+                d.owned === false
+                  ? `Needs ${d.name}, which your Steam account does not own`
+                  : d.owned
+                    ? `Needs ${d.name}: you own it`
+                    : `Needs ${d.name} (start Steam so GameHub can check that you own it)`
+              }
+            >
+              {d.name.replace('DayZ ', '')} DLC
+            </Badge>
+          ))}
           {server.suspect?.length ? (
             <Badge tone="warn" title={`Why: ${server.suspect.join(' · ')}`}>
               <ShieldAlert className="mr-1 size-3" aria-hidden />
@@ -493,7 +540,28 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               <Button variant="ghost" onClick={() => setAskVersion(false)}>
                 Cancel
               </Button>
-              <Button variant="primary" className="whitespace-nowrap" onClick={() => requestJoin(true)}>
+              <Button variant="primary" className="whitespace-nowrap" onClick={() => requestJoin(true, false)}>
+                Join anyway
+              </Button>
+            </div>
+          </div>
+        )}
+        {askDlc && (
+          <div className="space-y-2 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
+            <p className="text-warn">
+              This server needs {missingDlcs.map((d) => d.name).join(' and ')}. Your Steam account does not own {missingDlcs.length > 1 ? 'them' : 'it'}, so
+              DayZ will refuse the join.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" onClick={() => setAskDlc(false)}>
+                Cancel
+              </Button>
+              {missingDlcs.map((d) => (
+                <Button key={d.id} variant="secondary" className="whitespace-nowrap" onClick={() => void api.openDlcStorePage(d.id)}>
+                  {missingDlcs.length > 1 ? `${d.name.replace('DayZ ', '')} in Steam` : 'Open in Steam store'}
+                </Button>
+              ))}
+              <Button variant="ghost" className="whitespace-nowrap" onClick={() => requestJoin(true, true)}>
                 Join anyway
               </Button>
             </div>
@@ -510,7 +578,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             </Button>
           </div>
         )}
-        {server.passwordProtected && (
+        {needsPassword && (
           <Input type="password" placeholder="Server password" value={password} onChange={(e) => setPassword(e.target.value)} />
         )}
         <div className="flex items-center gap-3">

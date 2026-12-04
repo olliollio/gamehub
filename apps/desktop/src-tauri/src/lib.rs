@@ -615,6 +615,45 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct JoinCheck {
+    /// The server answered right now; false = the join goes ahead with what the panel showed.
+    answered: bool,
+    /// The server's mod list right now, in load order; None when it did not send one.
+    mod_ids: Option<Vec<String>>,
+    /// Mods in that list that differ from the ones the panel showed.
+    changed: bool,
+    /// Mods of the live list that are not installed.
+    missing: Vec<String>,
+    password_protected: Option<bool>,
+}
+
+/// Asks the server once more right before DayZ starts: servers change mods or set a password while
+/// the details sit open, and DayZ then fails with a cryptic message instead of a clear one here.
+#[tauri::command]
+async fn check_join(state: State<'_, AppState>, host: String, port: u16, query_port: u16, mod_ids: Vec<String>) -> Result<JoinCheck, ()> {
+    let none = JoinCheck { answered: false, mod_ids: None, changed: false, missing: Vec::new(), password_protected: None };
+    if !launch::is_valid_host(&host) {
+        return Ok(none);
+    }
+    let Ok(q) = a2s::query_dayz_server(&host, port, Some(query_port), Duration::from_millis(2500)).await else { return Ok(none) };
+    let live: Option<Vec<String>> = if q.rules_error.is_some() { None } else { Some(q.dayz.map(|d| d.mods.into_iter().map(|m| m.workshop_id).collect()).unwrap_or_default()) };
+    let (changed, missing) = match &live {
+        Some(ids) => {
+            let before: HashSet<&String> = mod_ids.iter().collect();
+            let now: HashSet<&String> = ids.iter().collect();
+            let scan = state.scan(true).await;
+            (before != now, workshop_local::match_required(ids, &scan).missing)
+        }
+        None => (false, Vec::new()),
+    };
+    if changed {
+        log::info!("[Join] {host}:{port} changed its mods since the details opened ({} now, {} missing)", live.as_ref().map_or(0, Vec::len), missing.len());
+    }
+    Ok(JoinCheck { answered: true, mod_ids: live, changed, missing, password_protected: Some(q.info.password_protected) })
+}
+
+#[derive(Serialize)]
 struct GameStatus {
     running: bool,
     starting: bool,
@@ -1332,6 +1371,7 @@ pub fn run() {
             check_mods,
             open_mod_folder,
             join_server,
+            check_join,
             close_dayz,
             list_profiles,
             clone_profile,
