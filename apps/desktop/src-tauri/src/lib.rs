@@ -99,6 +99,19 @@ struct AppState {
     /// Server address from a `gamehub://connect/...` link, until the interface picks it up.
     open_request: Mutex<Option<String>>,
     discord: discord::DiscordStatus,
+    /// Mods GameHub started DayZ with; checked once the game closes.
+    session_mods: Mutex<Vec<String>>,
+    /// Mods that looked damaged after the last game, until the interface asks for them.
+    damaged_mods: Mutex<Vec<DamagedMod>>,
+}
+
+/// A mod of the last game whose files look broken (or that Steam wants to update).
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct DamagedMod {
+    workshop_id: String,
+    name: String,
+    problems: Vec<String>,
 }
 
 static APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
@@ -161,6 +174,9 @@ impl AppState {
                         app.state::<AppState>().discord.stop();
                     }
                 });
+            }
+            if let Some(app) = APP.get() {
+                tauri::async_runtime::spawn(check_mods_after_game(app.clone()));
             }
             // A speed test or update check skipped because the game ran gets its turn now.
             if let Some(app) = APP.get() {
@@ -898,6 +914,45 @@ async fn get_mod_previews(state: State<'_, AppState>, workshop_ids: Vec<String>)
     Ok(workshop_api::previews(&state.http, &workshop_ids).await)
 }
 
+/// DayZ closed: the mods it ran with get the quick file check, so a mod that broke (an update
+/// cut short, files removed while playing) is offered for repair before the next join fails.
+async fn check_mods_after_game(app: tauri::AppHandle) {
+    let state = app.state::<AppState>();
+    let ids = std::mem::take(&mut *state.session_mods.lock().unwrap_or_else(|e| e.into_inner()));
+    if ids.is_empty() {
+        return;
+    }
+    let scan = state.scan(true).await;
+    let damaged: Vec<DamagedMod> = state
+        .mods
+        .check(&ids, &scan)
+        .into_iter()
+        .filter(|c| !c.ok)
+        .map(|c| {
+            let name = scan.mods.iter().find(|m| m.workshop_id == c.workshop_id).and_then(|m| m.name.clone()).unwrap_or_else(|| c.workshop_id.clone());
+            DamagedMod { workshop_id: c.workshop_id, name, problems: c.problems }
+        })
+        .collect();
+    log::info!("[Mods] after the game: {} of {} mods need a repair", damaged.len(), ids.len());
+    if damaged.is_empty() {
+        return;
+    }
+    *state.damaged_mods.lock().unwrap_or_else(|e| e.into_inner()) = damaged;
+    let _ = app.emit("damaged-mods", ());
+}
+
+/// The player's Steam name, offered as the in-game name (null while Steam is not running).
+#[tauri::command]
+fn get_steam_name(state: State<'_, AppState>) -> Option<String> {
+    state.mods.workshop.persona_name().map(|n| n.trim().chars().take(32).collect())
+}
+
+/// Mods found damaged after the last game, once (empty when there are none).
+#[tauri::command]
+fn take_damaged_mods(state: State<'_, AppState>) -> Vec<DamagedMod> {
+    std::mem::take(&mut *state.damaged_mods.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
 #[tauri::command]
 async fn check_mods(state: State<'_, AppState>, workshop_ids: Vec<String>) -> Result<Vec<mods::ModCheckResult>, ()> {
     let scan = state.scan(false).await;
@@ -1016,6 +1071,7 @@ async fn join_server(state: State<'_, AppState>, request: JoinRequest, game: Opt
         }
     });
     state.mods.record_join(&address, request.name, &plan.launched_mods);
+    *state.session_mods.lock().unwrap_or_else(|e| e.into_inner()) = plan.launched_mods.clone();
     Ok(Ok(Launched { launched_mods: plan.launched_mods.len() }).into())
 }
 
@@ -1313,6 +1369,12 @@ fn has_updater_key(app: &tauri::App) -> bool {
     app.config().plugins.0.get("updater").and_then(|u| u.get("pubkey")).and_then(|p| p.as_str()).is_some_and(|p| !p.trim().is_empty())
 }
 
+/// Notes of the update GameHub just installed, once ("What's new"); null otherwise.
+#[tauri::command]
+fn take_whats_new(state: State<'_, AppState>) -> Option<updates::WhatsNew> {
+    state.app_updates.take_whats_new()
+}
+
 #[tauri::command]
 fn get_update_status(state: State<'_, AppState>) -> updates::UpdateStatus {
     state.app_updates.get()
@@ -1411,10 +1473,13 @@ pub fn run() {
                     app.package_info().version.to_string(),
                     updates::feed_url(server_list::api_base_url().as_deref()),
                     has_updater_key(app),
+                    &dir,
                 ),
                 documents,
                 open_request: Mutex::new(None),
                 discord: discord::DiscordStatus::default(),
+                session_mods: Mutex::new(Vec::new()),
+                damaged_mods: Mutex::new(Vec::new()),
             });
             // Share links: the installer registers gamehub://; a development build registers itself.
             #[cfg(debug_assertions)]
@@ -1466,6 +1531,9 @@ pub fn run() {
             open_discord_invite,
             open_dlc_store_page,
             take_open_request,
+            take_damaged_mods,
+            get_steam_name,
+            take_whats_new,
             share_link,
             query_server,
             query_servers,

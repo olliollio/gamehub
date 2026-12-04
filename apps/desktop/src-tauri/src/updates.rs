@@ -5,8 +5,9 @@
 //! the minisign signature in latest.json with the public key in tauri.conf.json before it runs.
 //! It installs when the player presses "Restart to update", or at the latest when GameHub closes.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::AppHandle;
@@ -29,6 +30,13 @@ pub struct UpdateStatus {
     pub checked_at: Option<u64>,
 }
 
+/// Release notes of the version just installed, shown once after the update ("What's new").
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct WhatsNew {
+    pub version: String,
+    pub notes: String,
+}
+
 /// Where installed builds look for updates; None (updates off) without an https server address.
 pub fn feed_url(api_base: Option<&str>) -> Option<String> {
     let base = api_base?.trim_end_matches('/');
@@ -41,6 +49,8 @@ pub struct AppUpdates {
     ready: Mutex<Option<(Update, Vec<u8>)>>,
     /// A scheduled check was skipped while DayZ ran; it runs once the game has closed.
     postponed: AtomicBool,
+    /// File that carries the new version's notes across the install and restart.
+    notes_file: PathBuf,
 }
 
 fn now_ms() -> u64 {
@@ -48,7 +58,7 @@ fn now_ms() -> u64 {
 }
 
 impl AppUpdates {
-    pub fn new(current_version: String, feed: Option<String>, has_pubkey: bool) -> Self {
+    pub fn new(current_version: String, feed: Option<String>, has_pubkey: bool, data_dir: &std::path::Path) -> Self {
         let disabled_reason = if cfg!(debug_assertions) {
             Some("Updates are off in development builds.")
         } else if feed.is_none() || !has_pubkey {
@@ -68,6 +78,7 @@ impl AppUpdates {
             feed: if disabled_reason.is_none() { feed.and_then(|f| f.parse().ok()) } else { None },
             ready: Mutex::new(None),
             postponed: AtomicBool::new(false),
+            notes_file: data_dir.join("whats-new.json"),
         }
     }
 
@@ -154,6 +165,13 @@ impl AppUpdates {
     pub fn install(&self, restart: bool) -> bool {
         let Some((update, bytes)) = self.ready.lock().unwrap_or_else(|e| e.into_inner()).take() else { return false };
         log::info!("[Update] installing {}", update.version);
+        let notes = update.body.as_deref().map(str::trim).unwrap_or_default();
+        if !notes.is_empty() {
+            let whats_new = WhatsNew { version: update.version.clone(), notes: notes.chars().take(4000).collect() };
+            if let Ok(json) = serde_json::to_vec(&whats_new) {
+                let _ = std::fs::write(&self.notes_file, json);
+            }
+        }
         match update.restart_after_install(restart).install(bytes) {
             Ok(()) => true,
             Err(e) => {
@@ -161,6 +179,14 @@ impl AppUpdates {
                 false
             }
         }
+    }
+
+    /// The notes of the update that was just installed, once: only when this is that version.
+    pub fn take_whats_new(&self) -> Option<WhatsNew> {
+        let saved = std::fs::read(&self.notes_file).ok()?;
+        let _ = std::fs::remove_file(&self.notes_file);
+        let whats_new: WhatsNew = serde_json::from_slice(&saved).ok()?;
+        (whats_new.version == self.get().current_version).then_some(whats_new)
     }
 
     pub fn enabled(&self) -> bool {
@@ -228,10 +254,26 @@ mod tests {
 
     #[test]
     fn off_without_feed_or_in_debug_builds() {
-        let u = AppUpdates::new("0.1.0".into(), None, true);
+        let u = AppUpdates::new("0.1.0".into(), None, true, &std::env::temp_dir());
         assert_eq!(u.get().state, "disabled");
         assert!(!u.enabled());
         assert!(!u.install(true));
+    }
+
+    #[test]
+    fn whats_new_shows_once_and_only_for_this_version() {
+        let dir = std::env::temp_dir().join(format!("gamehub-whats-new-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let u = AppUpdates::new("0.2.0".into(), None, true, &dir);
+        let save = |version: &str| std::fs::write(dir.join("whats-new.json"), serde_json::to_vec(&WhatsNew { version: version.into(), notes: "Friends tab".into() }).unwrap()).unwrap();
+        save("0.2.0");
+        assert_eq!(u.take_whats_new().map(|w| w.notes), Some("Friends tab".to_string()));
+        assert_eq!(u.take_whats_new(), None);
+        // The install failed and the old version started again: no notes for a version it is not.
+        save("0.3.0");
+        assert_eq!(u.take_whats_new(), None);
+        assert!(!dir.join("whats-new.json").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

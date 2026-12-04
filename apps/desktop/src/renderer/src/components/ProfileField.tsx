@@ -17,10 +17,13 @@ export function ProfileField({ value, onChange }: { value: string; onChange: (na
   const [copyError, setCopyError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [custom, setCustom] = useState(false);
+  /** Offered as the new name: most players want the name their friends already know. */
+  const [steamName, setSteamName] = useState<string | null>(null);
 
   const load = useCallback(async () => setView(await api.listProfiles()), []);
   useEffect(() => {
     void load();
+    void api.getSteamName().then(setSteamName, () => undefined);
   }, [load]);
 
   const profiles = view?.profiles ?? [];
@@ -78,6 +81,7 @@ export function ProfileField({ value, onChange }: { value: string; onChange: (na
       {showCustom && (
         <Input value={value} maxLength={32} onChange={(e) => onChange(e.target.value)} placeholder="New in-game name" autoFocus />
       )}
+      {showCustom && !value.trim() && steamName && <SteamNameButton name={steamName} onUse={onChange} />}
       {showCustom && value.trim() && !known && (
         <Notice>
           DayZ has no profile called "{value.trim()}" yet. It creates one with default keybinds and video settings. To keep yours, copy a profile below instead.
@@ -97,10 +101,22 @@ export function ProfileField({ value, onChange }: { value: string; onChange: (na
               Copy profile
             </Button>
           </div>
+          {!copyName.trim() && steamName && !profiles.some((p) => p.name.toLowerCase() === steamName.toLowerCase()) && (
+            <SteamNameButton name={steamName} onUse={setCopyName} />
+          )}
           {copyError && <p className="mt-2 text-sm text-bad">{copyError}</p>}
           {copied && !copyError && <p className="mt-2 text-sm text-good">Created "{copied}". Press Save to start DayZ with it.</p>}
         </div>
       )}
     </div>
+  );
+}
+
+/** Fills a name field with the player's Steam name. */
+function SteamNameButton({ name, onUse }: { name: string; onUse: (name: string) => void }) {
+  return (
+    <button type="button" onClick={() => onUse(name)} className="mt-1.5 text-xs text-accent hover:underline">
+      Use your Steam name: {name}
+    </button>
   );
 }

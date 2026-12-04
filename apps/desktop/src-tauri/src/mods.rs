@@ -99,9 +99,9 @@ pub struct Overview {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModCheckResult {
-    workshop_id: String,
-    ok: bool,
-    problems: Vec<String>,
+    pub workshop_id: String,
+    pub ok: bool,
+    pub problems: Vec<String>,
 }
 
 /// What the manager needs from the rest of the app.

@@ -301,6 +301,12 @@ export interface GameHubApi {
   takeOpenRequest(): Promise<string | null>;
   /** Web link to a server that shows as a card in Discord; null for an address that cannot be shared. */
   shareLink(address: string): Promise<string | null>;
+  /** Mods of the last game that looked damaged when DayZ closed, once; empty when all were fine. */
+  takeDamagedMods(): Promise<DamagedMod[]>;
+  /** The player's Steam name (offered as the in-game name); null while Steam is not running. */
+  getSteamName(): Promise<string | null>;
+  /** Notes of the update GameHub just installed, once ("What's new"); null otherwise. */
+  takeWhatsNew(): Promise<WhatsNew | null>;
   /** Whether DayZ is running, and whether GameHub started it within the last few minutes. */
   getGameStatus(): Promise<GameStatus>;
   toggleFavorite(server: SavedServer): Promise<Settings>;
@@ -371,6 +377,8 @@ export interface UpdateStatus {
 
 /** Window event fired when a `gamehub://connect/…` link arrives while GameHub is already open. */
 export const OPEN_REQUEST_EVENT = 'gamehub:open-request';
+/** Window event fired when mods of the last game looked damaged after DayZ closed. */
+export const DAMAGED_MODS_EVENT = 'gamehub:damaged-mods';
 
 export const API_METHODS = [
   'listGames',
@@ -398,6 +406,9 @@ export const API_METHODS = [
   'getFriends',
   'takeOpenRequest',
   'shareLink',
+  'takeDamagedMods',
+  'getSteamName',
+  'takeWhatsNew',
   'toggleFavorite',
   'openWorkshopPage',
   'getModPreviews',
@@ -504,6 +515,17 @@ export interface ModOverview {
   steamReady: boolean;
   /** Unix ms since when GameHub records mod usage. */
   usageSince: number;
+}
+
+export interface WhatsNew {
+  version: string;
+  notes: string;
+}
+
+export interface DamagedMod {
+  workshopId: string;
+  name: string;
+  problems: string[];
 }
 
 export interface ModCheckResult {
