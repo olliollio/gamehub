@@ -17,7 +17,8 @@ tauri-build = { version = "2.8", features = [] }
 tauri = { version = "2.13", features = [] }
 tauri-plugin-dialog = "2.9"
 tauri-plugin-opener = "2.7"
-tauri-plugin-single-instance = "2.5"
+# deep-link: a link clicked while GameHub runs reaches the running window instead of a second one.
+tauri-plugin-single-instance = { version = "2.5", features = ["deep-link"] }
 # App updates: signed installers from the GameHub server (minisign signature, key in tauri.conf.json).
 # Windows TLS like reqwest below, no zip (the NSIS installer is downloaded as is).
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
@@ -32,6 +33,8 @@ log = "0.4"
 # Own network addresses, for the home-network (LAN) server search.
 if-addrs = "0.15"
 tauri-plugin-window-state = "2"
+# gamehub://connect/<ip:port> links (shared servers) open the server in GameHub.
+tauri-plugin-deep-link = "2"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"

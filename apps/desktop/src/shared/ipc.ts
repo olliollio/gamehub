@@ -291,6 +291,10 @@ export interface GameHubApi {
   checkJoin(host: string, port: number, queryPort: number, modIds: string[]): Promise<JoinCheck>;
   /** Steam friends playing DayZ, once the player turned friends on. Read locally from Steam. */
   getFriends(): Promise<FriendsView>;
+  /** Server address a `gamehub://connect/…` link asked to open, once; null when there is none. */
+  takeOpenRequest(): Promise<string | null>;
+  /** Web link to a server that shows as a card in Discord; null for an address that cannot be shared. */
+  shareLink(address: string): Promise<string | null>;
   /** Whether DayZ is running, and whether GameHub started it within the last few minutes. */
   getGameStatus(): Promise<GameStatus>;
   toggleFavorite(server: SavedServer): Promise<Settings>;
@@ -359,6 +363,9 @@ export interface UpdateStatus {
   checkedAt: number | null;
 }
 
+/** Window event fired when a `gamehub://connect/…` link arrives while GameHub is already open. */
+export const OPEN_REQUEST_EVENT = 'gamehub:open-request';
+
 export const API_METHODS = [
   'listGames',
   'listServers',
@@ -383,6 +390,8 @@ export const API_METHODS = [
   'checkJoin',
   'getGameStatus',
   'getFriends',
+  'takeOpenRequest',
+  'shareLink',
   'toggleFavorite',
   'openWorkshopPage',
   'getModPreviews',

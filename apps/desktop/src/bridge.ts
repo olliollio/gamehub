@@ -5,7 +5,8 @@
  * and snake_case in Rust; Tauri converts between them.
  */
 import { invoke } from '@tauri-apps/api/core';
-import type { GameHubApi } from './shared/ipc';
+import { listen } from '@tauri-apps/api/event';
+import { OPEN_REQUEST_EVENT, type GameHubApi } from './shared/ipc';
 
 const api: GameHubApi = {
   listGames: () => invoke('list_games'),
@@ -33,6 +34,8 @@ const api: GameHubApi = {
   listInstalledMods: () => invoke('list_installed_mods'),
   getGameStatus: () => invoke('get_game_status'),
   getFriends: () => invoke('get_friends'),
+  takeOpenRequest: () => invoke('take_open_request'),
+  shareLink: (address) => invoke('share_link', { address }),
   downloadMods: (workshopIds) => invoke('download_mods', { workshopIds }),
   queueModDownloads: (workshopIds) => invoke('queue_mod_downloads', { workshopIds }),
   getDownloadProgress: (workshopIds) => invoke('get_download_progress', { workshopIds }),
@@ -62,3 +65,6 @@ const api: GameHubApi = {
 };
 
 Object.defineProperty(window, 'gamehub', { value: Object.freeze(api), writable: false });
+
+// A gamehub:// link was opened while GameHub runs: the interface asks takeOpenRequest() then.
+void listen('open-request', () => window.dispatchEvent(new Event(OPEN_REQUEST_EVENT))).catch(() => undefined);

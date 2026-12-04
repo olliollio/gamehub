@@ -37,7 +37,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use workshop_local::InstalledModScan;
-use tauri::{Manager, State};
+use tauri::{Emitter, Manager, State};
+use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -94,6 +95,8 @@ struct AppState {
     dzsa: dzsa::ImportFiles,
     /// GameHub's own updates.
     app_updates: updates::AppUpdates,
+    /// Server address from a `gamehub://connect/...` link, until the interface picks it up.
+    open_request: Mutex<Option<String>>,
 }
 
 static APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
@@ -158,6 +161,41 @@ impl AppState {
         }
         log::info!("{}", if playing { "[GameMode] DayZ is running: pings paused" } else { "[GameMode] DayZ closed: background work resumes" });
     }
+}
+
+/// `1.2.3.4:2302` from a share link (`gamehub://connect/1.2.3.4:2302`); None for anything else.
+fn link_address(url: &str) -> Option<String> {
+    let rest = url.trim().strip_prefix("gamehub://connect/")?.trim_end_matches('/');
+    let (host, port) = parse_address(rest)?;
+    host.parse::<std::net::Ipv4Addr>().ok()?;
+    Some(format!("{host}:{port}"))
+}
+
+/// Keeps the address for the interface and tells it to look (it asks with `take_open_request`).
+fn request_open(app: &tauri::AppHandle, url: &str) {
+    let Some(address) = link_address(url) else { return };
+    log::info!("[Link] open {address}");
+    if let Some(state) = app.try_state::<AppState>() {
+        *state.open_request.lock().unwrap_or_else(|e| e.into_inner()) = Some(address);
+    }
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.unminimize();
+        let _ = win.set_focus();
+    }
+    let _ = app.emit("open-request", ());
+}
+
+#[tauri::command]
+fn take_open_request(state: State<'_, AppState>) -> Option<String> {
+    state.open_request.lock().unwrap_or_else(|e| e.into_inner()).take()
+}
+
+/// Link to share a server: opens as a card in Discord and as a page with "Open in GameHub".
+#[tauri::command]
+fn share_link(address: String) -> Option<String> {
+    let (host, port) = parse_address(&address)?;
+    host.parse::<std::net::Ipv4Addr>().ok()?;
+    Some(format!("{}/s/{host}:{port}", server_list::share_base_url()))
 }
 
 /// `host[:port]` with DayZ's default game port; None for anything that is not a host name or IPv4.
@@ -1293,6 +1331,14 @@ fn first_start_window_size(app: &tauri::App) {
 
 pub fn run() {
     tauri::Builder::default()
+        // First: a second start (or a clicked gamehub:// link) is handed to the running GameHub.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.unminimize();
+                let _ = win.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -1301,12 +1347,6 @@ pub fn run() {
                 .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
                 .build(),
         )
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(win) = app.get_webview_window("main") {
-                let _ = win.unminimize();
-                let _ = win.set_focus();
-            }
-        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -1342,7 +1382,24 @@ pub fn run() {
                     has_updater_key(app),
                 ),
                 documents,
+                open_request: Mutex::new(None),
             });
+            // Share links: the installer registers gamehub://; a development build registers itself.
+            #[cfg(debug_assertions)]
+            if let Err(e) = app.deep_link().register_all() {
+                log::warn!("[Link] could not register gamehub:// ({e})");
+            }
+            let handle = app.handle().clone();
+            app.deep_link().on_open_url(move |event| {
+                for url in event.urls() {
+                    request_open(&handle, url.as_str());
+                }
+            });
+            if let Ok(Some(urls)) = app.deep_link().get_current() {
+                for url in urls {
+                    request_open(app.handle(), url.as_str());
+                }
+            }
             watch_game(app.handle().clone());
             updates::start(app.handle().clone(), |app| app.state::<AppState>().playing.load(Ordering::SeqCst));
             // After the start-up rush (server list, pings): a quick speed test for the time hints.
@@ -1376,6 +1433,8 @@ pub fn run() {
             get_mod_previews,
             open_discord_invite,
             open_dlc_store_page,
+            take_open_request,
+            share_link,
             query_server,
             query_servers,
             refresh_server,
@@ -1419,4 +1478,18 @@ pub fn run() {
                 }
             }
         });
+}
+
+#[cfg(test)]
+mod link_tests {
+    use super::*;
+
+    #[test]
+    fn reads_share_links() {
+        assert_eq!(link_address("gamehub://connect/1.2.3.4:2402/").as_deref(), Some("1.2.3.4:2402"));
+        assert_eq!(link_address("gamehub://connect/1.2.3.4").as_deref(), Some("1.2.3.4:2302"));
+        assert_eq!(link_address("gamehub://connect/evil.example:2302"), None);
+        assert_eq!(link_address("gamehub://other/1.2.3.4:2302"), None);
+        assert_eq!(link_address("https://x/1.2.3.4:2302"), None);
+    }
 }

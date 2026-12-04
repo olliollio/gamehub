@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, RotateCcw, SearchX, ShieldAlert, Star, StarOff, Trash2, Users } from 'lucide-react';
+import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, RotateCcw, SearchX, Share2, ShieldAlert, Star, StarOff, Trash2, Users } from 'lucide-react';
 import { showContextMenu } from '../components/ContextMenu';
 import { DiscordLogo, PuzzleUpright } from '../components/icons';
 import type { BrowseList, BrowseServer, FriendsView, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
@@ -25,6 +25,8 @@ import { OfflinePanel } from '../components/OfflinePanel';
 type Scope = 'all' | 'favorites' | 'played' | 'friends' | 'direct';
 /** Window event that switches Browse to the Favorites tab, e.g. after the DZSA import. */
 export const SHOW_FAVORITES_EVENT = 'gamehub:show-favorites';
+/** Opens the server in `detail` (its address) in the details column: shared links land here. */
+export const OPEN_SERVER_EVENT = 'gamehub:open-server';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -479,6 +481,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       'separator',
       { label: favorite ? 'Remove from favorites' : 'Add to favorites', icon: favorite ? StarOff : Star, onSelect: () => void toggleFavorite(s) },
       { label: 'Copy address', icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.address) },
+      { label: 'Copy share link', icon: Share2, onSelect: () => void api.shareLink(s.address).then((link) => { if (link) void navigator.clipboard.writeText(link); }) },
       s.discord && { label: 'Open Discord', icon: DiscordLogo, onSelect: () => void api.openDiscordInvite(s.discord!.code) },
     ]);
   }
@@ -486,6 +489,15 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   /** Row callbacks that never change identity (so memoised rows don't re-render), calling the latest handlers. */
   const latest = useRef({ open, serverMenu, toggleFavorite, refreshRow });
   latest.current = { open, serverMenu, toggleFavorite, refreshRow };
+
+  useEffect(() => {
+    const openShared = (e: Event) => {
+      const address = (e as CustomEvent<string>).detail;
+      if (address) void latest.current.open(address);
+    };
+    window.addEventListener(OPEN_SERVER_EVENT, openShared);
+    return () => window.removeEventListener(OPEN_SERVER_EVENT, openShared);
+  }, []);
   const rowActions = useMemo<RowActions>(
     () => ({
       open: (s) => void latest.current.open(s.address, s.queryPort),
