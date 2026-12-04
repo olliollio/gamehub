@@ -48,6 +48,10 @@ pub struct BrowseServer {
     pub discord: Option<Discord>,
     pub mod_ids: Option<Vec<String>>,
     pub password_protected: Option<bool>,
+    /// Why this may be a fake server (from the GameHub service); empty when nothing stands out.
+    pub suspect: Vec<String>,
+    /// Paid DLCs the server needs (`frostline`, `badlands`).
+    pub dlcs: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -82,6 +86,24 @@ struct PublicServer {
     password_protected: Value,
     #[serde(default)]
     discord: Value,
+    #[serde(default)]
+    suspect: Value,
+    #[serde(default)]
+    dlcs: Value,
+}
+
+/// Short texts from the service: at most a few, each cut to one line.
+fn reasons(v: &Value) -> Vec<String> {
+    v.as_array()
+        .map(|a| a.iter().filter_map(Value::as_str).filter(|t| !t.trim().is_empty()).take(5).map(|t| truncate(t, 160)).collect())
+        .unwrap_or_default()
+}
+
+/// Only DLC ids GameHub knows.
+fn dlc_ids(v: &Value) -> Vec<String> {
+    v.as_array()
+        .map(|a| a.iter().filter_map(Value::as_str).filter(|id| crate::suspicion::dlc_by_id(id).is_some()).map(String::from).collect())
+        .unwrap_or_default()
 }
 
 pub struct ServerList {
@@ -202,6 +224,8 @@ impl ServerList {
                         .filter(|d| (2..=32).contains(&d.code.len()) && d.code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')),
                     mod_ids: s.mod_ids.clone(),
                     password_protected: s.password_protected.as_bool(),
+                    suspect: reasons(&s.suspect),
+                    dlcs: dlc_ids(&s.dlcs),
                 })
             })
             .collect();
@@ -262,7 +286,7 @@ mod tests {
         let raw = serde_json::json!({
             "generatedAt": 1,
             "servers": [
-                {"address":"1.2.3.4:2302","queryPort":27016,"name":"A","map":"chernarusplus","players":5,"maxPlayers":60,"version":"1.28","modded":true,"modIds":["1559212036"]},
+                {"address":"1.2.3.4:2302","queryPort":27016,"name":"A","map":"chernarusplus","players":5,"maxPlayers":60,"version":"1.28","modded":true,"modIds":["1559212036"],"suspect":["Copied name", 5],"dlcs":["frostline","evil"]},
                 {"address":"192.168.1.2:2302","queryPort":27016,"name":"LAN","map":"x","players":0,"maxPlayers":10,"version":"1","modded":false,"modIds":null},
                 {"address":"1.2.3.4:2302","queryPort":27016,"name":"dup","map":"x","players":0,"maxPlayers":10,"version":"1","modded":false,"modIds":null},
                 {"name":"broken"}
@@ -274,5 +298,7 @@ mod tests {
         assert_eq!(browse.servers.len(), 1);
         assert_eq!(browse.servers[0].missing_mods, Some(1));
         assert_eq!(browse.servers[0].missing_bytes, Some(1000));
+        assert_eq!(browse.servers[0].suspect, vec!["Copied name".to_string()]);
+        assert_eq!(browse.servers[0].dlcs, vec!["frostline".to_string()]);
     }
 }

@@ -22,3 +22,5 @@ export * from './profiles.js';
 export * from './local-servers.js';
 export * from './diagnostics.js';
 export * from './game-version.js';
+export * from './suspicion.js';
+export * from './dlc.js';

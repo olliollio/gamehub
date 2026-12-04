@@ -89,11 +89,52 @@ pub struct SteamWorkshop {
     last_attempt: std::sync::Mutex<Option<std::time::Instant>>,
     /// Message of the last failed start, for the setup diagnosis.
     pub last_error: std::sync::Mutex<Option<String>>,
+    /// The client itself, for what is not Workshop: DLC ownership, friends, the player's name.
+    #[cfg(windows)]
+    raw: std::sync::Mutex<Option<steamworks::Client>>,
 }
 
 impl SteamWorkshop {
     pub fn new() -> Self {
-        SteamWorkshop { client: std::sync::Mutex::new(None), last_attempt: std::sync::Mutex::new(None), last_error: std::sync::Mutex::new(None) }
+        SteamWorkshop {
+            client: std::sync::Mutex::new(None),
+            last_attempt: std::sync::Mutex::new(None),
+            last_error: std::sync::Mutex::new(None),
+            #[cfg(windows)]
+            raw: std::sync::Mutex::new(None),
+        }
+    }
+
+    /// The running Steam client, or None while Steam is unavailable.
+    #[cfg(windows)]
+    pub fn client(&self) -> Option<steamworks::Client> {
+        self.ugc()?;
+        self.raw.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// Whether the player owns this DLC; None while Steam is unavailable (then nothing is claimed).
+    pub fn owns_dlc(&self, app_id: u32) -> Option<bool> {
+        #[cfg(windows)]
+        {
+            let apps = self.client()?.apps();
+            let id = steamworks::AppId(app_id);
+            Some(apps.is_dlc_installed(id) || apps.is_subscribed_app(id))
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = app_id;
+            None
+        }
+    }
+
+    /// The player's Steam name, as their friends see it.
+    pub fn persona_name(&self) -> Option<String> {
+        #[cfg(windows)]
+        {
+            Some(self.client()?.friends().name()).filter(|n| !n.trim().is_empty())
+        }
+        #[cfg(not(windows))]
+        None
     }
 
     /// Lets developers run GameHub without Steam showing them as "playing DayZ".
@@ -134,6 +175,7 @@ impl SteamWorkshop {
                         std::thread::sleep(std::time::Duration::from_millis(50));
                     })
                     .ok();
+                *self.raw.lock().unwrap_or_else(|e| e.into_inner()) = Some(client.clone());
                 Some(std::sync::Arc::new(real::SteamUgc(client)))
             }
             Err(e) => {

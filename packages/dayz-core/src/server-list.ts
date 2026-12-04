@@ -54,6 +54,10 @@ export interface PublicServer {
   passwordProtected: boolean | null;
   /** The server's Discord, where one was found and Discord confirmed the invite (newer API versions). */
   discord?: ServerDiscord | null;
+  /** Why this may be a fake server (bots, copied name, test server); absent when nothing stands out. */
+  suspect?: string[];
+  /** Paid DLCs the server needs (`frostline`, `badlands`); absent when none. */
+  dlcs?: string[];
 }
 
 export interface ServerListResponse {

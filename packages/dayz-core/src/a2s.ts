@@ -9,9 +9,13 @@ import dgram from 'node:dgram';
 
 const A2S_INFO = 0x54;
 const A2S_RULES = 0x56;
+const A2S_PLAYER = 0x55;
 const S2C_CHALLENGE = 0x41;
 const S2A_INFO = 0x49;
 const S2A_RULES = 0x45;
+const S2A_PLAYER = 0x44;
+
+type RequestType = typeof A2S_INFO | typeof A2S_RULES | typeof A2S_PLAYER;
 
 export class A2SError extends Error {}
 
@@ -20,7 +24,7 @@ export interface QueryOptions {
 }
 
 /** Builds a request packet. Without a challenge, RULES sends -1 to ask the server for one. */
-export function buildRequest(type: typeof A2S_INFO | typeof A2S_RULES, challenge?: Buffer): Buffer {
+export function buildRequest(type: RequestType, challenge?: Buffer): Buffer {
   const head = Buffer.from([0xff, 0xff, 0xff, 0xff, type]);
   if (type === A2S_INFO) {
     const body = Buffer.from('Source Engine Query\0', 'latin1');
@@ -70,11 +74,11 @@ export class SplitPacketAssembler {
 export function a2sRequest(
   host: string,
   port: number,
-  type: typeof A2S_INFO | typeof A2S_RULES,
+  type: RequestType,
   options: QueryOptions = {},
 ): Promise<Buffer> {
   const timeoutMs = options.timeoutMs ?? 3000;
-  const expected = type === A2S_INFO ? S2A_INFO : S2A_RULES;
+  const expected = type === A2S_INFO ? S2A_INFO : type === A2S_PLAYER ? S2A_PLAYER : S2A_RULES;
 
   return new Promise((resolve, reject) => {
     const socket = dgram.createSocket('udp4');
@@ -355,6 +359,34 @@ export async function queryInfo(host: string, queryPort: number, options?: Query
 
 export async function queryRules(host: string, queryPort: number, options?: QueryOptions): Promise<RawRule[]> {
   return parseRules(await a2sRequest(host, queryPort, A2S_RULES, options));
+}
+
+/**
+ * A2S_PLAYER: how long each connected player has been on the server, in seconds. DayZ sends no
+ * names, only one entry per player; the durations are what tells real players from bots.
+ */
+export function parsePlayers(payload: Buffer): number[] {
+  const r = new Reader(payload);
+  r.bytes(4); // -1 header
+  if (r.u8() !== S2A_PLAYER) throw new A2SError('not a player response');
+  const count = r.u8();
+  const durations: number[] = [];
+  try {
+    for (let i = 0; i < count; i++) {
+      r.u8(); // index
+      r.cstringBytes(); // name (empty on DayZ)
+      r.u32(); // score
+      const seconds = r.bytes(4).readFloatLE(0);
+      durations.push(Number.isFinite(seconds) && seconds > 0 ? seconds : 0);
+    }
+  } catch (err) {
+    if (!(err instanceof A2SError)) throw err; // a cut-off list still tells something
+  }
+  return durations;
+}
+
+export async function queryPlayers(host: string, queryPort: number, options?: QueryOptions): Promise<number[]> {
+  return parsePlayers(await a2sRequest(host, queryPort, A2S_PLAYER, options));
 }
 
 export interface DayZServerQuery {

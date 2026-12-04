@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { parseServerKeywords, type PublicServer, type ServerListResponse } from '@gamehub/dayz-core';
+import { findSuspicious, judgePlayers, parseServerKeywords, requiredDlcs, type PublicServer, type ServerListResponse } from '@gamehub/dayz-core';
 import { parseRustTags, type GameServer, type GameServerListResponse } from '@gamehub/games';
 import type { SteamServerEntry } from './steam-list.js';
 import { DiscordDirectory, type InviteState } from './discord.js';
@@ -22,6 +22,8 @@ export interface ServerRecord extends SteamServerEntry {
   lastCrawlAttempt: number;
   /** From the crawler's A2S_INFO; null/absent until known (older snapshots lack it). */
   password?: boolean | null;
+  /** Bot check from A2S_PLAYER session lengths: reason, or null when the players look real. */
+  bots?: { reason: string | null; checkedAt: number } | null;
 }
 
 export interface Snapshot {
@@ -89,6 +91,7 @@ export abstract class BaseStore<P> {
         crawlFailures: prev?.crawlFailures ?? 0,
         lastCrawlAttempt: prev?.lastCrawlAttempt ?? 0,
         password: prev?.password ?? null,
+        bots: prev?.bots ?? null,
       });
     }
     const seen = new Set(entries.map((e) => serverKey(e.ip, e.gamePort)));
@@ -114,12 +117,16 @@ export abstract class BaseStore<P> {
       .slice(0, max);
   }
 
-  /** `password` is only overwritten when the crawl could read it (undefined/null keeps the old value). */
-  recordMods(key: string, mods: Array<{ workshopId: string; name: string }>, incomplete: boolean, password?: boolean | null): void {
+  /**
+   * `password` is only overwritten when the crawl could read it (undefined/null keeps the old value).
+   * `playerTimes`: A2S_PLAYER session lengths in seconds, when they were asked for and answered.
+   */
+  recordMods(key: string, mods: Array<{ workshopId: string; name: string }>, incomplete: boolean, password?: boolean | null, playerTimes?: number[] | null): void {
     const rec = this.servers.get(key);
     if (!rec) return;
     const now = this.now();
     if (typeof password === 'boolean') rec.password = password;
+    if (playerTimes) rec.bots = { reason: judgePlayers(rec.players, playerTimes), checkedAt: now };
     rec.mods = { ids: mods.map((m) => m.workshopId), incomplete, checkedAt: now };
     rec.crawlFailures = 0;
     rec.lastCrawlAttempt = now;
@@ -266,8 +273,42 @@ export abstract class BaseStore<P> {
 
 /** DayZ: servers with crawled mod lists. Snapshot file name kept from the first version. */
 export class ServerStore extends BaseStore<PublicServer> {
-  toPublic(rec: ServerRecord, usage: Map<string, number> = this.modUsage()): PublicServer {
+  /** Fake-server reasons of the last list build (they compare servers with each other). */
+  private suspects: Map<string, string[]> | null = null;
+
+  override applySteamList(entries: SteamServerEntry[]): void {
+    super.applySteamList(entries);
+    this.suspects = null;
+  }
+
+  override recordMods(...args: Parameters<BaseStore<PublicServer>['recordMods']>): void {
+    super.recordMods(...args);
+    this.suspects = null;
+  }
+
+  private suspectMap(): Map<string, string[]> {
+    if (!this.suspects) {
+      // Bot checks older than a day are dropped: the server may have cleaned up since.
+      const fresh = this.now() - 86_400_000;
+      this.suspects = findSuspicious(
+        [...this.servers.values()].map((rec) => ({
+          address: serverKey(rec.ip, rec.gamePort),
+          ip: rec.ip,
+          name: rec.name,
+          players: rec.players,
+          maxPlayers: rec.maxPlayers,
+          keywords: rec.keywords,
+          bots: rec.bots && rec.bots.checkedAt > fresh ? rec.bots.reason : null,
+        })),
+      );
+    }
+    return this.suspects;
+  }
+
+  toPublic(rec: ServerRecord, usage: Map<string, number> = this.modUsage(), suspects = this.suspectMap()): PublicServer {
     const k = parseServerKeywords(rec.keywords);
+    const suspect = suspects.get(serverKey(rec.ip, rec.gamePort));
+    const dlcs = requiredDlcs(rec.keywords);
     return {
       address: serverKey(rec.ip, rec.gamePort),
       queryPort: rec.queryPort,
@@ -286,12 +327,16 @@ export class ServerStore extends BaseStore<PublicServer> {
       lastPopulated: rec.lastPopulated,
       passwordProtected: rec.password ?? null,
       discord: this.discord.pick(rec.name, this.serverMods(rec, usage)),
+      ...(suspect ? { suspect } : {}),
+      ...(dlcs.length ? { dlcs } : {}),
     };
   }
 
   protected payload(generatedAt: number, sorted: ServerRecord[]): ServerListResponse {
     const usage = this.modUsage();
-    const servers = sorted.map((s) => this.toPublic(s, usage));
+    this.suspects = null;
+    const suspects = this.suspectMap();
+    const servers = sorted.map((s) => this.toPublic(s, usage, suspects));
     const used = new Set(servers.flatMap((s) => s.modIds ?? []));
     const modNames: Record<string, string> = {};
     const modSizes: Record<string, number> = {};

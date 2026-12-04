@@ -41,3 +41,23 @@ export function setPinFilters(on: boolean): void {
     // Not stored: the choice holds until GameHub restarts.
   }
 }
+
+const SHOW_SUSPECT_KEY = 'gamehub.showSuspicious';
+
+/** Browse: list servers that look fake (bots, copied names, test servers) too. Off by default. */
+export function getShowSuspect(): boolean {
+  try {
+    return localStorage.getItem(SHOW_SUSPECT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setShowSuspect(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(SHOW_SUSPECT_KEY, '1');
+    else localStorage.removeItem(SHOW_SUSPECT_KEY);
+  } catch {
+    // Not stored: the choice holds until GameHub restarts.
+  }
+}

@@ -53,6 +53,19 @@ describe('ServerStore', () => {
     expect(reloaded.getPublic('1.1.1.1:2302')).toMatchObject({ modIds: ['1559212036'], perspective: '1PP', queue: 2, gameTime: '12:30' });
   });
 
+  it('publishes fake-server reasons and required DLCs', () => {
+    const store = new ServerStore(mkdtempSync(path.join(tmpdir(), 'store-')), 1e12, () => 1_000_000);
+    store.applySteamList([
+      entry('1.1.1.1', 58, { name: 'Real Server', keywords: ['battleye', 'privHive', 'isDLC2'] }),
+      entry('2.2.2.2', 3, { name: 'EXAMPLE NAME', keywords: ['battleye', 'privHive'] }),
+    ]);
+    expect(store.getPublic('1.1.1.1:2302')).toMatchObject({ dlcs: ['frostline'] });
+    expect(store.getPublic('1.1.1.1:2302')?.suspect).toBeUndefined();
+    expect(store.getPublic('2.2.2.2:2302')?.suspect?.[0]).toMatch(/Default server name/);
+    store.recordMods('1.1.1.1:2302', [], false, null, Array.from({ length: 58 }, () => 17 * 86_400));
+    expect(store.getPublic('1.1.1.1:2302')?.suspect?.[0]).toMatch(/likely bots/);
+  });
+
   it('reads mod sizes for used mods, refreshes old ones and publishes them', async () => {
     let now = 0;
     const dir = mkdtempSync(path.join(tmpdir(), 'store-'));
