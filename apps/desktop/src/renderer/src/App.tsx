@@ -7,6 +7,8 @@ import { setGameTheme } from './lib/theme';
 import { Spinner } from './components/ui';
 import { DownloadDock } from './components/DownloadManager';
 import { DzsaImport } from './components/DzsaImport';
+import { DamagedMods } from './components/DamagedMods';
+import { WhatsNew } from './components/WhatsNew';
 import { SetupHint } from './components/SetupCheck';
 import { UpdateHint } from './components/AppUpdate';
 import { SideNav, type NavItem } from './components/SideNav';
@@ -118,6 +120,8 @@ export function App() {
         }} />
       {/* After DzsaImport so it lies on top: the look is asked first, the DZSA import right after. */}
       <ThemeWelcome />
+      <DamagedMods />
+      <WhatsNew />
       <ContextMenuHost />
     </div>
   );

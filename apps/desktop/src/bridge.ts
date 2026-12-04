@@ -6,7 +6,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { OPEN_REQUEST_EVENT, type GameHubApi } from './shared/ipc';
+import { DAMAGED_MODS_EVENT, OPEN_REQUEST_EVENT, type GameHubApi } from './shared/ipc';
 
 const api: GameHubApi = {
   listGames: () => invoke('list_games'),
@@ -36,6 +36,9 @@ const api: GameHubApi = {
   getFriends: () => invoke('get_friends'),
   takeOpenRequest: () => invoke('take_open_request'),
   shareLink: (address) => invoke('share_link', { address }),
+  takeDamagedMods: () => invoke('take_damaged_mods'),
+  getSteamName: () => invoke('get_steam_name'),
+  takeWhatsNew: () => invoke('take_whats_new'),
   downloadMods: (workshopIds) => invoke('download_mods', { workshopIds }),
   queueModDownloads: (workshopIds) => invoke('queue_mod_downloads', { workshopIds }),
   getDownloadProgress: (workshopIds) => invoke('get_download_progress', { workshopIds }),
@@ -68,3 +71,5 @@ Object.defineProperty(window, 'gamehub', { value: Object.freeze(api), writable: 
 
 // A gamehub:// link was opened while GameHub runs: the interface asks takeOpenRequest() then.
 void listen('open-request', () => window.dispatchEvent(new Event(OPEN_REQUEST_EVENT))).catch(() => undefined);
+// DayZ closed and mods it ran with look damaged: the interface asks takeDamagedMods() then.
+void listen('damaged-mods', () => window.dispatchEvent(new Event(DAMAGED_MODS_EVENT))).catch(() => undefined);
