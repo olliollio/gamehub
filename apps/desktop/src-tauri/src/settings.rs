@@ -54,6 +54,10 @@ pub struct Settings {
     /// Show which Steam friends play DayZ and where. Off until the player turns it on: it reads the
     /// friends list from the Steam client on this PC (nothing leaves the PC).
     pub show_friends: bool,
+    /// Discord status while DayZ runs. Off until the player turns it on.
+    pub discord_status: bool,
+    /// The status names the server and has a "Join server" button (else: "On a server").
+    pub discord_show_server: bool,
 }
 
 impl Default for Settings {
@@ -69,6 +73,8 @@ impl Default for Settings {
             recent: Vec::new(),
             notes: BTreeMap::new(),
             show_friends: false,
+            discord_status: false,
+            discord_show_server: true,
         }
     }
 }
@@ -86,6 +92,8 @@ pub struct SettingsPatch {
     pub windowed: Option<bool>,
     pub empty_world: Option<bool>,
     pub show_friends: Option<bool>,
+    pub discord_status: Option<bool>,
+    pub discord_show_server: Option<bool>,
 }
 
 /// Tells "field missing" (no change) apart from "field is null" (clear it).
@@ -149,6 +157,12 @@ impl SettingsStore {
         }
         if let Some(v) = patch.show_friends {
             d.show_friends = v;
+        }
+        if let Some(v) = patch.discord_status {
+            d.discord_status = v;
+        }
+        if let Some(v) = patch.discord_show_server {
+            d.discord_show_server = v;
         }
         self.data = std::mem::take(&mut self.data).sanitise();
         self.save();
