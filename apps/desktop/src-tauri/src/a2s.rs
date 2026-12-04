@@ -312,6 +312,35 @@ pub fn candidate_query_ports(game_port: u16) -> Vec<u16> {
     out
 }
 
+#[derive(Debug, PartialEq)]
+pub enum Match {
+    /// The answer names the typed port as its game port (or names none).
+    GamePort,
+    /// The answer came from the typed port itself: the player typed the query port, as server sites often post it.
+    QueryPort,
+    /// Another server on the same host.
+    Other,
+}
+
+/// How the answer on candidate `port` relates to the address the player typed, `host:typed`.
+pub fn match_kind(port: u16, typed: u16, reported_game_port: Option<u16>) -> Match {
+    if reported_game_port.is_none_or(|g| g == typed) {
+        Match::GamePort
+    } else if port == typed {
+        Match::QueryPort
+    } else {
+        Match::Other
+    }
+}
+
+/// The game port to join: the one the server reports when the typed port was its query port.
+pub fn join_port(query_port: u16, typed: u16, reported_game_port: Option<u16>) -> u16 {
+    match reported_game_port {
+        Some(g) if query_port == typed && g != typed => g,
+        _ => typed,
+    }
+}
+
 pub async fn resolve(host: &str, port: u16) -> Result<SocketAddr, String> {
     tokio::net::lookup_host((host, port)).await.map_err(|e| e.to_string())?.find(|a| a.is_ipv4()).ok_or_else(|| format!("{host} has no IPv4 address"))
 }
@@ -331,17 +360,24 @@ pub async fn query_dayz_server(host: &str, game_port: u16, query_port: Option<u1
                 let host = host.to_string();
                 set.spawn(async move { (port, query_info(&host, port, timeout).await) });
             }
+            // A server naming the typed game port wins at once. One answering on the typed port
+            // itself (the player gave its query port) is kept in case no exact match comes.
             let mut found = None;
+            let mut typed_was_query_port = None;
             while let Some(res) = set.join_next().await {
                 if let Ok((port, Ok(info))) = res {
-                    if info.game_port.is_none_or(|g| g == game_port) {
-                        found = Some((port, info));
-                        break;
+                    match match_kind(port, game_port, info.game_port) {
+                        Match::GamePort => {
+                            found = Some((port, info));
+                            break;
+                        }
+                        Match::QueryPort => typed_was_query_port = Some((port, info)),
+                        Match::Other => {}
                     }
                 }
             }
             set.abort_all();
-            found.ok_or_else(|| format!("no query port answered for {host}:{game_port}"))?
+            found.or(typed_was_query_port).ok_or_else(|| format!("no query port answered for {host}:{game_port}"))?
         }
     };
     // No mod list is not "offline": the info answer above already proved the server is up.
@@ -391,6 +427,20 @@ pub fn parse_keywords(list: &[String]) -> Keywords {
 mod tests {
     use super::*;
 
+    #[test]
+    fn typed_query_port_is_accepted_and_joins_the_reported_game_port() {
+        // 1.2.3.4:2402 typed, query port 2403 answers for game port 2402.
+        assert_eq!(match_kind(2403, 2402, Some(2402)), Match::GamePort);
+        assert_eq!(join_port(2403, 2402, Some(2402)), 2402);
+        // 1.2.3.4:2403 typed (the query port): the answer on 2403 names game port 2402.
+        assert_eq!(match_kind(2403, 2403, Some(2402)), Match::QueryPort);
+        assert_eq!(join_port(2403, 2403, Some(2402)), 2402);
+        // Another server on the same host stays out.
+        assert_eq!(match_kind(27016, 2402, Some(2302)), Match::Other);
+        // No game port in the answer: the typed one is used.
+        assert_eq!(match_kind(27016, 2302, None), Match::GamePort);
+        assert_eq!(join_port(27016, 2302, None), 2302);
+    }
 
     // Same cases as packages/dayz-core/test/a2s.test.ts, so both implementations agree.
     fn escape(blob: &[u8]) -> Vec<u8> {

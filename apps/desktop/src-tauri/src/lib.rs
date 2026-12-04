@@ -394,6 +394,8 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
     if let Some(e) = &q.rules_error {
         log::warn!("[Query] {address}: no mod list ({e})");
     }
+    // Typed with the query port (as server sites often post it): join on the game port it reports.
+    let port = a2s::join_port(q.query_port, port, q.info.game_port);
     // The full query takes several round trips, so its duration is not the ping. The list's own
     // measurement (A2S round trip, ICMP where it answers) is used instead, and stored for the list too.
     let elapsed_ms = started.elapsed().as_millis() as u64;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import type { LocalServer } from '../../../shared/ipc';
+import type { LocalServer, ServerDetails } from '../../../shared/ipc';
 import { api } from '../lib/api';
-import { RefreshCw } from 'lucide-react';
+import { Play, RefreshCw } from 'lucide-react';
 import { Badge, Button, Input, Notice, Spinner } from './ui';
 import { getScanLan } from '../lib/prefs';
 import { useHoverGlide } from './HoverGlide';
@@ -17,10 +17,16 @@ export function DirectConnect({
   loading,
   error,
   onQuery,
+  found,
+  onJoin,
 }: {
   loading: boolean;
   error: string | null;
   onQuery: (address: string, queryPort?: number) => void;
+  /** Server this tab opened in the details column, while it is still open there. */
+  found: ServerDetails | null;
+  /** Join `found`, the same as its Join button in the details column (mods download first). */
+  onJoin: () => void;
 }) {
   const [address, setAddress] = useState('');
   const [servers, setServers] = useState<LocalServer[]>([]);
@@ -66,8 +72,9 @@ export function DirectConnect({
               {loading ? <Spinner /> : 'Go'}
             </Button>
           </div>
-          <p className="font-ui text-[11px] leading-snug text-muted">Join a server that is not in the list, e.g. one whose address was posted on Discord. Without a port, 2302 is used.</p>
+          <p className="font-ui text-[11px] leading-snug text-muted">Join a server that is not in the list, e.g. one whose address was posted on Discord. Without a port, 2302 is used. The query port (e.g. 27016) works too.</p>
           {error && <Notice tone="bad">{error}</Notice>}
+          {found && !loading && !error && <FoundServer server={found} onJoin={onJoin} />}
         </form>
 
         <section className="space-y-2">
@@ -102,6 +109,32 @@ export function DirectConnect({
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+/** The server "Go" found, with a Join button right where the player looks (Olli, 2026-12-04). */
+function FoundServer({ server, onJoin }: { server: ServerDetails; onJoin: () => void }) {
+  const missing = server.mods.filter((m) => m.status !== 'installed').length;
+  return (
+    <div className="mt-3 flex items-center gap-3 rounded-md border border-line bg-panel-2 px-3 py-2.5">
+      <span className="h-2 w-2 shrink-0 rounded-full bg-good" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm" title={server.name}>
+          {server.name}
+        </span>
+        <span className="block truncate font-mono text-[11px] text-muted">
+          {server.host}:{server.port} · {server.players}/{server.maxPlayers}
+          {server.map ? ` · ${server.map}` : ''}
+          {missing > 0 ? ` · ${missing} mod${missing === 1 ? '' : 's'} missing` : ''}
+        </span>
+      </span>
+      {server.passwordProtected && <Badge tone="warn">Password</Badge>}
+      {/* Same words as the details column's main button: missing mods download first. */}
+      <Button type="button" variant="primary" onClick={onJoin}>
+        <Play className="size-4" aria-hidden />
+        {missing > 0 ? 'Download & join' : 'Join server'}
+      </Button>
     </div>
   );
 }
