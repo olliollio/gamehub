@@ -38,12 +38,9 @@ export function ModPicker({ value, onChange, mods }: { value: string[]; onChange
   const matches = useMemo(() => {
     const q = normalizeModName(query);
     const found = q ? mods.filter((m) => normalizeModName(m.name).includes(q) || m.id === q) : mods;
-    // Without a search the ticked mods come first, so they can be unticked without scrolling.
-    const ordered = q ? found : [...found.filter((m) => chosen.has(m.id)), ...found.filter((m) => !chosen.has(m.id))];
-    return ordered.slice(0, MAX_SHOWN);
-    // Only re-sort when the menu opens or the search changes, not on every tick: rows would jump.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mods, query, open]);
+    // Ticked mods move to the top right away (the rows slide there), so they stay in sight and can be unticked.
+    return [...found.filter((m) => chosen.has(m.id)), ...found.filter((m) => !chosen.has(m.id))].slice(0, MAX_SHOWN);
+  }, [mods, query, chosen]);
 
   const label = useMemo(() => {
     if (value.length === 0) return 'Needs mod…';
@@ -116,6 +113,7 @@ export function ModPicker({ value, onChange, mods }: { value: string[]; onChange
           {matches.map((m, index) => (
             <DropdownItem
               key={m.id}
+              layout
               index={index}
               label={m.name}
               meta={m.servers.toLocaleString()}

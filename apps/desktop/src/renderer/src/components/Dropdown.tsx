@@ -175,6 +175,7 @@ export function DropdownItem({
   onSelect,
   onPoint,
   index,
+  layout = false,
 }: {
   label: ReactNode;
   icon?: LucideIcon;
@@ -186,9 +187,11 @@ export function DropdownItem({
   onPoint: () => void;
   /** Used to scroll the keyboard-picked item into view. */
   index?: number;
+  /** The row slides to its new place when the list is re-ordered (e.g. ticked items move to the top). */
+  layout?: boolean;
 }) {
   return (
-    <li data-index={index} role="option" aria-selected={selected}>
+    <motion.li layout={layout ? 'position' : undefined} transition={GLIDE} data-index={index} role="option" aria-selected={selected}>
       <button
         type="button"
         tabIndex={-1}
@@ -204,7 +207,7 @@ export function DropdownItem({
         {/* The tick keeps its slot in plain lists (labels line up); next to a count it only shows when picked, so counts sit flush right. */}
         {(selected || meta === undefined) && <Check className={`relative size-4 shrink-0 ${selected ? '' : 'invisible'}`} aria-hidden />}
       </button>
-    </li>
+    </motion.li>
   );
 }
 
