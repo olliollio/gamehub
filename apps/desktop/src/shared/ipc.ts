@@ -189,6 +189,8 @@ export interface BrowseList {
 export interface GameStatus {
   running: boolean;
   starting: boolean;
+  /** DayZ's own window is open (its loading screen or menu), not only its process. */
+  window: boolean;
 }
 
 /** Progress of the background ping sweep, without the values (cheap to poll). */

@@ -27,6 +27,81 @@ pub async fn is_dayz_running() -> bool {
     tasklist().await.is_some_and(|names| names.iter().any(|n| DAYZ_PROCESS_NAMES.contains(&n.as_str())))
 }
 
+/// True when DayZ_x64.exe shows a visible main window (its loading screen or menu), not only a process.
+/// DayZ's process starts within seconds of a join; its window often takes one to two minutes.
+pub async fn is_dayz_window_open() -> bool {
+    #[cfg(windows)]
+    return tokio::task::spawn_blocking(win::dayz_window_open).await.unwrap_or(false);
+    #[cfg(not(windows))]
+    false
+}
+
+#[cfg(windows)]
+mod win {
+    use windows_sys::core::BOOL;
+    use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT};
+    use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindow, GetWindowRect, GetWindowTextLengthW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, GW_OWNER};
+
+    /// File name of a process's exe, lower-cased; None when Windows will not tell.
+    pub(super) fn image_name(pid: u32) -> Option<String> {
+        // SAFETY: plain Win32 calls; the handle is closed before returning, the buffer outlives the call.
+        unsafe {
+            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if handle.is_null() {
+                return None;
+            }
+            let mut buf = [0u16; 1024];
+            let mut len = buf.len() as u32;
+            let ok = QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut len);
+            CloseHandle(handle);
+            if ok == 0 {
+                return None;
+            }
+            let path = String::from_utf16_lossy(&buf[..len as usize]);
+            path.rsplit(['\\', '/']).next().map(str::to_lowercase)
+        }
+    }
+
+    /// A top-level, visible, titled window of a reasonable size (a minimised one counts too).
+    fn is_main_window(hwnd: HWND) -> bool {
+        // SAFETY: read-only queries on a window handle EnumWindows just gave us.
+        unsafe {
+            if IsWindowVisible(hwnd) == 0 || !GetWindow(hwnd, GW_OWNER).is_null() || GetWindowTextLengthW(hwnd) == 0 {
+                return false;
+            }
+            if IsIconic(hwnd) != 0 {
+                return true;
+            }
+            let mut r: RECT = std::mem::zeroed();
+            GetWindowRect(hwnd, &mut r) != 0 && r.right - r.left >= 320 && r.bottom - r.top >= 240
+        }
+    }
+
+    unsafe extern "system" fn visit(hwnd: HWND, found: LPARAM) -> BOOL {
+        if !is_main_window(hwnd) {
+            return 1;
+        }
+        let mut pid = 0u32;
+        // SAFETY: hwnd comes from EnumWindows; `found` points at the bool in dayz_window_open.
+        unsafe {
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            if pid != 0 && image_name(pid).as_deref() == Some("dayz_x64.exe") {
+                *(found as *mut bool) = true;
+                return 0; // stop enumerating
+            }
+        }
+        1
+    }
+
+    pub fn dayz_window_open() -> bool {
+        let mut found = false;
+        // SAFETY: `found` lives until EnumWindows returns, which is when `visit` stops being called.
+        unsafe { EnumWindows(Some(visit), &mut found as *mut bool as LPARAM) };
+        found
+    }
+}
+
 /// True when a process with this image name (e.g. steam.exe) is running. Windows only.
 pub async fn is_process_running(image_name: &str) -> bool {
     let wanted = image_name.to_lowercase();
@@ -81,5 +156,12 @@ mod tests {
         let out = "\"System Idle Process\",\"0\",\"Services\",\"0\",\"8 K\"\r\n\"DayZ_x64.exe\",\"1234\",\"Console\",\"1\",\"3.000.000 K\"\r\n";
         let names = super::parse_tasklist_csv(out);
         assert!(names.contains(&"dayz_x64.exe".to_string()));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn reads_own_image_name() {
+        let name = super::win::image_name(std::process::id()).expect("own process");
+        assert!(name.ends_with(".exe") && name == name.to_lowercase(), "{name}");
     }
 }
