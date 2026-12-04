@@ -3,6 +3,7 @@
 
 mod a2s;
 mod download_speed;
+mod discord;
 mod dzsa;
 mod friends;
 mod game_version;
@@ -97,6 +98,7 @@ struct AppState {
     app_updates: updates::AppUpdates,
     /// Server address from a `gamehub://connect/...` link, until the interface picks it up.
     open_request: Mutex<Option<String>>,
+    discord: discord::DiscordStatus,
 }
 
 static APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
@@ -152,6 +154,14 @@ impl AppState {
         }
         self.pings.set_paused(playing);
         if !playing {
+            // Discord's pipe is blocking I/O: off the async threads.
+            if APP.get().is_some() {
+                tauri::async_runtime::spawn_blocking(|| {
+                    if let Some(app) = APP.get() {
+                        app.state::<AppState>().discord.stop();
+                    }
+                });
+            }
             // A speed test or update check skipped because the game ran gets its turn now.
             if let Some(app) = APP.get() {
                 self.app_updates.catch_up(app);
@@ -227,6 +237,8 @@ struct EnvironmentStatus {
     steam_api_ready: bool,
     local_build: Option<String>,
     app_version: String,
+    /// GameHub was built with a Discord application id, so the Discord status can be offered.
+    discord_available: bool,
 }
 
 fn path_of(p: &Option<String>) -> Option<PathBuf> {
@@ -296,6 +308,7 @@ fn get_environment(app: tauri::AppHandle, state: State<'_, AppState>) -> Environ
         dayz_found,
         steam_api_ready: state.mods.workshop.ready(),
         app_version: app.package_info().version.to_string(),
+        discord_available: discord::app_id().is_some(),
     }
 }
 
@@ -307,7 +320,17 @@ fn get_settings(state: State<'_, AppState>) -> Settings {
 #[tauri::command]
 fn update_settings(state: State<'_, AppState>, patch: SettingsPatch) -> Settings {
     state.invalidate_scan();
-    state.settings().update(patch)
+    let discord_changed = patch.discord_status.is_some() || patch.discord_show_server.is_some();
+    let settings = state.settings().update(patch);
+    if discord_changed {
+        let (enabled, show_server) = (settings.discord_status, settings.discord_show_server);
+        tauri::async_runtime::spawn_blocking(move || {
+            if let Some(app) = APP.get() {
+                app.state::<AppState>().discord.apply(enabled, show_server);
+            }
+        });
+    }
+    settings
 }
 
 fn detect(store: &mut SettingsStore) -> Settings {
@@ -984,7 +1007,15 @@ async fn join_server(state: State<'_, AppState>, request: JoinRequest, game: Opt
     state.set_playing(true);
     let server = SavedServer { host: request.host.clone(), port: request.port, query_port: request.query_port, name: request.name.clone(), last_joined: None };
     state.settings().remember_join(server, now_ms() as f64);
-    state.mods.record_join(&format!("{}:{}", request.host, request.port), request.name, &plan.launched_mods);
+    let address = format!("{}:{}", request.host, request.port);
+    let playing = discord::Playing::now(request.name.clone(), share_link(address.clone()));
+    let (enabled, show_server) = (s.discord_status, s.discord_show_server);
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Some(app) = APP.get() {
+            app.state::<AppState>().discord.start(playing, enabled, show_server);
+        }
+    });
+    state.mods.record_join(&address, request.name, &plan.launched_mods);
     Ok(Ok(Launched { launched_mods: plan.launched_mods.len() }).into())
 }
 
@@ -1383,6 +1414,7 @@ pub fn run() {
                 ),
                 documents,
                 open_request: Mutex::new(None),
+                discord: discord::DiscordStatus::default(),
             });
             // Share links: the installer registers gamehub://; a development build registers itself.
             #[cfg(debug_assertions)]

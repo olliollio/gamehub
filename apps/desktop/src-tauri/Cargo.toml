@@ -35,6 +35,8 @@ if-addrs = "0.15"
 tauri-plugin-window-state = "2"
 # gamehub://connect/<ip:port> links (shared servers) open the server in GameHub.
 tauri-plugin-deep-link = "2"
+# Discord status while DayZ runs (local pipe to the Discord app).
+discord-rich-presence = "1.1"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"

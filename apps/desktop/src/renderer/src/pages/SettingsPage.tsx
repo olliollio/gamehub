@@ -121,6 +121,22 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
           checked={settings.showFriends}
           onChange={async (on) => onSettings(await api.updateSettings({ showFriends: on }))}
         />
+        {env?.discordAvailable && (
+          <SwitchRow
+            label="Discord status"
+            hint="While you play, your Discord profile shows the server you joined and a Join button for friends. Set through the Discord app on your PC."
+            checked={settings.discordStatus}
+            onChange={async (on) => onSettings(await api.updateSettings({ discordStatus: on }))}
+          />
+        )}
+        {env?.discordAvailable && settings.discordStatus && (
+          <SwitchRow
+            label="Show the server in Discord"
+            hint="Off: the status only says you are on a server, without its name or a Join button."
+            checked={settings.discordShowServer}
+            onChange={async (on) => onSettings(await api.updateSettings({ discordShowServer: on }))}
+          />
+        )}
         <SwitchRow
           label="Scan home network"
           hint="Direct connect (on Browse) also lists DayZ servers running on other computers at home. Their query port must be reachable. Nothing leaves your network."

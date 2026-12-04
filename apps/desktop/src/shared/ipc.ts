@@ -36,9 +36,13 @@ export interface Settings {
   notes: Record<string, string>;
   /** Show which Steam friends play DayZ and where (read from Steam on this PC). Off until turned on. */
   showFriends: boolean;
+  /** Discord status while DayZ runs. Off until turned on. */
+  discordStatus: boolean;
+  /** The Discord status names the server and has a "Join server" button. */
+  discordShowServer: boolean;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends'>>;
+export type SettingsPatch = Partial<Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'discordStatus' | 'discordShowServer'>>;
 
 /** A Steam friend playing DayZ right now. */
 export interface FriendInGame {
@@ -64,6 +68,8 @@ export interface EnvironmentStatus {
   steamApiReady: boolean;
   localBuild: string | null;
   appVersion: string;
+  /** This build can set a Discord status (it has a Discord application id). */
+  discordAvailable: boolean;
 }
 
 export type ModStatus = 'installed' | 'missing' | 'outdated' | 'downloading';
