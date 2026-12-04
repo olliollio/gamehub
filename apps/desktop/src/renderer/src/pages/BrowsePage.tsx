@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, RotateCcw, SearchX, Share2, ShieldAlert, Star, StarOff, Trash2, Users } from 'lucide-react';
+import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, RotateCcw, SearchX, Share2, ShieldAlert, Star, StarOff, Trash2, Users, WifiOff } from 'lucide-react';
 import { showContextMenu } from '../components/ContextMenu';
 import { DiscordLogo, PuzzleUpright } from '../components/icons';
 import type { BrowseList, BrowseServer, FriendsView, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
@@ -40,6 +40,8 @@ const PAGE = 150;
 const DETAILS_FRESH_MS = 15_000;
 /** Live details up to this age are shown at once on a click, while a fresh query runs behind them. */
 const DETAILS_KEEP_MS = 5 * 60_000;
+/** How long "did not answer" stays over the row that was clicked. */
+const FLASH_MS = 5_000;
 /**
  * Server list columns. The list sits in a size container: when the detail panel is open on a
  * small window, the Mods column is dropped and the others shrink, so the name keeps its room.
@@ -156,6 +158,26 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [enterFrom, setEnterFrom] = useState<'above' | 'below' | undefined>(undefined);
   const [opening, setOpening] = useState<string | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
+  /** Listed servers that did not answer when clicked (address → why), marked in their row until they answer again. */
+  const [unreachable, setUnreachable] = useState<Record<string, string>>({});
+  /** The row that just failed shows its message over itself for a few seconds, instead of a banner that moves the list. */
+  const [flash, setFlash] = useState<string | null>(null);
+  useEffect(() => {
+    if (!flash) return;
+    const timer = setTimeout(() => setFlash(null), FLASH_MS);
+    return () => clearTimeout(timer);
+  }, [flash]);
+  /** A server answered or did not: updates its mark in the list. */
+  const markReachable = useCallback((address: string, error: string | null) => {
+    setUnreachable((prev) => {
+      if (error === null) {
+        if (!(address in prev)) return prev;
+        const { [address]: _gone, ...rest } = prev;
+        return rest;
+      }
+      return { ...prev, [address]: error };
+    });
+  }, []);
   /** A saved server that is not in the list and did not answer when picked: shown greyed out in the details column. */
   const [offline, setOffline] = useState<{ server: SavedServer; error: string } | null>(null);
   const [refreshing, setRefreshing] = useState<Set<string>>(new Set());
@@ -427,7 +449,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setSort((prev) => (prev.key === k ? { key: k, dir: (prev.dir * -1) as 1 | -1 } : { key: k, dir: DEFAULT_DIR[k] }));
   }
 
-  async function refreshOne(s: BrowseServer) {
+  /** `byClick`: the player pressed the row's refresh button, so a failure shows over the row too. */
+  async function refreshOne(s: BrowseServer, byClick = false) {
     setRefreshing((prev) => new Set(prev).add(s.address));
     // Ping first – it is back after one round trip; players and mods follow.
     // An open details column for this server takes the new values too, so both show the same.
@@ -443,6 +466,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         cur && key(cur) === server.address ? { ...cur, players: server.players, maxPlayers: server.maxPlayers, queue: server.queue } : cur,
       );
     }
+    markReachable(s.address, result.ok ? null : result.error);
+    if (!result.ok && byClick) setFlash(s.address);
     await pingDone;
     setRefreshing((prev) => {
       const next = new Set(prev);
@@ -510,7 +535,11 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (found !== address) detailsCache.current.set(address, entry);
       // Same ping in the row as in the details column (the backend measured it the list's way).
       setPings((prev) => ({ ...prev, [found]: result.value.pingMs }));
+      markReachable(found, null);
     }
+    // A listed server that did not answer gets its mark in the row, also when another one was clicked since.
+    const listed = !result.ok && (list?.servers ?? []).some((s) => s.address === address);
+    if (!result.ok && listed) markReachable(address, result.error);
     // Another server was clicked meanwhile: this answer only goes into the cache.
     if (wanted.current !== address) return result.ok ? result.value : null;
     if (!result.ok) {
@@ -518,7 +547,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
         // Keep what is shown, but stop waiting for the live answer (a join then uses the list's data).
         setSelected((cur) => (cur && key(cur) === address ? { ...cur, preview: false } : cur));
       }
-      setOpenError(result.error);
+      // In the list: the message shows over that row. Typed or shared addresses keep the note above the list.
+      if (listed) setFlash(address);
+      else setOpenError(result.error);
       return null;
     }
     show(result.value);
@@ -571,7 +602,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   function refreshRow(s: BrowseServer) {
     // With the details column open, refreshing another row shows that server there.
     if ((selected || offline) && shown !== s.address) void open(s.address, s.queryPort);
-    void refreshOne(s);
+    void refreshOne(s, true);
   }
 
   /** Opens a saved server that is not in the list: the full details if it answers, else the offline view. */
@@ -802,6 +833,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                       wipe={wipes.get(s.address)}
                       speed={speed}
                       friends={friendsOn.get(s.address)}
+                      unreachable={unreachable[s.address]}
+                      flash={flash === s.address}
                       actions={rowActions}
                     />
                   ))}
@@ -864,6 +897,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 }
                 onRefresh={() => open(key(selected), selected.queryPort, true)}
                 updating={updating === key(selected)}
+                unreachable={unreachable[key(selected)]}
                 autoJoin={autoJoin === key(selected)}
                 onAutoJoin={() => setAutoJoin(null)}
                 onJoined={async () => onSettings(await api.getSettings())}
@@ -937,6 +971,8 @@ const ServerRow = memo(function ServerRow({
   wipe,
   speed,
   friends,
+  unreachable,
+  flash,
   actions,
 }: {
   server: BrowseServer;
@@ -952,8 +988,13 @@ const ServerRow = memo(function ServerRow({
   speed: number | null;
   /** Names of Steam friends on this server. */
   friends: string[] | undefined;
+  /** Why the server did not answer when it was last clicked; undefined while nothing failed. */
+  unreachable: string | undefined;
+  /** Show that message over the row right now (for a few seconds after the click). */
+  flash: boolean;
   actions: RowActions;
 }) {
+  const reduceMotion = useReducedMotion();
   return (
     <li key={s.address}>
       <div
@@ -972,6 +1013,22 @@ const ServerRow = memo(function ServerRow({
             <span className="block h-full bg-accent transition-[width] duration-500" style={{ width: `${download}%` }} />
           </span>
         )}
+        {/* "Did not answer" lies over this row for a few seconds; nothing moves, and clicks still reach the row. */}
+        <AnimatePresence>
+          {flash && unreachable && (
+            <motion.span
+              role="status"
+              initial={reduceMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-2 bg-bg/90 px-4 text-sm text-bad"
+            >
+              <WifiOff className="size-4 shrink-0" aria-hidden />
+              <span className="truncate">{unreachable}</span>
+            </motion.span>
+          )}
+        </AnimatePresence>
         <button
           type="button"
           title={favorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -986,7 +1043,12 @@ const ServerRow = memo(function ServerRow({
         <span className="min-w-0">
           <span className="flex items-center gap-2">
             {opening && <Spinner />}
-            <span className="truncate" title={s.name}>
+            {unreachable && !opening && (
+              <span className="shrink-0 text-bad" title={`${unreachable} Click or refresh to try again.`}>
+                <WifiOff className="size-3.5" aria-label="Did not answer" />
+              </span>
+            )}
+            <span className={`truncate ${unreachable ? 'text-muted' : ''}`} title={s.name}>
               {s.name}
             </span>
             {s.passwordProtected && <LockIcon />}

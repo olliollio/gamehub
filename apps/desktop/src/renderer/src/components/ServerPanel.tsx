@@ -39,6 +39,8 @@ interface Props {
   onAutoJoin?: () => void;
   /** Fresh details are being fetched from the server right now (the refresh button spins). */
   updating?: boolean;
+  /** The server did not answer just now (why): the details are the server list's. */
+  unreachable?: string;
 }
 
 const STATUS_LABEL: Record<ServerMod['status'], string> = {
@@ -66,7 +68,7 @@ const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 
 /** Toolbar buttons of the details column: same look as its close button (visible at rest, accent when pointed at). */
 const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-close-hover hover:text-close-text-hover';
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
@@ -566,6 +568,9 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             'All mods are ready.'
           )}
         </div>
+        {unreachable && !updating && (
+          <Notice tone="warn">{unreachable} These details may be out of date, and joining may fail. Refresh to try again.</Notice>
+        )}
         {server.modListIncomplete && (
           <Notice>This server publishes an incomplete mod list. Some mods may still be missing after the download.</Notice>
         )}
