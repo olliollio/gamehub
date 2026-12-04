@@ -42,6 +42,8 @@ const DETAILS_FRESH_MS = 15_000;
 const DETAILS_KEEP_MS = 5 * 60_000;
 /** How long "did not answer" stays over the row that was clicked. */
 const FLASH_MS = 5_000;
+/** Row mark for a server that gave no answer to the ping (offline, restarting, or its query port is blocked). */
+const NO_PING_ANSWER = 'No answer to the ping. The server may be offline or restarting, or its query port is blocked.';
 /**
  * Server list columns. The list sits in a size container: when the detail panel is open on a
  * small window, the Mods column is dropped and the others shrink, so the name keeps its room.
@@ -298,6 +300,15 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   // otherwise new ping values just update the visible rows instead of re-sorting the list.
   const pingMatters = maxPing > 0 || sort.key === 'ping';
   const filterPingOf = useMemo(() => (pingMatters ? pingOf : null), [pingMatters, pingOf]);
+  /**
+   * Servers that gave no answer to the ping sweep: sorted to the end of the list. Taken once the
+   * sweep is done, not on every value, so rows do not jump while it runs or when one row is clicked.
+   */
+  const [silent, setSilent] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (pingRunning) return;
+    setSilent(new Set(Object.keys(pings).filter((a) => pings[a] === null)));
+  }, [pingRunning]); // eslint-disable-line react-hooks/exhaustive-deps -- only when a sweep ends
 
   // Every mod in the list with the number of servers using it, most used first.
   const modChoices = useMemo((): ModChoice[] => {
@@ -362,12 +373,16 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       }
     };
     return result.sort((a, b) => {
+      // Servers that did not answer the ping sweep go to the end, whatever the sort.
+      const da = silent.has(a.address);
+      const db = silent.has(b.address);
+      if (da !== db) return da ? 1 : -1;
       const va = value(a);
       const vb = value(b);
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIdSets, freshWipe, roleplay, wipes, favoriteSet, filterPingOf, sort]);
+  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIdSets, freshWipe, roleplay, wipes, favoriteSet, filterPingOf, sort, silent]);
 
   // Suspicious servers only leave "All servers": a favourite or a played server stays in its tab, with its badge.
   const filtered = useMemo(
@@ -833,7 +848,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                       wipe={wipes.get(s.address)}
                       speed={speed}
                       friends={friendsOn.get(s.address)}
-                      unreachable={unreachable[s.address]}
+                      unreachable={unreachable[s.address] ?? (pings[s.address] === null ? NO_PING_ANSWER : undefined)}
                       flash={flash === s.address}
                       actions={rowActions}
                     />
