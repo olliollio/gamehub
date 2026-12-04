@@ -160,6 +160,19 @@ export interface JoinRequest {
   password?: string;
 }
 
+/** The server's state right before a join (see `checkJoin`). */
+export interface JoinCheck {
+  /** False: the server did not answer in time, the join goes ahead with what the details showed. */
+  answered: boolean;
+  /** Its mod list right now, in load order; null when it did not send one. */
+  modIds: string[] | null;
+  /** The mods differ from the ones the details showed. */
+  changed: boolean;
+  /** Mods of the live list that are not installed. */
+  missing: string[];
+  passwordProtected: boolean | null;
+}
+
 export interface BrowseServer {
   address: string;
   host: string;
@@ -257,6 +270,8 @@ export interface GameHubApi {
   getDownloadProgress(workshopIds: string[]): Promise<DownloadProgress[]>;
   getDownloadEstimate(): Promise<DownloadEstimate>;
   joinServer(request: JoinRequest, game?: GameId): Promise<Result<{ launchedMods: number }>>;
+  /** Asks the server once more right before a join: mods or password may have changed since the details opened. */
+  checkJoin(host: string, port: number, queryPort: number, modIds: string[]): Promise<JoinCheck>;
   /** Whether DayZ is running, and whether GameHub started it within the last few minutes. */
   getGameStatus(): Promise<GameStatus>;
   toggleFavorite(server: SavedServer): Promise<Settings>;
@@ -346,6 +361,7 @@ export const API_METHODS = [
   'getDownloadProgress',
   'getDownloadEstimate',
   'joinServer',
+  'checkJoin',
   'getGameStatus',
   'toggleFavorite',
   'openWorkshopPage',
