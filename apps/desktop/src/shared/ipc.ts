@@ -34,9 +34,26 @@ export interface Settings {
   recent: SavedServer[];
   /** Personal notes per server, keyed by `host:port`. */
   notes: Record<string, string>;
+  /** Show which Steam friends play DayZ and where (read from Steam on this PC). Off until turned on. */
+  showFriends: boolean;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld'>>;
+export type SettingsPatch = Partial<Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends'>>;
+
+/** A Steam friend playing DayZ right now. */
+export interface FriendInGame {
+  name: string;
+  /** `host:gamePort` of their server, when Steam knows it. */
+  server: string | null;
+}
+
+export interface FriendsView {
+  /** The player turned friends on (Settings). */
+  enabled: boolean;
+  /** Steam runs, so the friends list could be read. */
+  steamReady: boolean;
+  playing: FriendInGame[];
+}
 
 export interface EnvironmentStatus {
   steamPath: string | null;
@@ -272,6 +289,8 @@ export interface GameHubApi {
   joinServer(request: JoinRequest, game?: GameId): Promise<Result<{ launchedMods: number }>>;
   /** Asks the server once more right before a join: mods or password may have changed since the details opened. */
   checkJoin(host: string, port: number, queryPort: number, modIds: string[]): Promise<JoinCheck>;
+  /** Steam friends playing DayZ, once the player turned friends on. Read locally from Steam. */
+  getFriends(): Promise<FriendsView>;
   /** Whether DayZ is running, and whether GameHub started it within the last few minutes. */
   getGameStatus(): Promise<GameStatus>;
   toggleFavorite(server: SavedServer): Promise<Settings>;
@@ -363,6 +382,7 @@ export const API_METHODS = [
   'joinServer',
   'checkJoin',
   'getGameStatus',
+  'getFriends',
   'toggleFavorite',
   'openWorkshopPage',
   'getModPreviews',

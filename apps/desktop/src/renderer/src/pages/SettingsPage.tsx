@@ -116,6 +116,12 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
           }}
         />
         <SwitchRow
+          label="Show Steam friends"
+          hint="Shows which of your Steam friends play DayZ and on which server (Browse → Friends, and a mark in the list). GameHub reads this from Steam on your PC; nothing is sent anywhere."
+          checked={settings.showFriends}
+          onChange={async (on) => onSettings(await api.updateSettings({ showFriends: on }))}
+        />
+        <SwitchRow
           label="Scan home network"
           hint="Direct connect (on Browse) also lists DayZ servers running on other computers at home. Their query port must be reachable. Nothing leaves your network."
           checked={scanLan}

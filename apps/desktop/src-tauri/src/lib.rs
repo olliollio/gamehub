@@ -4,6 +4,7 @@
 mod a2s;
 mod download_speed;
 mod dzsa;
+mod friends;
 mod game_version;
 mod launch;
 mod local_servers;
@@ -612,6 +613,27 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         }
     }
     Ok(Ok(server).into())
+}
+
+/// Friends playing DayZ (see friends.rs). Empty and `enabled: false` until the player turns it on.
+#[tauri::command]
+fn get_friends(state: State<'_, AppState>) -> friends::FriendsView {
+    let enabled = state.settings().get().show_friends;
+    if !enabled {
+        return friends::FriendsView { enabled, steam_ready: false, playing: Vec::new() };
+    }
+    #[cfg(windows)]
+    {
+        match state.mods.workshop.client() {
+            Some(client) => {
+                let playing = friends::playing_dayz(&client);
+                friends::FriendsView { enabled, steam_ready: true, playing }
+            }
+            None => friends::FriendsView { enabled, steam_ready: false, playing: Vec::new() },
+        }
+    }
+    #[cfg(not(windows))]
+    friends::FriendsView { enabled, steam_ready: false, playing: Vec::new() }
 }
 
 #[derive(Serialize)]
@@ -1372,6 +1394,7 @@ pub fn run() {
             open_mod_folder,
             join_server,
             check_join,
+            get_friends,
             close_dayz,
             list_profiles,
             clone_profile,

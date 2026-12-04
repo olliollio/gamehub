@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion
 import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, RotateCcw, SearchX, ShieldAlert, Star, StarOff, Trash2, Users } from 'lucide-react';
 import { showContextMenu } from '../components/ContextMenu';
 import { DiscordLogo, PuzzleUpright } from '../components/icons';
-import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
+import type { BrowseList, BrowseServer, FriendsView, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
 import { modSize, rememberModSizes } from '../lib/mod-format';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from '../lib/eta';
@@ -22,7 +22,7 @@ import { useHoverGlide } from '../components/HoverGlide';
 import { DirectConnect } from '../components/DirectConnect';
 import { OfflinePanel } from '../components/OfflinePanel';
 
-type Scope = 'all' | 'favorites' | 'played' | 'direct';
+type Scope = 'all' | 'favorites' | 'played' | 'friends' | 'direct';
 /** Window event that switches Browse to the Favorites tab, e.g. after the DZSA import. */
 export const SHOW_FAVORITES_EVENT = 'gamehub:show-favorites';
 
@@ -149,6 +149,25 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   /** The server whose mods are downloading (started in the details column), shown with its progress in the list. */
   const [downloadFor, setDownloadFor] = useState<{ address: string; ids: string[] } | null>(null);
   const [downloadShare, setDownloadShare] = useState<number | null>(null);
+  /** Steam friends playing DayZ (once turned on in Settings), refreshed every half minute. */
+  const [friends, setFriends] = useState<FriendsView | null>(null);
+  useEffect(() => {
+    let live = true;
+    const pull = () => void api.getFriends().then((f) => live && setFriends(f), () => undefined);
+    pull();
+    if (!settings.showFriends) return () => void (live = false);
+    const timer = setInterval(pull, 30_000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [settings.showFriends]);
+  /** Server address → names of the friends on it. */
+  const friendsOn = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const f of friends?.playing ?? []) if (f.server) map.set(f.server, [...(map.get(f.server) ?? []), f.name]);
+    return map;
+  }, [friends]);
 
   /** Fetches the ping values that changed since the last call and merges them in. */
   const pullPings = useCallback(async () => {
@@ -322,8 +341,10 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           : matching.filter((s) => !s.suspect?.length)
         : scope === 'direct'
           ? []
-          : matching.filter((s) => (scope === 'favorites' ? favoriteSet : recentSet).has(s.address)),
-    [matching, scope, favoriteSet, recentSet, showSuspect],
+          : scope === 'friends'
+            ? matching.filter((s) => friendsOn.has(s.address))
+            : matching.filter((s) => (scope === 'favorites' ? favoriteSet : recentSet).has(s.address)),
+    [matching, scope, favoriteSet, recentSet, showSuspect, friendsOn],
   );
   const suspectHidden = scope === 'all' && !showSuspect ? matching.length - filtered.length : 0;
   // Saved servers missing from the server list (offline, or not listed by Steam right now): greyed out
@@ -348,8 +369,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     () => ({
       favorites: matching.filter((s) => favoriteSet.has(s.address)).length + unlisted.favorites.length,
       played: matching.filter((s) => recentSet.has(s.address)).length + unlisted.played.length,
+      friends: friends?.enabled ? friends.playing.length : undefined,
     }),
-    [matching, favoriteSet, recentSet, unlisted],
+    [matching, favoriteSet, recentSet, unlisted, friends],
   );
 
   useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIdSets, scope, freshWipe, roleplay, showSuspect, sort]);
@@ -497,6 +519,12 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       setOffline({ server: saved, error: result.error });
     }
   }
+
+  /** Friends in DayZ whose server is not in the list (main menu, private server, or Steam does not say). */
+  const friendsElsewhere = useMemo(() => {
+    const listed = new Set(filtered.map((s) => s.address));
+    return (friends?.playing ?? []).filter((f) => !f.server || !listed.has(f.server));
+  }, [friends, filtered]);
 
   const isFavorite = selected ? favoriteSet.has(key(selected)) : false;
   /** Server shown in the details column, marked in the list. */
@@ -663,9 +691,10 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 <span />
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+              {scope === 'friends' && <FriendsNote view={friends} elsewhere={friendsElsewhere} onEnable={async () => onSettings(await api.updateSettings({ showFriends: true }))} />}
               {!list ? (
                 <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> Loading servers…</> : 'No server list.'}</div>
-              ) : filtered.length === 0 && unlistedHere.length === 0 && hiddenSaved === 0 ? (
+              ) : scope === 'friends' && filtered.length === 0 ? null : filtered.length === 0 && unlistedHere.length === 0 && hiddenSaved === 0 ? (
                 <div className="flex flex-col items-center gap-3 px-5 py-16 text-center">
                   <SearchX className="size-8 text-muted/60" aria-hidden />
                   <div className="text-ink">{search.trim() || filtersActive ? 'No servers match your filters.' : 'The server list is empty.'}</div>
@@ -698,6 +727,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                       note={settings.notes[s.address]}
                       wipe={wipes.get(s.address)}
                       speed={speed}
+                      friends={friendsOn.get(s.address)}
                       actions={rowActions}
                     />
                   ))}
@@ -767,6 +797,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                   setSelected(null);
                 }}
                 note={settings.notes[key(selected)] ?? ''}
+                friends={friendsOn.get(key(selected))}
                 onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
                 onDownloadStart={(ids) =>
                   setDownloadFor((prev) => {
@@ -827,6 +858,7 @@ const ServerRow = memo(function ServerRow({
   note,
   wipe,
   speed,
+  friends,
   actions,
 }: {
   server: BrowseServer;
@@ -840,6 +872,8 @@ const ServerRow = memo(function ServerRow({
   note: string | undefined;
   wipe: WipeInfo | undefined;
   speed: number | null;
+  /** Names of Steam friends on this server. */
+  friends: string[] | undefined;
   actions: RowActions;
 }) {
   return (
@@ -879,6 +913,7 @@ const ServerRow = memo(function ServerRow({
             </span>
             {s.passwordProtected && <LockIcon />}
             {s.suspect?.length ? <SuspectIcon reasons={s.suspect} /> : null}
+            {friends && <FriendsMark names={friends} />}
             {download !== null && (
               // Narrow list without the Mods column: the progress sits next to the name instead.
               <span className="inline-flex shrink-0 items-center gap-1 font-ui text-[11px] text-accent tabular-nums @3xl:hidden" title="Mods of this server are downloading">
@@ -1022,12 +1057,13 @@ function ScopeTabs({
 }: {
   value: Scope;
   onChange: (v: Scope) => void;
-  counts: { favorites: number; played: number };
+  counts: { favorites: number; played: number; friends?: number };
 }) {
   const tabs: { id: Scope; label: string; count?: number; title: string }[] = [
     { id: 'all', label: 'All servers', title: 'Every server' },
     { id: 'favorites', label: 'Favorites', count: counts.favorites, title: 'Only your favorite servers' },
     { id: 'played', label: 'Played', count: counts.played, title: 'Servers you joined before' },
+    { id: 'friends', label: 'Friends', count: counts.friends, title: 'Servers your Steam friends play on right now' },
     { id: 'direct', label: 'Direct connect', title: 'Join by IP address, or a server running on this PC' },
   ];
   return (
@@ -1171,6 +1207,41 @@ function SortHeader({
       {label}
       {!hideArrows && <SortArrows active={active} desc={sort.dir === -1} />}
     </button>
+  );
+}
+
+/** People icon with a count after the name of a server where Steam friends play; names on hover. */
+export function FriendsMark({ names }: { names: string[] }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-0.5 font-ui text-[11px] text-accent" title={`Friends here: ${names.join(', ')}`}>
+      <Users className="size-3.5" aria-hidden />
+      {names.length}
+    </span>
+  );
+}
+
+/** Top of the Friends tab: the switch to turn friends on, or who plays where the list cannot show. */
+function FriendsNote({ view, elsewhere, onEnable }: { view: FriendsView | null; elsewhere: Array<{ name: string; server: string | null }>; onEnable: () => void }) {
+  if (!view) return null;
+  if (!view.enabled) {
+    return (
+      <div className="flex flex-col items-center gap-3 px-5 py-14 text-center">
+        <Users className="size-8 text-muted/60" aria-hidden />
+        <div className="max-w-md text-ink">See which of your Steam friends play DayZ, and join them on their server.</div>
+        <p className="max-w-md text-sm text-muted">GameHub reads your friends list from Steam on this PC. Nothing is sent to GameHub or anyone else. You can turn it off again in Settings.</p>
+        <Button variant="primary" onClick={onEnable}>
+          Show my friends
+        </Button>
+      </div>
+    );
+  }
+  if (!view.steamReady) return <div className="border-b border-line/60 px-5 py-4 text-sm text-muted">Start Steam to see your friends.</div>;
+  if (view.playing.length === 0) return <div className="border-b border-line/60 px-5 py-4 text-sm text-muted">None of your Steam friends is playing DayZ right now.</div>;
+  if (elsewhere.length === 0) return null;
+  return (
+    <div className="border-b border-line/60 px-5 py-3 text-sm text-muted">
+      Also in DayZ: {elsewhere.map((f) => (f.server ? `${f.name} (${f.server}, not in this list)` : `${f.name} (menu or server unknown)`)).join(', ')}
+    </div>
   );
 }
 
