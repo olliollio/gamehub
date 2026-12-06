@@ -12,6 +12,7 @@ mod local_servers;
 mod migrate;
 mod mod_downloads;
 mod mod_health;
+mod mod_reports;
 mod mod_updates;
 mod mod_usage;
 mod mods;
@@ -82,6 +83,8 @@ struct AppState {
     list: tokio::sync::Mutex<ListClient>,
     last_browse: Mutex<Option<BrowseList>>,
     pings: PingSweeper,
+    /// Mod lists read on this PC, shown at once and shared with the service (see mod_reports.rs).
+    reports: mod_reports::ModReports,
     http: reqwest::Client,
     updates: Mutex<mod_updates::ModUpdateChecker>,
     scan_cache: Mutex<Option<ScanCache>>,
@@ -267,19 +270,138 @@ fn list_games() -> Vec<GameMeta> {
 }
 
 #[tauri::command]
-async fn list_servers(state: State<'_, AppState>, game: String) -> Result<ApiResult<BrowseList>, ()> {
+async fn list_servers(app: tauri::AppHandle, state: State<'_, AppState>, game: String) -> Result<ApiResult<BrowseList>, ()> {
     if game != "dayz" {
         return Ok(Err("Only DayZ is available in the Tauri trial.".to_string()).into());
     }
     let installed = state.scan(false).await.ids();
     let mut client = state.list.lock().await;
-    let result = client.fetch().await.map(|list| list.to_browse(&installed));
-    if let Ok(list) = &result {
+    let mut result = client.fetch().await.map(|list| list.to_browse(&installed));
+    if let Ok(list) = &mut result {
+        // Lists this PC read itself are newer than (or missing from) the service's.
+        state.reports.overlay(list, &installed);
         *state.last_browse.lock().unwrap_or_else(|e| e.into_inner()) = Some(list.clone());
+        start_mod_prefetch(app);
     } else if let Err(e) = &result {
         log::warn!("[ServerList] {e}");
     }
     Ok(result.into())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ModListUpdates {
+    version: u64,
+    /// Rows whose mod list this PC read since the version the interface had.
+    servers: Vec<server_list::BrowseServer>,
+    mod_names: std::collections::BTreeMap<String, String>,
+    prefetch: mod_reports::PrefetchStatus,
+}
+
+/// Mod lists read since `since` (details, background reads), as updated list rows.
+#[tauri::command]
+async fn get_mod_list_updates(state: State<'_, AppState>, since: u64) -> Result<ModListUpdates, ()> {
+    let version = state.reports.version();
+    let prefetch = state.reports.prefetch_status();
+    let changed = state.reports.changed_since(since);
+    let mut out = ModListUpdates { version, servers: Vec::new(), mod_names: Default::default(), prefetch };
+    if changed.is_empty() {
+        return Ok(out);
+    }
+    let installed = state.scan(false).await.ids();
+    let mut browse = state.last_browse.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(list) = browse.as_mut() else { return Ok(out) };
+    state.reports.overlay(list, &installed);
+    out.servers = list.servers.iter().filter(|s| changed.contains(&s.address)).cloned().collect();
+    for id in out.servers.iter().flat_map(|s| s.mod_ids.iter().flatten()) {
+        if let Some(name) = list.mod_names.get(id) {
+            out.mod_names.insert(id.clone(), name.clone());
+        }
+    }
+    Ok(out)
+}
+
+/// Reads, in the background, mod lists the service lacks or has only old ones of (mod_reports.rs).
+/// Waits for the ping sweep (it tells which servers answer, and its timing must stay clean) and
+/// stops while DayZ runs.
+fn start_mod_prefetch(app: tauri::AppHandle) {
+    if !app.state::<AppState>().reports.begin_prefetch(0) {
+        return;
+    }
+    tauri::async_runtime::spawn(async move {
+        let state = app.state::<AppState>();
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        while state.pings.status().running || state.playing.load(Ordering::SeqCst) {
+            tokio::time::sleep(Duration::from_secs(5)).await;
+        }
+        let targets = {
+            let browse = state.last_browse.lock().unwrap_or_else(|e| e.into_inner());
+            match browse.as_ref() {
+                Some(list) => mod_reports::prefetch_targets(list, &state.pings.answered(), &state.reports.known_addresses(), &state.pings.priority(), now_ms() as f64),
+                None => Vec::new(),
+            }
+        };
+        state.reports.set_prefetch_total(targets.len());
+        let started = Instant::now();
+        let total = targets.len();
+        let sem = Arc::new(tokio::sync::Semaphore::new(mod_reports::PREFETCH_IN_FLIGHT));
+        let mut jobs = tokio::task::JoinSet::new();
+        let mut stopped = false;
+        for (address, host, query_port) in targets {
+            if state.playing.load(Ordering::SeqCst) {
+                stopped = true;
+                break;
+            }
+            let Ok(permit) = sem.clone().acquire_owned().await else { break };
+            let reports = state.reports.clone();
+            jobs.spawn(async move {
+                let _permit = permit;
+                let port = address.rsplit_once(':').and_then(|(_, p)| p.parse::<u16>().ok()).unwrap_or(DEFAULT_GAME_PORT);
+                if let Ok(q) = a2s::query_dayz_server(&host, port, Some(query_port), Duration::from_millis(2500)).await {
+                    if let Some(report) = mod_reports::Report::from_query(&address, &q) {
+                        reports.record(report);
+                    }
+                }
+                reports.prefetch_step();
+            });
+            tokio::time::sleep(Duration::from_millis(1000 / mod_reports::PREFETCH_PER_SECOND)).await;
+        }
+        while jobs.join_next().await.is_some() {}
+        state.reports.end_prefetch();
+        if stopped {
+            state.reports.allow_prefetch_again();
+        }
+        if total > 0 {
+            log::info!("[ModLists] read {total} servers in the background in {} s{}", started.elapsed().as_secs(), if stopped { " (stopped: DayZ started)" } else { "" });
+        }
+    });
+}
+
+/// Sends queued mod lists to the service every few seconds (not while DayZ runs).
+fn send_mod_reports(app: tauri::AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(Duration::from_secs(15)).await;
+            let state = app.state::<AppState>();
+            if state.playing.load(Ordering::SeqCst) {
+                continue;
+            }
+            loop {
+                let batch = state.reports.take_batch(mod_reports::BATCH);
+                if batch.is_empty() {
+                    break;
+                }
+                match server_list::send_mod_reports(&state.http, &batch).await {
+                    Ok(()) => state.reports.sent(&batch),
+                    Err(wait) => {
+                        log::info!("[ModLists] could not send {} lists, next try in {} s", batch.len(), wait.as_secs());
+                        state.reports.failed(batch, wait);
+                        break;
+                    }
+                }
+            }
+        }
+    });
 }
 
 #[tauri::command]
@@ -602,6 +724,9 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
     }
     // Typed with the query port (as server sites often post it): join on the game port it reports.
     let port = a2s::join_port(q.query_port, port, q.info.game_port);
+    if let Some(report) = mod_reports::Report::from_query(&format!("{host}:{port}"), &q) {
+        state.reports.record(report);
+    }
     // The full query takes several round trips, so its duration is not the ping. The list's own
     // measurement (A2S round trip, ICMP where it answers) is used instead, and stored for the list too.
     let elapsed_ms = started.elapsed().as_millis() as u64;
@@ -745,6 +870,9 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
     let Ok(q) = a2s::query_dayz_server(&host, port, Some(query_port), Duration::from_secs(3)).await else {
         return Ok(Err("The server did not answer.".to_string()).into());
     };
+    if let Some(report) = mod_reports::Report::from_query(&format!("{host}:{port}"), &q) {
+        state.reports.record(report);
+    }
     let k = a2s::parse_keywords(&q.info.keywords);
     let installed = state.scan(false).await.ids();
     let key = format!("{host}:{port}");
@@ -780,6 +908,7 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         discord: previous.and_then(|p| p.discord),
         mod_ids,
         password_protected: Some(q.info.password_protected),
+        mods_checked_at: None,
     };
     if let Some(b) = browse.as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -833,6 +962,9 @@ async fn check_join(state: State<'_, AppState>, host: String, port: u16, query_p
         return Ok(none);
     }
     let Ok(q) = a2s::query_dayz_server(&host, port, Some(query_port), Duration::from_millis(2500)).await else { return Ok(none) };
+    if let Some(report) = mod_reports::Report::from_query(&format!("{host}:{port}"), &q) {
+        state.reports.record(report);
+    }
     let live: Option<Vec<String>> = if q.rules_error.is_some() { None } else { Some(q.dayz.map(|d| d.mods.into_iter().map(|m| m.workshop_id).collect()).unwrap_or_default()) };
     let (changed, missing) = match &live {
         Some(ids) => {
@@ -1558,6 +1690,7 @@ pub fn run() {
                 list: tokio::sync::Mutex::new(ListClient::new()),
                 last_browse: Mutex::new(None),
                 pings: PingSweeper::default(),
+                reports: mod_reports::ModReports::default(),
                 http: reqwest::Client::builder().user_agent(concat!("GameHub/", env!("CARGO_PKG_VERSION"))).build().expect("http client"),
                 updates: Mutex::new(mod_updates::ModUpdateChecker::new(dir.join("mod-update-stamps.json"))),
                 scan_cache: Mutex::new(None),
@@ -1595,6 +1728,7 @@ pub fn run() {
                 }
             }
             watch_game(app.handle().clone());
+            send_mod_reports(app.handle().clone());
             updates::start(app.handle().clone(), |app| app.state::<AppState>().playing.load(Ordering::SeqCst));
             // After the start-up rush (server list, pings): a quick speed test for the time hints.
             let handle = app.handle().clone();
@@ -1610,6 +1744,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             list_games,
             list_servers,
+            get_mod_list_updates,
             start_ping_sweep,
             get_pings,
             get_ping_status,

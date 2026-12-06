@@ -276,6 +276,28 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     return () => clearInterval(timer);
   }, [pingRunning, pullPings]);
 
+  // Mod lists this PC reads itself (opened details, background reads of servers the GameHub
+  // service has no list for) reach the rows as they come in.
+  const modListVersion = useRef(0);
+  const hasList = list !== null;
+  useEffect(() => {
+    if (!hasList) return;
+    let live = true;
+    const pull = async () => {
+      const update = await api.getModListUpdates(modListVersion.current).catch(() => null);
+      if (!live || !update) return;
+      modListVersion.current = update.version;
+      if (update.servers.length === 0) return;
+      const rows = new Map(update.servers.map((s) => [s.address, s]));
+      setList((prev) => (prev ? { ...prev, modNames: { ...prev.modNames, ...update.modNames }, servers: prev.servers.map((x) => rows.get(x.address) ?? x) } : prev));
+    };
+    const timer = setInterval(() => void pull(), 4000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [hasList]);
+
   const mapGroups = useMemo(() => {
     const counts = new Map<string, number>();
     for (const s of list?.servers ?? []) counts.set(mapId(s.map), (counts.get(mapId(s.map)) ?? 0) + 1);

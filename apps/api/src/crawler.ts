@@ -1,5 +1,5 @@
 import { decodeDayZRules, fetchPublishedFileDetails, queryInfo, queryPlayers, queryRules, type Logger } from '@gamehub/dayz-core';
-import type { ServerStore } from './store.js';
+import type { ModDetails, ServerStore } from './store.js';
 import { serverKey } from './store.js';
 
 export interface CrawlerOptions {
@@ -67,8 +67,8 @@ export async function updateModSizes(store: ServerStore, options: ModSizeOptions
   const ids = store.modsNeedingSize(options.ttlMs, options.batchSize ?? 3000);
   if (ids.length === 0) return 0;
   const { details, failed } = await (options.fetchDetails ?? fetchPublishedFileDetails)(ids, { logger: log });
-  const read = new Map<string, { bytes: number | null; discord: string[] }>();
-  for (const [id, d] of details) read.set(id, { bytes: d.fileSize, discord: d.discordInvites });
+  const read = new Map<string, ModDetails>();
+  for (const [id, d] of details) read.set(id, { bytes: d.fileSize, discord: d.discordInvites, exists: d.result === 1 });
   store.recordModDetails(read);
   log.info(`[mod sizes] ${read.size} read, ${failed.length} failed of ${ids.length}`);
   return read.size;

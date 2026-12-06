@@ -232,6 +232,14 @@ export interface BrowseServer {
   dlcs?: string[];
 }
 
+/** Mod lists this PC read itself (details, background reads), as updated list rows. */
+export interface ModListUpdates {
+  version: number;
+  servers: BrowseServer[];
+  modNames: Record<string, string>;
+  prefetch: { running: boolean; done: number; total: number };
+}
+
 export interface BrowseList {
   generatedAt: number;
   servers: BrowseServer[];
@@ -275,6 +283,8 @@ export interface GameHubApi {
   startPingSweep(): Promise<void>;
   /** Ping values; with `since` (a previous `version`) only the ones that changed since then. */
   getPings(since?: number): Promise<PingSnapshot>;
+  /** Rows whose mod list this PC read after `since` (a version from the last call, 0 at first). */
+  getModListUpdates(since: number): Promise<ModListUpdates>;
   /** Sweep progress only, for the sidebar. */
   getPingStatus(): Promise<PingStatus>;
   /** Re-queries one server (players, mods, ping) and updates the cached list. */
@@ -389,6 +399,7 @@ export const API_METHODS = [
   'listServers',
   'startPingSweep',
   'getPings',
+  'getModListUpdates',
   'getPingStatus',
   'refreshServer',
   'pingServer',

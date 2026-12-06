@@ -6,12 +6,37 @@ import { findSuspicious, judgePlayers, parseServerKeywords, requiredDlcs, type P
 import { parseRustTags, type GameServer, type GameServerListResponse } from '@gamehub/games';
 import type { SteamServerEntry } from './steam-list.js';
 import { DiscordDirectory, type InviteState } from './discord.js';
+import type { ModReport } from './reports.js';
 
 export interface ModListState {
   ids: string[];
   incomplete: boolean;
   checkedAt: number;
+  /** Who read it: the service's own crawler, the seed script, or players' apps (absent = crawler). */
+  source?: ModListSource;
 }
+
+export type ModListSource = 'crawl' | 'seed' | 'player';
+
+/** What became of one reported mod list (see {@link ServerStore.reportMods}). */
+export type ReportOutcome = 'accepted' | 'confirmed' | 'pending' | 'rejected' | 'unknown';
+
+/**
+ * A single player's list may replace one nobody has confirmed for this long. Sooner, a different
+ * list needs a second reporter (or the seed script): one person alone cannot overwrite fresh data.
+ */
+export const PLAYER_REPLACE_AFTER_MS = 6 * 3_600_000;
+/** A different list waiting for a second reporter is forgotten after this. */
+const PENDING_TTL_MS = 24 * 3_600_000;
+
+interface PendingList {
+  report: ModReport;
+  fingerprint: string;
+  reporters: Set<string>;
+  firstAt: number;
+}
+
+const fingerprint = (ids: string[], incomplete: boolean): string => `${incomplete ? '!' : ''}${ids.join(',')}`;
 
 export interface ServerRecord extends SteamServerEntry {
   lastSeen: number;
@@ -47,6 +72,8 @@ export interface ModSize {
 export interface ModDetails {
   bytes: number | null;
   discord: string[];
+  /** False when Steam does not know the item (removed or never existed); absent = not asked. */
+  exists?: boolean;
 }
 
 export const serverKey = (ip: string, gamePort: number): string => `${ip}:${gamePort}`;
@@ -60,8 +87,10 @@ export abstract class BaseStore<P> {
   protected readonly servers = new Map<string, ServerRecord>();
   protected readonly modNames = new Map<string, string>();
   protected readonly modSizes = new Map<string, ModSize>();
+  /** Workshop ids Steam answered "not found" for. Kept in memory; the next size round fills it again. */
+  protected readonly unknownMods = new Set<string>();
   protected readonly discord: DiscordDirectory;
-  private cache: { body: Buffer; gzip: Buffer; etag: string; generatedAt: number } | null = null;
+  protected cache: { body: Buffer; gzip: Buffer; etag: string; generatedAt: number } | null = null;
 
   constructor(
     private readonly dataDir: string,
@@ -121,13 +150,20 @@ export abstract class BaseStore<P> {
    * `password` is only overwritten when the crawl could read it (undefined/null keeps the old value).
    * `playerTimes`: A2S_PLAYER session lengths in seconds, when they were asked for and answered.
    */
-  recordMods(key: string, mods: Array<{ workshopId: string; name: string }>, incomplete: boolean, password?: boolean | null, playerTimes?: number[] | null): void {
+  recordMods(
+    key: string,
+    mods: Array<{ workshopId: string; name: string }>,
+    incomplete: boolean,
+    password?: boolean | null,
+    playerTimes?: number[] | null,
+    source: ModListSource = 'crawl',
+  ): void {
     const rec = this.servers.get(key);
     if (!rec) return;
     const now = this.now();
     if (typeof password === 'boolean') rec.password = password;
     if (playerTimes) rec.bots = { reason: judgePlayers(rec.players, playerTimes), checkedAt: now };
-    rec.mods = { ids: mods.map((m) => m.workshopId), incomplete, checkedAt: now };
+    rec.mods = { ids: mods.map((m) => m.workshopId), incomplete, checkedAt: now, source };
     rec.crawlFailures = 0;
     rec.lastCrawlAttempt = now;
     for (const m of mods) if (m.name) this.modNames.set(m.workshopId, m.name.slice(0, 200));
@@ -162,9 +198,18 @@ export abstract class BaseStore<P> {
   recordModDetails(details: Map<string, ModDetails>): void {
     const now = this.now();
     for (const [id, d] of details) {
+      if (d.exists === false) this.unknownMods.add(id);
+      else if (d.exists) this.unknownMods.delete(id);
       const bytes = d.bytes !== null && Number.isFinite(d.bytes) && d.bytes >= 0 ? d.bytes : (this.modSizes.get(id)?.bytes ?? null);
       if (bytes === null) continue;
       this.modSizes.set(id, { bytes, checkedAt: now, discord: d.discord });
+    }
+    // A list only players reported, with a mod Steam does not know: most likely made up.
+    // The server is asked again (players' apps, the seed script) instead of showing it.
+    if (this.unknownMods.size > 0) {
+      for (const rec of this.servers.values()) {
+        if (rec.mods?.source === 'player' && rec.mods.ids.some((id) => this.unknownMods.has(id))) rec.mods = null;
+      }
     }
     if (details.size > 0) this.cache = null;
   }
@@ -275,10 +320,63 @@ export abstract class BaseStore<P> {
 export class ServerStore extends BaseStore<PublicServer> {
   /** Fake-server reasons of the last list build (they compare servers with each other). */
   private suspects: Map<string, string[]> | null = null;
+  /** Reported lists that differ from the published one, until they are confirmed (memory only). */
+  private readonly pending = new Map<string, PendingList>();
 
   override applySteamList(entries: SteamServerEntry[]): void {
     super.applySteamList(entries);
     this.suspects = null;
+    const now = this.now();
+    for (const [key, p] of this.pending) if (!this.servers.has(key) || now - p.firstAt > PENDING_TTL_MS) this.pending.delete(key);
+  }
+
+  /**
+   * A mod list read by a player's app (or, with `trusted`, by the seed script).
+   *
+   * - The seed script is believed as it is.
+   * - A report that matches the published list confirms it (it counts as fresh again).
+   * - A different list is published when a second network reports the same, or right away when
+   *   the server had no list yet (or none confirmed for {@link PLAYER_REPLACE_AFTER_MS}) and the
+   *   report is plausible: mods only where Steam's list marks the server as modded, and only
+   *   Workshop items Steam knows.
+   * Bot checks and passwords from players are not taken over a known value; both are easy to fake.
+   */
+  reportMods(report: ModReport, reporter: { id: string; trusted: boolean }): ReportOutcome {
+    const key = report.address;
+    const rec = this.servers.get(key);
+    if (!rec) return 'unknown';
+    if (rec.queryPort !== report.queryPort) return 'rejected';
+    const ids = report.mods.map((m) => m.workshopId);
+    if (reporter.trusted) {
+      this.pending.delete(key);
+      this.recordMods(key, report.mods, report.incomplete, report.passwordProtected, report.playerTimes, 'seed');
+      return 'accepted';
+    }
+    const now = this.now();
+    const current = rec.mods;
+    const print = fingerprint(ids, report.incomplete);
+    if (current && fingerprint(current.ids, current.incomplete) === print) {
+      current.checkedAt = now;
+      if (rec.password == null && typeof report.passwordProtected === 'boolean') rec.password = report.passwordProtected;
+      this.pending.delete(key);
+      this.cache = null;
+      return 'confirmed';
+    }
+    let pending = this.pending.get(key);
+    if (!pending || pending.fingerprint !== print || now - pending.firstAt > PENDING_TTL_MS) {
+      pending = { report, fingerprint: print, reporters: new Set(), firstAt: now };
+      this.pending.set(key, pending);
+    }
+    pending.reporters.add(reporter.id);
+    pending.report = report;
+    const plausible = ids.length > 0 === parseServerKeywords(rec.keywords).modded && !ids.some((id) => this.unknownMods.has(id));
+    const open = !current || now - current.checkedAt > PLAYER_REPLACE_AFTER_MS;
+    if (pending.reporters.size < 2 && !(plausible && open)) return 'pending';
+    this.pending.delete(key);
+    // The password flag only fills a gap or comes with a confirmed change of the list.
+    const password = rec.password == null || pending.reporters.size >= 2 ? report.passwordProtected : null;
+    this.recordMods(key, report.mods, report.incomplete, password, null, 'player');
+    return 'accepted';
   }
 
   override recordMods(...args: Parameters<BaseStore<PublicServer>['recordMods']>): void {
@@ -324,6 +422,7 @@ export class ServerStore extends BaseStore<PublicServer> {
       modded: k.modded || (rec.mods?.ids.length ?? 0) > 0,
       modIds: rec.mods?.ids ?? null,
       modsIncomplete: rec.mods?.incomplete ?? false,
+      modsCheckedAt: rec.mods?.checkedAt ?? null,
       lastPopulated: rec.lastPopulated,
       passwordProtected: rec.password ?? null,
       discord: this.discord.pick(rec.name, this.serverMods(rec, usage)),

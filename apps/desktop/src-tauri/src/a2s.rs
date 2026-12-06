@@ -155,7 +155,7 @@ impl<'a> Reader<'a> {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct ServerInfo {
     pub name: String,
     pub map: String,

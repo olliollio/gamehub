@@ -87,13 +87,26 @@ async function refresh(): Promise<void> {
 
 await loadState();
 log.info(`[start] ${dayz.size} DayZ servers from ${db ? 'database' : 'snapshot'}${rust ? `, ${rust.size} Rust` : ''}`);
+if (!config.seedToken) log.info('[start] SEED_TOKEN not set (or shorter than 24 characters): the seed script cannot send mod lists');
 
+const reportTotals: Record<string, number> = {};
 const server = createHttpServer(rust ? { dayz, rust } : { dayz }, {
   trustProxy: process.env['TRUST_PROXY'] === '1',
   releases: new ReleaseReader(config.updatesDir),
   // SERVE_UPDATES=1: this process serves the update files itself (no Caddy in front, e.g. Mittwald).
   updatesDir: process.env['SERVE_UPDATES'] === '1' ? config.updatesDir : null,
+  seedToken: config.seedToken,
+  onReports: (counts, trusted) => {
+    // Seed runs are logged per batch; players' reports once a minute in sum, to keep the log short.
+    if (trusted) return log.info('[reports] seed', counts);
+    for (const [k, v] of Object.entries(counts)) reportTotals[k] = (reportTotals[k] ?? 0) + v;
+  },
 });
+const reportLog = setInterval(() => {
+  if (Object.values(reportTotals).every((v) => !v)) return;
+  log.info('[reports] players', { ...reportTotals });
+  for (const k of Object.keys(reportTotals)) reportTotals[k] = 0;
+}, 60_000);
 server.listen(config.port, config.host, () => log.info(`[http] listening on http://${config.host}:${config.port}`));
 
 void refresh();
@@ -140,6 +153,7 @@ async function shutdown(): Promise<void> {
   stopping = true;
   clearInterval(timer);
   clearInterval(inviteTimer);
+  clearInterval(reportLog);
   if (pruner) clearInterval(pruner);
   server.close();
   for (const [game, store] of stores) {
