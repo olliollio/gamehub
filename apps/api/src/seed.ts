@@ -89,7 +89,7 @@ async function infoSweep(servers: ListedServer[]): Promise<Map<ListedServer, boo
       const due = started + (i * 1000) / perSecond;
       if (due > Date.now()) await sleep(due - Date.now());
       socket.send(buildRequest(0x54), list[i]!.queryPort, hostOf(list[i]!));
-      if (i % 200 === 0) process.stdout.write(`\r  ${label}: ${i} / ${list.length} asked, ${answered.size} answered   `);
+      if (i % 200 === 0 && process.stdout.isTTY) process.stdout.write(`\r  ${label}: ${i} / ${list.length} asked, ${answered.size} answered   `);
     }
     await sleep(3000);
     process.stdout.write(`\r  ${label}: ${list.length} / ${list.length} asked, ${answered.size} answered   \n`);
@@ -166,7 +166,9 @@ async function sweep(servers: ListedServer[], timeoutMs: number, label: string):
   let done = 0;
   let inFlight = 0;
   const started = Date.now();
+  // Live progress only in a console; a log file (daily task) gets the final line.
   const progress = setInterval(() => {
+    if (!process.stdout.isTTY) return;
     process.stdout.write(`\r  ${label}: ${done} / ${servers.length} servers, ${failed.length} without answer   `);
   }, 1000);
   const running: Promise<void>[] = [];
