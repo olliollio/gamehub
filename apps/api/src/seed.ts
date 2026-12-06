@@ -25,9 +25,19 @@ if (token.length < 24) {
   process.exit(1);
 }
 
-/** New queries per second, and at most this many at once: a home connection keeps up without losses. */
-const STARTS_PER_SECOND = 30;
-const IN_FLIGHT = 64;
+const envInt = (name: string, fallback: number): number => {
+  const n = Number.parseInt(process.env[name] ?? '', 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+/**
+ * New servers per second, and at most this many at once. Each server costs a few UDP exchanges;
+ * home routers lose answers (and other traffic) when that gets too fast.
+ */
+const STARTS_PER_SECOND = envInt('SEED_RATE', 30);
+const IN_FLIGHT = envInt('SEED_IN_FLIGHT', 64);
+/** For tests: only this many servers, picked at random (nothing is sent with SEED_DRY=1). */
+const SAMPLE = envInt('SEED_SAMPLE', 0);
+const DRY = process.env['SEED_DRY'] === '1';
 const BATCH = 200;
 /** Servers with fewer players are not checked for bots (as the service's own crawler). */
 const BOT_CHECK_MIN_PLAYERS = 8;
@@ -74,6 +84,10 @@ const totals: Record<string, number> = {};
 let sendFailures = 0;
 
 async function send(reports: ModReport[]): Promise<void> {
+  if (DRY) {
+    totals['dry'] = (totals['dry'] ?? 0) + reports.length;
+    return;
+  }
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const res = await fetch(`${api}/v1/servers/mods`, {
@@ -137,11 +151,21 @@ async function sweep(servers: ListedServer[], timeoutMs: number, label: string):
 
 const t0 = Date.now();
 console.log(`GameHub seed: ${api}`);
-const servers = (await fetchList()).sort((a, b) => b.players - a.players);
-console.log(`${servers.length} servers in the list. Reading their mod lists ...`);
+let servers = (await fetchList()).sort((a, b) => b.players - a.players);
+if (SAMPLE) {
+  for (let i = servers.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [servers[i], servers[j]] = [servers[j]!, servers[i]!];
+  }
+  servers = servers.slice(0, SAMPLE);
+}
+console.log(`${servers.length} servers${SAMPLE ? ' (sample)' : ''}, ${servers.filter((s) => s.players > 0).length} with players now. ${STARTS_PER_SECOND}/s, ${IN_FLIGHT} at once${DRY ? ', dry run' : ''}. Reading their mod lists ...`);
 const silent = await sweep(servers, 3000, 'pass 1');
 // Lost UDP packets are common: one slower, gentler pass for the servers that did not answer.
-if (silent.length) await sweep(silent, 6000, 'pass 2');
+const still = silent.length ? await sweep(silent, 6000, 'pass 2') : [];
 const minutes = ((Date.now() - t0) / 60_000).toFixed(1);
+const populated = servers.filter((s) => s.players > 0).length;
+const populatedSilent = still.filter((s) => s.players > 0).length;
+console.log(`Answered: ${servers.length - still.length} of ${servers.length} (with players now: ${populated - populatedSilent} of ${populated}).`);
 console.log(`Done in ${minutes} min. Sent: ${JSON.stringify(totals)}${sendFailures ? `, ${sendFailures} could not be sent` : ''}`);
 if (sendFailures) process.exitCode = 1;

@@ -41,16 +41,21 @@ describe('parseReports', () => {
       reports: [
         { address: '1.2.3.4:2302', queryPort: 27016, mods: [{ workshopId: '1559212036', name: 'CF\u0000\n  x' }], incomplete: false, passwordProtected: true },
         { address: '1.2.3.4:2302', queryPort: 27016, mods: [{ workshopId: 'abc', name: 'x' }] },
-        { address: '1.2.3.4:2302', queryPort: 27016, mods: [{ workshopId: '1', name: 'a' }, { workshopId: '1', name: 'b' }] },
         { address: '300.2.3.4:2302', queryPort: 27016, mods: [] },
         { address: '1.2.3.4:2302', queryPort: 0, mods: [] },
         'nonsense',
       ],
     });
-    expect(parsed?.invalid).toBe(5);
+    expect(parsed?.invalid).toBe(4);
     expect(parsed?.reports).toEqual([
       { address: '1.2.3.4:2302', queryPort: 27016, mods: [{ workshopId: '1559212036', name: 'CF x' }], incomplete: false, passwordProtected: true, playerTimes: null },
     ]);
+  });
+
+  it('leaves out mods players cannot download', () => {
+    const mods = ['1', '1', '0', '99999999999999999999', '18446744073709551615'].map((workshopId) => ({ workshopId, name: '' }));
+    const parsed = parseReports({ reports: [{ address: '1.2.3.4:2302', queryPort: 27016, mods }] });
+    expect(parsed?.reports[0]?.mods.map((m) => m.workshopId)).toEqual(['1', '18446744073709551615']);
   });
 
   it('refuses whole bodies of the wrong shape or size', () => {

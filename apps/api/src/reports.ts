@@ -29,6 +29,8 @@ export const MAX_BODY_BYTES = 4 * 1024 * 1024;
 
 const ADDRESS = /^(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})$/;
 const WORKSHOP_ID = /^\d{1,20}$/;
+/** Workshop ids are 64-bit; Steam refuses a whole lookup that contains a larger number. */
+const MAX_WORKSHOP_ID = 2n ** 64n - 1n;
 
 const port = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= 65535 ? v : null);
 
@@ -56,9 +58,10 @@ function parseReport(raw: unknown): ModReport | null {
     if (typeof entry !== 'object' || entry === null) return null;
     const e = entry as Record<string, unknown>;
     const id = typeof e.workshopId === 'string' ? e.workshopId : '';
-    if (!WORKSHOP_ID.test(id) || id === '0') return null;
-    // A list that names a mod twice was not read from a server.
-    if (seen.has(id)) return null;
+    if (!/^\d+$/.test(id)) return null;
+    // Servers also list mods that are not on the Workshop (id 0, or bytes that are no id): players
+    // cannot download those, so they are left out, as is a mod named twice.
+    if (!WORKSHOP_ID.test(id) || id === '0' || BigInt(id) > MAX_WORKSHOP_ID || seen.has(id)) continue;
     seen.add(id);
     mods.push({ workshopId: id, name: cleanName(e.name) });
   }
