@@ -7,11 +7,13 @@
  *
  * Needs SEED_TOKEN in apps/api/.env (the same value as in the service's .env). Optional there:
  * SEED_API_URL (default https://gamehub-api.ollio.de), e.g. http://127.0.0.1:8787 for the local API.
+ * Takes about 20–30 minutes for ~15,000 listed servers.
  */
+import { createSocket } from 'node:dgram';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decodeDayZRules, queryInfo, queryPlayers, queryRules } from '@gamehub/dayz-core';
+import { buildRequest, decodeDayZRules, parseInfo, queryPlayers, queryRules } from '@gamehub/dayz-core';
 import type { ModReport } from './reports.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -30,11 +32,14 @@ const envInt = (name: string, fallback: number): number => {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 };
 /**
- * New servers per second, and at most this many at once. Each server costs a few UDP exchanges;
- * home routers lose answers (and other traffic) when that gets too fast.
+ * Step 1 asks every server "are you there?" (A2S_INFO) through one UDP socket, like the app's ping
+ * sweep: about half of the listed servers are offline at any time. Step 2 reads the mod lists of
+ * those that answered, more slowly: every mod list query opens its own socket, and a home router
+ * lost most answers (and other traffic) at 30 per second; 8 per second kept them (Workstation, 6 Dec 2026).
  */
-const STARTS_PER_SECOND = envInt('SEED_RATE', 30);
-const IN_FLIGHT = envInt('SEED_IN_FLIGHT', 64);
+const INFO_PER_SECOND = envInt('SEED_INFO_RATE', 100);
+const STARTS_PER_SECOND = envInt('SEED_RATE', 8);
+const IN_FLIGHT = envInt('SEED_IN_FLIGHT', 16);
 /** For tests: only this many servers, picked at random (nothing is sent with SEED_DRY=1). */
 const SAMPLE = envInt('SEED_SAMPLE', 0);
 const DRY = process.env['SEED_DRY'] === '1';
@@ -57,13 +62,56 @@ async function fetchList(): Promise<ListedServer[]> {
   return (body.servers ?? []).filter((s) => typeof s.address === 'string' && Number.isInteger(s.queryPort));
 }
 
+const hostOf = (s: ListedServer) => s.address.slice(0, s.address.lastIndexOf(':'));
+
+/** Step 1: which servers answer at all, with their password flag. Two passes through one socket. */
+async function infoSweep(servers: ListedServer[]): Promise<Map<ListedServer, boolean>> {
+  const socket = createSocket('udp4');
+  await new Promise<void>((resolve) => socket.bind(0, resolve));
+  const byEndpoint = new Map(servers.map((s) => [`${hostOf(s)}:${s.queryPort}`, s]));
+  const answered = new Map<ListedServer, boolean>();
+  socket.on('error', () => {});
+  socket.on('message', (msg, from) => {
+    const s = byEndpoint.get(`${from.address}:${from.port}`);
+    if (!s || msg.length < 5 || msg.readInt32LE(0) !== -1) return;
+    // DayZ answers the first request with a challenge, to be sent back with the request.
+    if (msg[4] === 0x41 && msg.length >= 9) return socket.send(buildRequest(0x54, msg.subarray(5, 9)), from.port, from.address);
+    if (msg[4] !== 0x49) return;
+    try {
+      answered.set(s, parseInfo(msg).passwordProtected);
+    } catch {
+      // broken answer: treated as no answer
+    }
+  });
+  const pass = async (list: ListedServer[], perSecond: number, label: string) => {
+    const started = Date.now();
+    for (let i = 0; i < list.length; i++) {
+      const due = started + (i * 1000) / perSecond;
+      if (due > Date.now()) await sleep(due - Date.now());
+      socket.send(buildRequest(0x54), list[i]!.queryPort, hostOf(list[i]!));
+      if (i % 200 === 0) process.stdout.write(`\r  ${label}: ${i} / ${list.length} asked, ${answered.size} answered   `);
+    }
+    await sleep(3000);
+    process.stdout.write(`\r  ${label}: ${list.length} / ${list.length} asked, ${answered.size} answered   \n`);
+  };
+  await pass(servers, INFO_PER_SECOND, 'online check 1');
+  await pass(
+    servers.filter((s) => !answered.has(s)),
+    INFO_PER_SECOND / 2,
+    'online check 2',
+  );
+  socket.close();
+  return answered;
+}
+
+const passwords = new Map<ListedServer, boolean>();
+
 async function read(s: ListedServer, timeoutMs: number): Promise<ModReport | null> {
-  const host = s.address.slice(0, s.address.lastIndexOf(':'));
+  const host = hostOf(s);
   const opts = { timeoutMs };
   try {
-    const [rules, info, times] = await Promise.all([
+    const [rules, times] = await Promise.all([
       queryRules(host, s.queryPort, opts),
-      queryInfo(host, s.queryPort, opts).catch(() => null),
       s.players >= BOT_CHECK_MIN_PLAYERS ? queryPlayers(host, s.queryPort, opts).catch(() => null) : Promise.resolve(null),
     ]);
     const decoded = decodeDayZRules(rules);
@@ -72,7 +120,7 @@ async function read(s: ListedServer, timeoutMs: number): Promise<ModReport | nul
       queryPort: s.queryPort,
       mods: (decoded?.mods ?? []).map((m) => ({ workshopId: m.workshopId, name: m.name })),
       incomplete: decoded?.truncated ?? false,
-      passwordProtected: info?.passwordProtected ?? null,
+      passwordProtected: passwords.get(s) ?? null,
       playerTimes: times,
     };
   } catch {
@@ -159,13 +207,17 @@ if (SAMPLE) {
   }
   servers = servers.slice(0, SAMPLE);
 }
-console.log(`${servers.length} servers${SAMPLE ? ' (sample)' : ''}, ${servers.filter((s) => s.players > 0).length} with players now. ${STARTS_PER_SECOND}/s, ${IN_FLIGHT} at once${DRY ? ', dry run' : ''}. Reading their mod lists ...`);
-const silent = await sweep(servers, 3000, 'pass 1');
+console.log(`${servers.length} servers${SAMPLE ? ' (sample)' : ''}, ${servers.filter((s) => s.players > 0).length} with players now${DRY ? ', dry run' : ''}. Checking which are online ...`);
+const online = await infoSweep(servers);
+for (const [s, password] of online) passwords.set(s, password);
+const reachable = servers.filter((s) => online.has(s));
+console.log(`${reachable.length} online. Reading their mod lists (${STARTS_PER_SECOND}/s, ${IN_FLIGHT} at once) ...`);
+const silent = await sweep(reachable, 3000, 'mods 1');
 // Lost UDP packets are common: one slower, gentler pass for the servers that did not answer.
-const still = silent.length ? await sweep(silent, 6000, 'pass 2') : [];
+const still = silent.length ? await sweep(silent, 6000, 'mods 2') : [];
 const minutes = ((Date.now() - t0) / 60_000).toFixed(1);
 const populated = servers.filter((s) => s.players > 0).length;
-const populatedSilent = still.filter((s) => s.players > 0).length;
-console.log(`Answered: ${servers.length - still.length} of ${servers.length} (with players now: ${populated - populatedSilent} of ${populated}).`);
+const populatedRead = reachable.filter((s) => s.players > 0 && !still.includes(s)).length;
+console.log(`Mod lists read: ${reachable.length - still.length} of ${servers.length} listed, ${reachable.length} online (with players now: ${populatedRead} of ${populated}).`);
 console.log(`Done in ${minutes} min. Sent: ${JSON.stringify(totals)}${sendFailures ? `, ${sendFailures} could not be sent` : ''}`);
 if (sendFailures) process.exitCode = 1;
