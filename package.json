@@ -18,6 +18,7 @@
     "web": "npm --prefix website install --no-audit --no-fund && npm --prefix website run dev",
     "api": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run dev -w @gamehub/api",
     "api:bundle": "npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games && npm run bundle -w @gamehub/api",
+    "seed": "npm run build -w @gamehub/dayz-core && npm run seed -w @gamehub/api",
     "tauri:dev": "npm run dev"
   },
   "overrides": {

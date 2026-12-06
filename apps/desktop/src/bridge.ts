@@ -13,6 +13,7 @@ const api: GameHubApi = {
   listServers: (game) => invoke('list_servers', { game: game ?? 'dayz' }),
   startPingSweep: () => invoke('start_ping_sweep'),
   getPings: (since) => invoke('get_pings', { since: since ?? null }),
+  getModListUpdates: (since) => invoke('get_mod_list_updates', { since }),
   getPingStatus: () => invoke('get_ping_status'),
   pingServer: (address, queryPort) => invoke('ping_server', { address, queryPort }),
   prioritizePings: (addresses) => invoke('prioritize_pings', { addresses }),

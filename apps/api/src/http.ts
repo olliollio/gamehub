@@ -7,6 +7,8 @@ import type { ReleaseReader } from './releases.js';
 import type { BaseStore, ServerStore } from './store.js';
 import { SHARE_PAGE_CSP, sharePage } from './share.js';
 import type { PublicServer } from '@gamehub/dayz-core';
+import { isSeedToken, MAX_BODY_BYTES, parseReports, ReporterIds, ReportQuota } from './reports.js';
+import type { ReportOutcome } from './store.js';
 
 const RATE_LIMIT = 120; // requests per minute and client IP
 const WINDOW_MS = 60_000;
@@ -23,7 +25,15 @@ export interface HttpOptions {
    * stays unset and Caddy serves the folder itself.
    */
   updatesDir?: string | null;
+  /** Key of the seed script (SEED_TOKEN): its mod lists are taken as they are. */
+  seedToken?: string | null;
+  /** Server entries a player's network may report per hour (default {@link ReportQuota}). */
+  reportQuota?: ReportQuota;
+  /** Called after each report batch (logging). */
+  onReports?: (counts: Record<ReportOutcome | 'invalid', number>, trusted: boolean) => void;
 }
+
+const REPORT_PATH = /^\/v1\/(?:games\/dayz\/)?servers\/mods$/;
 
 /** Only these names are served from the update folder: no paths, no dotfiles. */
 const UPDATE_FILE = /^\/updates\/win\/([\w+-][\w.+-]*\.(?:exe|json))$/;
@@ -35,6 +45,8 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
   const stores: GameStores = 'listResponse' in storeOrStores ? { dayz: storeOrStores } : storeOrStores;
   const now = options.now ?? Date.now;
   const buckets = new Map<string, { count: number; resetAt: number }>();
+  const reporters = new ReporterIds();
+  const quota = options.reportQuota ?? new ReportQuota(undefined, now);
 
   const clientIp = (req: IncomingMessage): string => {
     if (options.trustProxy) {
@@ -65,10 +77,55 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
   return createServer((req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
-    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method not allowed' }, { Allow: 'GET, HEAD' });
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    const reportRoute = REPORT_PATH.test(url.pathname);
+    if (reportRoute ? req.method !== 'POST' : req.method !== 'GET' && req.method !== 'HEAD') {
+      return send(res, 405, { error: 'method not allowed' }, { Allow: reportRoute ? 'POST' : 'GET, HEAD' });
+    }
     if (limited(clientIp(req))) return send(res, 429, { error: 'too many requests' }, { 'Retry-After': '60' });
 
-    const url = new URL(req.url ?? '/', 'http://localhost');
+    // Mod lists the desktop app read from servers (the service itself may not reach them by UDP).
+    if (reportRoute) {
+      const trusted = isSeedToken(req.headers['authorization'], options.seedToken ?? null);
+      if (!/^application\/json\b/i.test(String(req.headers['content-type'] ?? ''))) return send(res, 415, { error: 'expected JSON' });
+      const declared = Number(req.headers['content-length'] ?? 0);
+      if (declared > MAX_BODY_BYTES) return send(res, 413, { error: 'too large' }, { Connection: 'close' });
+      const chunks: Buffer[] = [];
+      let size = 0;
+      let aborted = false;
+      req.on('data', (chunk: Buffer) => {
+        if (aborted) return;
+        size += chunk.length;
+        if (size > MAX_BODY_BYTES) {
+          aborted = true;
+          send(res, 413, { error: 'too large' }, { Connection: 'close' });
+          req.destroy();
+          return;
+        }
+        chunks.push(chunk);
+      });
+      req.on('end', () => {
+        if (aborted) return;
+        let body: unknown;
+        try {
+          body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        } catch {
+          return send(res, 400, { error: 'invalid JSON' });
+        }
+        const parsed = parseReports(body);
+        if (!parsed) return send(res, 400, { error: 'expected { reports: [...] } with at most 200 entries' });
+        const reporter = reporters.id(clientIp(req));
+        if (!trusted && !quota.take(reporter, parsed.reports.length + parsed.invalid)) {
+          return send(res, 429, { error: 'too many reports' }, { 'Retry-After': '900' });
+        }
+        const counts: Record<ReportOutcome | 'invalid', number> = { accepted: 0, confirmed: 0, pending: 0, rejected: 0, unknown: 0, invalid: parsed.invalid };
+        for (const report of parsed.reports) counts[stores.dayz.reportMods(report, { id: reporter, trusted })]++;
+        options.onReports?.(counts, trusted);
+        return send(res, 200, counts);
+      });
+      req.on('error', () => res.destroy());
+      return;
+    }
 
     if (url.pathname === '/health') {
       const games = Object.fromEntries(Object.entries(stores).map(([id, s]) => [id, s!.stats()]));

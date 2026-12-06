@@ -103,6 +103,16 @@ impl PingSweeper {
         self.lock().paused
     }
 
+    /// Servers the player looks at right now (set by the list).
+    pub fn priority(&self) -> Vec<String> {
+        self.lock().priority.clone()
+    }
+
+    /// Servers that answered the last sweep.
+    pub fn answered(&self) -> HashSet<String> {
+        self.lock().pings.iter().filter(|(_, ms)| ms.is_some()).map(|(a, _)| a.clone()).collect()
+    }
+
     pub fn prioritize(&self, addresses: Vec<String>) {
         self.lock().priority = addresses.into_iter().take(300).collect();
     }

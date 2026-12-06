@@ -48,6 +48,8 @@ export interface PublicServer {
   /** Workshop ids in load order; null until the crawler has read the server. */
   modIds: string[] | null;
   modsIncomplete: boolean;
+  /** Unix ms when the mod list was last read or confirmed; null without one (newer API versions). */
+  modsCheckedAt?: number | null;
   /** Unix ms when the server last had players. */
   lastPopulated: number;
   /** Join needs a password; null until the crawler has asked the server. */

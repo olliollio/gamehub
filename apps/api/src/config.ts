@@ -18,6 +18,8 @@ export interface Config {
   databaseUrl: string | null;
   /** Folder with the desktop app's update files (`win/latest.yml` …); enables /download/windows. */
   updatesDir: string | null;
+  /** Key the seed script sends with its mod lists (secret, in .env); null switches seeding off. */
+  seedToken: string | null;
 }
 
 const int = (value: string | undefined, fallback: number): number => {
@@ -45,6 +47,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     retentionMs: int(env['RETENTION_DAYS'], 7) * 86_400_000,
     crawlConcurrency: int(env['CRAWL_CONCURRENCY'], 16),
     databaseUrl: env['DATABASE_URL']?.trim() || null,
+    seedToken: env['SEED_TOKEN'] && env['SEED_TOKEN'].trim().length >= 24 ? env['SEED_TOKEN'].trim() : null,
     updatesDir: env['UPDATES_DIR']?.trim() ? path.resolve(env['UPDATES_DIR'].trim()) : null,
   };
 }

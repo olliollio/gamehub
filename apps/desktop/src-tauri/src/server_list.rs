@@ -65,6 +65,9 @@ pub struct BrowseServer {
     pub suspect: Vec<String>,
     /// Paid DLCs the server needs (`frostline`, `badlands`).
     pub dlcs: Vec<String>,
+    /// When the service last read or confirmed the mod list (Unix ms); decides background re-reads.
+    #[serde(skip)]
+    pub mods_checked_at: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -103,6 +106,8 @@ struct PublicServer {
     suspect: Value,
     #[serde(default)]
     dlcs: Value,
+    #[serde(default)]
+    mods_checked_at: Value,
 }
 
 /// Short texts from the service: at most a few, each cut to one line.
@@ -239,6 +244,7 @@ impl ServerList {
                     password_protected: s.password_protected.as_bool(),
                     suspect: reasons(&s.suspect),
                     dlcs: dlc_ids(&s.dlcs),
+                    mods_checked_at: s.mods_checked_at.as_f64().filter(|t| t.is_finite() && *t > 0.0),
                 })
             })
             .collect();
@@ -277,6 +283,29 @@ impl ListClient {
         self.cached = Some(parse(raw)?);
         self.etag = etag;
         Ok(self.cached.as_ref().unwrap())
+    }
+}
+
+/// Sends mod lists this PC read to the service. `Err(wait)`: try again after that long.
+pub async fn send_mod_reports(http: &reqwest::Client, reports: &[crate::mod_reports::Report]) -> Result<(), Duration> {
+    let Some(base) = api_base_url() else { return Ok(()) };
+    let res = http
+        .post(format!("{base}/v1/servers/mods"))
+        .timeout(Duration::from_secs(20))
+        .json(&serde_json::json!({ "reports": reports }))
+        .send()
+        .await
+        .map_err(|_| Duration::from_secs(120))?;
+    match res.status().as_u16() {
+        200..=299 => Ok(()),
+        // Rate limit: the service says how long (in seconds).
+        429 => {
+            let secs = res.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok()).unwrap_or(900);
+            Err(Duration::from_secs(secs.clamp(60, 3600)))
+        }
+        // An older service without the endpoint, or reports it refuses: not worth sending again soon.
+        400..=499 => Err(Duration::from_secs(3600)),
+        _ => Err(Duration::from_secs(300)),
     }
 }
 
