@@ -108,6 +108,6 @@ Upload the **content** of `website/dist/` into `html/gamehub` (SFTP). Nothing el
   mods. Player IP addresses are not stored (only a salted hash of the network, in memory).
 - Seed script: on a PC with UDP (Olli's Workstation), `npm run seed` in the repository root reads all
   listed servers (about 20–30 min: first a quick online check, then the mod lists of the servers that answered, 8 per second) and sends them with `SEED_TOKEN` from `apps/api/.env`; the service
-  takes these lists as they are. Once a day keeps the list complete. `SEED_API_URL` there points it
+  takes these lists as they are. Once a day keeps the list complete: `deploy/seed-taeglich.ps1 -Einrichten` (copied next to the `gamehub` folder) registers a daily Windows task that catches up after the PC was off and waits while DayZ runs. `SEED_API_URL` there points it
   at another service (default `https://gamehub-api.ollio.de`).
 
