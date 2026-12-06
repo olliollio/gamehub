@@ -107,7 +107,7 @@ Upload the **content** of `website/dist/` into `html/gamehub` (SFTP). Nothing el
   reports the same. Lists only players sent are dropped again when Steam does not know one of their
   mods. Player IP addresses are not stored (only a salted hash of the network, in memory).
 - Seed script: on a PC with UDP (Olli's Workstation), `npm run seed` in the repository root reads all
-  listed servers (about 10–15 min) and sends them with `SEED_TOKEN` from `apps/api/.env`; the service
+  listed servers (about 20–30 min: first a quick online check, then the mod lists of the servers that answered, 8 per second) and sends them with `SEED_TOKEN` from `apps/api/.env`; the service
   takes these lists as they are. Once a day keeps the list complete. `SEED_API_URL` there points it
   at another service (default `https://gamehub-api.ollio.de`).
 
