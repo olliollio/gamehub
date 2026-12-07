@@ -1,4 +1,6 @@
 ---
+import Lockup from './Lockup.astro';
+
 const links = [
   { href: '#features', label: 'Features' },
   { href: '#compare', label: 'Compare' },
@@ -11,7 +13,7 @@ const links = [
 
 <header class="nav" data-nav>
   <div class="nav-inner">
-    <a class="logo" href="#top" aria-label="GameHub, back to top">GAME<span>HUB</span></a>
+    <a class="logo" href="#top" aria-label="GameHub, back to top"><Lockup height={44} /></a>
     <nav aria-label="Sections">
       <ul>
         {
@@ -50,18 +52,15 @@ const links = [
     align-items: center;
     gap: 24px;
     height: 100%;
-    max-width: 1440px;
+    max-width: 1680px;
     margin: 0 auto;
     padding: 0 var(--gutter);
   }
   .logo {
-    /* Same wordmark as the app's top bar: Oxanium, bold, a little tracking. */
-    font: 700 24px/1 var(--font-display);
-    letter-spacing: 0.025em;
+    /* Logo mark plus GAMEHUB wordmark (Lockup.astro), plays the start splash once on load. */
+    display: flex;
+    align-items: center;
     text-decoration: none;
-  }
-  .logo span {
-    color: var(--accent);
   }
   nav {
     margin-left: auto;
@@ -121,6 +120,12 @@ const links = [
     background: var(--accent);
     transform: scaleX(0);
     transform-origin: left;
+  }
+  @media (max-width: 420px) {
+    .logo :global(svg) {
+      width: auto;
+      height: 34px;
+    }
   }
   @media (max-width: 720px) {
     nav {

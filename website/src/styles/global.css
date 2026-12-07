@@ -3,6 +3,7 @@
 @import '@fontsource-variable/oxanium';
 @import 'lenis/dist/lenis.css';
 @import './tokens.css';
+@import './logo.css';
 
 *,
 *::before,
@@ -47,7 +48,7 @@ section[id] {
 
 .wrap {
   width: 100%;
-  max-width: 1440px;
+  max-width: 1680px;
   margin: 0 auto;
   padding: 0 var(--gutter);
 }
@@ -73,6 +74,8 @@ section[id] {
 /* Huge display headings */
 .display {
   margin: 0;
+  /* Pulls the big letters back so their edge lines up optically with the text below */
+  margin-inline-start: -0.1em;
   font-family: var(--font-display);
   font-weight: 700;
   text-transform: uppercase;
