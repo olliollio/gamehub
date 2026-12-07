@@ -1,7 +1,7 @@
 //! GameHub's own updates (port of the Electron app's updater.ts, on Tauri's updater).
 //!
 //! Installed builds look at `<server list address>/updates/win/latest.json` shortly after start
-//! and then every few hours. A newer version downloads quietly; every download is checked against
+//! and then every hour. A newer version downloads quietly; every download is checked against
 //! the minisign signature in latest.json with the public key in tauri.conf.json before it runs.
 //! It installs when the player presses "Restart to update", or at the latest when GameHub closes.
 
@@ -15,8 +15,8 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 
 /// First check shortly after start, so it does not compete with the server list.
 const FIRST_CHECK: Duration = Duration::from_secs(30);
-/// Then every few hours for people who leave GameHub open.
-const CHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+/// Then every hour for people who leave GameHub open (latest.json is a tiny file).
+const CHECK_EVERY: Duration = Duration::from_secs(60 * 60);
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -100,6 +100,7 @@ impl AppUpdates {
             }
             s.state = "checking";
             s.error = None;
+            log::info!("[Update] checking (this is {})", s.current_version);
         }
         let found = async {
             let updater = app.updater_builder().endpoints(vec![feed])?.timeout(Duration::from_secs(30)).build()?;
@@ -109,6 +110,7 @@ impl AppUpdates {
         let update = match found {
             Ok(Some(update)) => update,
             Ok(None) => {
+                log::info!("[Update] up to date");
                 self.patch(|s| {
                     s.state = "up-to-date";
                     s.checked_at = Some(now_ms());
@@ -209,9 +211,12 @@ impl AppUpdates {
 /// it returns true, i.e. while DayZ runs; `catch_up` runs them once the game has closed.
 pub fn start(app: AppHandle, hold: impl Fn(&AppHandle) -> bool + Send + 'static) {
     use tauri::Manager;
+    let status = app.state::<crate::AppState>().app_updates.get();
     if !app.state::<crate::AppState>().app_updates.enabled() {
+        log::info!("[Update] GameHub {}: updates off ({})", status.current_version, status.error.unwrap_or_default());
         return;
     }
+    log::info!("[Update] GameHub {}: first check in {} s, then every {} min", status.current_version, FIRST_CHECK.as_secs(), CHECK_EVERY.as_secs() / 60);
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
         loop {
