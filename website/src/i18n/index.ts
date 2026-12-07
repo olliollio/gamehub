@@ -11,6 +11,7 @@ import { ptBR } from './pt-BR';
 import { pl } from './pl';
 import { cs } from './cs';
 import { ru } from './ru';
+import { uk } from './uk';
 
 export const LANGUAGES = [
   { code: 'en', short: 'EN', name: 'English', text: en },
@@ -21,6 +22,7 @@ export const LANGUAGES = [
   { code: 'pl', short: 'PL', name: 'Polski', text: pl },
   { code: 'cs', short: 'CS', name: 'Čeština', text: cs },
   { code: 'ru', short: 'RU', name: 'Русский', text: ru },
+  { code: 'uk', short: 'UA', name: 'Українська', text: uk },
 ] as const;
 
 export type Lang = (typeof LANGUAGES)[number]['code'];

@@ -82,8 +82,8 @@ export const pl: Text = {
       },
       {
         title: 'Po twojemu.',
-        text: 'Ulubione, grane serwery i Połączenie bezpośrednie mają własne karty. Kliknij serwer prawym przyciskiem, żeby mieć szybkie akcje, zapisz przy nim notatkę, wybierz motyw ciemny lub jasny i używaj GameHub po angielsku, niemiecku, francusku, hiszpańsku, portugalsku, polsku, czesku lub rosyjsku.',
-        tags: ['Ulubione', 'Połączenie bezpośrednie', '8 języków', 'Jasny / Ciemny'],
+        text: 'Ulubione, grane serwery i Połączenie bezpośrednie mają własne karty. Kliknij serwer prawym przyciskiem, żeby mieć szybkie akcje, zapisz przy nim notatkę, wybierz motyw ciemny lub jasny i używaj GameHub po angielsku, niemiecku, francusku, hiszpańsku, portugalsku, polsku, czesku, rosyjsku lub ukraińsku.',
+        tags: ['Ulubione', 'Połączenie bezpośrednie', '9 języków', 'Jasny / Ciemny'],
         alt: 'GameHub w jasnym motywie: karta Ulubione z otwartym menu prawego przycisku na serwerze, z opcjami dołączenia, szczegółów, usunięcia z ulubionych, kopiowania adresu lub linku do udostępnienia.',
       },
     ],
@@ -178,7 +178,7 @@ export const pl: Text = {
       { q: 'Czego potrzebuję?', a: 'Windows 10 lub 11, Steam i DayZ. GameHub korzysta z twojej istniejącej instalacji.' },
       { q: 'Mogę dołączyć do serwera po IP albo do serwera na moim PC?', a: 'Tak. Karta Połączenie bezpośrednie przyjmuje dowolny adres i znajduje serwery DayZ działające na twoim PC. Jeśli pozwolisz, szuka też w twojej sieci domowej.' },
       { q: 'Mogę zobaczyć, gdzie grają moi znajomi?', a: 'Tak, gdy włączysz to w Ustawieniach. GameHub odczytuje twoich znajomych ze Steam z klienta Steam na twoim PC i pokazuje, kto gra w DayZ i na którym serwerze. Nic o twoich znajomych nie opuszcza twojego PC.' },
-      { q: 'Jakie języki zna GameHub?', a: 'Angielski, niemiecki, francuski, hiszpański, portugalski (Brazylia), polski, czeski i rosyjski. Dopasowuje się do języka Windows, a globus w prawym górnym rogu go zmienia.' },
+      { q: 'Jakie języki zna GameHub?', a: 'Angielski, niemiecki, francuski, hiszpański, portugalski (Brazylia), polski, czeski, rosyjski i ukraiński. Dopasowuje się do języka Windows, a globus w prawym górnym rogu go zmienia.' },
       { q: 'Mam serwer. Jak trafić na listę?', a: 'Nie musisz nic robić. Każdy publiczny serwer DayZ, który zna Steam, pojawia się w GameHub automatycznie.' },
       { q: 'Jakie gry będą następne?', a: 'Rust jest w budowie. Arma 3, Project Zomboid i ARK są planowane.' },
     ],
@@ -187,7 +187,7 @@ export const pl: Text = {
     eyebrow: 'Za darmo na Windows',
     titleA: 'Gotowy',
     titleB: 'do gry?',
-    facts: ['Mały plik', 'Bez konta', 'Aktualizuje się w tle', 'W 8 językach', 'Wymaga Steam i DayZ'],
+    facts: ['Mały plik', 'Bez konta', 'Aktualizuje się w tle', 'W 9 językach', 'Wymaga Steam i DayZ'],
   },
   footer: {
     disclaimer: 'GameHub nie jest powiązany z Bohemia Interactive, Facepunch ani Valve.',

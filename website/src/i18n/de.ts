@@ -82,8 +82,8 @@ export const de: Text = {
       },
       {
         title: 'Mach es zu deinem.',
-        text: 'Favoriten, gespielte Server und Direkt verbinden haben jeweils einen eigenen Tab. Rechtsklick auf einen Server für schnelle Aktionen, eine Notiz dazu, hell oder dunkel, und GameHub auf Deutsch, Englisch, Französisch, Spanisch, Portugiesisch, Polnisch, Tschechisch oder Russisch.',
-        tags: ['Favoriten', 'Direkt verbinden', '8 Sprachen', 'Hell / Dunkel'],
+        text: 'Favoriten, gespielte Server und Direkt verbinden haben jeweils einen eigenen Tab. Rechtsklick auf einen Server für schnelle Aktionen, eine Notiz dazu, hell oder dunkel, und GameHub auf Deutsch, Englisch, Französisch, Spanisch, Portugiesisch, Polnisch, Tschechisch, Russisch oder Ukrainisch.',
+        tags: ['Favoriten', 'Direkt verbinden', '9 Sprachen', 'Hell / Dunkel'],
         alt: 'GameHub im hellen Design: der Favoriten-Tab mit offenem Rechtsklick-Menü an einem Server, mit Beitreten, Details zeigen, aus den Favoriten entfernen, Adresse kopieren und Link zum Teilen kopieren.',
       },
     ],
@@ -178,7 +178,7 @@ export const de: Text = {
       { q: 'Was brauche ich?', a: 'Windows 10 oder 11, Steam und DayZ. GameHub nutzt deine vorhandene Installation.' },
       { q: 'Kann ich per IP beitreten oder einem Server auf meinem PC?', a: 'Ja. Der Tab „Direkt verbinden“ nimmt jede Adresse und findet DayZ-Server, die auf deinem PC laufen. Wenn du es erlaubst, sucht er auch in deinem Heimnetz.' },
       { q: 'Kann ich sehen, wo meine Freunde spielen?', a: 'Ja, sobald du es in den Einstellungen einschaltest. GameHub liest deine Steam-Freunde aus dem Steam-Client auf deinem PC und zeigt, wer DayZ spielt und auf welchem Server. Nichts über deine Freunde verlässt deinen PC.' },
-      { q: 'Welche Sprachen spricht GameHub?', a: 'Deutsch, Englisch, Französisch, Spanisch, Portugiesisch (Brasilien), Polnisch, Tschechisch und Russisch. Es folgt deiner Windows-Sprache, und der Globus oben rechts stellt sie um.' },
+      { q: 'Welche Sprachen spricht GameHub?', a: 'Deutsch, Englisch, Französisch, Spanisch, Portugiesisch (Brasilien), Polnisch, Tschechisch, Russisch und Ukrainisch. Es folgt deiner Windows-Sprache, und der Globus oben rechts stellt sie um.' },
       { q: 'Ich betreibe einen Server. Wie komme ich in die Liste?', a: 'Du musst nichts tun. Jeder öffentliche DayZ-Server, den Steam kennt, erscheint automatisch in GameHub.' },
       { q: 'Welche Spiele kommen als Nächstes?', a: 'Rust ist in Arbeit. Arma 3, Project Zomboid und ARK sind geplant.' },
     ],
@@ -187,7 +187,7 @@ export const de: Text = {
     eyebrow: 'Kostenlos für Windows',
     titleA: 'Bereit',
     titleB: 'zum Spielen?',
-    facts: ['Kleiner Download', 'Kein Konto nötig', 'Aktualisiert sich im Hintergrund', 'In 8 Sprachen', 'Steam und DayZ nötig'],
+    facts: ['Kleiner Download', 'Kein Konto nötig', 'Aktualisiert sich im Hintergrund', 'In 9 Sprachen', 'Steam und DayZ nötig'],
   },
   footer: {
     disclaimer: 'GameHub steht in keiner Verbindung zu Bohemia Interactive, Facepunch oder Valve.',

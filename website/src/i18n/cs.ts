@@ -82,8 +82,8 @@ export const cs: Text = {
       },
       {
         title: 'Podle tebe.',
-        text: 'Oblíbené, hrané servery a Přímé připojení mají každý svou kartu. Klikni pravým tlačítkem na server pro rychlé akce, napiš si k němu poznámku, vyber tmavý nebo světlý vzhled a používej GameHub v angličtině, němčině, francouzštině, španělštině, portugalštině, polštině, češtině nebo ruštině.',
-        tags: ['Oblíbené', 'Přímé připojení', '8 jazyků', 'Světlý / Tmavý'],
+        text: 'Oblíbené, hrané servery a Přímé připojení mají každý svou kartu. Klikni pravým tlačítkem na server pro rychlé akce, napiš si k němu poznámku, vyber tmavý nebo světlý vzhled a používej GameHub v angličtině, němčině, francouzštině, španělštině, portugalštině, polštině, češtině, ruštině nebo ukrajinštině.',
+        tags: ['Oblíbené', 'Přímé připojení', '9 jazyků', 'Světlý / Tmavý'],
         alt: 'GameHub ve světlém vzhledu: karta Oblíbené s otevřenou nabídkou pravého tlačítka na serveru, s možností připojit se, zobrazit detaily, odebrat z oblíbených, zkopírovat adresu nebo odkaz ke sdílení.',
       },
     ],
@@ -178,7 +178,7 @@ export const cs: Text = {
       { q: 'Co potřebuju?', a: 'Windows 10 nebo 11, Steam a DayZ. GameHub použije tvou stávající instalaci.' },
       { q: 'Můžu se připojit na server přes IP, nebo na server na vlastním PC?', a: 'Ano. Karta Přímé připojení vezme jakoukoli adresu a najde servery DayZ běžící na tvém PC. Když to povolíš, hledá i v tvé domácí síti.' },
       { q: 'Uvidím, kde hrají moji přátelé?', a: 'Ano, jakmile to zapneš v Nastavení. GameHub načte tvé přátele ze Steamu z klienta Steam na tvém PC a ukáže, kdo hraje DayZ a na kterém serveru. Nic o tvých přátelích tvůj PC neopustí.' },
-      { q: 'Jakými jazyky GameHub mluví?', a: 'Angličtinou, němčinou, francouzštinou, španělštinou, portugalštinou (Brazílie), polštinou, češtinou a ruštinou. Řídí se jazykem Windows a glóbus vpravo nahoře ho přepne.' },
+      { q: 'Jakými jazyky GameHub mluví?', a: 'Angličtinou, němčinou, francouzštinou, španělštinou, portugalštinou (Brazílie), polštinou, češtinou, ruštinou a ukrajinštinou. Řídí se jazykem Windows a glóbus vpravo nahoře ho přepne.' },
       { q: 'Provozuju server. Jak se dostanu do seznamu?', a: 'Nemusíš nic dělat. Každý veřejný server DayZ, o kterém Steam ví, se v GameHubu objeví automaticky.' },
       { q: 'Jaké hry přijdou dál?', a: 'Rust je ve vývoji. Arma 3, Project Zomboid a ARK jsou v plánu.' },
     ],
@@ -187,7 +187,7 @@ export const cs: Text = {
     eyebrow: 'Zdarma pro Windows',
     titleA: 'Chceš',
     titleB: 'hrát?',
-    facts: ['Malé stažení', 'Bez účtu', 'Aktualizuje se na pozadí', 'V 8 jazycích', 'Vyžaduje Steam a DayZ'],
+    facts: ['Malé stažení', 'Bez účtu', 'Aktualizuje se na pozadí', 'V 9 jazycích', 'Vyžaduje Steam a DayZ'],
   },
   footer: {
     disclaimer: 'GameHub není spojen se společnostmi Bohemia Interactive, Facepunch ani Valve.',
