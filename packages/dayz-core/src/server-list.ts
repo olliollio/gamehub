@@ -5,6 +5,14 @@
 
 import type { ServerDiscord } from './discord.js';
 
+/**
+ * Where a server stands, from its IP address (GameHub service, DB-IP data). In this order in the
+ * app's region filter. `ru` is Russia and the CIS, `oce` Australia and Oceania, `sa` South and
+ * Central America, `af` Africa.
+ */
+export const SERVER_REGIONS = ['eu', 'us-east', 'us-west', 'ru', 'asia', 'oce', 'sa', 'af'] as const;
+export type ServerRegion = (typeof SERVER_REGIONS)[number];
+
 export interface ServerKeywordInfo {
   battlEye: boolean;
   perspective: '1PP' | '3PP' | null;
@@ -60,6 +68,8 @@ export interface PublicServer {
   suspect?: string[];
   /** Paid DLCs the server needs (`frostline`, `badlands`); absent when none. */
   dlcs?: string[];
+  /** Where the server stands, by its IP address; absent when unknown (newer API versions). */
+  region?: ServerRegion;
 }
 
 export interface ServerListResponse {

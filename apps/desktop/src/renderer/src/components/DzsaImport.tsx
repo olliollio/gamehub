@@ -3,6 +3,7 @@ import type { DzsaImportPreview, DzsaImportResult } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { Import } from 'lucide-react';
 import { Button, Spinner } from './ui';
+import { t } from '../lib/i18n';
 
 const DISMISS_KEY = 'gamehub.dzsaImport.dismissed';
 /** Window event that opens the dialog on demand, e.g. from Settings → Servers. */
@@ -64,15 +65,15 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
     const r = await api.pickDzsaFolder();
     setPicking(false);
     if (r.status === 'ok') setPreview(r.preview);
-    else if (r.status === 'invalid') setPickError(`No DZSA Launcher data in ${r.dir}. Pick the folder that contains settings.json.`);
+    else if (r.status === 'invalid') setPickError(t('No DZSA Launcher data in {dir}. Pick the folder that contains settings.json.', { dir: r.dir }));
   }
 
   const folderHint = (
     <div className="mt-4 text-xs text-muted">
       {pickError ? <p className="mb-1 text-bad">{pickError}</p> : null}
-      {preview.found && preview.dir ? <span className="break-all">From {preview.dir} · </span> : null}
+      {preview.found && preview.dir ? <span className="break-all">{t('From {dir}', { dir: preview.dir })} · </span> : null}
       <button type="button" className="text-accent hover:underline disabled:opacity-50" onClick={chooseFolder} disabled={picking || running}>
-        {preview.found ? 'Choose another folder…' : 'Choose folder…'}
+        {preview.found ? t('Choose another folder…') : t('Choose folder…')}
       </button>
     </div>
   );
@@ -86,41 +87,40 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Import from DZSA Launcher" className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/60 backdrop-blur-[2px]">
+    <div role="dialog" aria-modal="true" aria-label={t('Import from DZSA Launcher')} className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/60 backdrop-blur-[2px]">
       <div className="w-[500px] rounded-box border border-box-line bg-panel p-7 shadow-2xl">
         {!result && !preview.found ? (
           <>
-            <div className="text-xs uppercase tracking-wide text-accent">Import</div>
-            <h2 className="mt-1 text-xl font-semibold">DZSA Launcher data not found</h2>
+            <div className="text-xs uppercase tracking-wide text-accent">{t('Import')}</div>
+            <h2 className="mt-1 text-xl font-semibold">{t('DZSA Launcher data not found')}</h2>
             <p className="mt-3 text-sm text-muted">
-              GameHub looked in the usual places (Documents\dzsalauncher and AppData\Local\DZSALauncher\data). If DZSA Launcher keeps its data
-              somewhere else on this PC, choose that folder. It contains a file called settings.json.
+              {t('GameHub looked in the usual places (Documents\\dzsalauncher and AppData\\Local\\DZSALauncher\\data). If DZSA Launcher keeps its data somewhere else on this PC, choose that folder. It contains a file called settings.json.')}
             </p>
             {pickError ? <p className="mt-3 text-sm text-bad">{pickError}</p> : null}
             <div className="mt-6 flex justify-end gap-3">
               <Button variant="ghost" onClick={close} disabled={picking}>
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button variant="primary" onClick={chooseFolder} disabled={picking}>
-                Choose folder…
+                {t('Choose folder…')}
               </Button>
             </div>
           </>
         ) : !result ? (
           <>
-            <div className="text-xs uppercase tracking-wide text-accent">{manual ? 'Import' : 'Welcome to GameHub'}</div>
-            <h2 className="mt-1 text-xl font-semibold">Bring your servers from DZSA Launcher</h2>
+            <div className="text-xs uppercase tracking-wide text-accent">{manual ? t('Import') : t('Welcome to GameHub')}</div>
+            <h2 className="mt-1 text-xl font-semibold">{t('Bring your servers from DZSA Launcher')}</h2>
             <p className="mt-3 text-sm text-muted">
-              {manual ? 'Servers already in GameHub are kept; only new ones are added.' : 'We found DZSA Launcher on this PC. Import your servers so they are ready here right away.'} DZSA
-              Launcher itself stays unchanged.
+              {manual ? t('Servers already in GameHub are kept; only new ones are added.') : t('We found DZSA Launcher on this PC. Import your servers so they are ready here right away.')}{' '}
+              {t('DZSA Launcher itself stays unchanged.')}
             </p>
             <ul className="mt-5 space-y-2">
               <li className="flex items-center justify-between rounded-box border border-box-line bg-bg px-4 py-2.5 text-sm">
-                <span>Favorite servers</span>
+                <span>{t('Favorite servers')}</span>
                 <span className="font-semibold tabular-nums text-accent">{preview.favourites}</span>
               </li>
               <li className="flex items-center justify-between rounded-box border border-box-line bg-bg px-4 py-2.5 text-sm">
-                <span>Recently played servers</span>
+                <span>{t('Recently played servers')}</span>
                 <span className="font-semibold tabular-nums text-accent">{preview.recent}</span>
               </li>
             </ul>
@@ -128,34 +128,33 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
             <div className="mt-6 flex items-center justify-end gap-3">
               {running ? (
                 <span className="mr-auto flex items-center gap-2 text-sm text-muted">
-                  <Spinner /> Checking servers…
+                  <Spinner /> {t('Checking servers…')}
                 </span>
               ) : null}
               <Button variant="ghost" onClick={close} disabled={running}>
-                {manual ? 'Cancel' : 'Not now'}
+                {manual ? t('Cancel') : t('Not now')}
               </Button>
               <Button variant="primary" onClick={runImport} disabled={running}>
-                Import servers
+                {t('Import servers')}
               </Button>
             </div>
           </>
         ) : (
           <>
-            <div className="text-xs uppercase tracking-wide text-good">Import finished</div>
-            <h2 className="mt-1 text-xl font-semibold">{result.favourites + result.recent > 0 ? 'Your servers are in GameHub' : 'Nothing new to import'}</h2>
+            <div className="text-xs uppercase tracking-wide text-good">{t('Import finished')}</div>
+            <h2 className="mt-1 text-xl font-semibold">{result.favourites + result.recent > 0 ? t('Your servers are in GameHub') : t('Nothing new to import')}</h2>
             <ul className="mt-5 space-y-2">
-              <ResultRow label="Favorite servers" added={result.favourites} known={result.favouritesKnown} />
-              <ResultRow label="Recently played servers" added={result.recent} known={result.recentKnown} />
+              <ResultRow label={t('Favorite servers')} added={result.favourites} known={result.favouritesKnown} />
+              <ResultRow label={t('Recently played servers')} added={result.recent} known={result.recentKnown} />
             </ul>
             {result.skipped > 0 && (
               <p className="mt-4 text-sm text-muted">
-                {result.skipped} saved server{result.skipped === 1 ? ' no longer answers' : 's no longer answer'} (offline, closed or moved) and{' '}
-                {result.skipped === 1 ? 'was' : 'were'} left out.
+                {t('{n} saved servers no longer answer (offline, closed or moved) and were left out.', { n: result.skipped })}
               </p>
             )}
             <div className="mt-6 flex justify-end gap-3">
               <Button variant="ghost" onClick={() => setOpen(false)}>
-                Close
+                {t('Close')}
               </Button>
               <Button
                 variant="primary"
@@ -164,7 +163,7 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
                   onShowServers();
                 }}
               >
-                Show favorites
+                {t('Show favorites')}
               </Button>
             </div>
           </>
@@ -179,8 +178,8 @@ function ResultRow({ label, added, known }: { label: string; added: number; know
     <li className="flex items-center justify-between gap-4 rounded-box border border-box-line bg-bg px-4 py-2.5 text-sm">
       <span>{label}</span>
       <span className="font-ui text-[12px] text-muted">
-        <span className={`font-semibold tabular-nums ${added > 0 ? 'text-accent' : ''}`}>{added} new</span>
-        {known > 0 && <span> · {known} already in GameHub</span>}
+        <span className={`font-semibold tabular-nums ${added > 0 ? 'text-accent' : ''}`}>{t('{n} new', { n: added })}</span>
+        {known > 0 && <span> · {t('{n} already in GameHub', { n: known })}</span>}
       </span>
     </li>
   );
@@ -195,11 +194,11 @@ export function DzsaImportButton() {
     <Button
       variant="ghost"
       className="shrink-0 whitespace-nowrap bg-accent/15 !text-accent hover:!bg-accent/25"
-      title="Takes over your favorites and recent servers from the DZSA Launcher"
+      title={t('Takes over your favorites and recent servers from the DZSA Launcher')}
       onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
     >
       <Import className="size-3.5" aria-hidden />
-      Import from DZSA
+      {t('Import from DZSA')}
     </Button>
   );
 }

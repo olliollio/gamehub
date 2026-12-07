@@ -16,6 +16,8 @@ import { CompassNeedle } from './components/NavIcons';
 import { ThemeWelcome } from './components/ThemePicker';
 import { ContextMenuHost } from './components/ContextMenu';
 import { GameBar } from './components/GameBar';
+import { LanguagePicker } from './components/LanguagePicker';
+import { msg, t } from './lib/i18n';
 import { BrowsePage, OPEN_SERVER_EVENT, SHOW_FAVORITES_EVENT } from './pages/BrowsePage';
 import { RustBrowsePage } from './pages/RustBrowsePage';
 import { ModsPage } from './pages/ModsPage';
@@ -26,9 +28,9 @@ type Page = 'browse' | 'mods' | 'settings';
 const NAV: Array<NavItem<Page>> = [
   // Moves when an item becomes active (Olli, 2026-12-03): Browse turns only its needle half a turn
   // clockwise, Mods and Settings turn the whole icon; all with the same timing and the same little bump.
-  { id: 'browse', label: 'Browse', icon: Compass, animatedIcon: CompassNeedle, pop: { scale: [1, 1.12, 1] } },
-  { id: 'mods', label: 'Mods', icon: PuzzleUpright, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
-  { id: 'settings', label: 'Settings', icon: SettingsIcon, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
+  { id: 'browse', label: msg('Browse'), icon: Compass, animatedIcon: CompassNeedle, pop: { scale: [1, 1.12, 1] } },
+  { id: 'mods', label: msg('Mods'), icon: PuzzleUpright, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
+  { id: 'settings', label: msg('Settings'), icon: SettingsIcon, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
 ];
 
 export function App() {
@@ -96,13 +98,19 @@ export function App() {
             <SetupHint compact onOpen={() => setPage('settings')} />
             <UpdateHint compact onOpen={() => setPage('settings')} />
             <DownloadDock compact />
+            <LanguagePicker />
           </>
         }
       />
       <div className="flex min-h-0 flex-1">
       {/* Bare icon menu; the names show as tooltips. */}
-      <nav className="shrink-0 py-3 pl-3" aria-label="Main">
-        <SideNav iconOnly items={game === 'dayz' ? NAV : NAV.filter((n) => n.id === 'browse' || n.id === 'settings')} active={page} onSelect={setPage} />
+      <nav className="shrink-0 py-3 pl-3" aria-label={t('Main')}>
+        <SideNav
+          iconOnly
+          items={(game === 'dayz' ? NAV : NAV.filter((n) => n.id === 'browse' || n.id === 'settings')).map((n) => ({ ...n, label: t(n.label) }))}
+          active={page}
+          onSelect={setPage}
+        />
       </nav>
       <div className="min-w-0 flex-1 overflow-hidden">
         {/* Browse stays mounted while other pages are open, so filters, the chosen server and a running mod download are still there on return. */}

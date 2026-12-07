@@ -198,6 +198,9 @@ export interface JoinCheck {
   passwordProtected: boolean | null;
 }
 
+/** Where a server stands, from its IP address (server list service; same list as SERVER_REGIONS in dayz-core). */
+export type ServerRegion = 'eu' | 'us-east' | 'us-west' | 'ru' | 'asia' | 'oce' | 'sa' | 'af';
+
 export interface BrowseServer {
   address: string;
   host: string;
@@ -228,6 +231,8 @@ export interface BrowseServer {
   rust?: RustServerInfo;
   /** Why this may be a fake server; empty when nothing stands out. */
   suspect?: string[];
+  /** Where the server stands; null when the server list does not know (older service, no IP data). */
+  region?: ServerRegion | null;
   /** Paid DLCs the server needs (`frostline`, `badlands`). */
   dlcs?: string[];
 }

@@ -1,4 +1,5 @@
 import { formatBytes } from './api';
+import { t } from './i18n';
 
 export function formatSpeed(bytesPerSecond: number): string {
   return bytesPerSecond > 0 ? `${formatBytes(bytesPerSecond)}/s` : '–';
@@ -6,25 +7,25 @@ export function formatSpeed(bytesPerSecond: number): string {
 
 export function formatEta(seconds: number | null): string {
   if (seconds === null || !Number.isFinite(seconds)) return '–';
-  if (seconds < 60) return `${Math.max(1, Math.round(seconds))} s`;
+  if (seconds < 60) return t('{s} s', { s: Math.max(1, Math.round(seconds)) });
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return t('{m} min', { m: minutes });
   const hours = Math.floor(minutes / 60);
-  return `${hours} h ${minutes % 60} min`;
+  return t('{h} h {m} min', { h: hours, m: minutes % 60 });
 }
 
 const DAY = 24 * 60 * 60 * 1000;
 
 /** "Today", "Yesterday", "5 days ago", "3 wk ago" … for a unix-ms timestamp. */
 export function formatAgo(ms: number | null, now = Date.now()): string {
-  if (!ms) return 'Never';
+  if (!ms) return t('Never');
   const days = Math.floor((now - ms) / DAY);
-  if (days <= 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  if (days < 14) return `${days} days ago`;
-  if (days < 60) return `${Math.round(days / 7)} wk ago`;
-  if (days < 365) return `${Math.round(days / 30)} mo ago`;
-  return `${Math.round(days / 365)} yr ago`;
+  if (days <= 0) return t('Today');
+  if (days === 1) return t('Yesterday');
+  if (days < 14) return t('{n} days ago', { n: days });
+  if (days < 60) return t('{n} wk ago', { n: Math.round(days / 7) });
+  if (days < 365) return t('{n} mo ago', { n: Math.round(days / 30) });
+  return t('{n} yr ago', { n: Math.round(days / 365) });
 }
 
 export const OPEN_DOWNLOADS_EVENT = 'gamehub:open-downloads';
@@ -66,7 +67,3 @@ export function takeCheckAllRequest(): boolean {
   return pending;
 }
 
-/** "1 mod", "3 mods". */
-export function modsText(n: number): string {
-  return `${n} mod${n === 1 ? '' : 's'}`;
-}

@@ -3,20 +3,21 @@ import { Check } from 'lucide-react';
 import { getThemeMode, setThemeMode, themeChosen, type ThemeMode } from '../lib/theme';
 import { Button } from './ui';
 import { THEME_SKETCH } from '../../../shared/theme';
+import { msg, t } from '../lib/i18n';
 
 const SKETCH = THEME_SKETCH;
 
 const OPTIONS: Array<{ id: ThemeMode; label: string; hint: string }> = [
-  { id: 'dark', label: 'Dark', hint: 'Default' },
-  { id: 'light', label: 'Light', hint: 'Bright surfaces' },
-  { id: 'system', label: 'System', hint: 'Follows Windows' },
+  { id: 'dark', label: msg('Dark'), hint: msg('Default') },
+  { id: 'light', label: msg('Light'), hint: msg('Bright surfaces') },
+  { id: 'system', label: msg('System'), hint: msg('Follows Windows') },
 ];
 
 /** Dark / Light / System as three cards with a small preview. Picking one applies it at once. */
 export function ThemePicker({ onPick }: { onPick?: (mode: ThemeMode) => void }) {
   const [mode, setMode] = useState(getThemeMode);
   return (
-    <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3">
+    <div role="radiogroup" aria-label={t('Theme')} className="grid grid-cols-3 gap-3">
       {OPTIONS.map((o) => {
         const on = mode === o.id;
         return (
@@ -36,10 +37,10 @@ export function ThemePicker({ onPick }: { onPick?: (mode: ThemeMode) => void }) 
           >
             <Sketch mode={o.id} />
             <div className="mt-2 flex items-center gap-1.5 px-1">
-              <span className={`text-sm ${on ? 'text-chip-text-on' : 'text-ink'}`}>{o.label}</span>
+              <span className={`text-sm ${on ? 'text-chip-text-on' : 'text-ink'}`}>{t(o.label)}</span>
               {on && <Check className="size-3.5 text-chip-text-on" strokeWidth={2.5} aria-hidden />}
             </div>
-            <div className="px-1 font-ui text-[11px] text-muted">{o.hint}</div>
+            <div className="px-1 font-ui text-[11px] text-muted">{t(o.hint)}</div>
           </button>
         );
       })}
@@ -95,9 +96,9 @@ export function ThemeWelcome() {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50 p-5">
-      <div role="dialog" aria-modal="true" aria-label="Choose your look" className="w-[520px] max-w-full rounded-box bg-panel p-6 shadow-2xl">
-        <h2 className="font-display text-xl font-semibold">Welcome to GameHub</h2>
-        <p className="mt-1 text-sm text-muted">Pick your look. You can change it any time in Settings → Theme.</p>
+      <div role="dialog" aria-modal="true" aria-label={t('Choose your look')} className="w-[520px] max-w-full rounded-box bg-panel p-6 shadow-2xl">
+        <h2 className="font-display text-xl font-semibold">{t('Welcome to GameHub')}</h2>
+        <p className="mt-1 text-sm text-muted">{t('Pick your look. You can change it any time in Settings → Theme.')}</p>
         <div className="mt-5">
           <ThemePicker />
         </div>
@@ -109,7 +110,7 @@ export function ThemeWelcome() {
               setOpen(false);
             }}
           >
-            Continue
+            {t('Continue')}
           </Button>
         </div>
       </div>

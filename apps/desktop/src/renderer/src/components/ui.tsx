@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { Check, Trash2, X } from 'lucide-react';
+import { t } from '../lib/i18n';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -178,7 +179,7 @@ const CLOSE_SIZES = { sm: 'size-7', md: 'size-8', lg: 'size-10' } as const;
 /** The X that closes a panel, dialog or overlay. Same look everywhere: a visible button, accent when pointed at. */
 export function CloseButton({
   onClick,
-  title = 'Close',
+  title = t('Close'),
   size = 'md',
   className = '',
 }: {

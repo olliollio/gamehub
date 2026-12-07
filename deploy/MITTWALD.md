@@ -50,6 +50,11 @@ mStudio has no field for environment variables, so the settings are two files in
 
 `PORT` is set by Mittwald and must not be set by hand.
 
+Server regions (region filter in the app): the service downloads DB-IP's free city database
+(a large file, read as a stream once a month over HTTPS) and keeps only a small region table in
+`data/geo-regions.bin`. Nothing is needed in the settings; `GEOIP=0` turns it off. The log shows
+`[geo] ... ranges from DB-IP` once it has a table.
+
 Upload into `/html/gamehub-api` (SFTP, e.g. Cyberduck): `gamehub-api.mjs`, `settings.env`, `.env`,
 `.htaccess` (`Require all denied`) and the empty folder `updates/win`.
 

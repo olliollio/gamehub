@@ -3,6 +3,7 @@ import type { ProfilesView } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { Button, Input, Notice } from './ui';
 import { Dropdown } from './Dropdown';
+import { t } from '../lib/i18n';
 
 const OTHER = '__other__';
 
@@ -47,11 +48,11 @@ export function ProfileField({ value, onChange }: { value: string; onChange: (na
 
   return (
     <div className="space-y-2">
-      <span className="text-sm text-muted">DayZ profile and in-game name</span>
+      <span className="text-sm text-muted">{t('DayZ profile and in-game name')}</span>
       <div className="flex gap-2">
         <div className="min-w-0 flex-1">
           <Dropdown
-            label="DayZ profile"
+            label={t('DayZ profile')}
             className="w-full"
             value={selectValue}
             onChange={(v) => {
@@ -64,48 +65,48 @@ export function ProfileField({ value, onChange }: { value: string; onChange: (na
               }
             }}
             options={[
-              { value: '', label: 'Let DayZ choose (no -name)' },
+              { value: '', label: t('Let DayZ choose (no -name)') },
               ...profiles.map((p) => ({
                 value: p.name,
-                label: `${p.name}${p.location === 'main' ? ' (main profile)' : ''}${p.hasKeybinds ? '' : ' (no own keybinds)'}`,
+                label: `${p.name}${p.location === 'main' ? ` ${t('(main profile)')}` : ''}${p.hasKeybinds ? '' : ` ${t('(no own keybinds)')}`}`,
               })),
-              { value: OTHER, label: 'Another name…' },
+              { value: OTHER, label: t('Another name…') },
             ]}
           />
         </div>
         <Button className="shrink-0" onClick={() => api.openProfilesFolder()} title={view?.profilesDir}>
-          Open folder
+          {t('Open folder')}
         </Button>
       </div>
 
       {showCustom && (
-        <Input value={value} maxLength={32} onChange={(e) => onChange(e.target.value)} placeholder="New in-game name" autoFocus />
+        <Input value={value} maxLength={32} onChange={(e) => onChange(e.target.value)} placeholder={t('New in-game name')} autoFocus />
       )}
       {showCustom && !value.trim() && steamName && <SteamNameButton name={steamName} onUse={onChange} />}
       {showCustom && value.trim() && !known && (
         <Notice>
-          DayZ has no profile called "{value.trim()}" yet. It creates one with default keybinds and video settings. To keep yours, copy a profile below instead.
+          {t('DayZ has no profile called "{name}" yet. It creates one with default keybinds and video settings. To keep yours, copy a profile below instead.', { name: value.trim() })}
         </Notice>
       )}
-      <p className="text-xs text-muted">Other players see this name. Changing it here is safer than in-game, because DayZ keeps keybinds per profile.</p>
+      <p className="text-xs text-muted">{t('Other players see this name. Changing it here is safer than in-game, because DayZ keeps keybinds per profile.')}</p>
 
       {copySource && (
         <div className="rounded-box border border-box-line bg-panel-2 p-3">
           <div className="text-sm">
-            Copy <span className="font-medium">{copySource.name}</span> under a new name
+            {t('Copy {profile} under a new name', { profile: copySource.name })}
           </div>
-          <p className="mb-2 text-xs text-muted">Keeps keybinds, control presets and video settings, then uses the new name in-game.</p>
+          <p className="mb-2 text-xs text-muted">{t('Keeps keybinds, control presets and video settings, then uses the new name in-game.')}</p>
           <div className="flex gap-2">
-            <Input value={copyName} maxLength={32} onChange={(e) => setCopyName(e.target.value)} placeholder="New in-game name" />
+            <Input value={copyName} maxLength={32} onChange={(e) => setCopyName(e.target.value)} placeholder={t('New in-game name')} />
             <Button className="shrink-0 whitespace-nowrap" onClick={copy} disabled={!copyName.trim()}>
-              Copy profile
+              {t('Copy profile')}
             </Button>
           </div>
           {!copyName.trim() && steamName && !profiles.some((p) => p.name.toLowerCase() === steamName.toLowerCase()) && (
             <SteamNameButton name={steamName} onUse={setCopyName} />
           )}
-          {copyError && <p className="mt-2 text-sm text-bad">{copyError}</p>}
-          {copied && !copyError && <p className="mt-2 text-sm text-good">Created "{copied}". Press Save to start DayZ with it.</p>}
+          {copyError && <p className="mt-2 text-sm text-bad">{t(copyError)}</p>}
+          {copied && !copyError && <p className="mt-2 text-sm text-good">{t('Created "{name}". Press Save to start DayZ with it.', { name: copied })}</p>}
         </div>
       )}
     </div>
@@ -116,7 +117,7 @@ export function ProfileField({ value, onChange }: { value: string; onChange: (na
 function SteamNameButton({ name, onUse }: { name: string; onUse: (name: string) => void }) {
   return (
     <button type="button" onClick={() => onUse(name)} className="mt-1.5 text-xs text-accent hover:underline">
-      Use your Steam name: {name}
+      {t('Use your Steam name: {name}', { name })}
     </button>
   );
 }

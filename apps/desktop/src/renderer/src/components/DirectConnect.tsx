@@ -5,6 +5,7 @@ import { Play, RefreshCw } from 'lucide-react';
 import { Badge, Button, Input, Notice, Spinner } from './ui';
 import { getScanLan } from '../lib/prefs';
 import { useHoverGlide } from './HoverGlide';
+import { locale, t } from '../lib/i18n';
 
 const HEAD = 'font-ui text-[11px] tracking-wider text-muted uppercase';
 
@@ -64,28 +65,28 @@ export function DirectConnect({
       <div className="max-w-xl space-y-8">
         <form onSubmit={submit} className="space-y-2">
           <label htmlFor="address" className={`block ${HEAD}`}>
-            Server address
+            {t('Server address')}
           </label>
           <div className="flex gap-2">
-            <Input id="address" autoFocus placeholder="IP:Port, e.g. 1.2.3.4:2302" value={address} onChange={(e) => setAddress(e.target.value)} />
+            <Input id="address" autoFocus placeholder={t('IP:Port, e.g. 1.2.3.4:2302')} value={address} onChange={(e) => setAddress(e.target.value)} />
             <Button type="submit" variant="primary" disabled={loading}>
-              {loading ? <Spinner /> : 'Go'}
+              {loading ? <Spinner /> : t('Go')}
             </Button>
           </div>
-          <p className="font-ui text-[11px] leading-snug text-muted">Join a server that is not in the list, e.g. one whose address was posted on Discord. Without a port, 2302 is used. The query port (e.g. 27016) works too.</p>
-          {error && <Notice tone="bad">{error}</Notice>}
+          <p className="font-ui text-[11px] leading-snug text-muted">{t('Join a server that is not in the list, e.g. one whose address was posted on Discord. Without a port, 2302 is used. The query port (e.g. 27016) works too.')}</p>
+          {error && <Notice tone="bad">{t(error)}</Notice>}
           {found && !loading && !error && <FoundServer server={found} onJoin={onJoin} />}
         </form>
 
         <section className="space-y-2">
           <div className="flex items-center gap-2">
-            <h3 className={`flex-1 ${HEAD}`}>{lan ? 'On this PC and at home' : 'Running on this PC'}</h3>
+            <h3 className={`flex-1 ${HEAD}`}>{lan ? t('On this PC and at home') : t('Running on this PC')}</h3>
             <button
               type="button"
               onClick={() => discover(lan)}
               disabled={scanning}
-              title={scanning ? 'Searching…' : checkedAt ? `Search again (last checked ${new Date(checkedAt).toLocaleTimeString()})` : 'Search again'}
-              aria-label="Search again"
+              title={scanning ? t('Searching…') : checkedAt ? t('Search again (last checked {time})', { time: new Date(checkedAt).toLocaleTimeString(locale()) }) : t('Search again')}
+              aria-label={t('Search again')}
               className="flex size-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:cursor-default"
             >
               <RefreshCw className={`size-3.5 ${scanning ? 'animate-spin' : ''}`} aria-hidden />
@@ -94,10 +95,10 @@ export function DirectConnect({
           {servers.length === 0 ? (
             <p className="font-ui text-[11px] leading-snug text-muted">
               {scanning
-                ? 'Searching…'
+                ? t('Searching…')
                 : lan
-                  ? 'No DayZ server found on this PC or at home.'
-                  : 'No DayZ server running on this PC. To also search other computers at home, switch on Settings → Scan home network.'}
+                  ? t('No DayZ server found on this PC or at home.')
+                  : t('No DayZ server running on this PC. To also search other computers at home, switch on Settings → Scan home network.')}
             </p>
           ) : (
             <ul ref={glide.ref} {...glide.handlers} className="relative -mx-2">
@@ -126,14 +127,14 @@ function FoundServer({ server, onJoin }: { server: ServerDetails; onJoin: () => 
         <span className="block truncate font-mono text-[11px] text-muted">
           {server.host}:{server.port} · {server.players}/{server.maxPlayers}
           {server.map ? ` · ${server.map}` : ''}
-          {missing > 0 ? ` · ${missing} mod${missing === 1 ? '' : 's'} missing` : ''}
+          {missing > 0 ? ` · ${t('{n} mods missing', { n: missing })}` : ''}
         </span>
       </span>
-      {server.passwordProtected && <Badge tone="warn">Password</Badge>}
+      {server.passwordProtected && <Badge tone="warn">{t('Password')}</Badge>}
       {/* Same words as the details column's main button: missing mods download first. */}
       <Button type="button" variant="primary" onClick={onJoin}>
         <Play className="size-4" aria-hidden />
-        {missing > 0 ? 'Download & join' : 'Join server'}
+        {missing > 0 ? t('Download & join') : t('Join server')}
       </Button>
     </div>
   );
@@ -148,11 +149,11 @@ function LocalRow({ server, onPick }: { server: LocalServer; onPick: () => void 
           <span className="block truncate text-sm">{server.name}</span>
           <span className="block truncate font-mono text-[11px] text-muted">
             {server.address}
-            {server.answering ? ` · ${server.players}/${server.maxPlayers}${server.map ? ` · ${server.map}` : ''}` : ' · not answering yet'}
+            {server.answering ? ` · ${server.players}/${server.maxPlayers}${server.map ? ` · ${server.map}` : ''}` : ` · ${t('not answering yet')}`}
           </span>
         </span>
-        {server.source === 'lan' ? <Badge>LAN</Badge> : <Badge tone="accent">This PC</Badge>}
-        {server.passwordProtected && <Badge tone="warn">Password</Badge>}
+        {server.source === 'lan' ? <Badge>LAN</Badge> : <Badge tone="accent">{t('This PC')}</Badge>}
+        {server.passwordProtected && <Badge tone="warn">{t('Password')}</Badge>}
       </button>
     </li>
   );

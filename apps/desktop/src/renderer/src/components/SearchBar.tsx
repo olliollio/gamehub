@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Pin, PinOff, Search, X } from 'lucide-react';
 import { CloseButton } from './ui';
+import { t } from '../lib/i18n';
 
 /** A filter that is switched on, shown as a removable chip in the search bar. */
 export interface ActiveFilter {
@@ -93,8 +94,8 @@ export function SearchBar({
                 {f.label}
                 <button
                   type="button"
-                  title={`Remove “${f.label}”`}
-                  aria-label={`Remove filter ${f.label}`}
+                  title={t('Remove “{filter}”', { filter: f.label })}
+                  aria-label={t('Remove filter {filter}', { filter: f.label })}
                   onClick={f.clear}
                   className="flex size-4 items-center justify-center rounded-full hover:bg-accent/25"
                 >
@@ -108,17 +109,17 @@ export function SearchBar({
             onChange={(e) => onChange(e.target.value)}
             onFocus={() => setOpen(true)}
             onKeyDown={(e) => e.key === 'Enter' && input.current?.blur()}
-            placeholder={activeFilters.length > 0 && !pinned ? 'Search…' : pinned ? 'Search name or address' : 'Search or filter…'}
-            aria-label="Search servers"
+            placeholder={activeFilters.length > 0 && !pinned ? t('Search…') : pinned ? t('Search name or address') : t('Search or filter…')}
+            aria-label={t('Search servers')}
             aria-expanded={panelOpen}
             className="min-w-[10rem] flex-1 bg-transparent py-1 text-base text-ink outline-none placeholder:text-muted/70"
           />
           {!pinned && activeFilters.length > 1 && (
-            <button type="button" onClick={onClearAll} title="Remove all filters" className="rounded px-1.5 py-0.5 font-ui text-[11px] text-muted hover:text-ink">
-              Clear all
+            <button type="button" onClick={onClearAll} title={t('Remove all filters')} className="rounded px-1.5 py-0.5 font-ui text-[11px] text-muted hover:text-ink">
+              {t('Clear all')}
             </button>
           )}
-          <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-ui text-[10px] text-muted lg:inline-block" title="Ctrl+K focuses the search">
+          <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-ui text-[10px] text-muted lg:inline-block" title={t('Ctrl+K focuses the search')}>
             Ctrl K
           </kbd>
         </div>
@@ -129,13 +130,13 @@ export function SearchBar({
             setOpen(false);
           }}
           aria-pressed={pinned}
-          title={pinned ? 'Unpin filters: show them only when the search is open' : 'Pin filters: always show them under the search'}
+          title={pinned ? t('Unpin filters: show them only when the search is open') : t('Pin filters: always show them under the search')}
           className={`flex shrink-0 items-center gap-1.5 rounded-md px-4 font-ui text-[12px] transition-colors ${
             pinned ? 'bg-chip-on text-chip-text-on' : 'bg-panel text-muted hover:text-ink'
           }`}
         >
           {pinned ? <PinOff className="size-4" aria-hidden /> : <Pin className="size-4" aria-hidden />}
-          {pinned ? 'Unpin filters' : 'Pin filters'}
+          {pinned ? t('Unpin filters') : t('Pin filters')}
         </button>
         {actions}
       </div>
@@ -152,7 +153,7 @@ export function SearchBar({
             exit={{ height: 0, opacity: 0, overflow: 'hidden' }}
             transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
             role="region"
-            aria-label="Filters"
+            aria-label={t('Filters')}
           >
             <div className="search-panel relative mt-2 rounded-box border border-box-line bg-panel p-4">
               <CloseButton onClick={close} title="Close filters (Esc)" size="sm" className="absolute top-3 right-3 z-10" />

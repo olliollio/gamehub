@@ -905,6 +905,7 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         missing_bytes: missing.as_ref().and_then(|m| m.iter().map(|id| sizes.get(*id).copied()).sum()),
         dlcs: suspicion::required_dlcs(&q.info.keywords, q.dayz.as_ref().map(|d| d.dlc_flags).unwrap_or(0)).iter().map(|d| d.id.to_string()).collect(),
         suspect: previous.as_ref().map(|p| p.suspect.clone()).unwrap_or_default(),
+        region: previous.as_ref().and_then(|p| p.region.clone()),
         discord: previous.and_then(|p| p.discord),
         mod_ids,
         password_protected: Some(q.info.password_protected),

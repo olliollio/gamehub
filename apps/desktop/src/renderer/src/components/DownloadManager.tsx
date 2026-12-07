@@ -5,6 +5,7 @@ import { api, formatBytes } from '../lib/api';
 import { OPEN_DOWNLOADS_EVENT, formatEta, formatSpeed, modSize, percent } from '../lib/mod-format';
 import { AnimatePresence, motion } from 'motion/react';
 import { Badge, CloseButton } from './ui';
+import { t } from '../lib/i18n';
 
 const POLL_BUSY_MS = 1000;
 const POLL_IDLE_MS = 4000;
@@ -80,10 +81,10 @@ export function DownloadDock({ compact = false }: { compact?: boolean }) {
     const busy = open_.length > 0;
     const failed = view?.failed ?? 0;
     const tip = busy
-      ? [`Downloading ${overall}%`, current && (current.name ?? `Mod ${current.workshopId}`), left > 0 && `${formatBytes(left)} left`, eta !== null && `~${formatEta(eta)}`].filter(Boolean).join(' · ')
+      ? [t('Downloading {percent}%', { percent: overall }), current && (current.name ?? t('Mod {id}', { id: current.workshopId })), left > 0 && t('{size} left', { size: formatBytes(left) }), eta !== null && `~${formatEta(eta)}`].filter(Boolean).join(' · ')
       : failed > 0
-        ? `Downloads: ${failed} failed`
-        : 'Downloads';
+        ? t('Downloads: {n} failed', { n: failed })
+        : t('Downloads');
     // Only there once this session has downloads (queued, running, finished or failed); "Clear finished" hides it again.
     const show = items.length > 0 || failed > 0;
     return (
@@ -138,13 +139,13 @@ export function DownloadDock({ compact = false }: { compact?: boolean }) {
               ? 'group mb-3 w-full rounded-box bg-accent/10 p-3 text-left shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_35%,transparent)] transition-colors hover:bg-accent/15'
               : 'mb-3 w-full rounded-box border border-box-line bg-panel-2 px-3 py-2 text-left text-xs hover:bg-line'
           }
-          title="Open the download manager"
+          title={t('Open the download manager')}
         >
           {open_.length > 0 ? (
             <>
               <div className="flex items-center gap-1.5 font-mono text-[10px] tracking-wider text-accent uppercase">
                 <ArrowDownToLine className="size-3.5" strokeWidth={2.25} />
-                <span className="flex-1">Downloading</span>
+                <span className="flex-1">{t('Downloading')}</span>
                 {batch.count > 1 && (
                   <span className="text-muted">
                     {Math.min(batch.finished + 1, batch.count)}/{batch.count}
@@ -163,7 +164,7 @@ export function DownloadDock({ compact = false }: { compact?: boolean }) {
                 <div className="mt-2.5 min-w-0">
                   <div className="flex items-baseline gap-2 text-xs">
                     <span className="min-w-0 flex-1 truncate text-ink" title={current.name ?? current.workshopId}>
-                      {current.name ?? `Mod ${current.workshopId}`}
+                      {current.name ?? t('Mod {id}', { id: current.workshopId })}
                     </span>
                     {current.bytesTotal > 0 && batch.count > 1 && (
                       <span className="font-mono text-[11px] text-muted tabular-nums">{percent(current.bytesDone, current.bytesTotal)}%</span>
@@ -174,15 +175,15 @@ export function DownloadDock({ compact = false }: { compact?: boolean }) {
               )}
               {(left > 0 || eta !== null) && (
                 <div className="mt-2 font-mono text-[11px] text-muted tabular-nums">
-                  {[left > 0 && `${formatBytes(left)} left`, eta !== null && `~${formatEta(eta)}`].filter(Boolean).join(' · ')}
+                  {[left > 0 && t('{size} left', { size: formatBytes(left) }), eta !== null && `~${formatEta(eta)}`].filter(Boolean).join(' · ')}
                 </div>
               )}
             </>
           ) : (
             <div className="flex items-center gap-2">
               <ArrowDownToLine className="size-3.5 text-muted" aria-hidden />
-              <span className="flex-1 text-ink">Downloads</span>
-              {view && view.failed > 0 ? <Badge tone="bad">{view.failed} failed</Badge> : done > 0 ? <Badge tone="good">{done} done</Badge> : null}
+              <span className="flex-1 text-ink">{t('Downloads')}</span>
+              {view && view.failed > 0 ? <Badge tone="bad">{t('{n} failed', { n: view.failed })}</Badge> : done > 0 ? <Badge tone="good">{t('{n} done', { n: done })}</Badge> : null}
             </div>
           )}
         </button>
@@ -207,21 +208,21 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-scrim/40" onClick={onClose}>
-      <aside className="flex h-full w-[440px] max-w-full flex-col bg-panel shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Downloads">
+      <aside className="flex h-full w-[440px] max-w-full flex-col bg-panel shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Downloads')}>
         <header className="flex items-start gap-3 border-b border-line px-5 pt-5 pb-4">
           <div className="min-w-0 flex-1">
-            <h2 className="font-display text-lg font-semibold">Downloads</h2>
+            <h2 className="font-display text-lg font-semibold">{t('Downloads')}</h2>
             <p className="mt-0.5 font-ui text-[11px] tracking-wide text-muted uppercase tabular-nums">
               {running > 0
-                ? [`${running} in progress`, view.bytesRemaining > 0 && `${formatBytes(view.bytesRemaining)} left`, view.speed > 0 && formatSpeed(view.speed)].filter(Boolean).join(' · ')
-                : 'Nothing is downloading'}
+                ? [t('{n} in progress', { n: running }), view.bytesRemaining > 0 && t('{size} left', { size: formatBytes(view.bytesRemaining) }), view.speed > 0 && formatSpeed(view.speed)].filter(Boolean).join(' · ')
+                : t('Nothing is downloading')}
             </p>
           </div>
-          <CloseButton title="Close (Esc)" onClick={onClose} />
+          <CloseButton title={t('Close (Esc)')} onClick={onClose} />
         </header>
 
         {!view.steamReady && (
-          <p className="border-b border-line bg-warn/10 px-5 py-2 font-ui text-[13px] text-warn">Steam is not running. Downloads start once Steam is open.</p>
+          <p className="border-b border-line bg-warn/10 px-5 py-2 font-ui text-[13px] text-warn">{t('Steam is not running. Downloads start once Steam is open.')}</p>
         )}
 
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-4">
@@ -231,30 +232,30 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
                 <div className="min-w-0 flex-1">
                   <ItemTitle item={item} />
                 </div>
-                <IconButton title="Skip this mod" onClick={() => act('skip', item.workshopId)}>
+                <IconButton title={t('Skip this mod')} onClick={() => act('skip', item.workshopId)}>
                   <SkipForward className="size-4" />
                 </IconButton>
               </div>
               <ProgressBar value={percent(item.bytesDone, item.bytesTotal)} className="mt-2 h-2" glow />
               <div className="mt-2 flex flex-wrap items-center gap-x-3 font-ui text-[11px] text-muted tabular-nums">
                 <span className="text-ink">{item.bytesTotal > 0 ? `${percent(item.bytesDone, item.bytesTotal)}%` : ''}</span>
-                <span>{item.bytesTotal > 0 ? `${formatBytes(item.bytesDone)} / ${formatBytes(item.bytesTotal)}` : 'Waiting for Steam…'}</span>
+                <span>{item.bytesTotal > 0 ? `${formatBytes(item.bytesDone)} / ${formatBytes(item.bytesTotal)}` : t('Waiting for Steam…')}</span>
                 {item.speed > 0 && <span>{formatSpeed(item.speed)}</span>}
-                {item.etaSeconds !== null && <span>{formatEta(item.etaSeconds)} left</span>}
+                {item.etaSeconds !== null && <span>{t('{time} left', { time: formatEta(item.etaSeconds) })}</span>}
               </div>
             </div>
           ))}
 
           {waiting.length > 0 && (
-            <Section title="Waiting" count={waiting.length} action={<IconButton title="Clear the queue" onClick={() => act('clearQueue')}><ListX className="size-4" /></IconButton>}>
+            <Section title={t('Waiting')} count={waiting.length} action={<IconButton title={t('Clear the queue')} onClick={() => act('clearQueue')}><ListX className="size-4" /></IconButton>}>
               {waiting.map((item, index) => (
                 <Row key={item.workshopId} item={item}>
                   {index > 0 && !item.priority && (
-                    <IconButton title="Download next" onClick={() => act('prioritize', item.workshopId)}>
+                    <IconButton title={t('Download next')} onClick={() => act('prioritize', item.workshopId)}>
                       <ArrowUpToLine className="size-4" />
                     </IconButton>
                   )}
-                  <IconButton title="Remove from the queue" onClick={() => act('remove', item.workshopId)}>
+                  <IconButton title={t('Remove from the queue')} onClick={() => act('remove', item.workshopId)}>
                     <X className="size-4" />
                   </IconButton>
                 </Row>
@@ -264,16 +265,16 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
 
           {failed.length > 0 && (
             <Section
-              title="Failed"
+              title={t('Failed')}
               count={failed.length}
-              action={failed.length > 1 ? <IconButton title="Retry all" onClick={() => act('retryFailed')}><RotateCw className="size-4" /></IconButton> : null}
+              action={failed.length > 1 ? <IconButton title={t('Retry all')} onClick={() => act('retryFailed')}><RotateCw className="size-4" /></IconButton> : null}
             >
               {failed.map((item) => (
                 <Row key={item.workshopId} item={item} message={item.message} tone="bad">
-                  <IconButton title="Retry" onClick={() => act('retry', item.workshopId)}>
+                  <IconButton title={t('Retry')} onClick={() => act('retry', item.workshopId)}>
                     <RotateCw className="size-4" />
                   </IconButton>
-                  <IconButton title="Remove" onClick={() => act('remove', item.workshopId)}>
+                  <IconButton title={t('Remove')} onClick={() => act('remove', item.workshopId)}>
                     <X className="size-4" />
                   </IconButton>
                 </Row>
@@ -282,10 +283,10 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
           )}
 
           {finished.length > 0 && (
-            <Section title="Finished" count={finished.length} action={<IconButton title="Clear finished" onClick={() => act('clearFinished')}><ListX className="size-4" /></IconButton>}>
+            <Section title={t('Finished')} count={finished.length} action={<IconButton title={t('Clear finished')} onClick={() => act('clearFinished')}><ListX className="size-4" /></IconButton>}>
               {finished.map((item) => (
                 <Row key={item.workshopId} item={item} message={item.message} plain>
-                  {item.state === 'skipped' ? <Badge>Skipped</Badge> : <Badge tone="good">{item.kind === 'update' ? 'Updated' : 'Installed'}</Badge>}
+                  {item.state === 'skipped' ? <Badge>{t('Skipped')}</Badge> : <Badge tone="good">{item.kind === 'update' ? t('Updated') : t('Installed')}</Badge>}
                 </Row>
               ))}
             </Section>
@@ -294,7 +295,7 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
           {view.items.length === 0 && (
             <div className="flex flex-col items-center gap-3 py-16 text-center text-muted">
               <ArrowDownToLine className="size-8 opacity-40" aria-hidden />
-              <p className="font-ui text-[13px]">Mods you download or update show up here.</p>
+              <p className="font-ui text-[13px]">{t('Mods you download or update show up here.')}</p>
             </div>
           )}
         </div>
@@ -307,10 +308,10 @@ function ItemTitle({ item, plain = false }: { item: DownloadQueueItem; plain?: b
   return (
     <div className="flex min-w-0 items-center gap-2">
       <span className="min-w-0 flex-1 truncate text-sm font-medium" title={item.name ?? item.workshopId}>
-        {item.name ?? <span className="text-muted">Mod {item.workshopId}</span>}
+        {item.name ?? <span className="text-muted">{t('Mod {id}', { id: item.workshopId })}</span>}
       </span>
-      {!plain && item.priority && <Badge tone="accent">For join</Badge>}
-      {!plain && item.kind === 'update' && <Badge tone="warn">Update</Badge>}
+      {!plain && item.priority && <Badge tone="accent">{t('For join')}</Badge>}
+      {!plain && item.kind === 'update' && <Badge tone="warn">{t('Update')}</Badge>}
     </div>
   );
 }
