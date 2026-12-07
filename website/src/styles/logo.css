@@ -1,0 +1,81 @@
+/*
+ * GameHub logo animations (copied from the logo package, gamehub-logo/animations/gamehub-anim.css).
+ * Used by components/Logo.astro. Colours can be overridden per theme via the --gh-* variables.
+ */
+.gh-mark,.gh-lockup{--gh-seg:#e5e3da;--gh-acc:#a2b257;--gh-dim:#343a2a;--gh-glow:#d9ea8c;overflow:visible}
+.gh-seg path{fill:var(--gh-seg);--b:var(--gh-seg)}
+.gh-seg.gh-acc path,.gh-core path{fill:var(--gh-acc);--b:var(--gh-acc)}
+.gh-core{transform-box:fill-box;transform-origin:center}
+
+/* 1 Laden: gruenes Segment kreist (Server-Refresh) */
+.gh-loading .gh-seg path{animation:gh-run 1.2s linear infinite;animation-delay:calc((var(--k) - 6) * .2s)}
+.gh-loading .gh-core{animation:gh-breathe 1.2s ease-in-out infinite}
+@keyframes gh-run{0%{fill:var(--gh-acc)}55%,100%{fill:var(--gh-dim)}}
+@keyframes gh-breathe{50%{opacity:.7}}
+
+/* 1b Fortschritt: Segmente .on fuellen sich (Mod-Download) */
+.gh-progress .gh-seg path{fill:var(--gh-dim);transition:fill .35s}
+.gh-progress .gh-seg.on path{fill:var(--gh-acc)}
+.gh-progress.done .gh-core{animation:gh-pulse .6s ease-out}
+
+/* 2 Start-Splash: Kern ploppt, Segmente fliegen ein und rasten ein, Schriftzug folgt */
+.gh-splash .gh-core{animation:gh-pop .5s cubic-bezier(.3,1.7,.5,1) .05s both}
+.gh-splash .gh-seg{animation:gh-fly .7s cubic-bezier(.25,1.45,.45,1) both;animation-delay:calc(.3s + var(--i) * 80ms)}
+.gh-splash .gh-seg path{animation:gh-flash .5s ease-out 1.3s}
+.gh-splash .gh-mk{animation:gh-slide .8s cubic-bezier(.65,0,.25,1) 1.65s both}
+.gh-splash .gh-ltr{animation:gh-rise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(2s + var(--i) * 60ms)}
+@keyframes gh-pop{from{opacity:0;transform:scale(0)}to{opacity:1;transform:none}}
+@keyframes gh-fly{from{opacity:0;transform:translate(calc(var(--dx) * 120px),calc(var(--dy) * 120px)) rotate(calc(var(--dx) * 25deg))}45%{opacity:1}to{opacity:1;transform:none}}
+@keyframes gh-flash{from{fill:#fff}to{fill:var(--b)}}
+@keyframes gh-slide{from{transform:translateX(343px)}to{transform:none}}
+@keyframes gh-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* 3 Join: Segmente leuchten nacheinander gruen auf, Kern pulsiert */
+.gh-join .gh-seg path{animation:gh-lit 2.2s ease-out both;animation-delay:calc(var(--k) * 90ms)}
+.gh-join .gh-core{animation:gh-pulse 2.2s ease-out .45s both}
+.gh-join.gh-loop .gh-seg path,.gh-join.gh-loop .gh-core{animation-iteration-count:infinite;animation-duration:2.8s}
+@keyframes gh-lit{0%{fill:var(--b)}7%{fill:var(--gh-glow)}20%,68%{fill:var(--gh-acc)}100%{fill:var(--b)}}
+@keyframes gh-pulse{0%{transform:none}14%{transform:scale(1.22);filter:drop-shadow(0 0 14px var(--gh-acc))}35%,100%{transform:none;filter:none}}
+
+@media (prefers-reduced-motion:reduce){
+ .gh-splash *{animation-duration:.01s!important;animation-delay:0s!important}
+ .gh-loading .gh-seg path{animation-timing-function:steps(1)}
+ .gh-loading .gh-core,.gh-join .gh-core{animation:none}
+}
+
+/* 4 Reveal per Maske: Ring wird von sechs Sechseck-Outlines geschnitten, deren Strichstaerke schrumpft */
+.gh-rv .gh-ring{fill:var(--gh-seg)}.gh-rv .gh-ring.gh-acc{fill:var(--gh-acc)}
+.gh-reveal .gh-cut{animation:gh-cut 1.5s cubic-bezier(.25,.7,.2,1) .2s both}
+@keyframes gh-cut{from{stroke-width:100px}to{stroke-width:31.6px}}
+.gh-splash2 .gh-mk{animation:gh-slide .8s cubic-bezier(.65,0,.25,1) 1.7s both}
+.gh-splash2 .gh-ltr{animation:gh-rise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(2.05s + var(--i) * 60ms)}
+@media (prefers-reduced-motion:reduce){.gh-reveal *{animation-duration:.01s!important;animation-delay:0s!important}}
+/* Reveal-Farbe: alles startet beige, Gruen laeuft nach dem Aufbau einmal herum und bleibt oben rechts */
+.gh-reveal .gh-ring.gh-acc{animation:gh-show .25s ease-out 1.6s both}
+.gh-reveal .gh-wedge{animation:gh-orbit 1.4s step-end 1.6s both}
+@keyframes gh-show{from{opacity:0}to{opacity:1}}
+/* Ease-out in Schritten: Zeitpunkte nach 1-(1-t)^2, jedes Segment bleibt laenger stehen */
+@keyframes gh-orbit{0%{transform:rotate(0deg)}8.7%{transform:rotate(60deg)}18.4%{transform:rotate(120deg)}29.3%{transform:rotate(180deg)}42.3%{transform:rotate(240deg)}59.2%{transform:rotate(300deg)}100%{transform:rotate(360deg)}}
+.gh-splash2 .gh-mk{animation-delay:3.05s}
+.gh-splash2 .gh-ltr{animation-delay:calc(3.4s + var(--i) * 60ms)}
+
+/* Website nav logo: the mark assembles through the mask (stroke-width 100 -> 31.6, ends at 1.7 s),
+   the green segment sits top right from the start, then the mark slides left and the letters rise. */
+.gh-splash2.gh-fast .gh-wedge,
+.gh-splash2.gh-fast .gh-ring.gh-acc{animation:none}
+.gh-splash2.gh-fast .gh-mk{animation-name:gh-slide-w;animation-delay:1.7s}
+/* starts centred in the 909 wide lockup: (909 - 193) / 2 */
+@keyframes gh-slide-w{from{transform:translateX(358px)}to{transform:none}}
+.gh-splash2.gh-fast .gh-ltr{animation-delay:calc(2.05s + var(--i) * 60ms)}
+
+/* Website additions: the core pulses once when the footer logo is hovered. */
+.logo:hover .gh-mark .gh-core,
+.logo:focus-visible .gh-mark .gh-core {
+  animation: gh-pulse 0.9s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo:hover .gh-mark .gh-core,
+  .logo:focus-visible .gh-mark .gh-core {
+    animation: none;
+  }
+}

@@ -1,4 +1,6 @@
 ---
+import Logo from './Logo.astro';
+
 interface Props {
   big?: boolean;
 }
@@ -14,7 +16,7 @@ const api = import.meta.env.GAMEHUB_API_URL;
     </svg>
     Download for Windows
   </a>
-  <span class="meta" data-version>Checking the latest version…</span>
+  <span class="meta status"><Logo variant="loading" size={14} class="checking" /><span data-version>Checking the latest version…</span></span>
   <!-- GameHub is new and not yet code-signed, so browsers and Windows warn once. -->
   <span class="meta hint" data-download-hint hidden>
     New and not yet signed, so your browser or Windows may warn once. Chrome: open Downloads and choose
@@ -29,7 +31,10 @@ const api = import.meta.env.GAMEHUB_API_URL;
 
   const buttons = document.querySelectorAll<HTMLAnchorElement>('[data-download]');
   const labels = document.querySelectorAll<HTMLElement>('[data-version]');
-  const show = (text: string) => labels.forEach((l) => (l.textContent = text));
+  const show = (text: string) => {
+    labels.forEach((l) => (l.textContent = text));
+    document.querySelectorAll('.dl .checking').forEach((m) => m.remove());
+  };
 
   const api = buttons[0]?.dataset.api ?? '';
   fetch(`${api}/v1/app/latest`)
@@ -49,6 +54,11 @@ const api = import.meta.env.GAMEHUB_API_URL;
     display: flex;
     flex-direction: column;
     gap: 10px;
+  }
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
   }
   .hint {
     max-width: 38ch;

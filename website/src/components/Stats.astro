@@ -5,7 +5,7 @@
 const stats = [
   { value: 3.5, decimals: 1, prefix: '', suffix: 'K+', label: 'DayZ servers in the list' },
   { value: 16, decimals: 0, prefix: '', suffix: 'K+', label: 'Players online in the evening' },
-  { value: 0, decimals: 0, prefix: '€', suffix: '', label: 'Free. No account, no subscription' },
+  { value: 0, decimals: 0, prefix: '', suffix: '€', label: 'Free. No account, no subscription' },
 ];
 ---
 
@@ -33,13 +33,24 @@ const stats = [
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 48px 32px;
   }
+  /* Soft card per number, content centred */
   .stat {
-    padding-top: 28px;
-    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 3 / 2;
+    padding: 28px;
+    text-align: center;
+    background: rgb(231 229 220 / 0.03);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
   }
   .value {
     font-size: clamp(64px, 8vw, 136px);
     font-variant-numeric: tabular-nums;
+    /* centred here, so no optical pull to the left like the other display headings */
+    margin-inline-start: 0;
   }
   .affix {
     color: var(--accent);

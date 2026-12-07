@@ -1,10 +1,12 @@
 ---
+import Logo from './Logo.astro';
+
 const year = new Date().getFullYear();
 ---
 
 <footer class="footer">
   <div class="wrap inner">
-    <a class="logo" href="#top">GAME<span>HUB</span></a>
+    <a class="logo" href="#top" aria-label="GameHub, back to top"><Logo size={26} /><span class="word">GAME<span>HUB</span></span></a>
     <p class="meta">GameHub is not affiliated with Bohemia Interactive, Facepunch or Valve.</p>
     <p class="meta">© {year} GameHub</p>
   </div>
@@ -24,11 +26,14 @@ const year = new Date().getFullYear();
     gap: 16px;
   }
   .logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
     font: 700 22px/1 var(--font-display);
     letter-spacing: 0.025em;
     text-decoration: none;
   }
-  .logo span {
+  .word span {
     color: var(--accent);
   }
   p {
