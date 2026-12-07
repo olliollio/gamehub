@@ -8,67 +8,21 @@ import light from '../assets/shots/light-favorites.png';
 import eta from '../assets/shots/time-to-join.png';
 import friends from '../assets/shots/friends.png';
 
-const features = [
-  {
-    title: 'Every server. Filtered.',
-    text: 'Thousands of servers, sorted by players, with the ping of every one. Search, pick a map, a region, 1PP or 3PP, or servers that need a certain mod. Fake servers, bot farms and copycats are hidden, and a hover tells you why.',
-    tags: ['Map', 'Region', '1PP / 3PP', 'Needs mod', 'No fake servers'],
-    img: detail,
-    alt: 'Server list filtered to Livonia and servers that are not full, with the region menu open: EU, US East, US West, RU/CIS, Asia, Australia, South America and Africa, each with its number of servers.',
-  },
-  {
-    title: 'Mods, handled.',
-    text: 'GameHub knows which mods a server needs and which you already have. Missing or outdated ones download through Steam, with progress and time left. Fix all brings everything up to date, Clean up frees space, and after you play GameHub checks the mods you used and offers a repair if one is broken.',
-    tags: ['Steam Workshop', 'Fix all', 'Clean up', 'Repair'],
-    img: mods,
-    alt: 'Mods page: installed mods with status icons, size, last use and the servers they are used on. Two mods need an update; a download runs in the top bar at 33 %.',
-  },
-  {
-    title: 'Know when you are in.',
-    text: 'Every server in the list tells you how long until you can play: now, or the minutes its missing mods need. Open one and you see which mods, how big and about how long, measured on your own connection.',
-    tags: ['Time to join', 'Missing mods', 'Your speed'],
-    img: eta,
-    alt: 'Server list where every server shows how long until you can join, from "now" to a few minutes. The selected server needs 3 mods, 1.2 GB, about 3 minutes.',
-  },
-  {
-    title: 'One click to join.',
-    text: 'Press Join and DayZ starts with exactly the right mods, straight onto the server. Right before that, GameHub asks the server again: did its mods change, does it want a password, do you own the DLC it needs? Mods missing? Download & join gets them first and starts the game the moment they are ready.',
-    tags: ['Download & join', 'Live mod check', 'DLC check', 'Password'],
-    img: launch,
-    alt: 'Overlay "DayZ is loading" while DayZ starts and connects to the chosen server.',
-  },
-  {
-    title: 'Play with friends.',
-    text: 'Turn it on and the Friends tab shows which of your Steam friends play DayZ right now, and on which server. Pick their server and you join with the right mods. Want someone to join you? Share a link that shows up as a server card in Discord.',
-    tags: ['Friends tab', 'Share link', 'Opt-in'],
-    img: friends,
-    alt: 'Friends tab: the servers your Steam friends play on right now, with a friend count on each. The selected server shows "2 friends" and the mods still to download before joining them.',
-  },
-  {
-    title: 'Bring your servers.',
-    text: 'Coming from DZSA Launcher? GameHub finds it and imports your favourite and recently played servers. DZSA Launcher itself stays untouched.',
-    tags: ['DZSA import', 'Favourites', 'Notes'],
-    img: dzsa,
-    alt: 'Welcome dialog offering to import 42 favourite and 18 recently played servers from DZSA Launcher.',
-  },
-  {
-    title: 'Make it yours.',
-    text: 'Favourites, servers you played and Direct connect each have their own tab. Right-click a server for quick actions, keep a note on it, choose dark or light, and use GameHub in English, German, French, Spanish, Portuguese, Polish, Czech or Russian.',
-    tags: ['Favourites', 'Direct connect', '8 languages', 'Light / Dark'],
-    img: light,
-    alt: 'GameHub in the light theme: the Favorites tab with a right-click menu open on a server, offering to join, show details, remove it from favourites, copy the address or copy a share link.',
-  },
-];
+import Rich from './Rich.astro';
+import { textOf } from '../i18n';
+
+const t = textOf(Astro.url).features;
+// Screenshots in the order of the text items (features.items).
+const images = [detail, mods, eta, launch, friends, dzsa, light];
+const features = t.items.map((item, i) => ({ ...item, img: images[i]! }));
 ---
 
 <section class="features" id="features" data-features>
   <div class="track" data-features-track>
     <div class="intro panel">
-      <p class="eyebrow">What it does</p>
-      <h2 class="display big">
-        Built<br />for <span class="accent">the</span><br />grind.
-      </h2>
-      <p class="hint meta" aria-hidden="true">Scroll <span>→</span></p>
+      <p class="eyebrow">{t.eyebrow}</p>
+      <h2 class="display big"><Rich text={t.title} /></h2>
+      <p class="hint meta" aria-hidden="true">{t.scroll} <span>→</span></p>
     </div>
 
     {

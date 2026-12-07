@@ -1,54 +1,17 @@
 ---
 // Questions players ask before installing a launcher. Keep answers short and true for the current build.
-const faqs = [
-  {
-    q: 'Is GameHub free?',
-    a: 'Yes. Download it, use it, no subscription and no account.',
-  },
-  {
-    q: 'I use DZSA Launcher. Can I switch?',
-    a: 'Yes. On first start GameHub finds DZSA Launcher and offers to import your favourite and recently played servers. DZSA Launcher stays installed and unchanged, so you can use both.',
-  },
-  {
-    q: 'Where do the mods come from?',
-    a: 'From the Steam Workshop, through your own Steam. GameHub tells Steam which mods a server needs and waits until they are ready. Nothing is downloaded from anywhere else.',
-  },
-  {
-    q: 'Windows shows a warning when I install it. Is it safe?',
-    a: 'The installer is not code-signed yet, so Windows SmartScreen asks once before the first install ("More info", then "Run anyway"). Updates after that install without a prompt. Signing is on the list. Under \"Is it safe?\" you find the virus scan, the checksum and everything GameHub talks to.',
-  },
-  {
-    q: 'What do I need?',
-    a: 'Windows 10 or 11, Steam and DayZ. GameHub uses your existing installation.',
-  },
-  {
-    q: 'Can I join a server by IP, or one on my own PC?',
-    a: 'Yes. The Direct connect tab takes any address, and it finds DayZ servers running on your PC. If you allow it, it also looks in your home network.',
-  },
-  {
-    q: 'Can I see where my friends play?',
-    a: 'Yes, once you turn it on in Settings. GameHub reads your Steam friends from the Steam client on your PC and shows who plays DayZ and on which server. Nothing about your friends leaves your PC.',
-  },
-  {
-    q: 'Which languages does GameHub speak?',
-    a: 'English, German, French, Spanish, Portuguese (Brazil), Polish, Czech and Russian. It follows your Windows language, and the globe at the top right changes it.',
-  },
-  {
-    q: 'I run a server. How do I get listed?',
-    a: 'You do not have to do anything. Every public DayZ server that Steam knows about shows up in GameHub automatically.',
-  },
-  {
-    q: 'Which games are next?',
-    a: 'Rust is in development. Arma 3, Project Zomboid and ARK are planned.',
-  },
-];
+import Rich from './Rich.astro';
+import { textOf } from '../i18n';
+
+const t = textOf(Astro.url).faq;
+const faqs = t.items;
 ---
 
 <section class="faq" id="faq">
   <div class="wrap grid">
     <div class="head">
-      <p class="eyebrow" data-reveal>FAQ</p>
-      <h2 class="display title" data-reveal>Good<br /><span class="accent">questions.</span></h2>
+      <p class="eyebrow" data-reveal>{t.eyebrow}</p>
+      <h2 class="display title" data-reveal><Rich text={t.title} /></h2>
     </div>
     <div class="list" data-reveal>
       {

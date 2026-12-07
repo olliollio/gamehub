@@ -1,27 +1,27 @@
 ---
 import Logo from './Logo.astro';
+import { langOf, textOf } from '../i18n';
 
 interface Props {
   big?: boolean;
 }
 const { big = false } = Astro.props;
+const lang = langOf(Astro.url);
+const t = textOf(Astro.url).downloadButton;
 // The GameHub server: the same domain on the VPS, its own address elsewhere (see astro.config.mjs).
 const api = import.meta.env.GAMEHUB_API_URL;
 ---
 
 <div class="dl">
-  <a class:list={['btn', { 'btn--big': big }]} href={`${api}/download/windows`} data-download data-api={api} aria-disabled="true">
+  <a class:list={['btn', { 'btn--big': big }]} href={`${api}/download/windows`} data-download data-api={api} data-lang={lang} data-soon={t.comingSoon} data-version-text={t.version} aria-disabled="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"></path>
     </svg>
-    Download for Windows
+    {t.label}
   </a>
-  <span class="meta status"><Logo variant="loading" size={14} class="checking" /><span data-version>Checking the latest version…</span></span>
+  <span class="meta status"><Logo variant="loading" size={14} class="checking" /><span data-version>{t.checking}</span></span>
   <!-- GameHub is new and not yet code-signed, so browsers and Windows warn once. -->
-  <span class="meta hint" data-download-hint hidden>
-    New and not yet signed, so your browser or Windows may warn once. Chrome: open Downloads and choose
-    “Download anyway”. Windows: “More info” → “Run anyway”.
-  </span>
+  <span class="meta hint" data-download-hint hidden>{t.hint}</span>
 </div>
 
 <script>
@@ -36,17 +36,21 @@ const api = import.meta.env.GAMEHUB_API_URL;
     document.querySelectorAll('.dl .checking').forEach((m) => m.remove());
   };
 
-  const api = buttons[0]?.dataset.api ?? '';
+  const first = buttons[0];
+  const api = first?.dataset.api ?? '';
+  const soon = first?.dataset.soon ?? 'Coming soon · Windows 10 and 11';
+  const versionText = first?.dataset.versionText ?? 'Version {version}{date} · Windows 10 and 11';
+  const lang = first?.dataset.lang ?? 'en';
   fetch(`${api}/v1/app/latest`)
     .then((r) => (r.ok ? (r.json() as Promise<Release>) : null))
     .then((release) => {
-      if (!release?.version) return show('Coming soon · Windows 10 and 11');
+      if (!release?.version) return show(soon);
       buttons.forEach((b) => b.removeAttribute('aria-disabled'));
       document.querySelectorAll<HTMLElement>('[data-download-hint]').forEach((h) => (h.hidden = false));
-      const date = release.releaseDate ? ' · ' + new Date(release.releaseDate).toLocaleDateString() : '';
-      show(`Version ${release.version}${date} · Windows 10 and 11`);
+      const date = release.releaseDate ? ' · ' + new Date(release.releaseDate).toLocaleDateString(lang) : '';
+      show(versionText.replace('{version}', release.version).replace('{date}', date));
     })
-    .catch(() => show('Coming soon · Windows 10 and 11'));
+    .catch(() => show(soon));
 </script>
 
 <style>

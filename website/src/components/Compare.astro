@@ -4,42 +4,48 @@
  * Only write what is true and checked: comparisons with other products have to be fair.
  * Cell values: 'yes', 'no', 'partial', 'soon', or any short text that is shown as it is.
  */
-type Cell = 'yes' | 'no' | 'partial' | 'soon' | string;
+import Rich from './Rich.astro';
+import { textOf } from '../i18n';
+
+type Cell = 'yes' | 'no' | 'partial' | 'soon' | 'na' | string;
+const t = textOf(Astro.url).compare;
 
 const columns = [
-  { name: 'GameHub', short: 'GameHub', note: 'This one', us: true },
-  { name: 'DZSA Launcher', short: 'DZSA', note: 'Community launcher', us: false },
-  { name: 'DayZ Launcher', short: 'DayZ', note: 'Comes with the game', us: false },
+  { name: 'GameHub', short: 'GameHub', note: t.notes[0], us: true },
+  { name: 'DZSA Launcher', short: 'DZSA', note: t.notes[1], us: false },
+  { name: 'DayZ Launcher', short: 'DayZ', note: t.notes[2], us: false },
 ];
 
-const rows: { label: string; cells: [Cell, Cell, Cell] }[] = [
-  { label: 'All public DayZ servers in one list', cells: ['yes', 'yes', 'yes'] },
-  { label: 'Filter by map, 1PP / 3PP, ping and mods', cells: ['yes', 'yes', 'partial'] },
-  { label: 'Missing mods download before you join', cells: ['yes', 'yes', 'partial'] },
-  { label: 'Join with the right mods in one click', cells: ['yes', 'yes', 'partial'] },
-  { label: 'Clean up mods by size and last use', cells: ['yes', 'no', 'no'] },
-  { label: 'Queue info before you join', cells: ['yes', '?', 'no'] },
-  { label: 'Hides fake servers, and says why', cells: ['yes', '?', 'no'] },
-  { label: 'Notes on servers', cells: ['yes', 'no', 'no'] },
-  { label: 'Import favourites from DZSA Launcher', cells: ['yes', 'n/a', 'no'] },
-  { label: 'More games than DayZ', cells: ['soon', 'no', 'no'] },
-  { label: 'Free, no account', cells: ['yes', 'yes', 'yes'] },
+// One entry per row; the labels are in the text files (compare.rows), in the same order.
+const cells: [Cell, Cell, Cell][] = [
+  ['yes', 'yes', 'yes'],
+  ['yes', 'yes', 'partial'],
+  ['yes', 'yes', 'partial'],
+  ['yes', 'yes', 'partial'],
+  ['yes', 'no', 'no'],
+  ['yes', '?', 'no'],
+  ['yes', '?', 'no'],
+  ['yes', 'no', 'no'],
+  ['yes', 'na', 'no'],
+  ['soon', 'no', 'no'],
+  ['yes', 'yes', 'yes'],
 ];
+const rows = cells.map((c, i) => ({ label: t.rows[i]!, cells: c }));
 
-const words: Record<string, string> = { yes: 'Yes', no: 'No', partial: 'Partly', soon: 'Rust next' };
+const words: Record<string, string> = t.words;
 ---
 
 <section class="compare" id="compare">
   <div class="wrap">
-    <p class="eyebrow" data-reveal>Compare</p>
-    <h2 class="display title" data-reveal>Pick your<br /><span class="accent">launcher.</span></h2>
+    <p class="eyebrow" data-reveal>{t.eyebrow}</p>
+    <h2 class="display title" data-reveal><Rich text={t.title} /></h2>
 
     <div class="scroller" data-reveal>
       <table>
-        <caption class="sr-only">GameHub compared with DZSA Launcher and the official DayZ Launcher</caption>
+        <caption class="sr-only">{t.caption}</caption>
         <thead>
           <tr>
-            <th scope="col"><span class="sr-only">Feature</span></th>
+            <th scope="col"><span class="sr-only">{t.feature}</span></th>
             {
               columns.map((c) => (
                 <th scope="col" class:list={{ us: c.us }}>
@@ -78,7 +84,7 @@ const words: Record<string, string> = { yes: 'Yes', no: 'No', partial: 'Partly',
         </tbody>
       </table>
     </div>
-    <p class="fine meta" data-reveal>As of December 2026. "Partly" means it works, but not for every server or not every time. "?" means we could not check it for sure.</p>
+    <p class="fine meta" data-reveal>{t.fine}</p>
   </div>
 </section>
 
@@ -196,6 +202,7 @@ const words: Record<string, string> = { yes: 'Yes', no: 'No', partial: 'Partly',
   }
   .v-partial,
   .v-soon,
+  .v-na,
   .v-text {
     font: 500 12px/1 var(--font-ui);
     letter-spacing: 0.06em;
@@ -242,6 +249,7 @@ const words: Record<string, string> = { yes: 'Yes', no: 'No', partial: 'Partly',
     }
     .v-partial,
     .v-soon,
+    .v-na,
     .v-text {
       font-size: 10px;
       letter-spacing: 0.02em;

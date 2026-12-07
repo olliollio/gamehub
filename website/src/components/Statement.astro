@@ -1,14 +1,15 @@
 ---
 // A big sentence whose words light up one after another as you scroll past.
 // Words wrapped in *stars* are drawn in the accent colour.
-const text =
-  'No more hunting for mod lists. No more failed joins. Pick a server and *GameHub* *does* *the* *rest:* mods, updates, launch.';
+import { textOf } from '../i18n';
+const t = textOf(Astro.url).statement;
+const text = t.text;
 const words = text.split(' ').map((w) => ({ accent: w.startsWith('*'), text: w.replaceAll('*', '') }));
 ---
 
 <section class="statement" data-statement>
   <div class="wrap">
-    <p class="eyebrow">Why GameHub</p>
+    <p class="eyebrow">{t.eyebrow}</p>
     <p class="text">
       {
         words.map((w) => (

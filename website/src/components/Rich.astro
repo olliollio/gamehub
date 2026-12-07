@@ -1,0 +1,28 @@
+---
+/*
+ * A title from the text files: `|` starts a new line, `*words*` are drawn in the accent colour.
+ * Used inside the display headings, so the parent decides size and font.
+ */
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+const lines = text.split('|').map((line) =>
+  line.split(/(\*[^*]+\*)/).filter(Boolean).map((part) => ({ accent: part.startsWith('*'), text: part.replace(/^\*|\*$/g, '') })),
+);
+---
+
+{
+  lines.map((parts, i) => (
+    <>
+      {i > 0 && <br />}
+      {parts.map((p) => (p.accent ? <span class="accent">{p.text}</span> : p.text))}
+    </>
+  ))
+}
+
+<style>
+  .accent {
+    color: var(--accent);
+  }
+</style>

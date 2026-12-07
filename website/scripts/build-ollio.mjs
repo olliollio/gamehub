@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 
 const env = {
   ...process.env,
+  GAMEHUB_WEB_SITE: 'https://ollio.de',
   GAMEHUB_WEB_BASE: '/gamehub',
   GAMEHUB_API_URL: 'https://gamehub-api.ollio.de',
 };

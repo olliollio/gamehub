@@ -1,29 +1,16 @@
 ---
 // Why people can trust the app. Only list things that are true for the current build.
-const points = [
-  {
-    title: 'No account',
-    text: 'Install it and play. No sign-up, no login, no e-mail address.',
-  },
-  {
-    title: 'Your stuff stays home',
-    text: 'Favourites, notes, settings and your friends list stay on your own PC.',
-  },
-  {
-    title: 'Mods from Steam',
-    text: 'Mods come straight from the Steam Workshop, the same way DayZ itself gets them.',
-  },
-  {
-    title: 'Always up to date',
-    text: 'New versions download quietly in the background and install when you close GameHub.',
-  },
-];
+import Rich from './Rich.astro';
+import { textOf } from '../i18n';
+
+const t = textOf(Astro.url).trust;
+const points = t.points;
 ---
 
 <section class="trust">
   <div class="wrap">
-    <p class="eyebrow" data-reveal>Plays fair</p>
-    <h2 class="display title" data-reveal>No strings<br /><span class="accent">attached.</span></h2>
+    <p class="eyebrow" data-reveal>{t.eyebrow}</p>
+    <h2 class="display title" data-reveal><Rich text={t.title} /></h2>
     <ul class="cards">
       {
         points.map((p, i) => (
