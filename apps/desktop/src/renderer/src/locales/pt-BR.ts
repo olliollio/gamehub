@@ -517,4 +517,5 @@ export const ptBR: Dictionary = {
   "Server regions:": "Regiões dos servidores:",
   "Not found": "Não encontrado",
   "Found": "Encontrado",
+  "Close filters (Esc)": "Fechar filtros (Esc)",
 };

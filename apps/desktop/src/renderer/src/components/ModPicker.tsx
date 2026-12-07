@@ -91,7 +91,7 @@ export function ModPicker({ value, onChange, mods }: { value: string[]; onChange
         label={<span className={value ? '' : 'text-muted'}>{label}</span>}
         highlighted={value.length > 0}
         title={t('Only servers that use all of these mods')}
-        className="w-44"
+        className="min-w-44 max-w-72"
         onClear={value.length > 0 ? () => onChange([]) : undefined}
         clearTitle={t('Clear the mod filter')}
       />

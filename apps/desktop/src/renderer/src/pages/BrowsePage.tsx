@@ -711,24 +711,24 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       {/* In the search panel the close button sits top right: keep the dropdowns clear of it. */}
       <div className={`flex flex-wrap items-center gap-2 ${pinFilters ? '' : 'pr-9'}`}>
         <MapPicker value={map} onChange={setMap} groups={mapGroups} />
-        <Dropdown label={t('Perspective')} className="w-36" icon={Eye} value={perspective} onChange={setPerspective} options={opts<Perspective>([['all', msg('1PP + 3PP')], ['1PP', msg('1PP only')], ['3PP', msg('3PP only')]])} />
+        <Dropdown label={t('Perspective')} className="min-w-36 max-w-72" icon={Eye} value={perspective} onChange={setPerspective} options={opts<Perspective>([['all', msg('1PP + 3PP')], ['1PP', msg('1PP only')], ['3PP', msg('3PP only')]])} />
         <Dropdown
           label={t('Mods')}
           icon={PuzzleUpright}
           value={mods}
           onChange={setMods}
-          className="w-48"
+          className="min-w-48 max-w-72"
           options={opts<ModFilter>([
             ['all', msg('Modded + vanilla')],
             ['modded', msg('Modded')],
             ['vanilla', msg('Vanilla')],
           ])}
         />
-        <Dropdown label={t('Ping')} className="w-40" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
-        <Dropdown label={t('Players')} className="w-40" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
+        <Dropdown label={t('Ping')} className="min-w-40 max-w-72" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
+        <Dropdown label={t('Players')} className="min-w-40 max-w-72" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
         <Dropdown
           label={t('Region')}
-          className="w-40"
+          className="min-w-40 max-w-72"
           icon={MapPin}
           value={region}
           onChange={setRegion}

@@ -204,7 +204,7 @@ export function DropdownItem({
         {active && <motion.span layoutId="dropdown-highlight" transition={GLIDE} className="absolute inset-0 -z-10 rounded-dropdown-item bg-dropdown-highlight" aria-hidden />}
         {Icon && <Icon className={`relative size-4 shrink-0 ${selected ? '' : 'text-muted'}`} aria-hidden />}
         <span className="relative min-w-0 flex-1 truncate">{label}</span>
-        {meta !== undefined && <span className="relative shrink-0 text-xs text-muted tabular-nums">{meta}</span>}
+        {meta !== undefined && <span className="relative shrink-0 pl-3 text-xs text-muted tabular-nums">{meta}</span>}
         {/* The tick keeps its slot in plain lists (labels line up); next to a count it only shows when picked, so counts sit flush right. */}
         {(selected || meta === undefined) && <Check className={`relative size-4 shrink-0 ${selected ? '' : 'invisible'}`} aria-hidden />}
       </button>

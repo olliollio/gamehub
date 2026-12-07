@@ -67,7 +67,7 @@ export function MapPicker({ value, onChange, groups }: { value: string; onChange
 
   return (
     <div ref={root} className="relative">
-      <DropdownTrigger open={open} onToggle={() => setOpen((o) => !o)} icon={MapIcon} label={label} highlighted={value !== 'all'} title={t('Map')} className="w-40" />
+      <DropdownTrigger open={open} onToggle={() => setOpen((o) => !o)} icon={MapIcon} label={label} highlighted={value !== 'all'} title={t('Map')} className="min-w-40 max-w-72" />
       <DropdownPanel open={open} className="w-72" onKeyDown={(e) => listKeys(e, flat.length, setActive, () => flat[active] && pick(flat[active]!), () => setOpen(false))}>
         <DropdownSearch inputRef={input} value={query} onChange={setQuery} placeholder={t('Search map')} />
         <ul ref={list} role="listbox" aria-label={t('Maps')} className="max-h-80 overflow-y-auto p-1.5">
