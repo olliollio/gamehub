@@ -10,7 +10,7 @@ import { DzsaImport } from './components/DzsaImport';
 import { DamagedMods } from './components/DamagedMods';
 import { WhatsNew } from './components/WhatsNew';
 import { SetupHint } from './components/SetupCheck';
-import { UpdateHint } from './components/AppUpdate';
+import { UpdateHint, UpdatePrompt } from './components/AppUpdate';
 import { SideNav, type NavItem } from './components/SideNav';
 import { CompassNeedle } from './components/NavIcons';
 import { ThemeWelcome } from './components/ThemePicker';
@@ -130,6 +130,7 @@ export function App() {
       <ThemeWelcome />
       <DamagedMods />
       <WhatsNew />
+      <UpdatePrompt />
       <ContextMenuHost />
     </div>
   );

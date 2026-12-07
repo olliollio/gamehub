@@ -379,8 +379,9 @@ export interface GameHubApi {
 /**
  * GameHub's own updates. `downloading` covers "found a newer version"; it then downloads in
  * the background and becomes `ready`. A ready update installs on the next close at the latest.
+ * `installing`: GameHub is about to close for the installer and starts again by itself.
  */
-export type UpdateState = 'disabled' | 'idle' | 'checking' | 'up-to-date' | 'downloading' | 'ready' | 'error';
+export type UpdateState = 'disabled' | 'idle' | 'checking' | 'up-to-date' | 'downloading' | 'ready' | 'installing' | 'error';
 
 export interface UpdateStatus {
   state: UpdateState;
