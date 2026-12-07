@@ -35,6 +35,18 @@ describe('translations', () => {
     expect(all.has('Downloads')).toBe(true);
   });
 
+  it('has every plural form a language needs', () => {
+    // French, Spanish and Portuguese use 'many' only for millions; 'other' covers that.
+    const optional = (code: string, form: string) => form === 'many' && ['fr', 'es', 'pt-BR'].includes(code);
+    for (const lang of LANGUAGES) {
+      const forms = new Intl.PluralRules(lang.code).resolvedOptions().pluralCategories.filter((f) => !optional(lang.code, f));
+      const missing = Object.entries(lang.dict).flatMap(([key, text]) =>
+        typeof text === 'string' ? [] : forms.filter((f) => !(f in text)).map((f) => `${lang.code} ${f}: ${key}`),
+      );
+      expect(missing).toEqual([]);
+    }
+  });
+
   for (const lang of LANGUAGES.filter((l) => l.code !== 'en')) {
     it(`${lang.name} has every text`, () => {
       expect([...all].filter((k) => lang.dict[k] === undefined)).toEqual([]);
@@ -58,6 +70,8 @@ describe('language choice', () => {
     expect(pickLanguage(['de-AT', 'en-US']).code).toBe('de');
     expect(pickLanguage(['ja-JP']).code).toBe('en');
     expect(pickLanguage([]).code).toBe('en');
+    expect(pickLanguage(['pt-PT']).code).toBe('pt-BR');
+    expect(pickLanguage(['ru-RU']).code).toBe('ru');
   });
 
   it('fills places and plural forms in English', () => {

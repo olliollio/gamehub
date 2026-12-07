@@ -32,7 +32,7 @@ export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInpu
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-box border border-box-line bg-panel ${className}`}>{children}</section>;
+  return <section className={`on-panel rounded-box border border-box-line bg-panel ${className}`}>{children}</section>;
 }
 
 type Tone = 'good' | 'warn' | 'bad' | 'muted' | 'accent';
