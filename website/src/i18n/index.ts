@@ -5,10 +5,22 @@
  */
 import { en, type Text } from './en';
 import { de } from './de';
+import { fr } from './fr';
+import { es } from './es';
+import { ptBR } from './pt-BR';
+import { pl } from './pl';
+import { cs } from './cs';
+import { ru } from './ru';
 
 export const LANGUAGES = [
   { code: 'en', short: 'EN', name: 'English', text: en },
   { code: 'de', short: 'DE', name: 'Deutsch', text: de },
+  { code: 'fr', short: 'FR', name: 'Français', text: fr },
+  { code: 'es', short: 'ES', name: 'Español', text: es },
+  { code: 'pt-BR', short: 'PT', name: 'Português (Brasil)', text: ptBR },
+  { code: 'pl', short: 'PL', name: 'Polski', text: pl },
+  { code: 'cs', short: 'CS', name: 'Čeština', text: cs },
+  { code: 'ru', short: 'RU', name: 'Русский', text: ru },
 ] as const;
 
 export type Lang = (typeof LANGUAGES)[number]['code'];
