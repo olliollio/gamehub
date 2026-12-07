@@ -6,11 +6,17 @@
  * Fill these in for every new installer. While they are empty, the page says the values follow
  * with the first public installer instead of showing a broken link.
  */
-const VIRUSTOTAL_URL = ''; // e.g. https://www.virustotal.com/gui/file/<sha256>, once the installer was scanned
-const SHA256 = 'f4a5aded81a0cc3de0a721ec0314e2d944032355c06836501a4f0905186bc3e2'; // of GameHub-Setup-<version>.exe
-const SHA_VERSION = '0.1.2'; // the version the two values above belong to
-// What the scan shows, in plain words. Update it with every new installer (empty hides it).
-const SCAN_NOTE = '';
+const VIRUSTOTAL_URL = 'https://www.virustotal.com/gui/file/fa3ae87f1a29728a5168f91c405aeeda5cee83f7869307adb32d854c2a38f814';
+const SHA256 = 'fa3ae87f1a29728a5168f91c405aeeda5cee83f7869307adb32d854c2a38f814'; // of GameHub-Setup-<version>.exe
+const SHA_VERSION = '0.1.3'; // the version the values here belong to
+// Read from the VirusTotal report of SHA_VERSION. Only list big vendors the report shows as
+// "Undetected" (not "Timeout"), and name every engine that flags it. Update all of it per installer.
+const SCAN_DATE = '7 December 2026';
+const SCAN_FLAGGED = { count: 6, of: 47, names: 'Arctic Wolf, Deep Instinct, MaxSecure, SecureAge, Trapmine and the machine-learning engine of Sophos' };
+const SCAN_CLEAN = [
+  'Microsoft Defender', 'ESET', 'Malwarebytes', 'Norton (Symantec)', 'McAfee', 'Trend Micro',
+  'CrowdStrike', 'G DATA', 'Avira', 'WithSecure (F-Secure)', 'Fortinet', 'Palo Alto Networks',
+];
 
 const hosts = [
   { who: 'GameHub server', what: 'The server list and app updates. GameHub also shares the mod lists it reads from servers, so everyone sees them: only the server address and its mods, nothing about you.' },
@@ -44,14 +50,53 @@ const facts = [
           <span class="label meta">Virus scan</span>
           {
             VIRUSTOTAL_URL ? (
-              <a class="link" href={VIRUSTOTAL_URL} target="_blank" rel="noopener">
-                VirusTotal report{SHA_VERSION && ` for ${SHA_VERSION}`} <span aria-hidden="true">↗</span>
-              </a>
+              <>
+                <p class="clean-head">No detection by</p>
+                <ul class="clean">
+                  {SCAN_CLEAN.map((n) => (
+                    <li>{n}</li>
+                  ))}
+                </ul>
+                <p class="note">
+                  {SCAN_FLAGGED.count} of {SCAN_FLAGGED.of} scanners flag it: {SCAN_FLAGGED.names}. As of {SCAN_DATE}.{' '}
+                  <a class="link" href={VIRUSTOTAL_URL} target="_blank" rel="noopener">
+                    Full VirusTotal report for {SHA_VERSION} <span aria-hidden="true">↗</span>
+                  </a>
+                </p>
+                <details class="why">
+                  <summary>Why do a few scanners flag it?</summary>
+                  <div class="why-body">
+                    <p>
+                      These engines did not find a known virus. They guess with machine learning, from what a file looks like
+                      and what it does. A new game launcher hits three of their warning signs:
+                    </p>
+                    <ul>
+                      <li>
+                        <b>New and not signed yet.</b> The installer has no code signature and no history, so it has no
+                        reputation. Files signed by a known publisher are trusted much more.
+                      </li>
+                      <li>
+                        <b>A common installer type.</b> GameHub uses NSIS, a free installer that malware uses too, so some
+                        models distrust every NSIS installer.
+                      </li>
+                      <li>
+                        <b>Launcher behaviour.</b> GameHub starts other programs (Steam, DayZ), downloads files (mods,
+                        updates), asks many servers for their status and updates itself. To a model, that looks like a
+                        "dropper".
+                      </li>
+                    </ul>
+                    <p>
+                      The names give it away: "susgen" and "low.ml.score" mean "suspicious, generic" and "low
+                      machine-learning score", not a found virus. Microsoft Defender, built into Windows, and the other big
+                      names find nothing. To be sure you have the real file, compare the checksum below.
+                    </p>
+                  </div>
+                </details>
+              </>
             ) : (
               <span class="pending">The VirusTotal report for this version follows shortly.</span>
             )
           }
-          {SCAN_NOTE && VIRUSTOTAL_URL && <span class="note">{SCAN_NOTE}</span>}
         </div>
         <div class="row">
           <span class="label meta">SHA-256{SHA_VERSION && ` · ${SHA_VERSION}`}</span>
@@ -146,8 +191,73 @@ const facts = [
     text-decoration: underline;
   }
   .note {
+    margin: 4px 0 0;
     color: var(--muted);
     font-size: 15px;
+  }
+  .clean-head {
+    margin: 0;
+    color: var(--ink);
+    font-size: 15px;
+  }
+  .clean {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .clean li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    background: var(--panel-2);
+    font: 500 12px/1 var(--font-ui);
+    letter-spacing: 0.02em;
+  }
+  .clean li::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--good);
+  }
+  .why {
+    margin-top: 6px;
+    border-radius: var(--radius);
+    background: var(--panel-2);
+  }
+  .why summary {
+    padding: 12px 14px;
+    cursor: pointer;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .why summary:hover {
+    color: var(--accent);
+  }
+  .why-body {
+    padding: 0 14px 14px;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  .why-body p {
+    margin: 0 0 10px;
+  }
+  .why-body ul {
+    margin: 0 0 10px;
+    padding-left: 18px;
+  }
+  .why-body li {
+    margin-bottom: 6px;
+  }
+  .why-body b {
+    color: var(--ink);
+    font-weight: 600;
   }
   .pending {
     color: var(--muted);
