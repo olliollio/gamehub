@@ -12,8 +12,14 @@
  * Changing the language re-renders the whole interface (App remounts with the language as key),
  * so plain `t()` calls during render are always in the current language.
  */
+import { cs } from '../locales/cs';
 import { de } from '../locales/de';
 import { en } from '../locales/en';
+import { es } from '../locales/es';
+import { fr } from '../locales/fr';
+import { pl } from '../locales/pl';
+import { ptBR } from '../locales/pt-BR';
+import { ru } from '../locales/ru';
 
 /** A translation: plain text, or one text per plural form for texts with a count {n}. */
 export type Text = string | Partial<Record<Intl.LDMLPluralRule, string>>;
@@ -33,6 +39,12 @@ export interface Language {
 export const LANGUAGES: Language[] = [
   { code: 'en', short: 'EN', name: 'English', dict: en },
   { code: 'de', short: 'DE', name: 'Deutsch', dict: de },
+  { code: 'fr', short: 'FR', name: 'Français', dict: fr },
+  { code: 'es', short: 'ES', name: 'Español', dict: es },
+  { code: 'pt-BR', short: 'PT', name: 'Português (Brasil)', dict: ptBR },
+  { code: 'pl', short: 'PL', name: 'Polski', dict: pl },
+  { code: 'cs', short: 'CS', name: 'Čeština', dict: cs },
+  { code: 'ru', short: 'RU', name: 'Русский', dict: ru },
 ];
 
 const STORAGE_KEY = 'gamehub.language';

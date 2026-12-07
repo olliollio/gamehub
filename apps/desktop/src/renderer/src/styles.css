@@ -195,9 +195,9 @@ textarea {
     transform: translateX(300%);
   }
 }
-/* Inside the Browse search panel (bg-panel) the filter buttons get a lighter background,
-   otherwise they would blend into the panel. */
-.search-panel {
+/* On a panel (bg-panel: Browse search panel, Card) dropdown buttons and chips get a lighter
+   background, otherwise they would blend into the panel. */
+.on-panel {
   --color-dropdown-trigger: var(--color-panel-2);
   --color-dropdown-trigger-open: var(--color-line);
   --color-chip: var(--color-panel-2);
