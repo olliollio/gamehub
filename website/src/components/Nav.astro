@@ -78,6 +78,19 @@ const links = [
   document.addEventListener('click', (e) => {
     if (menu?.open && !menu.contains(e.target as Node)) menu.open = false;
   });
+
+  // Section links take more room in some languages ("Téléchargement", "Безопасность"). When they
+  // do not fit next to the logo, language menu and button, they hide, as on phones.
+  const header = document.querySelector<HTMLElement>('[data-nav]');
+  const inner = header?.querySelector<HTMLElement>('.nav-inner');
+  function fit() {
+    if (!header || !inner) return;
+    header.removeAttribute('data-tight');
+    if (inner.scrollWidth > inner.clientWidth + 1) header.setAttribute('data-tight', '');
+  }
+  fit();
+  addEventListener('resize', fit);
+  document.fonts?.ready.then(fit);
 </script>
 
 <style>
@@ -104,6 +117,11 @@ const links = [
     margin: 0 auto;
     padding: 0 var(--gutter);
   }
+  .logo,
+  .lang,
+  .nav-cta {
+    flex-shrink: 0;
+  }
   .logo {
     /* Logo mark plus GAMEHUB wordmark (Lockup.astro), plays the start splash once on load. */
     display: flex;
@@ -127,6 +145,7 @@ const links = [
     font: 500 13px/1 var(--font-ui);
     letter-spacing: 0.08em;
     text-transform: uppercase;
+    white-space: nowrap;
     text-decoration: none;
     color: var(--muted);
     transition: color 0.3s;
@@ -252,6 +271,12 @@ const links = [
       width: auto;
       height: 34px;
     }
+  }
+  .nav[data-tight] nav {
+    display: none;
+  }
+  .nav[data-tight] .lang {
+    margin-left: auto;
   }
   @media (max-width: 720px) {
     nav {

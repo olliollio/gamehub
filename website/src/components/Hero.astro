@@ -146,7 +146,9 @@ const lines = t.lines;
   .line {
     display: block;
     overflow: hidden;
-    /* room for descenders inside the mask */
+    /* room inside the mask for descenders, and above for accents on capitals (Á, Ź, Й) */
+    padding-top: 0.2em;
+    margin-top: -0.2em;
     padding-bottom: 0.04em;
   }
   .line > span {
