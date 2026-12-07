@@ -21,21 +21,21 @@ const features = [
     text: 'GameHub knows which mods a server needs and which you already have. Missing or outdated ones download through Steam, with progress and time left. Fix all brings everything up to date, Clean up frees space, and after you play GameHub checks the mods you used and offers a repair if one is broken.',
     tags: ['Steam Workshop', 'Fix all', 'Clean up', 'Repair'],
     img: mods,
-    alt: 'Mods page: installed mods with preview images, status icons, size, last use and the servers they are used on. One mod is downloading, others are waiting or need an update.',
+    alt: 'Mods page: installed mods with status icons, size, last use and the servers they are used on. Two mods need an update; a download runs in the top bar at 33 %.',
   },
   {
     title: 'Know when you are in.',
     text: 'Every server in the list tells you how long until you can play: now, or the minutes its missing mods need. Open one and you see which mods, how big and about how long, measured on your own connection.',
     tags: ['Time to join', 'Missing mods', 'Your speed'],
     img: eta,
-    alt: 'Server list where every server shows how long until you can join, from "now" to "7 min". The selected server needs 3 mods, 2.8 GB, about 6 minutes.',
+    alt: 'Server list where every server shows how long until you can join, from "now" to a few minutes. The selected server needs 3 mods, 1.2 GB, about 3 minutes.',
   },
   {
     title: 'One click to join.',
     text: 'Press Join and DayZ starts with exactly the right mods, straight onto the server. Right before that, GameHub asks the server again: did its mods change, does it want a password, do you own the DLC it needs? Mods missing? Download & join gets them first and starts the game the moment they are ready.',
     tags: ['Download & join', 'Live mod check', 'DLC check', 'Password'],
     img: launch,
-    alt: 'Overlay "Game is starting" while DayZ loads and connects to the chosen server.',
+    alt: 'Overlay "DayZ is loading" while DayZ starts and connects to the chosen server.',
   },
   {
     title: 'Play with friends.',
@@ -56,7 +56,7 @@ const features = [
     text: 'Favourites, servers you played and Direct connect each have their own tab. Right-click a server for quick actions, keep a note on it, choose dark or light, and use GameHub in English, German, French, Spanish, Portuguese, Polish, Czech or Russian.',
     tags: ['Favourites', 'Direct connect', '8 languages', 'Light / Dark'],
     img: light,
-    alt: 'GameHub in the light theme: the Favorites tab with a right-click menu open on a server, offering to join, show details, remove it from favourites, copy the address, copy a share link or open its Discord.',
+    alt: 'GameHub in the light theme: the Favorites tab with a right-click menu open on a server, offering to join, show details, remove it from favourites, copy the address or copy a share link.',
   },
 ];
 ---
@@ -115,7 +115,7 @@ const features = [
   }
   .big {
     margin-top: 24px;
-    font-size: clamp(72px, 13vw, 200px);
+    font-size: clamp(72px, 13vw, 175px);
   }
   .hint {
     display: none;
