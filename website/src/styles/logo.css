@@ -2,7 +2,7 @@
  * GameHub logo animations (copied from the logo package, gamehub-logo/animations/gamehub-anim.css).
  * Used by components/Logo.astro. Colours can be overridden per theme via the --gh-* variables.
  */
-.gh-mark,.gh-lockup{--gh-seg:#e5e3da;--gh-acc:#a2b257;--gh-dim:#343a2a;--gh-glow:#d9ea8c;overflow:visible}
+.gh-mark,.gh-lockup{--gh-seg:#e5e3da;--gh-acc:#b5c45a;--gh-dim:#343a2a;--gh-glow:#d9ea8c;overflow:visible}
 .gh-seg path{fill:var(--gh-seg);--b:var(--gh-seg)}
 .gh-seg.gh-acc path,.gh-core path{fill:var(--gh-acc);--b:var(--gh-acc)}
 .gh-core{transform-box:fill-box;transform-origin:center}
