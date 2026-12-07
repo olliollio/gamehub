@@ -97,10 +97,24 @@
   }
 }
 
-/* Reduced motion: the finished logo at once, no hover pulse. */
+/* 4 The game tiles in the top bar (GameBar.tsx) fade in one after another once the logo is done
+   (last letter up at 2.05 s + 6 x 60 ms + 0.55 s = 2.96 s). */
+.gh-tile-in {
+  animation: gh-tile-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(3s + var(--i, 0) * 150ms);
+}
+@keyframes gh-tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Reduced motion: the finished logo and the tiles at once, no hover pulse. */
 @media (prefers-reduced-motion: reduce) {
   .gh-brand,
-  .gh-brand * {
+  .gh-brand *,
+  .gh-tile-in {
     animation-duration: 0.01s !important;
     animation-delay: 0s !important;
   }

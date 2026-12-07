@@ -6,6 +6,7 @@ export const cs: Dictionary = {
   "Mods": "Mody",
   "Settings": "Nastavení",
   "Main": "Hlavní menu",
+  "Coming soon": "Již brzy",
   "GameHub {version} installs when you restart.": "GameHub {version} se nainstaluje po restartu.",
   "Update ready": "Aktualizace připravena",
   "Updates": "Aktualizace",

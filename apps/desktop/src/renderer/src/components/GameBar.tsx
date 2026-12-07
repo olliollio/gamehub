@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { GAME_IDS, GAMES } from '@gamehub/games';
 import type { GameId, GameMeta } from '../../../shared/ipc';
 import { t } from '../lib/i18n';
 import { BrandLogo } from './BrandLogo';
@@ -11,7 +12,11 @@ function GameLogo({ game }: { game: GameMeta }) {
   return <span className="font-brand text-[22px] leading-none font-bold tracking-wider uppercase">{game.name}</span>;
 }
 
-/** Top bar: GameHub logo (plays its start animation once) and one logo tile per game; the active game is outlined. */
+/**
+ * Top bar: GameHub logo (plays its start animation once) and one logo tile per game; the active game is outlined.
+ * Games GameHub knows but this build does not offer yet (`games` from the backend) show greyed out, "Coming soon".
+ * The tiles fade in one after another once the logo animation is done (gh-tile-in in BrandLogo.css).
+ */
 export function GameBar({ games, value, onChange, right }: { games: GameMeta[]; value: GameId; onChange: (g: GameId) => void; right?: ReactNode }) {
   return (
     <header className="flex shrink-0 items-center gap-8 pt-4 pr-5 pl-3">
@@ -21,7 +26,26 @@ export function GameBar({ games, value, onChange, right }: { games: GameMeta[]; 
         <BrandLogo markHeight={50} capHeight={22} markBox="var(--spacing-nav-tile)" gap="calc(var(--spacing) * 5)" />
       </div>
       <div role="tablist" aria-label={t('Game')} className="flex items-center gap-3">
-        {games.map((g) => {
+        {GAME_IDS.map((id, i) => {
+          const g = games.find((x) => x.id === id);
+          if (!g) {
+            const name = GAMES[id].name;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={false}
+                aria-disabled="true"
+                aria-label={`${name}, ${t('Coming soon')}`}
+                title={t('Coming soon')}
+                style={{ '--i': i } as CSSProperties}
+                className="gh-tile-in flex h-14 min-w-24 items-center justify-center rounded-box bg-panel px-5 text-muted opacity-45 outline-none"
+              >
+                <GameLogo game={GAMES[id]} />
+              </button>
+            );
+          }
           const active = g.id === value;
           return (
             <button
@@ -32,7 +56,8 @@ export function GameBar({ games, value, onChange, right }: { games: GameMeta[]; 
               aria-label={g.name}
               title={g.name}
               onClick={() => onChange(g.id)}
-              className={`flex h-14 min-w-24 items-center justify-center rounded-box px-5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
+              style={{ '--i': i } as CSSProperties}
+              className={`gh-tile-in flex h-14 min-w-24 items-center justify-center rounded-box px-5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
                 active ? 'bg-panel-2 text-ink shadow-[inset_0_0_0_1.5px_var(--color-accent)]' : 'bg-panel text-muted hover:bg-panel-2 hover:text-ink'
               }`}
             >
