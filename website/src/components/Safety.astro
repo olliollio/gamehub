@@ -6,15 +6,14 @@
  * Fill these in for every new installer. While they are empty, the page says the values follow
  * with the first public installer instead of showing a broken link.
  */
-const VIRUSTOTAL_URL = 'https://www.virustotal.com/gui/file/2416ad84b72045d4b8595e43c7e38ca3d663c160d93f58762e0f2fd50124fc03';
-const SHA256 = '2416ad84b72045d4b8595e43c7e38ca3d663c160d93f58762e0f2fd50124fc03'; // of GameHub-Setup-<version>.exe
-const SHA_VERSION = '0.1.0'; // the version the two values above belong to
+const VIRUSTOTAL_URL = ''; // e.g. https://www.virustotal.com/gui/file/<sha256>, once the installer was scanned
+const SHA256 = 'f4a5aded81a0cc3de0a721ec0314e2d944032355c06836501a4f0905186bc3e2'; // of GameHub-Setup-<version>.exe
+const SHA_VERSION = '0.1.2'; // the version the two values above belong to
 // What the scan shows, in plain words. Update it with every new installer (empty hides it).
-const SCAN_NOTE =
-  '4 of 69 scanners flag it, all small machine-learning or heuristic engines (Arctic Wolf, MaxSecure, SecureAge, Trapmine). The other scanners, the big names included, find nothing. This is common for new installers that are not code-signed yet.';
+const SCAN_NOTE = '';
 
 const hosts = [
-  { who: 'GameHub server', what: 'The server list and app updates.' },
+  { who: 'GameHub server', what: 'The server list and app updates. GameHub also shares the mod lists it reads from servers, so everyone sees them: only the server address and its mods, nothing about you.' },
   { who: 'Steam', what: 'Workshop mods, their details and preview images.' },
   { who: 'DayZ servers', what: 'Ping and player count, asked directly like the game does.' },
   {
@@ -49,7 +48,7 @@ const facts = [
                 VirusTotal report{SHA_VERSION && ` for ${SHA_VERSION}`} <span aria-hidden="true">↗</span>
               </a>
             ) : (
-              <span class="pending">The VirusTotal report follows with the first public installer.</span>
+              <span class="pending">The VirusTotal report for this version follows shortly.</span>
             )
           }
           {SCAN_NOTE && VIRUSTOTAL_URL && <span class="note">{SCAN_NOTE}</span>}
