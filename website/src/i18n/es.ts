@@ -82,8 +82,8 @@ export const es: Text = {
       },
       {
         title: 'A tu manera.',
-        text: 'Favoritos, servidores jugados y Conexión directa tienen cada uno su pestaña. Clic derecho en un servidor para acciones rápidas, apúntate una nota, elige oscuro o claro, y usa GameHub en inglés, alemán, francés, español, portugués, polaco, checo o ruso.',
-        tags: ['Favoritos', 'Conexión directa', '8 idiomas', 'Claro / Oscuro'],
+        text: 'Favoritos, servidores jugados y Conexión directa tienen cada uno su pestaña. Clic derecho en un servidor para acciones rápidas, apúntate una nota, elige oscuro o claro, y usa GameHub en inglés, alemán, francés, español, portugués, polaco, checo, ruso o ucraniano.',
+        tags: ['Favoritos', 'Conexión directa', '9 idiomas', 'Claro / Oscuro'],
         alt: 'GameHub con el tema claro: la pestaña Favoritos con un menú de clic derecho abierto sobre un servidor, para unirse, ver detalles, quitarlo de favoritos, copiar la dirección o copiar un enlace para compartir.',
       },
     ],
@@ -178,7 +178,7 @@ export const es: Text = {
       { q: '¿Qué necesito?', a: 'Windows 10 u 11, Steam y DayZ. GameHub usa tu instalación actual.' },
       { q: '¿Puedo entrar a un servidor por IP, o a uno en mi propio PC?', a: 'Sí. La pestaña Conexión directa acepta cualquier dirección y encuentra los servidores de DayZ que se ejecutan en tu PC. Si lo permites, también busca en tu red local.' },
       { q: '¿Puedo ver dónde juegan mis amigos?', a: 'Sí, cuando lo actives en Ajustes. GameHub lee tus amigos de Steam desde el cliente de Steam de tu PC y muestra quién juega a DayZ y en qué servidor. Nada sobre tus amigos sale de tu PC.' },
-      { q: '¿Qué idiomas habla GameHub?', a: 'Inglés, alemán, francés, español, portugués (Brasil), polaco, checo y ruso. Sigue el idioma de Windows, y el globo de arriba a la derecha lo cambia.' },
+      { q: '¿Qué idiomas habla GameHub?', a: 'Inglés, alemán, francés, español, portugués (Brasil), polaco, checo, ruso y ucraniano. Sigue el idioma de Windows, y el globo de arriba a la derecha lo cambia.' },
       { q: 'Tengo un servidor. ¿Cómo aparezco en la lista?', a: 'No tienes que hacer nada. Todo servidor público de DayZ que Steam conoce aparece automáticamente en GameHub.' },
       { q: '¿Qué juegos vienen después?', a: 'Rust está en desarrollo. Arma 3, Project Zomboid y ARK están previstos.' },
     ],
@@ -187,7 +187,7 @@ export const es: Text = {
     eyebrow: 'Gratis para Windows',
     titleA: '¿Listo',
     titleB: 'para jugar?',
-    facts: ['Descarga pequeña', 'Sin cuenta', 'Se actualiza en segundo plano', 'En 8 idiomas', 'Requiere Steam y DayZ'],
+    facts: ['Descarga pequeña', 'Sin cuenta', 'Se actualiza en segundo plano', 'En 9 idiomas', 'Requiere Steam y DayZ'],
   },
   footer: {
     disclaimer: 'GameHub no está afiliado a Bohemia Interactive, Facepunch ni Valve.',

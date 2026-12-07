@@ -20,6 +20,7 @@ import { fr } from '../locales/fr';
 import { pl } from '../locales/pl';
 import { ptBR } from '../locales/pt-BR';
 import { ru } from '../locales/ru';
+import { uk } from '../locales/uk';
 
 /** A translation: plain text, or one text per plural form for texts with a count {n}. */
 export type Text = string | Partial<Record<Intl.LDMLPluralRule, string>>;
@@ -45,6 +46,7 @@ export const LANGUAGES: Language[] = [
   { code: 'pl', short: 'PL', name: 'Polski', dict: pl },
   { code: 'cs', short: 'CS', name: 'Čeština', dict: cs },
   { code: 'ru', short: 'RU', name: 'Русский', dict: ru },
+  { code: 'uk', short: 'UA', name: 'Українська', dict: uk },
 ];
 
 const STORAGE_KEY = 'gamehub.language';
