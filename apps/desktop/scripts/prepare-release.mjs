@@ -4,7 +4,7 @@
 //
 // Run after `npm run dist:release` (needs TAURI_SIGNING_PRIVATE_KEY, and
 // GAMEHUB_RELEASE_API_URL so the address of the installer can be written into latest.json).
-// Optional: GAMEHUB_RELEASE_NOTES, a short text stored with the release.
+// Release notes ("What's new"): GAMEHUB_RELEASE_NOTES if set, otherwise release-notes/<version>.md.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,9 +32,13 @@ mkdirSync(outDir, { recursive: true });
 const file = `GameHub-Setup-${version}.exe`;
 copyFileSync(path.join(nsisDir, installer), path.join(outDir, file));
 
+const notesFile = path.join(root, 'release-notes', `${version}.md`);
+const notes = (process.env.GAMEHUB_RELEASE_NOTES ?? '').trim() || (existsSync(notesFile) ? readFileSync(notesFile, 'utf8').trim() : '');
+if (!notes) console.warn(`prepare-release: no release notes (add ${path.relative(root, notesFile)}), "What's new" stays empty.`);
+
 const latest = {
   version,
-  notes: process.env.GAMEHUB_RELEASE_NOTES ?? '',
+  notes,
   pub_date: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
   platforms: {
     'windows-x86_64': {
