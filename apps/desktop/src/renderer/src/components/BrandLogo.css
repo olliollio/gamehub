@@ -1,31 +1,33 @@
 /*
- * GameHub lockup animation (BrandLogo.tsx). Taken from the logo package via the website
+ * GameHub logo animation (BrandLogo.tsx). Taken from the logo package via the website
  * (website/src/styles/logo.css, the "gh-splash2 gh-fast" start splash), trimmed to what the app uses.
- * Colours come from the theme instead of the fixed logo colours, so the mark reads in light mode too.
+ * Colours come from the theme instead of the fixed logo colours, so the logo reads in light mode too.
  * Every animation runs once and ends; nothing loops.
  */
-.gh-lockup {
+.gh-brand {
   --gh-seg: var(--color-ink);
   --gh-acc: var(--color-accent);
-  overflow: visible;
-  display: block;
 }
-.gh-lockup .gh-ring,
-.gh-lockup .gh-ltr path {
+.gh-brand svg {
+  display: block;
+  overflow: visible;
+}
+.gh-brand .gh-ring,
+.gh-brand .gh-ltr path {
   fill: var(--gh-seg);
 }
-.gh-lockup .gh-ring.gh-acc,
-.gh-lockup .gh-ltr.gh-acc path,
-.gh-lockup .gh-core path {
+.gh-brand .gh-ring.gh-acc,
+.gh-brand .gh-ltr.gh-acc path,
+.gh-brand .gh-core path {
   fill: var(--gh-acc);
 }
-.gh-lockup .gh-core {
+.gh-brand .gh-core {
   transform-box: fill-box;
   transform-origin: center;
 }
 
 /* 1 The ring is cut into six segments: the cutting hexagon outlines shrink from 100 to 31.6 units (ends at 1.7 s). */
-.gh-reveal .gh-cut {
+.gh-brand .gh-cut {
   animation: gh-cut 1.5s cubic-bezier(0.25, 0.7, 0.2, 1) 0.2s both;
 }
 @keyframes gh-cut {
@@ -37,17 +39,29 @@
   }
 }
 
-/* 2 The mark starts centred in the 909 wide lockup ((909 - 193) / 2) and slides left, then the letters rise. */
-.gh-splash2.gh-fast .gh-mk {
-  animation: gh-slide-w 0.8s cubic-bezier(0.65, 0, 0.25, 1) 1.7s both;
+/* Layout from BrandLogo.tsx: the mark is centred in a box of --gh-box, the letters follow after --gh-gap. */
+.gh-brand .gh-markbox {
+  width: var(--gh-box);
 }
-.gh-splash2.gh-fast .gh-ltr {
+.gh-brand .gh-wordbox {
+  padding-left: var(--gh-gap);
+}
+
+/* 2 The mark starts in the middle of the whole logo and slides to its place, then the letters rise.
+   Middle of the logo minus middle of the mark box = (gap + word width) / 2. */
+.gh-brand {
+  --gh-from: calc((var(--gh-gap) + var(--gh-word)) / 2);
+}
+.gh-brand .gh-markbox {
+  animation: gh-slide-in 0.8s cubic-bezier(0.65, 0, 0.25, 1) 1.7s both;
+}
+.gh-brand .gh-ltr {
   animation: gh-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: calc(2.05s + var(--i) * 60ms);
 }
-@keyframes gh-slide-w {
+@keyframes gh-slide-in {
   from {
-    transform: translateX(358px);
+    transform: translateX(var(--gh-from));
   }
   to {
     transform: none;
@@ -65,7 +79,7 @@
 }
 
 /* 3 Pointing at the logo pulses the core once. */
-.gh-lockup:hover .gh-core {
+.gh-brand:hover .gh-core {
   animation: gh-pulse 0.9s ease-out;
 }
 @keyframes gh-pulse {
@@ -85,11 +99,12 @@
 
 /* Reduced motion: the finished logo at once, no hover pulse. */
 @media (prefers-reduced-motion: reduce) {
-  .gh-reveal * {
+  .gh-brand,
+  .gh-brand * {
     animation-duration: 0.01s !important;
     animation-delay: 0s !important;
   }
-  .gh-lockup:hover .gh-core {
+  .gh-brand:hover .gh-core {
     animation: none;
   }
 }
