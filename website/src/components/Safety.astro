@@ -1,4 +1,8 @@
 ---
+import Rich from './Rich.astro';
+import { textOf, fill } from '../i18n';
+
+const t = textOf(Astro.url).safety;
 /*
  * "Is it safe?": how to check the installer, and an honest list of everything GameHub talks to.
  * Only write what is true for the current build (checked in apps/desktop/src-tauri).
@@ -11,96 +15,62 @@ const SHA256 = 'fa3ae87f1a29728a5168f91c405aeeda5cee83f7869307adb32d854c2a38f814
 const SHA_VERSION = '0.1.3'; // the version the values here belong to
 // Read from the VirusTotal report of SHA_VERSION. Only list big vendors the report shows as
 // "Undetected" (not "Timeout"), and name every engine that flags it. Update all of it per installer.
-const SCAN_DATE = '7 December 2026';
-const SCAN_FLAGGED = { count: 6, of: 47, names: 'Arctic Wolf, Deep Instinct, MaxSecure, SecureAge, Trapmine and the machine-learning engine of Sophos' };
+// Texts of the scan (date, names) are in the language files (safety.*).
+const SCAN_COUNT = { count: 6, of: 47 };
 const SCAN_CLEAN = [
   'Microsoft Defender', 'ESET', 'Malwarebytes', 'Norton (Symantec)', 'McAfee', 'Trend Micro',
   'CrowdStrike', 'G DATA', 'Avira', 'WithSecure (F-Secure)', 'Fortinet', 'Palo Alto Networks',
 ];
 
-const hosts = [
-  { who: 'GameHub server', what: 'The server list and app updates. GameHub also shares the mod lists it reads from servers, so everyone sees them: only the server address and its mods, nothing about you.' },
-  { who: 'Steam', what: 'Workshop mods, their details and preview images.' },
-  { who: 'DayZ servers', what: 'Ping and player count, asked directly like the game does.' },
-  {
-    who: 'Cloudflare',
-    what: 'One quick speed test for the "time to join" estimate, only until a real mod download has been measured.',
-  },
-];
-
-const facts = [
-  { title: 'No account, no tracking', text: 'Nothing about you or your PC is sent anywhere. No analytics, no ads.' },
-  {
-    title: 'Not signed yet',
-    text: 'The installer is not code-signed yet, so Windows SmartScreen asks once ("More info", then "Run anyway"). It will be once GameHub leaves the test phase.',
-  },
-  { title: 'Easy to remove', text: 'Uninstall it like any other Windows app. Your DayZ and your mods stay as they are.' },
-];
+const hosts = t.hosts;
+const facts = t.facts;
 ---
 
 <section class="safety" id="safety">
   <div class="wrap">
-    <p class="eyebrow" data-reveal>Is it safe?</p>
-    <h2 class="display title" data-reveal>Check it<br /><span class="accent">yourself.</span></h2>
+    <p class="eyebrow" data-reveal>{t.eyebrow}</p>
+    <h2 class="display title" data-reveal><Rich text={t.title} /></h2>
 
     <div class="grid">
       <div class="panel check" data-reveal>
-        <h3>Check the installer</h3>
+        <h3>{t.checkTitle}</h3>
         <div class="row">
-          <span class="label meta">Virus scan</span>
+          <span class="label meta">{t.virusScan}</span>
           {
             VIRUSTOTAL_URL ? (
               <>
-                <p class="clean-head">No detection by</p>
+                <p class="clean-head">{t.cleanHead}</p>
                 <ul class="clean">
                   {SCAN_CLEAN.map((n) => (
                     <li>{n}</li>
                   ))}
                 </ul>
                 <p class="note">
-                  {SCAN_FLAGGED.count} of {SCAN_FLAGGED.of} scanners flag it: {SCAN_FLAGGED.names}. As of {SCAN_DATE}.{' '}
+                  {fill(t.flagged, { ...SCAN_COUNT, names: t.flaggedNames, date: t.scanDate })}{' '}
                   <a class="link" href={VIRUSTOTAL_URL} target="_blank" rel="noopener">
-                    Full VirusTotal report for {SHA_VERSION} <span aria-hidden="true">↗</span>
+                    {fill(t.report, { version: SHA_VERSION })} <span aria-hidden="true">↗</span>
                   </a>
                 </p>
                 <details class="why">
-                  <summary>Why do a few scanners flag it?</summary>
+                  <summary>{t.whyTitle}</summary>
                   <div class="why-body">
-                    <p>
-                      These engines did not find a known virus. They guess with machine learning, from what a file looks like
-                      and what it does. A new game launcher hits three of their warning signs:
-                    </p>
+                    <p>{t.whyIntro}</p>
                     <ul>
-                      <li>
-                        <b>New and not signed yet.</b> The installer has no code signature and no history, so it has no
-                        reputation. Files signed by a known publisher are trusted much more.
-                      </li>
-                      <li>
-                        <b>A common installer type.</b> GameHub uses NSIS, a free installer that malware uses too, so some
-                        models distrust every NSIS installer.
-                      </li>
-                      <li>
-                        <b>Launcher behaviour.</b> GameHub starts other programs (Steam, DayZ), downloads files (mods,
-                        updates), asks many servers for their status and updates itself. To a model, that looks like a
-                        "dropper".
-                      </li>
+                      {t.whyPoints.map((p) => (
+                        <li>
+                          <b>{p.b}</b> {p.t}
+                        </li>
+                      ))}
                     </ul>
+                    <p>{t.whyEnd}</p>
                     <p>
-                      The names give it away: "susgen" and "low.ml.score" mean "suspicious, generic" and "low
-                      machine-learning score", not a found virus. Microsoft Defender, built into Windows, and the other big
-                      names find nothing. To be sure you have the real file, compare the checksum below.
-                    </p>
-                    <p>
-                      <b>So why not sign it?</b> GameHub is a free hobby project in an early test phase, a test balloon.
-                      Signing costs about 10 € a month, and with the server and a domain of its own that is at least 20 € a
-                      month for something nobody pays for. Once it is clear that GameHub keeps going, the installer gets
-                      signed.
+                      <b>{t.whySign.b}</b> {t.whySign.t}
                     </p>
                   </div>
                 </details>
               </>
             ) : (
-              <span class="pending">The VirusTotal report for this version follows shortly.</span>
+              <span class="pending">{t.reportPending}</span>
             )
           }
         </div>
@@ -110,18 +80,17 @@ const facts = [
             SHA256 ? (
               <code class="hash">{SHA256}</code>
             ) : (
-              <span class="pending">The checksum follows with the first public installer.</span>
+              <span class="pending">{t.checksumPending}</span>
             )
           }
         </div>
         <p class="how">
-          Compare it with your download: open PowerShell in your Downloads folder and run
-          <code>Get-FileHash .\GameHub-Setup-*.exe</code>. Both values must match exactly.
+          {t.how.split('{cmd}')[0]}<code>Get-FileHash .\GameHub-Setup-*.exe</code>{t.how.split('{cmd}')[1]}
         </p>
       </div>
 
       <div class="panel talks" data-reveal>
-        <h3>Who GameHub talks to</h3>
+        <h3>{t.talksTitle}</h3>
         <ul>
           {
             hosts.map((h) => (
@@ -132,7 +101,7 @@ const facts = [
             ))
           }
         </ul>
-        <p class="how">That is all. Discord or Steam pages only open when you click them.</p>
+        <p class="how">{t.talksEnd}</p>
       </div>
     </div>
 

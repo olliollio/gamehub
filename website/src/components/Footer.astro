@@ -1,13 +1,16 @@
 ---
 import Logo from './Logo.astro';
+import { textOf } from '../i18n';
+
+const t = textOf(Astro.url);
 
 const year = new Date().getFullYear();
 ---
 
 <footer class="footer">
   <div class="wrap inner">
-    <a class="logo" href="#top" aria-label="GameHub, back to top"><Logo size={26} /><span class="word">GAME<span>HUB</span></span></a>
-    <p class="meta">GameHub is not affiliated with Bohemia Interactive, Facepunch or Valve.</p>
+    <a class="logo" href="#top" aria-label={t.nav.backToTop}><Logo size={26} /><span class="word">GAME<span>HUB</span></span></a>
+    <p class="meta">{t.footer.disclaimer}</p>
     <p class="meta">© {year} GameHub</p>
   </div>
 </footer>

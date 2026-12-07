@@ -1,0 +1,11 @@
+---
+// One start page per language besides English, e.g. /gamehub/de/ (list in src/i18n/index.ts).
+import Page from '../../components/Page.astro';
+import { LANGUAGES, DEFAULT_LANG } from '../../i18n';
+
+export function getStaticPaths() {
+  return LANGUAGES.filter((l) => l.code !== DEFAULT_LANG).map((l) => ({ params: { lang: l.code } }));
+}
+---
+
+<Page />

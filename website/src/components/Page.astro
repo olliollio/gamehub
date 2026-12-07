@@ -1,0 +1,43 @@
+---
+// The whole one-page site; index.astro (English) and [lang]/index.astro render it.
+import Base from '../layouts/Base.astro';
+import Nav from './Nav.astro';
+import Hero from './Hero.astro';
+import Marquee from './Marquee.astro';
+import Statement from './Statement.astro';
+import Features from './Features.astro';
+import Stats from './Stats.astro';
+import Compare from './Compare.astro';
+import Trust from './Trust.astro';
+import Safety from './Safety.astro';
+import Games from './Games.astro';
+import Faq from './Faq.astro';
+import Download from './Download.astro';
+import Footer from './Footer.astro';
+import { textOf } from '../i18n';
+
+const t = textOf(Astro.url);
+---
+
+<Base title={t.meta.title} description={t.meta.description}>
+  <Nav />
+  <main>
+    <Hero />
+    <Marquee />
+    <Statement />
+    <Features />
+    <Stats />
+    <Compare />
+    <Trust />
+    <Safety />
+    <Games />
+    <Faq />
+    <Download />
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import { initMotion } from '../scripts/motion';
+  initMotion();
+</script>

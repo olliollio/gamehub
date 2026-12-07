@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { LANGUAGES, DEFAULT_LANG, langOf, pathOf } from '../i18n';
 
 interface Props {
   title: string;
@@ -8,10 +9,15 @@ interface Props {
 const { title, description } = Astro.props;
 // The site may live in a folder (ollio.de/gamehub), so files are addressed from the base path.
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const lang = langOf(Astro.url);
+// Where each language lives, for search engines (hreflang) and the first-visit redirect below.
+const origin = Astro.site ?? Astro.url;
+const alternates = LANGUAGES.map((l) => ({ code: l.code, href: new URL(pathOf(l.code), origin).href, path: pathOf(l.code) }));
+const paths = Object.fromEntries(alternates.map((a) => [a.code, a.path]));
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -22,6 +28,32 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <link rel="canonical" href={new URL(pathOf(lang), origin).href} />
+    {alternates.map((a) => <link rel="alternate" hreflang={a.code} href={a.href} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL(pathOf(DEFAULT_LANG), origin).href} />
+    <!--
+      First visit only: open the page in the browser's language, if the site has it. The choice is
+      remembered, so the language menu (Nav.astro) and later visits are never overruled.
+    -->
+    <script is:inline define:vars={{ paths, lang }}>
+      try {
+        var key = 'gamehub.web.lang';
+        if (!localStorage.getItem(key)) {
+          var wanted = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+          var pick = 'en';
+          for (var i = 0; i < wanted.length; i++) {
+            var w = String(wanted[i]).toLowerCase();
+            var hit = Object.keys(paths).find(function (c) { return c.toLowerCase() === w; }) ||
+              Object.keys(paths).find(function (c) { return c.toLowerCase().split('-')[0] === w.split('-')[0]; });
+            if (hit) { pick = hit; break; }
+          }
+          localStorage.setItem(key, pick);
+          if (pick !== lang) location.replace(paths[pick] + location.hash);
+        }
+      } catch (e) {
+        // no storage: stay on this page
+      }
+    </script>
     <!--
       Runs before the page paints: marks the page for animations unless the visitor asked their
       system for less motion. Without this class (or without JavaScript) everything is simply visible.

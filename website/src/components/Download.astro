@@ -1,23 +1,22 @@
 ---
 import DownloadButton from './DownloadButton.astro';
+import { textOf } from '../i18n';
+
+const t = textOf(Astro.url).download;
 ---
 
 <section class="download" id="download" data-download-section>
   <div class="glow" aria-hidden="true" data-download-glow></div>
   <div class="wrap inner">
-    <p class="eyebrow" data-reveal>Free for Windows</p>
+    <p class="eyebrow" data-reveal>{t.eyebrow}</p>
     <h2 class="display title" data-download-title>
-      <span>Ready</span>
-      <span class="accent">to play?</span>
+      <span>{t.titleA}</span>
+      <span class="accent">{t.titleB}</span>
     </h2>
     <div class="cta" data-reveal>
       <DownloadButton big />
       <ul class="facts meta">
-        <li>Small download</li>
-        <li>No account needed</li>
-        <li>Updates itself in the background</li>
-        <li>In 8 languages</li>
-        <li>Steam and DayZ required</li>
+        {t.facts.map((f) => <li>{f}</li>)}
       </ul>
     </div>
   </div>

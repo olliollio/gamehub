@@ -2,8 +2,10 @@
 import { Image } from 'astro:assets';
 import browse from '../assets/shots/ohne-rahmen-browse.png';
 import DownloadButton from './DownloadButton.astro';
+import { textOf } from '../i18n';
 
-const lines = ['Find it.', 'Load it.', 'Play it.'];
+const t = textOf(Astro.url).hero;
+const lines = t.lines;
 ---
 
 <section class="hero" id="top">
@@ -14,12 +16,12 @@ const lines = ['Find it.', 'Load it.', 'Play it.'];
 
   <div class="wrap hero-head">
     <div class="top">
-      <p class="eyebrow" data-hero-fade>DayZ server browser &amp; mod launcher</p>
+      <p class="eyebrow" data-hero-fade>{t.eyebrow}</p>
       <!-- Placeholder numbers; later filled live from the server API -->
       <p class="live meta" data-hero-fade>
         <span class="dot" aria-hidden="true"></span>
-        <span><b>3,564</b> servers</span>
-        <span><b>16,308</b> players online</span>
+        <span><b>{t.servers.n}</b> {t.servers.label}</span>
+        <span><b>{t.players.n}</b> {t.players.label}</span>
       </p>
     </div>
     <h1 class="display hero-title" data-hero-title>
@@ -32,13 +34,10 @@ const lines = ['Find it.', 'Load it.', 'Play it.'];
       }
     </h1>
     <div class="hero-bottom">
-      <p class="lead" data-hero-fade>
-        Every populated DayZ server in one list. GameHub shows which mods a server needs and how long until you can join, gets them
-        through Steam and puts you in the game with one click.
-      </p>
+      <p class="lead" data-hero-fade>{t.lead}</p>
       <div class="cta" data-hero-fade>
         <DownloadButton />
-        <a class="btn btn--ghost" href="#features">See how it works</a>
+        <a class="btn btn--ghost" href="#features">{t.seeHow}</a>
       </div>
     </div>
   </div>
@@ -47,7 +46,7 @@ const lines = ['Find it.', 'Load it.', 'Play it.'];
     <div class="shot" data-hero-shot>
       <Image
         src={browse}
-        alt="GameHub server browser: search bar, tabs for all servers, favourites, played servers, friends and direct connect, the server list and the details of the selected server with its mods."
+        alt={t.alt}
         widths={[800, 1280, 1600]}
         sizes="(max-width: 1680px) 100vw, 1680px"
         loading="eager"

@@ -1,25 +1,26 @@
 ---
 import { Image } from 'astro:assets';
 import rust from '../assets/shots/rust-preview.png';
+import Rich from './Rich.astro';
+import { textOf } from '../i18n';
+
+const t = textOf(Astro.url).games;
 
 const games = [
-  { name: 'DayZ', state: 'Available', live: true },
-  { name: 'Rust', state: 'In development', live: false },
-  { name: 'Arma 3', state: 'Planned', live: false },
-  { name: 'Project Zomboid', state: 'Planned', live: false },
-  { name: 'ARK', state: 'Planned', live: false },
+  { name: 'DayZ', state: t.states.available, live: true },
+  { name: 'Rust', state: t.states.dev, live: false },
+  { name: 'Arma 3', state: t.states.planned, live: false },
+  { name: 'Project Zomboid', state: t.states.planned, live: false },
+  { name: 'ARK', state: t.states.planned, live: false },
 ];
 ---
 
 <section class="games" id="games">
   <div class="wrap">
     <div class="head">
-      <p class="eyebrow" data-reveal>More than one game</p>
-      <h2 class="display title" data-reveal>One hub.<br /><span class="accent">Many</span> worlds.</h2>
-      <p class="intro" data-reveal>
-        GameHub starts with DayZ, but it is built for every game that lives on community servers. Each game
-        gets its own filters, like wipe day and team size for Rust.
-      </p>
+      <p class="eyebrow" data-reveal>{t.eyebrow}</p>
+      <h2 class="display title" data-reveal><Rich text={t.title} /></h2>
+      <p class="intro" data-reveal>{t.intro}</p>
     </div>
 
     <div class="body">
@@ -38,12 +39,12 @@ const games = [
         <div class="frame" data-parallax>
           <Image
             src={rust}
-            alt="Preview of the Rust server list in GameHub with filters for wipe, team size, rate and region."
+            alt={t.alt}
             widths={[640, 1024, 1400]}
             sizes="(min-width: 1000px) 45vw, 100vw"
           />
         </div>
-        <figcaption class="meta">Rust in GameHub, early preview</figcaption>
+        <figcaption class="meta">{t.caption}</figcaption>
       </figure>
     </div>
   </div>

@@ -1,42 +1,6 @@
 ---
-import Base from '../layouts/Base.astro';
-import Nav from '../components/Nav.astro';
-import Hero from '../components/Hero.astro';
-import Marquee from '../components/Marquee.astro';
-import Statement from '../components/Statement.astro';
-import Features from '../components/Features.astro';
-import Stats from '../components/Stats.astro';
-import Compare from '../components/Compare.astro';
-import Trust from '../components/Trust.astro';
-import Safety from '../components/Safety.astro';
-import Games from '../components/Games.astro';
-import Faq from '../components/Faq.astro';
-import Download from '../components/Download.astro';
-import Footer from '../components/Footer.astro';
+// English start page (the base path). Other languages: [lang]/index.astro.
+import Page from '../components/Page.astro';
 ---
 
-<Base
-  title="GameHub – DayZ server browser and mod launcher"
-  description="Find DayZ servers, get their mods and join in one click. Free for Windows."
->
-  <Nav />
-  <main>
-    <Hero />
-    <Marquee />
-    <Statement />
-    <Features />
-    <Stats />
-    <Compare />
-    <Trust />
-    <Safety />
-    <Games />
-    <Faq />
-    <Download />
-  </main>
-  <Footer />
-</Base>
-
-<script>
-  import { initMotion } from '../scripts/motion';
-  initMotion();
-</script>
+<Page />
