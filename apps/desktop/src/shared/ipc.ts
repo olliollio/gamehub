@@ -398,6 +398,8 @@ export interface UpdateStatus {
 export const OPEN_REQUEST_EVENT = 'gamehub:open-request';
 /** Window event fired when mods of the last game looked damaged after DayZ closed. */
 export const DAMAGED_MODS_EVENT = 'gamehub:damaged-mods';
+/** Window event: the update status changed (checking, downloading, ready…); read getUpdateStatus(). */
+export const UPDATE_STATUS_EVENT = 'gamehub:update-status';
 
 export const API_METHODS = [
   'listGames',

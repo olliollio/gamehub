@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { UpdateStatus } from '../../../shared/ipc';
+import { UPDATE_STATUS_EVENT, type UpdateStatus } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { Badge, Button, Card, Spinner } from './ui';
 import { locale, t } from '../lib/i18n';
 
-/** Polls the update status; faster while something is happening. */
+/** Update status: read when the app reports a change, and polled as a fallback (faster while busy). */
 function useUpdateStatus(): [UpdateStatus | null, (s: UpdateStatus) => void] {
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const busy = status?.state === 'checking' || status?.state === 'downloading';
@@ -16,9 +16,12 @@ function useUpdateStatus(): [UpdateStatus | null, (s: UpdateStatus) => void] {
     };
     void tick();
     const timer = setInterval(tick, busy ? 1000 : 60_000);
+    const onChange = () => void tick();
+    window.addEventListener(UPDATE_STATUS_EVENT, onChange);
     return () => {
       alive = false;
       clearInterval(timer);
+      window.removeEventListener(UPDATE_STATUS_EVENT, onChange);
     };
   }, [busy]);
   return [status, setStatus];

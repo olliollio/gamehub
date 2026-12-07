@@ -6,7 +6,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { DAMAGED_MODS_EVENT, OPEN_REQUEST_EVENT, type GameHubApi } from './shared/ipc';
+import { DAMAGED_MODS_EVENT, OPEN_REQUEST_EVENT, UPDATE_STATUS_EVENT, type GameHubApi } from './shared/ipc';
 
 const api: GameHubApi = {
   listGames: () => invoke('list_games'),
@@ -75,3 +75,5 @@ Object.defineProperty(window, 'gamehub', { value: Object.freeze(api), writable: 
 void listen('open-request', () => window.dispatchEvent(new Event(OPEN_REQUEST_EVENT))).catch(() => undefined);
 // DayZ closed and mods it ran with look damaged: the interface asks takeDamagedMods() then.
 void listen('damaged-mods', () => window.dispatchEvent(new Event(DAMAGED_MODS_EVENT))).catch(() => undefined);
+// The update status changed: the update card and the sidebar note read it at once.
+void listen('update-status', () => window.dispatchEvent(new Event(UPDATE_STATUS_EVENT))).catch(() => undefined);
