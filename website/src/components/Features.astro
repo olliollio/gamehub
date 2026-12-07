@@ -6,19 +6,20 @@ import launch from '../assets/shots/launch-overlay.png';
 import dzsa from '../assets/shots/dzsa-welcome.png';
 import light from '../assets/shots/light-favorites.png';
 import eta from '../assets/shots/time-to-join.png';
+import friends from '../assets/shots/friends.png';
 
 const features = [
   {
     title: 'Every server. Filtered.',
-    text: 'Thousands of servers, sorted by players, with the ping of every one. Search, pick a map, 1PP or 3PP, or tap a filter like Ready to play, Not full or Fresh wipe. Open a server to see its mods, queue, wipe and time of day at a glance.',
-    tags: ['Map', '1PP / 3PP', 'Ping', 'Ready to play', 'Fresh wipe'],
+    text: 'Thousands of servers, sorted by players, with the ping of every one. Search, pick a map, a region, 1PP or 3PP, or servers that need a certain mod. Fake servers, bot farms and copycats are hidden, and a hover tells you why.',
+    tags: ['Map', 'Region', '1PP / 3PP', 'Needs mod', 'No fake servers'],
     img: detail,
-    alt: 'Server list filtered to Livonia and servers that are not full, next to the details of one server: its mods with size and status, and what still needs to download before joining.',
+    alt: 'Server list filtered to Livonia and servers that are not full, with the region menu open: EU, US East, US West, RU/CIS, Asia, Australia, South America and Africa, each with its number of servers.',
   },
   {
     title: 'Mods, handled.',
-    text: 'GameHub knows which mods a server needs and which you already have. Missing or outdated ones download through Steam, with progress and time left. Fix all brings everything up to date, and Clean up frees space while it keeps your maps and the mods of servers you play.',
-    tags: ['Steam Workshop', 'Fix all', 'Clean up', 'Download queue'],
+    text: 'GameHub knows which mods a server needs and which you already have. Missing or outdated ones download through Steam, with progress and time left. Fix all brings everything up to date, Clean up frees space, and after you play GameHub checks the mods you used and offers a repair if one is broken.',
+    tags: ['Steam Workshop', 'Fix all', 'Clean up', 'Repair'],
     img: mods,
     alt: 'Mods page: installed mods with preview images, status icons, size, last use and the servers they are used on. One mod is downloading, others are waiting or need an update.',
   },
@@ -31,10 +32,17 @@ const features = [
   },
   {
     title: 'One click to join.',
-    text: 'Press Join and DayZ starts with exactly the right mods, straight onto the server. Mods missing? Download & join gets them first and starts the game the moment they are ready. No launch parameters, no copy and paste.',
-    tags: ['Download & join', 'Right mods', 'Queue info'],
+    text: 'Press Join and DayZ starts with exactly the right mods, straight onto the server. Right before that, GameHub asks the server again: did its mods change, does it want a password, do you own the DLC it needs? Mods missing? Download & join gets them first and starts the game the moment they are ready.',
+    tags: ['Download & join', 'Live mod check', 'DLC check', 'Password'],
     img: launch,
     alt: 'Overlay "Game is starting" while DayZ loads and connects to the chosen server.',
+  },
+  {
+    title: 'Play with friends.',
+    text: 'Turn it on and the Friends tab shows which of your Steam friends play DayZ right now, and on which server. Pick their server and you join with the right mods. Want someone to join you? Share a link that shows up as a server card in Discord.',
+    tags: ['Friends tab', 'Share link', 'Opt-in'],
+    img: friends,
+    alt: 'Friends tab: the servers your Steam friends play on right now, with a friend count on each. The selected server shows "2 friends" and the mods still to download before joining them.',
   },
   {
     title: 'Bring your servers.',
@@ -45,10 +53,10 @@ const features = [
   },
   {
     title: 'Make it yours.',
-    text: 'Favourites, servers you played and Direct connect each have their own tab. Right-click a server for quick actions, keep a note on it, and choose dark, light or whatever Windows uses.',
-    tags: ['Favourites', 'Direct connect', 'Right-click menu', 'Light / Dark'],
+    text: 'Favourites, servers you played and Direct connect each have their own tab. Right-click a server for quick actions, keep a note on it, choose dark or light, and use GameHub in English, German, French, Spanish, Portuguese, Polish, Czech or Russian.',
+    tags: ['Favourites', 'Direct connect', '8 languages', 'Light / Dark'],
     img: light,
-    alt: 'GameHub in the light theme: the Favorites tab with a right-click menu open on a server, offering to join, show details, remove it from favourites, copy the address or open its Discord.',
+    alt: 'GameHub in the light theme: the Favorites tab with a right-click menu open on a server, offering to join, show details, remove it from favourites, copy the address, copy a share link or open its Discord.',
   },
 ];
 ---
