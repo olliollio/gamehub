@@ -16,6 +16,7 @@ import { api } from '../lib/api';
 import { Badge, Button, Card, CloseButton, Notice, Spinner, Toggle } from '../components/ui';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { SortArrows } from '../components/SortHeader';
+import { t } from '../lib/i18n';
 
 /**
  * Rust server browser (prepared, development builds only for now). Same look as the DayZ
@@ -202,7 +203,7 @@ export function RustBrowsePage() {
           onChange={(e) => setSearch(e.target.value)}
           className="min-w-0 flex-1 rounded-md border border-line bg-field px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
         />
-        <Button variant="primary" onClick={load} disabled={loading} title="Reload server list">
+        <Button variant="primary" onClick={load} disabled={loading} title={t('Reload server list')}>
           {loading ? <Spinner /> : 'Reload'}
         </Button>
       </div>

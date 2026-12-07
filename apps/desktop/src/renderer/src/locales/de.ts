@@ -517,4 +517,5 @@ export const de: Dictionary = {
   "Server regions:": "Serverregionen:",
   "Not found": "Nicht gefunden",
   "Found": "Gefunden",
+  "Close filters (Esc)": "Filter schließen (Esc)",
 };
