@@ -6,6 +6,7 @@ export const ru: Dictionary = {
   "Mods": "Моды",
   "Settings": "Настройки",
   "Main": "Главное меню",
+  "Coming soon": "Скоро",
   "GameHub {version} installs when you restart.": "GameHub {version} установится при перезапуске.",
   "Update ready": "Обновление готово",
   "Updates": "Обновления",

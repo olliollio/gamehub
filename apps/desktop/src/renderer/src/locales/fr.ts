@@ -6,6 +6,7 @@ export const fr: Dictionary = {
   "Mods": "Mods",
   "Settings": "Paramètres",
   "Main": "Menu principal",
+  "Coming soon": "Bientôt disponible",
   "GameHub {version} installs when you restart.": "GameHub {version} s’installera au redémarrage.",
   "Update ready": "Mise à jour prête",
   "Updates": "Mises à jour",

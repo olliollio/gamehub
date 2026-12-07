@@ -6,6 +6,7 @@ export const ptBR: Dictionary = {
   "Mods": "Mods",
   "Settings": "Configurações",
   "Main": "Menu principal",
+  "Coming soon": "Em breve",
   "GameHub {version} installs when you restart.": "O GameHub {version} será instalado ao reiniciar.",
   "Update ready": "Atualização pronta",
   "Updates": "Atualizações",
