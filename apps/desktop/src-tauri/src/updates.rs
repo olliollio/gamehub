@@ -10,11 +10,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-/// First check shortly after start, so it does not compete with the server list.
-const FIRST_CHECK: Duration = Duration::from_secs(30);
+/// First check right after start: latest.json is tiny, and players open GameHub expecting to see
+/// a new version at once (30 s was long enough for them to give up and press the button).
+const FIRST_CHECK: Duration = Duration::from_secs(3);
+/// Event that tells the interface the update status changed (no waiting for its next poll).
+pub const STATUS_EVENT: &str = "update-status";
 /// Then every hour for people who leave GameHub open (latest.json is a tiny file).
 const CHECK_EVERY: Duration = Duration::from_secs(60 * 60);
 
@@ -92,6 +95,12 @@ impl AppUpdates {
 
     /// Checks now and downloads a newer version. Returns the status after the check.
     pub async fn check(&self, app: &AppHandle) -> UpdateStatus {
+        let status = self.check_and_download(app).await;
+        let _ = app.emit(STATUS_EVENT, ());
+        status
+    }
+
+    async fn check_and_download(&self, app: &AppHandle) -> UpdateStatus {
         let Some(feed) = self.feed.clone() else { return self.get() };
         {
             let mut s = self.status.lock().unwrap_or_else(|e| e.into_inner());
@@ -126,6 +135,7 @@ impl AppUpdates {
             s.percent = Some(0);
             s.checked_at = Some(now_ms());
         });
+        let _ = app.emit(STATUS_EVENT, ());
         let mut done: u64 = 0;
         // download() also checks the signature: a damaged or forged file never gets this far.
         let bytes = update
