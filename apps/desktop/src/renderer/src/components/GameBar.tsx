@@ -9,7 +9,9 @@ import { BrandLogo } from './BrandLogo';
  * not the games' own logos: those are trademarks of their makers.
  */
 function GameLogo({ game }: { game: GameMeta }) {
-  return <span className="font-brand text-[22px] leading-none font-bold tracking-wider uppercase">{game.name}</span>;
+  // text-box trims the line to cap height and baseline, so the capitals sit in the optical middle of the tile
+  // (Olli, 2026-12-07). WebView2 is current Chromium (text-box since 133); older engines ignore it.
+  return <span className="font-brand text-[22px] leading-none font-bold tracking-wider uppercase [text-box:trim-both_cap_alphabetic]">{game.name}</span>;
 }
 
 /**
