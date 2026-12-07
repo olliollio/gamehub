@@ -3,7 +3,9 @@
 //! Installed builds look at `<server list address>/updates/win/latest.json` shortly after start
 //! and then every hour. A newer version downloads quietly; every download is checked against
 //! the minisign signature in latest.json with the public key in tauri.conf.json before it runs.
-//! It installs when the player presses "Restart to update", or at the latest when GameHub closes.
+//! An update found right after start installs at once (GameHub restarts within seconds, like
+//! Discord), unless DayZ runs or something is busy. One found later waits for "Restart now", or
+//! installs when GameHub closes.
 
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -24,7 +26,7 @@ const CHECK_EVERY: Duration = Duration::from_secs(60 * 60);
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateStatus {
-    /// disabled | idle | checking | up-to-date | downloading | ready | error
+    /// disabled | idle | checking | up-to-date | downloading | ready | installing | error
     pub state: &'static str,
     pub current_version: String,
     pub version: Option<String>,
@@ -104,7 +106,7 @@ impl AppUpdates {
         let Some(feed) = self.feed.clone() else { return self.get() };
         {
             let mut s = self.status.lock().unwrap_or_else(|e| e.into_inner());
-            if matches!(s.state, "checking" | "downloading" | "ready") {
+            if matches!(s.state, "checking" | "downloading" | "ready" | "installing") {
                 return s.clone();
             }
             s.state = "checking";
@@ -177,6 +179,7 @@ impl AppUpdates {
     pub fn install(&self, restart: bool) -> bool {
         let Some((update, bytes)) = self.ready.lock().unwrap_or_else(|e| e.into_inner()).take() else { return false };
         log::info!("[Update] installing {}", update.version);
+        self.patch(|s| s.state = "installing");
         let notes = update.body.as_deref().map(str::trim).unwrap_or_default();
         if !notes.is_empty() {
             let whats_new = WhatsNew { version: update.version.clone(), notes: notes.chars().take(4000).collect() };
@@ -217,9 +220,14 @@ impl AppUpdates {
     }
 }
 
+/// How long the interface shows "Updating GameHub…" before the installer takes over.
+const INSTALL_NOTICE: Duration = Duration::from_millis(1500);
+
 /// Background schedule. `hold`: scheduled checks (and with them the download) are skipped while
 /// it returns true, i.e. while DayZ runs; `catch_up` runs them once the game has closed.
-pub fn start(app: AppHandle, hold: impl Fn(&AppHandle) -> bool + Send + 'static) {
+/// `busy`: a restart now would cut something off (a game starting, mods downloading); an update
+/// found by the first check then waits like one found later.
+pub fn start(app: AppHandle, hold: impl Fn(&AppHandle) -> bool + Send + 'static, busy: impl Fn(&AppHandle) -> bool + Send + 'static) {
     use tauri::Manager;
     let status = app.state::<crate::AppState>().app_updates.get();
     if !app.state::<crate::AppState>().app_updates.enabled() {
@@ -229,14 +237,29 @@ pub fn start(app: AppHandle, hold: impl Fn(&AppHandle) -> bool + Send + 'static)
     log::info!("[Update] GameHub {}: first check in {} s, then every {} min", status.current_version, FIRST_CHECK.as_secs(), CHECK_EVERY.as_secs() / 60);
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
+        let mut first = true;
         loop {
             let state = app.state::<crate::AppState>();
             if hold(&app) {
                 state.app_updates.postponed.store(true, Ordering::SeqCst);
                 log::info!("[Update] check postponed: DayZ is running");
             } else {
-                state.app_updates.check(&app).await;
+                let status = state.app_updates.check(&app).await;
+                // Found right after start: install now, before the player is into anything.
+                if first && status.state == "ready" {
+                    if hold(&app) || busy(&app) {
+                        log::info!("[Update] {} waits: GameHub is busy", status.version.unwrap_or_default());
+                    } else {
+                        log::info!("[Update] installing right after start");
+                        state.app_updates.patch(|s| s.state = "installing");
+                        let _ = app.emit(STATUS_EVENT, ());
+                        tokio::time::sleep(INSTALL_NOTICE).await;
+                        state.app_updates.install(true);
+                        let _ = app.emit(STATUS_EVENT, ());
+                    }
+                }
             }
+            first = false;
             tokio::time::sleep(CHECK_EVERY).await;
         }
     });

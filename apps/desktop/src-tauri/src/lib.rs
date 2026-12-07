@@ -1730,7 +1730,14 @@ pub fn run() {
             }
             watch_game(app.handle().clone());
             send_mod_reports(app.handle().clone());
-            updates::start(app.handle().clone(), |app| app.state::<AppState>().playing.load(Ordering::SeqCst));
+            updates::start(
+                app.handle().clone(),
+                |app| app.state::<AppState>().playing.load(Ordering::SeqCst),
+                |app| {
+                    let state = app.state::<AppState>();
+                    state.starting() || state.mods.busy()
+                },
+            );
             // After the start-up rush (server list, pings): a quick speed test for the time hints.
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
