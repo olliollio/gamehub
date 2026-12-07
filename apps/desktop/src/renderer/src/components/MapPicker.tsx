@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Map as MapIcon } from 'lucide-react';
 import type { MapGroup } from '../lib/maps';
 import { DropdownHeading, DropdownItem, DropdownPanel, DropdownSearch, DropdownSeparator, DropdownTrigger, listKeys, useDropdown } from './Dropdown';
+import { locale, t } from '../lib/i18n';
 
 /** Map filter: dropdown with a search box, maps grouped (official, community, …). */
 export function MapPicker({ value, onChange, groups }: { value: string; onChange: (v: string) => void; groups: MapGroup[] }) {
@@ -23,7 +24,7 @@ export function MapPicker({ value, onChange, groups }: { value: string; onChange
   const flat = useMemo(() => [...(query ? [] : ['all']), ...filtered.flatMap((g) => g.maps.map((m) => m.id))], [filtered, query]);
 
   const label = useMemo(() => {
-    if (value === 'all') return 'All maps';
+    if (value === 'all') return t('All maps');
     for (const g of groups) for (const m of g.maps) if (m.id === value) return m.label;
     return value;
   }, [groups, value]);
@@ -55,7 +56,7 @@ export function MapPicker({ value, onChange, groups }: { value: string; onChange
         key={id}
         index={index}
         label={text}
-        meta={count?.toLocaleString()}
+        meta={count?.toLocaleString(locale())}
         selected={id === value}
         active={index === active}
         onPoint={() => setActive(index)}
@@ -66,11 +67,11 @@ export function MapPicker({ value, onChange, groups }: { value: string; onChange
 
   return (
     <div ref={root} className="relative">
-      <DropdownTrigger open={open} onToggle={() => setOpen((o) => !o)} icon={MapIcon} label={label} highlighted={value !== 'all'} title="Map" className="w-40" />
+      <DropdownTrigger open={open} onToggle={() => setOpen((o) => !o)} icon={MapIcon} label={label} highlighted={value !== 'all'} title={t('Map')} className="w-40" />
       <DropdownPanel open={open} className="w-72" onKeyDown={(e) => listKeys(e, flat.length, setActive, () => flat[active] && pick(flat[active]!), () => setOpen(false))}>
-        <DropdownSearch inputRef={input} value={query} onChange={setQuery} placeholder="Search map" />
-        <ul ref={list} role="listbox" aria-label="Maps" className="max-h-80 overflow-y-auto p-1.5">
-          {!query && option('all', 'All maps')}
+        <DropdownSearch inputRef={input} value={query} onChange={setQuery} placeholder={t('Search map')} />
+        <ul ref={list} role="listbox" aria-label={t('Maps')} className="max-h-80 overflow-y-auto p-1.5">
+          {!query && option('all', t('All maps'))}
           {filtered.map((g, i) => (
             <li key={g.label}>
               <ul>
@@ -80,7 +81,7 @@ export function MapPicker({ value, onChange, groups }: { value: string; onChange
               </ul>
             </li>
           ))}
-          {flat.length === 0 && <li className="px-2.5 py-2 text-sm text-muted">No map found</li>}
+          {flat.length === 0 && <li className="px-2.5 py-2 text-sm text-muted">{t('No map found')}</li>}
         </ul>
       </DropdownPanel>
     </div>

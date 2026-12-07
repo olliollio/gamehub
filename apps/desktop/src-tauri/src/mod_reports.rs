@@ -275,6 +275,7 @@ mod tests {
             password_protected: None,
             suspect: vec![],
             dlcs: vec![],
+            region: None,
             mods_checked_at: checked,
         }
     }

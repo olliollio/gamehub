@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { findSuspicious, judgePlayers, parseServerKeywords, requiredDlcs, type PublicServer, type ServerListResponse } from '@gamehub/dayz-core';
+import { findSuspicious, judgePlayers, parseServerKeywords, requiredDlcs, type PublicServer, type ServerListResponse, type ServerRegion } from '@gamehub/dayz-core';
 import { parseRustTags, type GameServer, type GameServerListResponse } from '@gamehub/games';
 import type { SteamServerEntry } from './steam-list.js';
 import { DiscordDirectory, type InviteState } from './discord.js';
@@ -91,6 +91,8 @@ export abstract class BaseStore<P> {
   protected readonly unknownMods = new Set<string>();
   protected readonly discord: DiscordDirectory;
   protected cache: { body: Buffer; gzip: Buffer; etag: string; generatedAt: number } | null = null;
+  /** Server region by IP (see geo.ts); none until the table is loaded. */
+  protected regionOf: (ip: string) => ServerRegion | null = () => null;
 
   constructor(
     private readonly dataDir: string,
@@ -104,6 +106,12 @@ export abstract class BaseStore<P> {
 
   get size(): number {
     return this.servers.size;
+  }
+
+  /** Sets how a server's region is found; the next list carries the regions. */
+  setRegionLookup(lookup: (ip: string) => ServerRegion | null): void {
+    this.regionOf = lookup;
+    this.cache = null;
   }
 
   /** Merges a fresh Steam list. Servers missing from it stay until the retention window passes. */
@@ -407,6 +415,7 @@ export class ServerStore extends BaseStore<PublicServer> {
     const k = parseServerKeywords(rec.keywords);
     const suspect = suspects.get(serverKey(rec.ip, rec.gamePort));
     const dlcs = requiredDlcs(rec.keywords);
+    const region = this.regionOf(rec.ip);
     return {
       address: serverKey(rec.ip, rec.gamePort),
       queryPort: rec.queryPort,
@@ -428,6 +437,7 @@ export class ServerStore extends BaseStore<PublicServer> {
       discord: this.discord.pick(rec.name, this.serverMods(rec, usage)),
       ...(suspect ? { suspect } : {}),
       ...(dlcs.length ? { dlcs } : {}),
+      ...(region ? { region } : {}),
     };
   }
 

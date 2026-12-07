@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PackageSearch } from 'lucide-react';
 import { DropdownItem, DropdownPanel, DropdownSearch, DropdownTrigger, listKeys, useDropdown } from './Dropdown';
+import { locale, t } from '../lib/i18n';
 
 export interface ModChoice {
   id: string;
@@ -43,7 +44,7 @@ export function ModPicker({ value, onChange, mods }: { value: string[]; onChange
   }, [mods, query, chosen]);
 
   const label = useMemo(() => {
-    if (value.length === 0) return 'Needs mod…';
+    if (value.length === 0) return t('Needs mod…');
     const name = (v: string) => mods.find((m) => m.id === v)?.name ?? `“${v}”`;
     return value.length === 1 ? name(value[0]!) : `${name(value[0]!)} +${value.length - 1}`;
   }, [mods, value]);
@@ -89,26 +90,26 @@ export function ModPicker({ value, onChange, mods }: { value: string[]; onChange
         icon={PackageSearch}
         label={<span className={value ? '' : 'text-muted'}>{label}</span>}
         highlighted={value.length > 0}
-        title="Only servers that use all of these mods"
+        title={t('Only servers that use all of these mods')}
         className="w-44"
         onClear={value.length > 0 ? () => onChange([]) : undefined}
-        clearTitle="Clear the mod filter"
+        clearTitle={t('Clear the mod filter')}
       />
       <DropdownPanel open={open} align="right" className="w-80" onKeyDown={(e) => listKeys(e, matches.length, setActive, onEnter, () => setOpen(false))}>
-        <DropdownSearch inputRef={input} value={query} onChange={setQuery} placeholder="Search mod name or Workshop id" />
+        <DropdownSearch inputRef={input} value={query} onChange={setQuery} placeholder={t('Search mod name or Workshop id')} />
         {value.length > 0 && (
           <div className="flex items-center gap-2 border-b border-dropdown-line px-3 py-1.5 text-xs text-muted">
             <span className="flex-1">
-              {value.length} chosen · servers need all of them
+              {t('{n} chosen · servers need all of them', { n: value.length })}
             </span>
             <button type="button" onClick={() => onChange([])} className="rounded-dropdown-item px-1.5 py-0.5 hover:bg-dropdown-highlight hover:text-ink">
-              Clear
+              {t('Clear')}
             </button>
           </div>
         )}
-        <ul ref={list} className="max-h-80 overflow-y-auto p-1.5" role="listbox" aria-multiselectable="true" aria-label="Mods">
-          {textEntries.map((t) => (
-            <DropdownItem key={`text:${t}`} label={`Name contains “${t}”`} selected active={false} onPoint={() => setActive(-1)} onSelect={() => toggle(t)} />
+        <ul ref={list} className="max-h-80 overflow-y-auto p-1.5" role="listbox" aria-multiselectable="true" aria-label={t('Mods')}>
+          {textEntries.map((entry) => (
+            <DropdownItem key={`text:${entry}`} label={t('Name contains “{text}”', { text: entry })} selected active={false} onPoint={() => setActive(-1)} onSelect={() => toggle(entry)} />
           ))}
           {matches.map((m, index) => (
             <DropdownItem
@@ -116,7 +117,7 @@ export function ModPicker({ value, onChange, mods }: { value: string[]; onChange
               layout
               index={index}
               label={m.name}
-              meta={m.servers.toLocaleString()}
+              meta={m.servers.toLocaleString(locale())}
               selected={chosen.has(m.id)}
               active={index === active}
               onPoint={() => setActive(index)}
@@ -124,10 +125,10 @@ export function ModPicker({ value, onChange, mods }: { value: string[]; onChange
             />
           ))}
           {matches.length === 0 && (
-            <li className="px-2.5 py-2 text-sm text-muted">{query.trim() ? 'No mod found. Press Enter to filter by this text.' : 'No mod lists loaded yet.'}</li>
+            <li className="px-2.5 py-2 text-sm text-muted">{query.trim() ? t('No mod found. Press Enter to filter by this text.') : t('No mod lists loaded yet.')}</li>
           )}
         </ul>
-        {matches.length === MAX_SHOWN && <div className="border-t border-dropdown-line px-3 py-1.5 text-xs text-muted">Showing the {MAX_SHOWN} most used. Search to find others.</div>}
+        {matches.length === MAX_SHOWN && <div className="border-t border-dropdown-line px-3 py-1.5 text-xs text-muted">{t('Showing the {n} most used. Search to find others.', { n: MAX_SHOWN })}</div>}
       </DropdownPanel>
     </div>
   );

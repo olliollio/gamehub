@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DownloadQueueItem, ModCheckResult, ModOverview, ModOverviewEntry } from '../../../shared/ipc';
 import { api, formatBytes, formatDate } from '../lib/api';
-import { formatAgo, modsText, openDownloads, percent, takeCheckAllRequest } from '../lib/mod-format';
+import { formatAgo, openDownloads, percent, takeCheckAllRequest } from '../lib/mod-format';
 import { Button, Card, Checkbox, HoldToConfirmButton, HoldToDeleteButton, Input, Notice, Spinner } from '../components/ui';
 import { useDownloadQueue } from '../components/DownloadManager';
 import { useHoverGlide } from '../components/HoverGlide';
@@ -10,6 +10,7 @@ import { ModThumb } from '../components/ModThumb';
 import { StatusIcon } from '../components/StatusIcon';
 import { ArrowDownToLine, ChevronRight, Copy, Eraser, ExternalLink, FolderOpen, RefreshCw, RotateCw, ShieldCheck, Trash2, Wrench } from 'lucide-react';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
+import { locale, t } from '../lib/i18n';
 
 type Filter = 'all' | 'attention' | 'recent' | 'unused90' | 'never' | 'favorites';
 type SortKey = 'name' | 'status' | 'size' | 'lastUsed' | 'updated';
@@ -165,14 +166,14 @@ export function ModsPage() {
     });
   }
 
-  async function queueDownloads(ids: string[], what: string) {
+  async function queueDownloads(ids: string[]) {
     if (ids.length === 0) return;
     const result = await api.queueModDownloads(ids);
-    if (!result.ok) return setMessage({ tone: 'bad', text: result.error });
+    if (!result.ok) return setMessage({ tone: 'bad', text: t(result.error) });
     if (result.value.viaSteamApp) {
-      setMessage({ tone: 'warn', text: 'Steam is not running, so the Workshop pages were opened in Steam. Subscribe there, then reload.' });
+      setMessage({ tone: 'warn', text: t('Steam is not running, so the Workshop pages were opened in Steam. Subscribe there, then reload.') });
     } else {
-      setMessage({ tone: 'good', text: `${ids.length} ${what} added to the downloads.` });
+      setMessage({ tone: 'good', text: t('{n} mods added to the downloads.', { n: ids.length }) });
       openDownloads();
     }
   }
@@ -195,9 +196,9 @@ export function ModsPage() {
   async function unsubscribe(ids: string[]) {
     setConfirmUnsub(null);
     const result = await api.unsubscribeMods(ids);
-    if (!result.ok) return setMessage({ tone: 'bad', text: result.error });
+    if (!result.ok) return setMessage({ tone: 'bad', text: t(result.error) });
     setSelected(new Set());
-    setMessage({ tone: 'good', text: `Unsubscribed from ${modsText(result.value.unsubscribed)}. Steam removes the files when you close GameHub.` });
+    setMessage({ tone: 'good', text: t('Unsubscribed from {n} mods. Steam removes the files when you close GameHub.', { n: result.value.unsubscribed }) });
     await load();
   }
 
@@ -214,65 +215,65 @@ export function ModsPage() {
   return (
     <div className="flex h-full flex-col gap-4 p-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-lg font-semibold">Mods</h1>
+        <h1 className="text-lg font-semibold">{t('Mods')}</h1>
         {overview && (
           <span className="font-ui text-[11px] uppercase tracking-wide text-muted">
-            {overview.mods.length} mods · {formatBytes(overview.totalSize)} on disk
+            {t('{n} mods', { n: overview.mods.length })} · {t('{size} on disk', { size: formatBytes(overview.totalSize) })}
           </span>
         )}
       </div>
 
       <div className="-mt-1 mb-3 flex flex-wrap items-center gap-3">
-        <Input placeholder="Search name or Workshop id" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-80" />
+        <Input placeholder={t('Search name or Workshop id')} value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-80" />
         {attentionRows.length > 0 && (
           <Button
             variant="primary"
-            onClick={() => queueDownloads(attentionRows.map((r) => r.workshopId), 'mods')}
-            title={`${attentionRows.length} mod${attentionRows.length === 1 ? ' needs' : 's need'} attention: ${summarizeAttention(attentionRows)}`}
+            onClick={() => queueDownloads(attentionRows.map((r) => r.workshopId))}
+            title={t('{n} mods need attention: {summary}', { n: attentionRows.length, summary: summarizeAttention(attentionRows) })}
           >
             <Wrench className="size-4" aria-hidden />
-            Fix all ({attentionRows.length})
+            {t('Fix all ({n})', { n: attentionRows.length })}
           </Button>
         )}
-        <Button variant="secondary" onClick={() => setCleanUp(true)} disabled={!overview} title="Remove mods you don't need, to free disk space">
+        <Button variant="secondary" onClick={() => setCleanUp(true)} disabled={!overview} title={t("Remove mods you don't need, to free disk space")}>
           <Eraser className="size-4" aria-hidden />
-          Clean up
+          {t('Clean up')}
         </Button>
-        <Button variant="secondary" className="px-2.5!" onClick={openDownloads} title="Downloads" aria-label="Downloads">
+        <Button variant="secondary" className="px-2.5!" onClick={openDownloads} title={t('Downloads')} aria-label={t('Downloads')}>
           <ArrowDownToLine className="size-4" aria-hidden />
         </Button>
-        <Button variant="secondary" className="px-2.5!" onClick={load} disabled={loading} title="Reload mods" aria-label="Reload mods">
+        <Button variant="secondary" className="px-2.5!" onClick={load} disabled={loading} title={t('Reload mods')} aria-label={t('Reload mods')}>
           <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
         </Button>
       </div>
 
       {overview && !overview.steamReady && (
-        <Notice>Steam is not running. GameHub can show your installed mods, but cannot download, update or unsubscribe until Steam is open.</Notice>
+        <Notice>{t('Steam is not running. GameHub can show your installed mods, but cannot download, update or unsubscribe until Steam is open.')}</Notice>
       )}
-      {overview?.updateCheckFailed && <Notice>The Steam Workshop could not be reached, so update states are unknown.</Notice>}
+      {overview?.updateCheckFailed && <Notice>{t('The Steam Workshop could not be reached, so update states are unknown.')}</Notice>}
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
       <div className="flex flex-wrap items-center gap-2 font-ui text-[13px]">
-        <Chip active={filter === 'all'} onClick={() => setFilter('all')} label="All" count={counts.all} />
-        <Chip active={filter === 'attention'} onClick={() => setFilter('attention')} label="Needs attention" count={counts.attention} tone="warn" />
-        <Chip active={filter === 'recent'} onClick={() => setFilter('recent')} label="Used this week" count={counts.recent} />
-        <Chip active={filter === 'unused90'} onClick={() => setFilter('unused90')} label="Unused 90+ days" count={counts.unused90} />
-        <Chip active={filter === 'never'} onClick={() => setFilter('never')} label="Not used via GameHub" count={counts.never} />
-        <Chip active={filter === 'favorites'} onClick={() => setFilter('favorites')} label="Needed by favorites" count={counts.favorites} />
+        <Chip active={filter === 'all'} onClick={() => setFilter('all')} label={t('All')} count={counts.all} />
+        <Chip active={filter === 'attention'} onClick={() => setFilter('attention')} label={t('Needs attention')} count={counts.attention} tone="warn" />
+        <Chip active={filter === 'recent'} onClick={() => setFilter('recent')} label={t('Used this week')} count={counts.recent} />
+        <Chip active={filter === 'unused90'} onClick={() => setFilter('unused90')} label={t('Unused 90+ days')} count={counts.unused90} />
+        <Chip active={filter === 'never'} onClick={() => setFilter('never')} label={t('Not used via GameHub')} count={counts.never} />
+        <Chip active={filter === 'favorites'} onClick={() => setFilter('favorites')} label={t('Needed by favorites')} count={counts.favorites} />
       </div>
 
       {(filter === 'unused90' || filter === 'never') && overview && (
         <p className="-mt-2 text-xs text-muted">
-          GameHub counts joins through GameHub since {new Date(overview.usageSince).toLocaleDateString()}. Mods you used with another launcher count as never used here.
-          {filter === 'unused90' && now - overview.usageSince < 90 * DAY && ' Mods never used through GameHub show up here once GameHub has watched for 90 days.'}
-          {filter === 'unused90' && counts.unused90 > 0 && ` Removing all ${counts.unused90} would free ${formatBytes(counts.unused90Size)}.`}
+          {t('GameHub counts joins through GameHub since {date}. Mods you used with another launcher count as never used here.', { date: new Date(overview.usageSince).toLocaleDateString(locale()) })}
+          {filter === 'unused90' && now - overview.usageSince < 90 * DAY && ` ${t('Mods never used through GameHub show up here once GameHub has watched for 90 days.')}`}
+          {filter === 'unused90' && counts.unused90 > 0 && ` ${t('Removing all {n} would free {size}.', { n: counts.unused90, size: formatBytes(counts.unused90Size) })}`}
         </p>
       )}
 
       {checking > 0 && (
         <Notice tone="accent">
           <span className="inline-flex items-center gap-2">
-            <Spinner /> Checking the files of {modsText(checking)}…
+            <Spinner /> {t('Checking the files of {n} mods…', { n: checking })}
           </span>
         </Notice>
       )}
@@ -281,16 +282,16 @@ export function ModsPage() {
           <div className="flex items-start gap-3">
             <div className="flex-1">
               {failedChecks.length === 0 ? (
-                `${modsText(checks.length)} checked, no problems found.`
+                t('{n} mods checked, no problems found.', { n: checks.length })
               ) : (
                 <>
                   <div>
-                    {failedChecks.length} of {modsText(checks.length)} {failedChecks.length === 1 ? 'has' : 'have'} problems:
+                    {t('{failed} of {n} mods have problems:', { failed: failedChecks.length, n: checks.length })}
                   </div>
                   <ul className="mt-1 list-disc pl-5">
                     {failedChecks.slice(0, 8).map((c) => (
                       <li key={c.workshopId}>
-                        {rows.find((r) => r.workshopId === c.workshopId)?.name ?? c.workshopId}: {c.problems.join(' ')}
+                        {rows.find((r) => r.workshopId === c.workshopId)?.name ?? c.workshopId}: {c.problems.map((p) => t(p)).join(' ')}
                       </li>
                     ))}
                   </ul>
@@ -298,12 +299,12 @@ export function ModsPage() {
               )}
             </div>
             {failedChecks.length > 0 && (
-              <Button variant="primary" onClick={() => queueDownloads(failedChecks.map((c) => c.workshopId), 'mods to repair')}>
-                Repair ({failedChecks.length})
+              <Button variant="primary" onClick={() => queueDownloads(failedChecks.map((c) => c.workshopId))}>
+                {t('Repair ({n})', { n: failedChecks.length })}
               </Button>
             )}
             <Button variant="ghost" onClick={() => setChecks(null)}>
-              Dismiss
+              {t('Dismiss')}
             </Button>
           </div>
         </Notice>
@@ -312,16 +313,16 @@ export function ModsPage() {
       {selectedRows.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-box border border-box-line bg-panel-2 px-4 py-2 font-ui text-[13px]">
           <span className="mr-2">
-            {selectedRows.length} selected · {formatBytes(selectedRows.reduce((s, r) => s + r.size, 0))}
+            {t('{n} selected', { n: selectedRows.length })} · {formatBytes(selectedRows.reduce((s, r) => s + r.size, 0))}
           </span>
-          <Button onClick={() => queueDownloads(selectedRows.map((r) => r.workshopId), 'mods')}>Download / update</Button>
-          <Button onClick={() => runChecks(selectedRows.filter((r) => r.installed).map((r) => r.workshopId))}>Check files</Button>
+          <Button onClick={() => queueDownloads(selectedRows.map((r) => r.workshopId))}>{t('Download / update')}</Button>
+          <Button onClick={() => runChecks(selectedRows.filter((r) => r.installed).map((r) => r.workshopId))}>{t('Check files')}</Button>
           <Button variant="danger" onClick={() => setConfirmUnsub(selectedRows.map((r) => r.workshopId))}>
-            Unsubscribe ({selectedRows.length})
+            {t('Unsubscribe ({n})', { n: selectedRows.length })}
           </Button>
           <div className="flex-1" />
           <Button variant="ghost" onClick={() => setSelected(new Set())}>
-            Clear selection
+            {t('Clear selection')}
           </Button>
         </div>
       )}
@@ -330,11 +331,11 @@ export function ModsPage() {
       <Card className="@container min-h-0 flex-1 overflow-auto">
         {!overview ? (
           <div className="flex items-center gap-2 p-5 text-muted">
-            <Spinner /> Scanning Steam libraries…
+            <Spinner /> {t('Scanning Steam libraries…')}
           </div>
         ) : visible.length === 0 ? (
           <div className="p-8 text-center text-sm text-muted">
-            {rows.length === 0 ? 'No mods yet. Join a modded server or subscribe on the Steam Workshop.' : 'No mods match this search or filter.'}
+            {rows.length === 0 ? t('No mods yet. Join a modded server or subscribe on the Steam Workshop.') : t('No mods match this search or filter.')}
           </div>
         ) : (
           <div ref={rowGlide.ref} {...rowGlide.handlers} className="relative">
@@ -344,7 +345,7 @@ export function ModsPage() {
               <tr>
                 <th className="w-10 py-2 pl-4">
                   <Checkbox
-                    label="Select all shown mods"
+                    label={t('Select all shown mods')}
                     checked={allVisibleSelected}
                     onChange={() =>
                       setSelected((prev) => {
@@ -355,13 +356,13 @@ export function ModsPage() {
                     }
                   />
                 </th>
-                <SortHeader label="Mod" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
-                <SortHeader label="Status" active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
-                <SortHeader label="Size" active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
-                <SortHeader label="Last used" active={sort.key === 'lastUsed'} desc={sort.desc} onClick={() => sortBy('lastUsed')} className="hidden @5xl:table-cell px-3 py-2" />
-                <th className="hidden @4xl:table-cell px-3 py-2 font-medium">Used on</th>
-                <SortHeader label="Updated" active={sort.key === 'updated'} desc={sort.desc} onClick={() => sortBy('updated')} className="hidden @6xl:table-cell px-3 py-2" />
-                <th className="sticky right-0 bg-panel px-4 py-2 text-right font-medium">Actions</th>
+                <SortHeader label={t('Mod')} active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
+                <SortHeader label={t('Status')} active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
+                <SortHeader label={t('Size')} active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
+                <SortHeader label={t('Last used')} active={sort.key === 'lastUsed'} desc={sort.desc} onClick={() => sortBy('lastUsed')} className="hidden @5xl:table-cell px-3 py-2" />
+                <th className="hidden @4xl:table-cell px-3 py-2 font-medium">{t('Used on')}</th>
+                <SortHeader label={t('Updated')} active={sort.key === 'updated'} desc={sort.desc} onClick={() => sortBy('updated')} className="hidden @6xl:table-cell px-3 py-2" />
+                <th className="sticky right-0 bg-panel px-4 py-2 text-right font-medium">{t('Actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -372,16 +373,16 @@ export function ModsPage() {
                     showContextMenu(e, [
                       !isBusy(r) &&
                         (r.attention === 'missing' || r.attention === 'outdated' || r.queue?.state === 'failed') && {
-                          label: r.attention === 'outdated' ? 'Update' : 'Download',
+                          label: r.attention === 'outdated' ? t('Update') : t('Download'),
                           icon: ArrowDownToLine,
-                          onSelect: () => queueDownloads([r.workshopId], 'mod'),
+                          onSelect: () => queueDownloads([r.workshopId]),
                         },
-                      r.installed && { label: 'Open mod folder', icon: FolderOpen, onSelect: () => void api.openModFolder(r.workshopId) },
-                      { label: 'Open Workshop page', icon: ExternalLink, onSelect: () => void api.openWorkshopPage(r.workshopId) },
-                      { label: 'Copy Workshop id', icon: Copy, onSelect: () => void navigator.clipboard.writeText(r.workshopId) },
-                      r.installed && { label: 'Check files', icon: ShieldCheck, onSelect: () => void runChecks([r.workshopId]) },
+                      r.installed && { label: t('Open mod folder'), icon: FolderOpen, onSelect: () => void api.openModFolder(r.workshopId) },
+                      { label: t('Open Workshop page'), icon: ExternalLink, onSelect: () => void api.openWorkshopPage(r.workshopId) },
+                      { label: t('Copy Workshop id'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(r.workshopId) },
+                      r.installed && { label: t('Check files'), icon: ShieldCheck, onSelect: () => void runChecks([r.workshopId]) },
                       !r.removalPending && r.subscribed !== false && 'separator',
-                      !r.removalPending && r.subscribed !== false && { label: 'Unsubscribe…', icon: Trash2, danger: true, onSelect: () => setConfirmUnsub([r.workshopId]) },
+                      !r.removalPending && r.subscribed !== false && { label: t('Unsubscribe…'), icon: Trash2, danger: true, onSelect: () => setConfirmUnsub([r.workshopId]) },
                     ])
                   }
                   aria-disabled={r.removalPending || undefined}
@@ -391,14 +392,14 @@ export function ModsPage() {
                   }`}
                 >
                   <td className="py-2 pl-4">
-                    <Checkbox label={`Select ${r.name ?? r.workshopId}`} checked={selected.has(r.workshopId)} onChange={() => toggle(r.workshopId)} />
+                    <Checkbox label={t('Select {name}', { name: r.name ?? r.workshopId })} checked={selected.has(r.workshopId)} onChange={() => toggle(r.workshopId)} />
                   </td>
                   <td className="w-full max-w-0 px-3 py-2">
                     <div className="flex items-center gap-3">
                       <ModThumb workshopId={r.workshopId} />
                       <div className="min-w-0 flex-1">
                         <div className="truncate" title={r.name ?? r.workshopId}>
-                          {r.name ?? <span className="text-muted">Unnamed mod</span>}
+                          {r.name ?? <span className="text-muted">{t('Unnamed mod')}</span>}
                         </div>
                         <div className="font-mono text-[11px] text-muted">{r.workshopId}</div>
                         {/* Only while the "Used on" column is hidden (narrow window); otherwise it would say the same twice. */}
@@ -414,7 +415,7 @@ export function ModsPage() {
                     <StatusCell row={r} />
                   </td>
                   <td className="px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatBytes(r.size)}</td>
-                  <td className="hidden @5xl:table-cell px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums" title={r.joins ? `${r.joins} join(s) through GameHub` : undefined}>
+                  <td className="hidden @5xl:table-cell px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums" title={r.joins ? t('{n} joins through GameHub', { n: r.joins }) : undefined}>
                     {formatAgo(r.lastUsed, now)}
                   </td>
                   <td className="hidden @4xl:table-cell max-w-56 px-3 py-2 text-xs text-muted">
@@ -426,7 +427,7 @@ export function ModsPage() {
                   <td className={`sticky right-0 px-4 py-2 text-right ${selected.has(r.workshopId) ? 'bg-panel-2' : ''}`}>
                     <RowActions
                       row={r}
-                      onDownload={() => queueDownloads([r.workshopId], r.installed ? 'mod' : 'mod')}
+                      onDownload={() => queueDownloads([r.workshopId])}
                       onCheck={() => runChecks([r.workshopId])}
                       onUnsubscribe={() => setConfirmUnsub([r.workshopId])}
                       onDelete={() => void unsubscribe([r.workshopId])}
@@ -471,13 +472,13 @@ function neededFor(row: Row): string[] {
 function NeededFor({ row }: { row: Row }) {
   const servers = neededFor(row);
   if (servers.length === 0) {
-    return <div className="mt-0.5 text-xs text-muted">Not needed by any server you opened in GameHub</div>;
+    return <div className="mt-0.5 text-xs text-muted">{t('Not needed by any server you opened in GameHub')}</div>;
   }
   const shown = servers.slice(0, 2);
   return (
     <div className="mt-0.5 truncate text-xs text-warn" title={servers.join(', ')}>
-      Needed for {shown.join(', ')}
-      {servers.length > shown.length ? ` +${servers.length - shown.length} more` : ''}
+      {t('Needed for {servers}', { servers: shown.join(', ') })}
+      {servers.length > shown.length ? ` ${t('+{n} more', { n: servers.length - shown.length })}` : ''}
     </div>
   );
 }
@@ -486,24 +487,24 @@ function summarizeAttention(rows: Row[]): string {
   const outdated = rows.filter((r) => r.queue?.state !== 'failed' && r.attention === 'outdated').length;
   const missing = rows.filter((r) => r.queue?.state !== 'failed' && r.attention === 'missing').length;
   const failed = rows.filter((r) => r.queue?.state === 'failed' || r.attention === 'failed').length;
-  return [outdated && `${outdated} to update`, missing && `${missing} not installed`, failed && `${failed} failed`].filter(Boolean).join(', ');
+  return [outdated && t('{n} to update', { n: outdated }), missing && t('{n} not installed', { n: missing }), failed && t('{n} failed', { n: failed })].filter(Boolean).join(', ');
 }
 
 function StatusCell({ row }: { row: Row }) {
   const q = row.queue;
-  if (row.removalPending) return <StatusIcon kind="removed" label="Removed when GameHub closes" />;
+  if (row.removalPending) return <StatusIcon kind="removed" label={t('Removed when GameHub closes')} />;
   if (q?.state === 'downloading') {
     const pct = q.bytesTotal > 0 ? percent(q.bytesDone, q.bytesTotal) : null;
-    return <StatusIcon kind="downloading" label={pct !== null ? `Downloading ${pct}%` : 'Starting…'} percent={pct} />;
+    return <StatusIcon kind="downloading" label={pct !== null ? t('Downloading {percent}%', { percent: pct }) : t('Starting…')} percent={pct} />;
   }
-  if (q?.state === 'queued') return <StatusIcon kind="queued" label="Queued" />;
-  if (q?.state === 'failed') return <StatusIcon kind="failed" label={q.message ? `Download failed: ${q.message}` : 'Download failed'} />;
-  if (q?.state === 'done') return <StatusIcon kind="ok" label={q.kind === 'update' ? 'Updated' : 'Installed'} />;
-  if (row.attention === 'missing') return <StatusIcon kind="missing" label="Not installed" />;
-  if (row.attention === 'outdated') return <StatusIcon kind="update" label="Update available" />;
-  if (row.subscribed === false) return <StatusIcon kind="unsubscribed" label="Not subscribed" />;
-  if (row.update === 'unknown') return <StatusIcon kind="unknown" label="Update state unknown" />;
-  return <StatusIcon kind="ok" label="Up to date" />;
+  if (q?.state === 'queued') return <StatusIcon kind="queued" label={t('Queued')} />;
+  if (q?.state === 'failed') return <StatusIcon kind="failed" label={q.message ? t('Download failed: {reason}', { reason: t(q.message) }) : t('Download failed')} />;
+  if (q?.state === 'done') return <StatusIcon kind="ok" label={q.kind === 'update' ? t('Updated') : t('Installed')} />;
+  if (row.attention === 'missing') return <StatusIcon kind="missing" label={t('Not installed')} />;
+  if (row.attention === 'outdated') return <StatusIcon kind="update" label={t('Update available')} />;
+  if (row.subscribed === false) return <StatusIcon kind="unsubscribed" label={t('Not subscribed')} />;
+  if (row.update === 'unknown') return <StatusIcon kind="unknown" label={t('Update state unknown')} />;
+  return <StatusIcon kind="ok" label={t('Up to date')} />;
 }
 
 function RowActions({
@@ -522,11 +523,11 @@ function RowActions({
   const primary = isBusy(row)
     ? null
     : row.queue?.state === 'failed'
-      ? 'Retry'
+      ? t('Retry')
       : row.attention === 'missing'
-        ? 'Download'
+        ? t('Download')
         : row.attention === 'outdated'
-          ? 'Update'
+          ? t('Update')
           : null;
 
   return (
@@ -540,8 +541,8 @@ function RowActions({
       {!row.removalPending && row.subscribed !== false ? (
         <HoldToDeleteButton
           onConfirm={onDelete}
-          label={`Delete ${row.name ?? row.workshopId}`}
-          title="Hold to delete: unsubscribes on Steam, the files are removed when GameHub closes"
+          label={t('Delete {name}', { name: row.name ?? row.workshopId })}
+          title={t('Hold to delete: unsubscribes on Steam, the files are removed when GameHub closes')}
         />
       ) : (
         <span className="size-8 shrink-0" aria-hidden />
@@ -549,17 +550,17 @@ function RowActions({
       <Button
         variant="ghost"
         className="px-2 py-1 text-xs"
-        aria-label="More actions"
-        title="More actions"
+        aria-label={t('More actions')}
+        title={t('More actions')}
         onClick={(e) =>
           showMenuBelow(e.currentTarget, [
-            row.installed && { label: 'Check files', icon: ShieldCheck, onSelect: onCheck },
-            row.installed && { label: 'Re-download from Steam', icon: RotateCw, onSelect: onDownload },
-            row.installed && { label: 'Open mod folder', icon: FolderOpen, onSelect: () => void api.openModFolder(row.workshopId) },
-            { label: 'Open Workshop page', icon: ExternalLink, onSelect: () => void api.openWorkshopPage(row.workshopId) },
-            { label: 'Copy Workshop id', icon: Copy, onSelect: () => void navigator.clipboard.writeText(row.workshopId) },
+            row.installed && { label: t('Check files'), icon: ShieldCheck, onSelect: onCheck },
+            row.installed && { label: t('Re-download from Steam'), icon: RotateCw, onSelect: onDownload },
+            row.installed && { label: t('Open mod folder'), icon: FolderOpen, onSelect: () => void api.openModFolder(row.workshopId) },
+            { label: t('Open Workshop page'), icon: ExternalLink, onSelect: () => void api.openWorkshopPage(row.workshopId) },
+            { label: t('Copy Workshop id'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(row.workshopId) },
             !row.removalPending && row.subscribed !== false && 'separator',
-            !row.removalPending && row.subscribed !== false && { label: 'Unsubscribe…', icon: Trash2, danger: true, onSelect: onUnsubscribe },
+            !row.removalPending && row.subscribed !== false && { label: t('Unsubscribe…'), icon: Trash2, danger: true, onSelect: onUnsubscribe },
           ])
         }
       >
@@ -604,28 +605,28 @@ function CleanUpDialog({ rows, steamReady, onCancel, onConfirm }: { rows: Row[];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={onCancel}>
-      <div className="w-[500px] max-w-full rounded-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Clean up mods">
-        <h2 className="text-lg font-semibold">Clean up mods</h2>
+      <div className="w-[500px] max-w-full rounded-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Clean up mods')}>
+        <h2 className="text-lg font-semibold">{t('Clean up mods')}</h2>
         <p className="mt-2 text-sm text-muted">
-          Removes the mods you don't need right now. Steam deletes their files when you close GameHub, and GameHub downloads a mod again when a server needs it.
+          {t("Removes the mods you don't need right now. Steam deletes their files when you close GameHub, and GameHub downloads a mod again when a server needs it.")}
         </p>
         <div className="mt-4 flex flex-col gap-2.5 text-sm">
           <label className="flex cursor-pointer items-center gap-2.5">
-            <Checkbox label="Keep mods of favorite servers" checked={keepFavorites} onChange={setKeepFavorites} />
-            Keep mods of favorite servers <span className="font-ui text-[12px] text-muted">{favoriteCount}</span>
+            <Checkbox label={t('Keep mods of favorite servers')} checked={keepFavorites} onChange={setKeepFavorites} />
+            {t('Keep mods of favorite servers')} <span className="font-ui text-[12px] text-muted">{favoriteCount}</span>
           </label>
           <label className="flex cursor-pointer items-center gap-2.5">
-            <Checkbox label="Keep mods of servers I played" checked={keepPlayed} onChange={setKeepPlayed} />
-            Keep mods of servers I played <span className="font-ui text-[12px] text-muted">{playedCount}</span>
+            <Checkbox label={t('Keep mods of servers I played')} checked={keepPlayed} onChange={setKeepPlayed} />
+            {t('Keep mods of servers I played')} <span className="font-ui text-[12px] text-muted">{playedCount}</span>
           </label>
-          <label className="flex cursor-pointer items-center gap-2.5" title="Map mods are big downloads (Deer Isle, Namalsk, …)">
-            <Checkbox label="Keep maps" checked={keepMaps} onChange={setKeepMaps} />
-            Keep maps <span className="font-ui text-[12px] text-muted">{mapCount}</span>
+          <label className="flex cursor-pointer items-center gap-2.5" title={t('Map mods are big downloads (Deer Isle, Namalsk, …)')}>
+            <Checkbox label={t('Keep maps')} checked={keepMaps} onChange={setKeepMaps} />
+            {t('Keep maps')} <span className="font-ui text-[12px] text-muted">{mapCount}</span>
           </label>
         </div>
         <div className="mt-4 rounded-md bg-panel-2 px-4 py-3">
           <div className="font-mono text-2xl font-semibold tabular-nums">
-            {formatBytes(size)} <span className="text-sm font-normal text-muted">freed</span>
+            {formatBytes(size)} <span className="text-sm font-normal text-muted">{t('freed')}</span>
           </div>
           <button
             type="button"
@@ -634,7 +635,7 @@ function CleanUpDialog({ rows, steamReady, onCancel, onConfirm }: { rows: Row[];
             className="mt-1 flex items-center gap-1 font-ui text-[12px] text-muted hover:text-ink disabled:hover:text-muted"
           >
             <ChevronRight className={`size-3.5 transition-transform ${showList ? 'rotate-90' : ''}`} aria-hidden />
-            {candidates.length} mod{candidates.length === 1 ? '' : 's'} to remove
+            {t('{n} mods to remove', { n: candidates.length })}
           </button>
           {showList && candidates.length > 0 && (
             <ul className="mt-2 max-h-56 overflow-auto pr-1 text-sm">
@@ -648,20 +649,20 @@ function CleanUpDialog({ rows, steamReady, onCancel, onConfirm }: { rows: Row[];
             </ul>
           )}
         </div>
-        {keepPlayed && <p className="mt-3 text-xs text-muted">Mods you only used through another launcher count as not played.</p>}
+        {keepPlayed && <p className="mt-3 text-xs text-muted">{t('Mods you only used through another launcher count as not played.')}</p>}
         {!steamReady && (
-          <Notice tone="warn">Steam is not running. Start Steam to remove mods.</Notice>
+          <Notice tone="warn">{t('Steam is not running. Start Steam to remove mods.')}</Notice>
         )}
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <HoldToConfirmButton
             disabled={candidates.length === 0 || !steamReady}
-            title="Hold to remove"
+            title={t('Hold to remove')}
             onConfirm={() => onConfirm(candidates.map((r) => r.workshopId))}
           >
-            Hold to remove {candidates.length} mod{candidates.length === 1 ? '' : 's'}
+            {t('Hold to remove {n} mods', { n: candidates.length })}
           </HoldToConfirmButton>
         </div>
       </div>
@@ -674,12 +675,12 @@ function ConfirmUnsubscribe({ rows, onCancel, onConfirm }: { rows: Row[]; onCanc
   const favs = rows.filter((r) => r.requiredByFavorites.length > 0);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={onCancel}>
-      <div className="w-[460px] max-w-full rounded-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Unsubscribe">
+      <div className="w-[460px] max-w-full rounded-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Unsubscribe')}>
         <h2 className="text-lg font-semibold">
-          Unsubscribe from {rows.length} mod{rows.length === 1 ? '' : 's'}?
+          {t('Unsubscribe from {n} mods?', { n: rows.length })}
         </h2>
         <p className="mt-2 text-sm text-muted">
-          They are removed from your Steam Workshop subscriptions. Steam deletes the files ({formatBytes(size)}) when you close GameHub. You can download them again any time.
+          {t('They are removed from your Steam Workshop subscriptions. Steam deletes the files ({size}) when you close GameHub. You can download them again any time.', { size: formatBytes(size) })}
         </p>
         {rows.length <= 6 && (
           <ul className="mt-3 list-disc pl-5 text-sm">
@@ -690,15 +691,15 @@ function ConfirmUnsubscribe({ rows, onCancel, onConfirm }: { rows: Row[]; onCanc
         )}
         {favs.length > 0 && (
           <Notice tone="warn">
-            {favs.length} of them {favs.length === 1 ? 'is' : 'are'} needed by your favorite servers. GameHub downloads {favs.length === 1 ? 'it' : 'them'} again when you join.
+            {t('{n} of them are needed by your favorite servers. GameHub downloads them again when you join.', { n: favs.length })}
           </Notice>
         )}
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button variant="danger" onClick={onConfirm}>
-            Unsubscribe
+            {t('Unsubscribe')}
           </Button>
         </div>
       </div>

@@ -1,9 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, Play, RotateCcw, SearchX, Share2, ShieldAlert, Star, StarOff, Trash2, Users, WifiOff } from 'lucide-react';
+import { ArrowDownToLine, Clock, Copy, Eye, Gauge, Info, MapPin, Play, RotateCcw, SearchX, Share2, ShieldAlert, Star, StarOff, Trash2, Users, WifiOff } from 'lucide-react';
 import { showContextMenu } from '../components/ContextMenu';
 import { DiscordLogo, PuzzleUpright } from '../components/icons';
-import type { BrowseList, BrowseServer, FriendsView, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
+import type { BrowseList, BrowseServer, FriendsView, SavedServer, ServerDetails, ServerRegion, Settings } from '../../../shared/ipc';
+import { locale, msg, t } from '../lib/i18n';
+import { REGIONS, regionLabel } from '../lib/regions';
 import { api, formatBytes } from '../lib/api';
 import { modSize, rememberModSizes } from '../lib/mod-format';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from '../lib/eta';
@@ -43,7 +45,7 @@ const DETAILS_KEEP_MS = 5 * 60_000;
 /** How long "did not answer" stays over the row that was clicked. */
 const FLASH_MS = 5_000;
 /** Row mark for a server that gave no answer to the ping (offline, restarting, or its query port is blocked). */
-const NO_PING_ANSWER = 'No answer to the ping. The server may be offline or restarting, or its query port is blocked.';
+const NO_PING_ANSWER = msg('No answer to the ping. The server may be offline or restarting, or its query port is blocked.');
 /**
  * Server list columns. The list sits in a size container: when the detail panel is open on a
  * small window, the Mods column is dropped and the others shrink, so the name keeps its room.
@@ -56,19 +58,19 @@ const WIDE_ONLY = 'hidden @3xl:block';
 /** Direction a column sorts in when it is first clicked. */
 const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, map: 1, ping: 1, mods: 1, players: -1 };
 const PING_LIMITS: Array<[string, string]> = [
-  ['0', 'Any ping'],
-  ['50', 'Ping ≤ 50 ms'],
-  ['100', 'Ping ≤ 100 ms'],
-  ['150', 'Ping ≤ 150 ms'],
-  ['250', 'Ping ≤ 250 ms'],
+  ['0', msg('Any ping')],
+  ['50', msg('Ping ≤ 50 ms')],
+  ['100', msg('Ping ≤ 100 ms')],
+  ['150', msg('Ping ≤ 150 ms')],
+  ['250', msg('Ping ≤ 250 ms')],
 ];
 
 const MIN_PLAYERS: Array<[string, string]> = [
-  ['0', 'Any players'],
-  ['1', '1+ players'],
-  ['10', '10+ players'],
-  ['30', '30+ players'],
-  ['60', '60+ players'],
+  ['0', msg('Any players')],
+  ['1', msg('1+ players')],
+  ['10', msg('10+ players')],
+  ['30', msg('30+ players')],
+  ['60', msg('60+ players')],
 ];
 
 const key = (s: { host: string; port: number }) => `${s.host}:${s.port}`;
@@ -112,6 +114,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [hideFull, setHideFull] = useState(false);
   const [hidePassword, setHidePassword] = useState(false);
   const [minPlayers, setMinPlayers] = useState(0);
+  /** Where the server stands (by its IP address, from the server list). */
+  const [region, setRegion] = useState<'all' | ServerRegion>('all');
   /** "Needs mod": Workshop ids or name fragments; a server must have every one of them. */
   const [requiredMods, setRequiredMods] = useState<string[]>([]);
   /** Tabs above the list: every server, only favourites, only servers joined before, or join by address. Not a filter: "Clear all" keeps it. */
@@ -128,7 +132,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   };
   // The search box is left alone: it is not one of the filters below it.
   const filtersActive =
-    map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || requiredMods.length > 0 || hideFull || hidePassword || freshWipe || roleplay || showSuspect;
+    map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || region !== 'all' || requiredMods.length > 0 || hideFull || hidePassword || freshWipe || roleplay || showSuspect;
   const resetFilters = () => {
     setMap('all');
     setPerspective('all');
@@ -136,6 +140,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     setHaveMods(false);
     setMaxPing(0);
     setMinPlayers(0);
+    setRegion('all');
     setRequiredMods([]);
     setHideFull(false);
     setHidePassword(false);
@@ -338,7 +343,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     for (const s of list?.servers ?? []) for (const id of s.modIds ?? []) counts.set(id, (counts.get(id) ?? 0) + 1);
     const names = list?.modNames ?? {};
     return [...counts.entries()]
-      .map(([id, servers]) => ({ id, name: names[id] ?? `Mod ${id}`, servers }))
+      .map(([id, servers]) => ({ id, name: names[id] ?? t('Mod {id}', { id }), servers }))
       .sort((a, b) => b.servers - a.servers || a.name.localeCompare(b.name));
   }, [list]);
 
@@ -364,6 +369,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (hideFull && s.players >= s.maxPlayers) return false;
       if (hidePassword && s.passwordProtected === true) return false;
       if (minPlayers > 0 && s.players < minPlayers) return false;
+      if (region !== 'all' && s.region !== region) return false;
       if (requiredIdSets && !requiredIdSets.every((ids) => (s.modIds ?? []).some((id) => ids.has(id)))) return false;
       if (freshWipe && !isFreshWipe(wipes.get(s.address) ?? null)) return false;
       if (roleplay && !isRoleplay(s.name)) return false;
@@ -404,7 +410,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIdSets, freshWipe, roleplay, wipes, favoriteSet, filterPingOf, sort, silent]);
+  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, freshWipe, roleplay, wipes, favoriteSet, filterPingOf, sort, silent]);
 
   // Suspicious servers only leave "All servers": a favourite or a played server stays in its tab, with its badge.
   const filtered = useMemo(
@@ -448,14 +454,14 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     [matching, favoriteSet, recentSet, unlisted, friends],
   );
 
-  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, requiredIdSets, scope, freshWipe, roleplay, showSuspect, sort]);
+  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, scope, freshWipe, roleplay, showSuspect, sort]);
 
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
   useEffect(() => {
     if (!visibleKey || !pingRunning) return;
-    const t = setTimeout(() => void api.prioritizePings(filtered.slice(0, limit).map((s) => s.address)), 200);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => void api.prioritizePings(filtered.slice(0, limit).map((s) => s.address)), 200);
+    return () => clearTimeout(timer);
   }, [visibleKey, limit, pingRunning]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Follow that download in the queue; once nothing of it is left, the row gets fresh mod info.
@@ -604,13 +610,13 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   function serverMenu(e: ReactMouseEvent, s: BrowseServer) {
     const favorite = favoriteSet.has(s.address);
     showContextMenu(e, [
-      { label: 'Join server', icon: Play, onSelect: () => void open(s.address, s.queryPort).then((ok) => ok && setAutoJoin(s.address)) },
-      { label: 'Show details', icon: Info, onSelect: () => void open(s.address, s.queryPort) },
+      { label: t('Join server'), icon: Play, onSelect: () => void open(s.address, s.queryPort).then((ok) => ok && setAutoJoin(s.address)) },
+      { label: t('Show details'), icon: Info, onSelect: () => void open(s.address, s.queryPort) },
       'separator',
-      { label: favorite ? 'Remove from favorites' : 'Add to favorites', icon: favorite ? StarOff : Star, onSelect: () => void toggleFavorite(s) },
-      { label: 'Copy address', icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.address) },
-      { label: 'Copy share link', icon: Share2, onSelect: () => void api.shareLink(s.address).then((link) => { if (link) void navigator.clipboard.writeText(link); }) },
-      s.discord && { label: 'Open Discord', icon: DiscordLogo, onSelect: () => void api.openDiscordInvite(s.discord!.code) },
+      { label: favorite ? t('Remove from favorites') : t('Add to favorites'), icon: favorite ? StarOff : Star, onSelect: () => void toggleFavorite(s) },
+      { label: t('Copy address'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.address) },
+      { label: t('Copy share link'), icon: Share2, onSelect: () => void api.shareLink(s.address).then((link) => { if (link) void navigator.clipboard.writeText(link); }) },
+      s.discord && { label: t('Open Discord'), icon: DiscordLogo, onSelect: () => void api.openDiscordInvite(s.discord!.code) },
     ]);
   }
 
@@ -672,25 +678,32 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   /** Server shown in the details column, marked in the list. */
   const shown = selected ? key(selected) : offline ? key(offline.server) : null;
 
-  const label = (pairs: Array<[string, string]>, v: string) => pairs.find(([k]) => k === v)?.[1] ?? v;
+  const label = (pairs: Array<[string, string]>, v: string) => t(pairs.find(([k]) => k === v)?.[1] ?? v);
+  // Servers per region, for the region filter's menu.
+  const regionCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of list?.servers ?? []) if (s.region) counts.set(s.region, (counts.get(s.region) ?? 0) + 1);
+    return counts;
+  }, [list]);
   /** Filters that are on, as removable chips for the search bar. */
   const activeFilters: ActiveFilter[] = [
     map !== 'all' && { key: 'map', label: mapLabel(map), clear: () => setMap('all') },
-    perspective !== 'all' && { key: 'perspective', label: `${perspective} only`, clear: () => setPerspective('all') },
-    mods !== 'all' && { key: 'mods', label: mods === 'modded' ? 'Modded' : 'Vanilla', clear: () => setMods('all') },
+    perspective !== 'all' && { key: 'perspective', label: perspective === '1PP' ? t('1PP only') : t('3PP only'), clear: () => setPerspective('all') },
+    mods !== 'all' && { key: 'mods', label: mods === 'modded' ? t('Modded') : t('Vanilla'), clear: () => setMods('all') },
     maxPing !== 0 && { key: 'ping', label: label(PING_LIMITS, String(maxPing)), clear: () => setMaxPing(0) },
     minPlayers !== 0 && { key: 'players', label: label(MIN_PLAYERS, String(minPlayers)), clear: () => setMinPlayers(0) },
+    region !== 'all' && { key: 'region', label: regionLabel(region), clear: () => setRegion('all') },
     ...requiredMods.map((entry) => ({
       key: `mod:${entry}`,
-      label: `Needs ${list?.modNames[entry] ?? entry}`,
+      label: t('Needs {mod}', { mod: list?.modNames[entry] ?? entry }),
       clear: () => setRequiredMods((all) => all.filter((e) => e !== entry)),
     })),
-    haveMods && { key: 'have', label: 'Ready to play', clear: () => setHaveMods(false) },
-    hideFull && { key: 'full', label: 'Not full', clear: () => setHideFull(false) },
-    hidePassword && { key: 'password', label: 'No password', clear: () => setHidePassword(false) },
-    freshWipe && { key: 'wipe', label: 'Fresh wipe', clear: () => setFreshWipe(false) },
-    roleplay && { key: 'rp', label: 'Roleplay', clear: () => setRoleplay(false) },
-    showSuspect && { key: 'suspect', label: 'Suspicious shown', clear: () => changeShowSuspect(false) },
+    haveMods && { key: 'have', label: t('Ready to play'), clear: () => setHaveMods(false) },
+    hideFull && { key: 'full', label: t('Not full'), clear: () => setHideFull(false) },
+    hidePassword && { key: 'password', label: t('No password'), clear: () => setHidePassword(false) },
+    freshWipe && { key: 'wipe', label: t('Fresh wipe'), clear: () => setFreshWipe(false) },
+    roleplay && { key: 'rp', label: t('Roleplay'), clear: () => setRoleplay(false) },
+    showSuspect && { key: 'suspect', label: t('Suspicious shown'), clear: () => changeShowSuspect(false) },
   ].filter((f): f is ActiveFilter => !!f);
 
   const filterControls = (
@@ -698,40 +711,51 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       {/* In the search panel the close button sits top right: keep the dropdowns clear of it. */}
       <div className={`flex flex-wrap items-center gap-2 ${pinFilters ? '' : 'pr-9'}`}>
         <MapPicker value={map} onChange={setMap} groups={mapGroups} />
-        <Dropdown label="Perspective" className="w-36" icon={Eye} value={perspective} onChange={setPerspective} options={opts<Perspective>([['all', '1PP + 3PP'], ['1PP', '1PP only'], ['3PP', '3PP only']])} />
+        <Dropdown label={t('Perspective')} className="w-36" icon={Eye} value={perspective} onChange={setPerspective} options={opts<Perspective>([['all', msg('1PP + 3PP')], ['1PP', msg('1PP only')], ['3PP', msg('3PP only')]])} />
         <Dropdown
-          label="Mods"
+          label={t('Mods')}
           icon={PuzzleUpright}
           value={mods}
           onChange={setMods}
           className="w-48"
           options={opts<ModFilter>([
-            ['all', 'Modded + vanilla'],
-            ['modded', 'Modded'],
-            ['vanilla', 'Vanilla'],
+            ['all', msg('Modded + vanilla')],
+            ['modded', msg('Modded')],
+            ['vanilla', msg('Vanilla')],
           ])}
         />
-        <Dropdown label="Ping" className="w-40" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
-        <Dropdown label="Players" className="w-40" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
+        <Dropdown label={t('Ping')} className="w-40" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
+        <Dropdown label={t('Players')} className="w-40" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
+        <Dropdown
+          label={t('Region')}
+          className="w-40"
+          icon={MapPin}
+          value={region}
+          onChange={setRegion}
+          options={[
+            { value: 'all' as const, label: t('Any region') },
+            ...REGIONS.map((r) => ({ value: r.id, label: t(r.label), meta: (regionCounts.get(r.id) ?? 0).toLocaleString(locale()) })),
+          ]}
+        />
         <ModPicker value={requiredMods} onChange={setRequiredMods} mods={modChoices} />
       </div>
       {/* Quick filters: one click each. Favourites / played are the tabs above the list, 1PP is in the Perspective dropdown. */}
       <div className="flex min-h-9 flex-wrap items-center gap-2">
-        <Chip label="Ready to play" title="All required mods installed: join without downloading anything" checked={haveMods} onChange={setHaveMods} />
-        <Chip label="Not full" title="Hide servers with no free slot" checked={hideFull} onChange={setHideFull} />
-        <Chip label="No password" title="Hide servers that need a password" checked={hidePassword} onChange={setHidePassword} />
-        <Chip label="Fresh wipe" title="Wiped within the last 7 days, going by the server name" checked={freshWipe} onChange={setFreshWipe} />
-        <Chip label="Roleplay" title="Roleplay servers, going by the server name (RP, Roleplay, Semi-RP …)" checked={roleplay} onChange={setRoleplay} />
+        <Chip label={t('Ready to play')} title={t('All required mods installed: join without downloading anything')} checked={haveMods} onChange={setHaveMods} />
+        <Chip label={t('Not full')} title={t('Hide servers with no free slot')} checked={hideFull} onChange={setHideFull} />
+        <Chip label={t('No password')} title={t('Hide servers that need a password')} checked={hidePassword} onChange={setHidePassword} />
+        <Chip label={t('Fresh wipe')} title={t('Wiped within the last 7 days, going by the server name')} checked={freshWipe} onChange={setFreshWipe} />
+        <Chip label={t('Roleplay')} title={t('Roleplay servers, going by the server name (RP, Roleplay, Semi-RP …)')} checked={roleplay} onChange={setRoleplay} />
         <Chip
-          label="Show suspicious"
-          title="Also list servers that look fake: bots instead of players, copied names, test servers. Hover their warning sign to see why."
+          label={t('Show suspicious')}
+          title={t('Also list servers that look fake: bots instead of players, copied names, test servers. Hover their warning sign to see why.')}
           checked={showSuspect}
           onChange={changeShowSuspect}
         />
         {filtersActive && (
-          <Button variant="secondary" className="ml-auto" onClick={resetFilters} title="Set all filters back to their defaults">
+          <Button variant="secondary" className="ml-auto" onClick={resetFilters} title={t('Set all filters back to their defaults')}>
             <Trash2 className="size-4" aria-hidden />
-            Clear all
+            {t('Clear all')}
           </Button>
         )}
       </div>
@@ -758,19 +782,19 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
             type="button"
             onClick={load}
             disabled={loading}
-            title="Reload server list"
-            aria-label="Reload server list"
+            title={t('Reload server list')}
+            aria-label={t('Reload server list')}
             className="flex w-14 shrink-0 items-center justify-center rounded-md bg-panel text-muted transition-colors hover:bg-chip-on hover:text-chip-text-on disabled:opacity-50"
           >
             {loading ? <Spinner /> : <RefreshIcon />}
           </button>
         }
       />
-      {error && <Notice tone="bad">{error}</Notice>}
+      {error && <Notice tone="bad">{t(error)}</Notice>}
       {!steamRunning && (
-        <Notice tone="warn">Steam is not running. The server list works without it, but you need Steam to download mods and join a server. Start Steam; this note goes away by itself.</Notice>
+        <Notice tone="warn">{t('Steam is not running. The server list works without it, but you need Steam to download mods and join a server. Start Steam; this note goes away by itself.')}</Notice>
       )}
-      {openError && scope !== 'direct' && <Notice tone="bad">{openError}</Notice>}
+      {openError && scope !== 'direct' && <Notice tone="bad">{t(openError)}</Notice>}
 
       {/* Tabs sit right on top of the list box, the active one merges into it. A bit more room above them. */}
       <div className="mt-3 flex min-h-0 flex-1 flex-col">
@@ -782,21 +806,21 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
           />
           {list && scope !== 'direct' && (
             <span className="ml-auto pb-2">
-              {filtered.length} server{filtered.length === 1 ? '' : 's'} · {totalPlayers.toLocaleString()} players online
+              {t('{n} servers', { n: filtered.length })} · {t('{n} players online', { n: totalPlayers })}
               {suspectHidden > 0 && (
                 <>
                   {' · '}
                   <button
                     type="button"
                     onClick={() => changeShowSuspect(true)}
-                    title="Servers that look fake: bots instead of players, copied names, test servers. Click to list them, with the reason."
+                    title={t('Servers that look fake: bots instead of players, copied names, test servers. Click to list them, with the reason.')}
                     className="uppercase underline-offset-2 hover:text-ink hover:underline"
                   >
-                    {suspectHidden} suspicious hidden
+                    {t('{n} suspicious hidden', { n: suspectHidden })}
                   </button>
                 </>
               )}
-              {loadedAt && ` · updated ${new Date(loadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}
+              {loadedAt && ` · ${t('updated {time}', { time: new Date(loadedAt).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })}`}
             </span>
           )}
         </div>
@@ -820,35 +844,35 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
               <>
               {/* Both reserve the scrollbar's room, so the titles line up with the rows. */}
               <div className={`${GRID} h-list-head shrink-0 overflow-hidden border-b border-line px-4 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
-                <SortHeader label={<StarIcon />} title="Favorites first" k="fav" sort={sort} onSort={toggleSort} hideArrows />
-                <SortHeader label="Name" k="name" sort={sort} onSort={toggleSort} />
+                <SortHeader label={<StarIcon />} title={t('Favorites first')} k="fav" sort={sort} onSort={toggleSort} hideArrows />
+                <SortHeader label={t('Name')} k="name" sort={sort} onSort={toggleSort} />
                 <span className={MEDIUM_UP}>
-                  <SortHeader label="Map" k="map" sort={sort} onSort={toggleSort} />
+                  <SortHeader label={t('Map')} k="map" sort={sort} onSort={toggleSort} />
                 </span>
-                <SortHeader label="Ping" k="ping" sort={sort} onSort={toggleSort} align="right" />
+                <SortHeader label={t('Ping')} k="ping" sort={sort} onSort={toggleSort} align="right" />
                 <span className="hidden justify-end @3xl:flex">
-                  <SortHeader label="Mods" k="mods" sort={sort} onSort={toggleSort} align="right" />
+                  <SortHeader label={t('Mods')} k="mods" sort={sort} onSort={toggleSort} align="right" />
                 </span>
-                <SortHeader label="Players" k="players" sort={sort} onSort={toggleSort} align="right" />
+                <SortHeader label={t('Players')} k="players" sort={sort} onSort={toggleSort} align="right" />
                 <span />
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
               {scope === 'friends' && <FriendsNote view={friends} elsewhere={friendsElsewhere} onEnable={async () => onSettings(await api.updateSettings({ showFriends: true }))} />}
               {!list ? (
-                <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> Loading servers…</> : 'No server list.'}</div>
+                <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> {t('Loading servers…')}</> : t('No server list.')}</div>
               ) : scope === 'friends' && filtered.length === 0 ? null : filtered.length === 0 && unlistedHere.length === 0 && hiddenSaved === 0 ? (
                 <div className="flex flex-col items-center gap-3 px-5 py-16 text-center">
                   <SearchX className="size-8 text-muted/60" aria-hidden />
-                  <div className="text-ink">{search.trim() || filtersActive ? 'No servers match your filters.' : 'The server list is empty.'}</div>
+                  <div className="text-ink">{search.trim() || filtersActive ? t('No servers match your filters.') : t('The server list is empty.')}</div>
                   {(search.trim() || filtersActive) && (
                     <div className="flex flex-wrap justify-center gap-2">
                       {filtersActive && (
                         <Button variant="primary" onClick={resetFilters}>
                           <RotateCcw className="size-4" aria-hidden />
-                          Reset filter
+                          {t('Reset filter')}
                         </Button>
                       )}
-                      {search.trim() && <Button onClick={() => setSearch('')}>Clear search</Button>}
+                      {search.trim() && <Button onClick={() => setSearch('')}>{t('Clear search')}</Button>}
                     </div>
                   )}
                 </div>
@@ -889,15 +913,27 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 </ul>
                 {hiddenSaved > 0 && (
                   <div className="flex flex-wrap items-center justify-center gap-3 border-t border-line/60 px-5 py-4 text-sm text-muted">
-                    {hiddenSaved} more {scope === 'favorites' ? 'favorite' : 'played'} server{hiddenSaved === 1 ? ' is' : 's are'} hidden by your{' '}
-                    {search.trim() && filtersActive ? 'search and filters' : search.trim() ? 'search' : 'filters'}.
+                    {t(
+                      scope === 'favorites'
+                        ? search.trim() && filtersActive
+                          ? msg('{n} more favorite servers are hidden by your search and filters.')
+                          : search.trim()
+                            ? msg('{n} more favorite servers are hidden by your search.')
+                            : msg('{n} more favorite servers are hidden by your filters.')
+                        : search.trim() && filtersActive
+                          ? msg('{n} more played servers are hidden by your search and filters.')
+                          : search.trim()
+                            ? msg('{n} more played servers are hidden by your search.')
+                            : msg('{n} more played servers are hidden by your filters.'),
+                      { n: hiddenSaved },
+                    )}
                     {filtersActive && (
                       <Button variant="secondary" onClick={resetFilters}>
                         <RotateCcw className="size-4" aria-hidden />
-                        Reset filter
+                        {t('Reset filter')}
                       </Button>
                     )}
-                    {search.trim() && <Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>}
+                    {search.trim() && <Button variant="secondary" onClick={() => setSearch('')}>{t('Clear search')}</Button>}
                   </div>
                 )}
                 </div>
@@ -905,7 +941,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
               {filtered.length > limit && (
                 <div className="p-3 text-center">
                   <Button variant="ghost" onClick={() => setLimit((l) => l + PAGE)}>
-                    Show more ({filtered.length - limit} left)
+                    {t('Show more ({n} left)', { n: filtered.length - limit })}
                   </Button>
                 </div>
               )}
@@ -935,6 +971,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 onRefresh={() => open(key(selected), selected.queryPort, true)}
                 updating={updating === key(selected)}
                 unreachable={unreachable[key(selected)]}
+                region={list?.servers.find((s) => s.address === key(selected))?.region}
                 autoJoin={autoJoin === key(selected)}
                 onAutoJoin={() => setAutoJoin(null)}
                 onJoined={async () => onSettings(await api.getSettings())}
@@ -1062,13 +1099,13 @@ const ServerRow = memo(function ServerRow({
               className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-2 bg-bg/90 px-4 text-sm text-bad"
             >
               <WifiOff className="size-4 shrink-0" aria-hidden />
-              <span className="truncate">{unreachable}</span>
+              <span className="truncate">{t(unreachable)}</span>
             </motion.span>
           )}
         </AnimatePresence>
         <button
           type="button"
-          title={favorite ? 'Remove from favorites' : 'Add to favorites'}
+          title={favorite ? t('Remove from favorites') : t('Add to favorites')}
           onClick={(e) => {
             e.stopPropagation();
             actions.favorite(s);
@@ -1081,8 +1118,8 @@ const ServerRow = memo(function ServerRow({
           <span className="flex items-center gap-2">
             {opening && <Spinner />}
             {unreachable && !opening && (
-              <span className="shrink-0 text-bad" title={`${unreachable} Click or refresh to try again.`}>
-                <WifiOff className="size-3.5" aria-label="Did not answer" />
+              <span className="shrink-0 text-bad" title={`${t(unreachable)} ${t('Click or refresh to try again.')}`}>
+                <WifiOff className="size-3.5" aria-label={t('Did not answer')} />
               </span>
             )}
             <span className={`truncate ${unreachable ? 'text-muted' : ''}`} title={s.name}>
@@ -1093,13 +1130,13 @@ const ServerRow = memo(function ServerRow({
             {friends && <FriendsMark names={friends} />}
             {download !== null && (
               // Narrow list without the Mods column: the progress sits next to the name instead.
-              <span className="inline-flex shrink-0 items-center gap-1 font-ui text-[11px] text-accent tabular-nums @3xl:hidden" title="Mods of this server are downloading">
+              <span className="inline-flex shrink-0 items-center gap-1 font-ui text-[11px] text-accent tabular-nums @3xl:hidden" title={t('Mods of this server are downloading')}>
                 <ArrowDownToLine className="size-3" aria-hidden />
                 {download}%
               </span>
             )}
             {note && (
-              <span className="shrink-0 text-xs text-accent" title={`Your note: ${note}`}>
+              <span className="shrink-0 text-xs text-accent" title={t('Your note: {note}', { note })}>
                 ✎
               </span>
             )}
@@ -1136,11 +1173,11 @@ const ServerRow = memo(function ServerRow({
         <span className="text-right font-mono text-[13px] tabular-nums">
           {s.players}/{s.maxPlayers}
           <FillBar players={s.players} max={s.maxPlayers} />
-          {s.queue ? <span className="block text-xs text-warn">+{s.queue} queue</span> : null}
+          {s.queue ? <span className="block text-xs text-warn">{t('+{n} queue', { n: s.queue })}</span> : null}
         </span>
         <button
           type="button"
-          title="Refresh this server"
+          title={t('Refresh this server')}
           disabled={refreshing}
           onClick={(e) => {
             e.stopPropagation();
@@ -1187,8 +1224,8 @@ function PlayableIn({ server: s, speed }: { server: BrowseServer; speed: number 
   if (s.missingMods === null || s.missingBytes === undefined) return null;
   if (s.missingMods === 0) {
     return (
-      <span className="flex items-center gap-1 text-[11px] text-good" title="All mods installed, playable now">
-        <Play className="size-3" aria-hidden /> now
+      <span className="flex items-center gap-1 text-[11px] text-good" title={t('All mods installed, playable now')}>
+        <Play className="size-3" aria-hidden /> {t('now')}
       </span>
     );
   }
@@ -1197,14 +1234,14 @@ function PlayableIn({ server: s, speed }: { server: BrowseServer; speed: number 
   const size = formatBytes(s.missingBytes);
   if (seconds === null) {
     return (
-      <span className="block truncate text-[11px] text-muted" title={`${size} of mods to download. The time shows up after your first mod download.`}>
-        {size} to load
+      <span className="block truncate text-[11px] text-muted" title={t('{size} of mods to download. The time shows up after your first mod download.', { size })}>
+        {t('{size} to load', { size })}
       </span>
     );
   }
   const long = seconds >= LONG_WAIT_SECONDS;
   return (
-    <span className={`flex items-center gap-1 text-[11px] ${long ? 'text-warn' : 'text-muted'}`} title={`Playable in ${formatWait(seconds)} (${size} of mods to download)`}>
+    <span className={`flex items-center gap-1 text-[11px] ${long ? 'text-warn' : 'text-muted'}`} title={t('Playable in {time} ({size} of mods to download)', { time: formatWait(seconds), size })}>
       {long ? <Clock className="size-3 shrink-0" aria-hidden /> : <Play className="size-3 shrink-0" aria-hidden />}
       <span className="truncate">{formatWaitShort(seconds)}</span>
     </span>
@@ -1214,7 +1251,7 @@ function PlayableIn({ server: s, speed }: { server: BrowseServer; speed: number 
 /** Mods cell of the server whose mods are downloading right now. */
 function DownloadingBadge({ percent }: { percent: number }) {
   return (
-    <span className="inline-flex flex-col items-end gap-1" title="Mods of this server are downloading">
+    <span className="inline-flex flex-col items-end gap-1" title={t('Mods of this server are downloading')}>
       <span className="inline-flex items-center gap-1 font-ui text-[11px] text-accent tabular-nums">
         <ArrowDownToLine className="size-3" aria-hidden />
         {percent}%
@@ -1237,28 +1274,28 @@ function ScopeTabs({
   counts: { favorites: number; played: number; friends?: number };
 }) {
   const tabs: { id: Scope; label: string; count?: number; title: string }[] = [
-    { id: 'all', label: 'All servers', title: 'Every server' },
-    { id: 'favorites', label: 'Favorites', count: counts.favorites, title: 'Only your favorite servers' },
-    { id: 'played', label: 'Played', count: counts.played, title: 'Servers you joined before' },
-    { id: 'friends', label: 'Friends', count: counts.friends, title: 'Servers your Steam friends play on right now' },
-    { id: 'direct', label: 'Direct connect', title: 'Join by IP address, or a server running on this PC' },
+    { id: 'all', label: t('All servers'), title: t('Every server') },
+    { id: 'favorites', label: t('Favorites'), count: counts.favorites, title: t('Only your favorite servers') },
+    { id: 'played', label: t('Played'), count: counts.played, title: t('Servers you joined before') },
+    { id: 'friends', label: t('Friends'), count: counts.friends, title: t('Servers your Steam friends play on right now') },
+    { id: 'direct', label: t('Direct connect'), title: t('Join by IP address, or a server running on this PC') },
   ];
   return (
-    <div role="tablist" aria-label="Which servers" className="flex items-end gap-1.5">
-      {tabs.map((t) => (
+    <div role="tablist" aria-label={t('Which servers')} className="flex items-end gap-1.5">
+      {tabs.map((tab) => (
         <button
-          key={t.id}
+          key={tab.id}
           type="button"
           role="tab"
-          aria-selected={value === t.id}
-          title={t.title}
-          onClick={() => onChange(t.id)}
+          aria-selected={value === tab.id}
+          title={tab.title}
+          onClick={() => onChange(tab.id)}
           className={`rounded-t-box px-5 py-2.5 font-brand text-[15px] font-semibold tracking-wider uppercase transition-colors ${
-            value === t.id ? 'bg-panel text-ink shadow-[inset_0_2px_0_var(--color-accent)]' : 'bg-panel/40 hover:bg-panel/70 hover:text-ink'
+            value === tab.id ? 'bg-panel text-ink shadow-[inset_0_2px_0_var(--color-accent)]' : 'bg-panel/40 hover:bg-panel/70 hover:text-ink'
           }`}
         >
-          {t.label}
-          {t.count !== undefined && <span className="ml-2 font-ui text-xs font-normal text-muted/70">{t.count}</span>}
+          {tab.label}
+          {tab.count !== undefined && <span className="ml-2 font-ui text-xs font-normal text-muted/70">{tab.count}</span>}
         </button>
       ))}
     </div>
@@ -1294,21 +1331,21 @@ function UnlistedRow({
         onClick={onOpen}
         onContextMenu={(e) =>
           showContextMenu(e, [
-            { label: 'Show details', icon: Info, onSelect: onOpen },
+            { label: t('Show details'), icon: Info, onSelect: onOpen },
             'separator',
-            { label: favorite ? 'Remove from favorites' : 'Add to favorites', icon: favorite ? StarOff : Star, onSelect: onToggleFavorite },
-            { label: 'Copy address', icon: Copy, onSelect: () => void navigator.clipboard.writeText(address) },
+            { label: favorite ? t('Remove from favorites') : t('Add to favorites'), icon: favorite ? StarOff : Star, onSelect: onToggleFavorite },
+            { label: t('Copy address'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(address) },
           ])
         }
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen()}
-        title="Not in the server list right now (offline?). Click to ask the server directly."
+        title={t('Not in the server list right now (offline?). Click to ask the server directly.')}
         className={`${GRID} relative w-full cursor-pointer border-b border-line/60 px-4 py-2 text-left text-sm outline-none focus-visible:bg-panel-2 ${
           active ? 'bg-panel-2 shadow-[inset_3px_0_0_var(--color-accent)]' : ''
         }`}
       >
         <button
           type="button"
-          title={favorite ? 'Remove from favorites' : 'Add to favorites'}
+          title={favorite ? t('Remove from favorites') : t('Add to favorites')}
           onClick={(e) => {
             e.stopPropagation();
             onToggleFavorite();
@@ -1325,13 +1362,13 @@ function UnlistedRow({
             </span>
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
-            <span className="font-mono">{address}</span> · offline?
+            <span className="font-mono">{address}</span> · {t('offline?')}
           </span>
         </span>
         <span className={`font-mono text-[13px] text-muted/50 ${MEDIUM_UP}`}>–</span>
         <span className="text-right text-muted/50">–</span>
         <span className={`text-right ${WIDE_ONLY}`}>
-          <Badge>Not listed</Badge>
+          <Badge>{t('Not listed')}</Badge>
         </span>
         <span className="text-right font-mono text-[13px] text-muted/50">–</span>
         <span />
@@ -1341,16 +1378,16 @@ function UnlistedRow({
 }
 
 function ModsBadge({ server: s }: { server: BrowseServer }) {
-  if (s.modCount === null) return <span className="text-xs text-muted">{s.modded ? 'mods ?' : ''}</span>;
-  if (s.modCount === 0) return <Badge>Vanilla</Badge>;
+  if (s.modCount === null) return <span className="text-xs text-muted">{s.modded ? t('mods ?') : ''}</span>;
+  if (s.modCount === 0) return <Badge>{t('Vanilla')}</Badge>;
   if (s.missingMods === 0)
     return (
-      <Badge tone="good" title={`All ${s.modCount} mods are installed`}>
-        Ready
+      <Badge tone="good" title={t('All {n} mods are installed', { n: s.modCount })}>
+        {t('Ready')}
       </Badge>
     );
   return (
-    <Badge tone="warn" title={`${s.missingMods} of ${s.modCount} mods missing`}>
+    <Badge tone="warn" title={t('{missing} of {n} mods missing', { missing: s.missingMods ?? 0, n: s.modCount })}>
       {s.missingMods}/{s.modCount}
     </Badge>
   );
@@ -1390,7 +1427,7 @@ function SortHeader({
 /** People icon with a count after the name of a server where Steam friends play; names on hover. */
 export function FriendsMark({ names }: { names: string[] }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-0.5 font-ui text-[11px] text-accent" title={`Friends here: ${names.join(', ')}`}>
+    <span className="inline-flex shrink-0 items-center gap-0.5 font-ui text-[11px] text-accent" title={t('Friends here: {names}', { names: names.join(', ') })}>
       <Users className="size-3.5" aria-hidden />
       {names.length}
     </span>
@@ -1404,20 +1441,20 @@ function FriendsNote({ view, elsewhere, onEnable }: { view: FriendsView | null; 
     return (
       <div className="flex flex-col items-center gap-3 px-5 py-14 text-center">
         <Users className="size-8 text-muted/60" aria-hidden />
-        <div className="max-w-md text-ink">See which of your Steam friends play DayZ, and join them on their server.</div>
-        <p className="max-w-md text-sm text-muted">GameHub reads your friends list from Steam on this PC. Nothing is sent to GameHub or anyone else. You can turn it off again in Settings.</p>
+        <div className="max-w-md text-ink">{t('See which of your Steam friends play DayZ, and join them on their server.')}</div>
+        <p className="max-w-md text-sm text-muted">{t('GameHub reads your friends list from Steam on this PC. Nothing is sent to GameHub or anyone else. You can turn it off again in Settings.')}</p>
         <Button variant="primary" onClick={onEnable}>
-          Show my friends
+          {t('Show my friends')}
         </Button>
       </div>
     );
   }
-  if (!view.steamReady) return <div className="border-b border-line/60 px-5 py-4 text-sm text-muted">Start Steam to see your friends.</div>;
-  if (view.playing.length === 0) return <div className="border-b border-line/60 px-5 py-4 text-sm text-muted">None of your Steam friends is playing DayZ right now.</div>;
+  if (!view.steamReady) return <div className="border-b border-line/60 px-5 py-4 text-sm text-muted">{t('Start Steam to see your friends.')}</div>;
+  if (view.playing.length === 0) return <div className="border-b border-line/60 px-5 py-4 text-sm text-muted">{t('None of your Steam friends is playing DayZ right now.')}</div>;
   if (elsewhere.length === 0) return null;
   return (
     <div className="border-b border-line/60 px-5 py-3 text-sm text-muted">
-      Also in DayZ: {elsewhere.map((f) => (f.server ? `${f.name} (${f.server}, not in this list)` : `${f.name} (menu or server unknown)`)).join(', ')}
+      {t('Also in DayZ: {names}', { names: elsewhere.map((f) => (f.server ? t('{name} ({server}, not in this list)', { name: f.name, server: f.server }) : t('{name} (menu or server unknown)', { name: f.name }))).join(', ') })}
     </div>
   );
 }
@@ -1425,7 +1462,7 @@ function FriendsNote({ view, elsewhere, onEnable }: { view: FriendsView | null; 
 /** Warning sign after the name of a server that looks fake; the reasons show on hover. */
 export function SuspectIcon({ reasons }: { reasons: string[] }) {
   return (
-    <span className="shrink-0 text-warn" title={`Suspicious: ${reasons.join(' · ')}`} role="img" aria-label={`Suspicious: ${reasons.join('. ')}`}>
+    <span className="shrink-0 text-warn" title={t('Suspicious: {reasons}', { reasons: reasons.map((r) => t(r)).join(' · ') })} role="img" aria-label={t('Suspicious: {reasons}', { reasons: reasons.map((r) => t(r)).join('. ') })}>
       <ShieldAlert className="size-3.5" aria-hidden />
     </span>
   );
@@ -1433,8 +1470,8 @@ export function SuspectIcon({ reasons }: { reasons: string[] }) {
 
 function LockIcon() {
   return (
-    <svg viewBox="0 0 16 16" width="12" height="12" className="shrink-0 text-warn" aria-label="Password" role="img">
-      <title>Needs a password</title>
+    <svg viewBox="0 0 16 16" width="12" height="12" className="shrink-0 text-warn" aria-label={t('Password')} role="img">
+      <title>{t('Needs a password')}</title>
       <path fill="currentColor" d="M5 7V5a3 3 0 1 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5A1.5 1.5 0 0 1 11.5 15h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z" />
     </svg>
   );
@@ -1442,7 +1479,7 @@ function LockIcon() {
 
 /** [value, label] pairs as dropdown options. */
 function opts<V extends string>(pairs: Array<[V, string]>): Array<DropdownOption<V>> {
-  return pairs.map(([value, label]) => ({ value, label }));
+  return pairs.map(([value, label]) => ({ value, label: t(label) }));
 }
 
 function RefreshIcon({ size = 18 }: { size?: number }): ReactNode {

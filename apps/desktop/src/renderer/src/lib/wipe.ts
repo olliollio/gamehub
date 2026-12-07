@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /**
  * Wipe and restart hints that server owners put into their server names ("WIPE 14.11",
  * "WIPED Nov 19th", "FRESH WIPE", "4h restarts"). DayZ itself does not report either, so this is
@@ -86,14 +87,14 @@ export function daysSince(at: number, now = Date.now()): number {
 
 /** "Wiped 2 days ago", "Fresh wipe", "No wipes". */
 export function wipeLabel(info: WipeInfo, now = Date.now()): string {
-  if (info.kind === 'never') return 'No wipes';
-  if (info.kind === 'fresh') return info.today ? 'Wiped today' : 'Fresh wipe';
+  if (info.kind === 'never') return t('No wipes');
+  if (info.kind === 'fresh') return info.today ? t('Wiped today') : t('Fresh wipe');
   const days = daysSince(info.at, now);
-  if (days === 0) return 'Wiped today';
-  if (days === 1) return 'Wiped yesterday';
-  if (days < 30) return `Wiped ${days} days ago`;
+  if (days === 0) return t('Wiped today');
+  if (days === 1) return t('Wiped yesterday');
+  if (days < 30) return t('Wiped {n} days ago', { n: days });
   const months = Math.round(days / 30);
-  return months <= 1 ? 'Wiped a month ago' : `Wiped ${months} months ago`;
+  return months <= 1 ? t('Wiped a month ago') : t('Wiped {n} months ago', { n: months });
 }
 
 /** Wiped within the last week, or the name says "fresh wipe". */

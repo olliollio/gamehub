@@ -7,13 +7,15 @@ import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
 import { useAnimate } from 'motion/react';
 import { ProgressBar } from './DownloadManager';
-import { modsText, rememberModSizes } from '../lib/mod-format';
+import { rememberModSizes } from '../lib/mod-format';
+import { regionLabel } from '../lib/regions';
 import { useHoverGlide } from './HoverGlide';
 import { ModThumb } from './ModThumb';
 import { Badge, Button, Card, CloseButton, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
+import { locale, msg, t } from '../lib/i18n';
 
 /** DayZ often needs 1–2 minutes until its window shows; only after 3 the overlay calls it slow. */
 const SLOW_AFTER_MS = 180_000;
@@ -41,19 +43,21 @@ interface Props {
   updating?: boolean;
   /** The server did not answer just now (why): the details are the server list's. */
   unreachable?: string;
+  /** Where the server stands (from the server list), e.g. `eu`. */
+  region?: string | null;
 }
 
 const STATUS_LABEL: Record<ServerMod['status'], string> = {
-  installed: 'Installed',
-  outdated: 'Update needed',
-  missing: 'Missing',
-  downloading: 'Downloading',
+  installed: msg('Installed'),
+  outdated: msg('Update needed'),
+  missing: msg('Missing'),
+  downloading: msg('Downloading'),
 };
 
 const STATUS_KIND = { installed: 'ok', outdated: 'update', missing: 'missing', downloading: 'downloading' } as const;
 
 function ModStatusIcon({ status, percent }: { status: ServerMod['status']; percent: number | null }) {
-  const label = status === 'downloading' && percent !== null ? `${STATUS_LABEL[status]} ${percent}%` : STATUS_LABEL[status];
+  const label = status === 'downloading' && percent !== null ? t('Downloading {percent}%', { percent }) : t(STATUS_LABEL[status]);
   return <StatusIcon kind={STATUS_KIND[status]} label={label} percent={percent} />;
 }
 
@@ -68,7 +72,7 @@ const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 
 /** Toolbar buttons of the details column: same look as its close button (visible at rest, accent when pointed at). */
 const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-close-hover hover:text-close-text-hover';
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
@@ -125,8 +129,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
 
   useEffect(() => {
     if (launch !== 'running') return;
-    const t = setTimeout(() => setLaunch(null), CLOSE_AFTER_RUNNING_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setLaunch(null), CLOSE_AFTER_RUNNING_MS);
+    return () => clearTimeout(timer);
   }, [launch]);
 
   useEffect(() => {
@@ -207,11 +211,11 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     const ids = needed.map((m) => m.workshopId);
     const result = await api.downloadMods(ids);
     if (!result.ok) {
-      setMessage({ tone: 'bad', text: result.error });
+      setMessage({ tone: 'bad', text: t(result.error) });
       return false;
     }
     if (result.value.viaSteamApp) {
-      setMessage({ tone: 'warn', text: 'Steam is not running, so the Workshop pages were opened in Steam. Subscribe there, then refresh.' });
+      setMessage({ tone: 'warn', text: t('Steam is not running, so the Workshop pages were opened in Steam. Subscribe there, then refresh.') });
       return false;
     }
     setMessage(null);
@@ -235,7 +239,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setDownloading([]);
     setMessage({
       tone: 'warn',
-      text: (wasJoin ? 'Join cancelled.' : 'Downloads cancelled.') + ' Mods that finished downloading stay installed. A mod Steam had already started may still finish in the background.',
+      text: `${wasJoin ? t('Join cancelled.') : t('Downloads cancelled.')} ${t('Mods that finished downloading stay installed. A mod Steam had already started may still finish in the background.')}`,
     });
   }
 
@@ -284,8 +288,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setLaunch(null);
     setMessage(
       closed.ok
-        ? { tone: 'warn', text: 'Start cancelled. Your mods stay installed, so you can join again any time.' }
-        : { tone: 'bad', text: closed.error },
+        ? { tone: 'warn', text: t('Start cancelled. Your mods stay installed, so you can join again any time.') }
+        : { tone: 'bad', text: t(closed.error) },
     );
   }
 
@@ -294,7 +298,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setClosing(true);
     const closed = await api.closeDayZ();
     setClosing(false);
-    if (!closed.ok) return setMessage({ tone: 'bad', text: closed.error });
+    if (!closed.ok) return setMessage({ tone: 'bad', text: t(closed.error) });
     await join(true, true);
   }
 
@@ -326,13 +330,13 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     if (check?.answered && check.passwordProtected && !needsPassword) {
       setJoining(false);
       setPasswordNow(true);
-      return setMessage({ tone: 'warn', text: 'This server needs a password now. Enter it below, then press Join again.' });
+      return setMessage({ tone: 'warn', text: t('This server needs a password now. Enter it below, then press Join again.') });
     }
     if (check?.answered && check.missing.length > 0) {
       setJoining(false);
       setMessage({
         tone: 'warn',
-        text: `The server changed its mods since you opened it: ${modsText(check.missing.length)} to download. The list is updated, press the button again to download and join.`,
+        text: t('The server changed its mods since you opened it: {n} mods to download. The list is updated, press the button again to download and join.', { n: check.missing.length }),
       });
       onRefresh();
       return;
@@ -350,9 +354,9 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setJoining(false);
     if (!result.ok) {
       setLaunch(null);
-      return setMessage({ tone: 'bad', text: result.error });
+      return setMessage({ tone: 'bad', text: t(result.error) });
     }
-    setMessage({ tone: 'good', text: `DayZ is starting with ${result.value.launchedMods} mods.` });
+    setMessage({ tone: 'good', text: t('DayZ is starting with {n} mods.', { n: result.value.launchedMods }) });
     onJoined();
   }
 
@@ -391,8 +395,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <button
             type="button"
             onClick={onToggleFavorite}
-            title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            title={isFavorite ? t('Remove from favorites') : t('Add to favorites')}
+            aria-label={isFavorite ? t('Remove from favorites') : t('Add to favorites')}
             aria-pressed={isFavorite}
             className={`${TOOL_BUTTON} ${isFavorite ? 'bg-close-hover text-close-text-hover' : 'bg-close text-close-text'}`}
           >
@@ -401,8 +405,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <button
             type="button"
             onClick={onRefresh}
-            title={updating ? 'Asking the server for fresh details…' : 'Refresh'}
-            aria-label={updating ? 'Updating' : 'Refresh'}
+            title={updating ? t('Asking the server for fresh details…') : t('Refresh')}
+            aria-label={updating ? t('Updating') : t('Refresh')}
             aria-busy={updating}
             className={`${TOOL_BUTTON} bg-close text-close-text`}
           >
@@ -421,18 +425,22 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <CopyAddress address={`${server.host}:${server.port}`} />
           <Badge>{server.map}</Badge>
           <Badge tone={server.players >= server.maxPlayers ? 'warn' : 'muted'}>
-            {server.players}/{server.maxPlayers} players{server.queue ? ` · ${server.queue} in queue` : ''}
+            {t('{players}/{max} players', { players: server.players, max: server.maxPlayers })}
+            {server.queue ? ` · ${t('{n} in queue', { n: server.queue })}` : ''}
           </Badge>
           <Badge>{server.pingMs > 0 || !server.preview ? server.pingMs : '…'} ms</Badge>
           {friends?.length ? (
-            <Badge tone="accent" title={`Friends here: ${friends.join(', ')}`}>
+            <Badge tone="accent" title={t('Friends here: {names}', { names: friends.join(', ') })}>
               <Users className="mr-1 size-3" aria-hidden />
-              {friends.length === 1 ? friends[0] : `${friends.length} friends`}
+              {friends.length === 1 ? friends[0] : t('{n} friends', { n: friends.length })}
             </Badge>
           ) : null}
           {server.perspective && <Badge>{server.perspective}</Badge>}
           {server.gameTime && <Badge>{server.gameTime}</Badge>}
-          {server.passwordProtected && <Badge tone="warn">Password</Badge>}
+          {region && (
+            <Badge title={t('Server region, going by its IP address')}>{regionLabel(region)}</Badge>
+          )}
+          {server.passwordProtected && <Badge tone="warn">{t('Password')}</Badge>}
           <WipeBadges name={server.name} />
           {server.dlcs?.map((d) => (
             <Badge
@@ -440,22 +448,22 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               tone={d.owned === false ? 'warn' : 'muted'}
               title={
                 d.owned === false
-                  ? `Needs ${d.name}, which your Steam account does not own`
+                  ? t('Needs {dlc}, which your Steam account does not own', { dlc: d.name })
                   : d.owned
-                    ? `Needs ${d.name}: you own it`
-                    : `Needs ${d.name} (start Steam so GameHub can check that you own it)`
+                    ? t('Needs {dlc}: you own it', { dlc: d.name })
+                    : t('Needs {dlc} (start Steam so GameHub can check that you own it)', { dlc: d.name })
               }
             >
               {d.name.replace('DayZ ', '')} DLC
             </Badge>
           ))}
           {server.suspect?.length ? (
-            <Badge tone="warn" title={`Why: ${server.suspect.join(' · ')}`}>
+            <Badge tone="warn" title={t('Why: {reasons}', { reasons: server.suspect.map((r) => t(r)).join(' · ') })}>
               <ShieldAlert className="mr-1 size-3" aria-hidden />
-              Suspicious
+              {t('Suspicious')}
             </Badge>
           ) : null}
-          <span title={server.versionMismatch ? `Your DayZ is ${server.clientVersion}. Servers on another version usually refuse the join.` : undefined}>
+          <span title={server.versionMismatch ? t('Your DayZ is {version}. Servers on another version usually refuse the join.', { version: server.clientVersion ?? '' }) : undefined}>
             <Badge tone={server.versionMismatch ? 'warn' : 'muted'}>v{server.version}</Badge>
           </span>
         </div>
@@ -465,23 +473,23 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       <div>
         {server.modListUnavailable ? (
           <p className="p-5 text-muted">
-            This server does not share its mod list, so GameHub cannot check or download its mods. You can still join; if a mod is missing, DayZ will tell you.
+            {t('This server does not share its mod list, so GameHub cannot check or download its mods. You can still join; if a mod is missing, DayZ will tell you.')}
           </p>
         ) : mods.length === 0 && server.preview ? (
           <p className="flex items-center gap-2 p-5 text-muted">
-            <Spinner /> Loading the mod list…
+            <Spinner /> {t('Loading the mod list…')}
           </p>
         ) : mods.length === 0 ? (
-          <p className="p-5 text-muted">This server runs without mods.</p>
+          <p className="p-5 text-muted">{t('This server runs without mods.')}</p>
         ) : (
           <div ref={modGlide.ref} {...modGlide.handlers} className="relative">
           {modGlide.highlight}
           <table className="w-full text-sm">
             <thead className="sticky top-0 z-20 bg-panel text-left font-ui shadow-[0_1px_0_var(--color-line)] text-[11px] uppercase tracking-wide text-muted">
               <tr>
-                <SortHeader label={`Mod (${mods.length})`} className="px-4 py-2" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
-                <SortHeader label="Size" active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
-                <SortHeader label="Status" className="px-4 py-2" align="right" active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
+                <SortHeader label={t('Mod ({n})', { n: mods.length })} className="px-4 py-2" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
+                <SortHeader label={t('Size')} active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
+                <SortHeader label={t('Status')} className="px-4 py-2" align="right" active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
               </tr>
             </thead>
             <tbody>
@@ -525,7 +533,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           {inFlight.length > 0 ? (
             <div className="space-y-2">
               <div className="flex items-baseline gap-2">
-                <span className="flex-1 text-xs tracking-wider uppercase">Downloading mods</span>
+                <span className="flex-1 text-xs tracking-wider uppercase">{t('Downloading mods')}</span>
                 {batch.length > 1 && (
                   <span className="text-xs text-muted tabular-nums">
                     {Math.min(batchDone + 1, batch.length)} / {batch.length}
@@ -535,8 +543,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               </div>
               <ProgressBar value={overallPct} className="h-2" glow />
               <div className="text-xs text-muted tabular-nums">
-                {totalAll ? `${formatBytes(totalDone)} of ${formatBytes(totalAll)}` : 'Waiting for Steam…'}
-                {leftSeconds !== null && <WaitHint seconds={leftSeconds} suffix=" left" />}
+                {totalAll ? t('{done} of {total}', { done: formatBytes(totalDone), total: formatBytes(totalAll) }) : t('Waiting for Steam…')}
+                {leftSeconds !== null && <WaitHint seconds={leftSeconds} left />}
               </div>
               {current && batch.length > 1 && (
                 <div className="pt-1">
@@ -557,36 +565,36 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             </div>
           ) : needed.length > 0 ? (
             <>
-              {modsText(needed.length)} to download · {formatBytes(neededSize)}
+              {t('{n} mods to download', { n: needed.length })} · {formatBytes(neededSize)}
               {waitSeconds !== null && <WaitHint seconds={waitSeconds} />}
             </>
           ) : server.modListUnavailable ? (
-            <span className="text-muted">Mod list not available</span>
+            <span className="text-muted">{t('Mod list not available')}</span>
           ) : server.preview && mods.length === 0 ? (
-            <span className="text-muted">Checking the server…</span>
+            <span className="text-muted">{t('Checking the server…')}</span>
           ) : (
-            'All mods are ready.'
+            t('All mods are ready.')
           )}
         </div>
         {unreachable && !updating && (
-          <Notice tone="warn">{unreachable} These details may be out of date, and joining may fail. Refresh to try again.</Notice>
+          <Notice tone="warn">{t(unreachable)} {t('These details may be out of date, and joining may fail. Refresh to try again.')}</Notice>
         )}
         {server.modListIncomplete && (
-          <Notice>This server publishes an incomplete mod list. Some mods may still be missing after the download.</Notice>
+          <Notice>{t('This server publishes an incomplete mod list. Some mods may still be missing after the download.')}</Notice>
         )}
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
         {askVersion && (
           <div className="space-y-2 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
             <p className="text-warn">
-              This server runs DayZ {server.version}, your game is {server.clientVersion}. DayZ will most likely refuse the connection (version mismatch).
-              {compareVersions(server.version, server.clientVersion) > 0 ? ' Update DayZ in Steam first.' : ' The server has not updated to your version yet.'}
+              {t('This server runs DayZ {server}, your game is {client}. DayZ will most likely refuse the connection (version mismatch).', { server: server.version, client: server.clientVersion ?? '' })}{' '}
+              {compareVersions(server.version, server.clientVersion) > 0 ? t('Update DayZ in Steam first.') : t('The server has not updated to your version yet.')}
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setAskVersion(false)}>
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button variant="primary" className="whitespace-nowrap" onClick={() => requestJoin(true, false)}>
-                Join anyway
+                {t('Join anyway')}
               </Button>
             </div>
           </div>
@@ -594,37 +602,36 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
         {askDlc && (
           <div className="space-y-2 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
             <p className="text-warn">
-              This server needs {missingDlcs.map((d) => d.name).join(' and ')}. Your Steam account does not own {missingDlcs.length > 1 ? 'them' : 'it'}, so
-              DayZ will refuse the join.
+              {t(missingDlcs.length > 1 ? msg('This server needs {dlcs}. Your Steam account does not own them, so DayZ will refuse the join.') : msg('This server needs {dlcs}. Your Steam account does not own it, so DayZ will refuse the join.'), { dlcs: missingDlcs.map((d) => d.name).join(` ${t('and')} `) })}
             </p>
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="ghost" onClick={() => setAskDlc(false)}>
-                Cancel
+                {t('Cancel')}
               </Button>
               {missingDlcs.map((d) => (
                 <Button key={d.id} variant="secondary" className="whitespace-nowrap" onClick={() => void api.openDlcStorePage(d.id)}>
-                  {missingDlcs.length > 1 ? `${d.name.replace('DayZ ', '')} in Steam` : 'Open in Steam store'}
+                  {missingDlcs.length > 1 ? t('{dlc} in Steam', { dlc: d.name.replace('DayZ ', '') }) : t('Open in Steam store')}
                 </Button>
               ))}
               <Button variant="ghost" className="whitespace-nowrap" onClick={() => requestJoin(true, true)}>
-                Join anyway
+                {t('Join anyway')}
               </Button>
             </div>
           </div>
         )}
         {askClose && (
           <div className="flex items-center gap-3 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
-            <span className="min-w-0 flex-1 text-warn">DayZ is already running. Close it and join this server?</span>
+            <span className="min-w-0 flex-1 text-warn">{t('DayZ is already running. Close it and join this server?')}</span>
             <Button variant="ghost" className="shrink-0" onClick={() => setAskClose(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button variant="primary" className="shrink-0 whitespace-nowrap" onClick={closeDayZAndJoin}>
-              Close DayZ and join
+              {t('Close DayZ and join')}
             </Button>
           </div>
         )}
         {needsPassword && (
-          <Input type="password" placeholder="Server password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Input type="password" placeholder={t('Server password')} value={password} onChange={(e) => setPassword(e.target.value)} />
         )}
         <div className="flex items-center gap-3">
           {(joinQueued || (inFlight.length > 0 && downloading.length > 0)) && (
@@ -633,14 +640,14 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               className="shrink-0"
               disabled={cancelling}
               onClick={cancelJoin}
-              title={joinQueued ? 'Stop this join. Downloaded mods stay installed.' : 'Stop the downloads. Finished mods stay installed.'}
+              title={joinQueued ? t('Stop this join. Downloaded mods stay installed.') : t('Stop the downloads. Finished mods stay installed.')}
             >
-              {joinQueued ? 'Cancel join' : 'Cancel'}
+              {joinQueued ? t('Cancel join') : t('Cancel')}
             </Button>
           )}
           {needed.length > 0 && !joinQueued && (
             <Button variant="secondary" className="flex-1 whitespace-nowrap" onClick={() => void download()}>
-              Download {modsText(needed.length)}
+              {t('Download {n} mods', { n: needed.length })}
             </Button>
           )}
           <Button
@@ -648,10 +655,10 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             className="flex-1 whitespace-nowrap"
             disabled={joinQueued || joinAfterCheck || joining || closing || launch !== null}
             onClick={() => requestJoin()}
-            title={ready ? undefined : 'Downloads the missing mods, then joins by itself'}
+            title={ready ? undefined : t('Downloads the missing mods, then joins by itself')}
           >
             {joining || closing || joinQueued || joinAfterCheck ? <Spinner /> : null}{' '}
-            {closing ? 'Closing DayZ…' : joinAfterCheck ? 'Checking server…' : joinQueued ? 'Joins after download…' : ready ? 'Join server' : needed.length > 0 ? 'Download & join' : 'Join after download'}
+            {closing ? t('Closing DayZ…') : joinAfterCheck ? t('Checking server…') : joinQueued ? t('Joins after download…') : ready ? t('Join server') : needed.length > 0 ? t('Download & join') : t('Join after download')}
           </Button>
           {/* The server's Discord, right of Join (Olli, 2026-12-01); only when a confirmed invite is known. */}
           {server.discord && (
@@ -659,7 +666,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               type="button"
               onClick={() => api.openDiscordInvite(server.discord!.code)}
               title={`Discord${server.discord.name ? `: ${server.discord.name}` : ''} (discord.gg/${server.discord.code})`}
-              aria-label={`Open the server's Discord${server.discord.name ? `, ${server.discord.name}` : ''}`}
+              aria-label={server.discord.name ? t("Open the server's Discord, {name}", { name: server.discord.name }) : t("Open the server's Discord")}
               className="flex size-9 shrink-0 items-center justify-center rounded-md bg-discord text-discord-ink transition hover:brightness-110"
             >
               <DiscordLogo className="size-5" aria-hidden />
@@ -680,11 +687,11 @@ function WipeBadges({ name }: { name: string }) {
   return (
     <>
       {wipe && (
-        <span title={wipe.kind === 'date' ? `Wiped on ${new Date(wipe.at).toLocaleDateString()}, going by the server name` : 'Going by the server name'}>
+        <span title={wipe.kind === 'date' ? t('Wiped on {date}, going by the server name', { date: new Date(wipe.at).toLocaleDateString(locale()) }) : t('Going by the server name')}>
           <Badge tone={isFreshWipe(wipe) ? 'good' : 'muted'}>{wipeLabel(wipe)}</Badge>
         </span>
       )}
-      {restart && <Badge>Restarts every {restart} h</Badge>}
+      {restart && <Badge>{t('Restarts every {n} h', { n: restart })}</Badge>}
     </>
   );
 }
@@ -701,14 +708,13 @@ function compareVersions(a: string, b: string | null | undefined): number {
 }
 
 /** " · about 12 min", highlighted with a clock when it takes an hour or more. */
-function WaitHint({ seconds, suffix = '' }: { seconds: number; suffix?: string }) {
+function WaitHint({ seconds, left = false }: { seconds: number; left?: boolean }) {
   const long = seconds >= LONG_WAIT_SECONDS;
   return (
-    <span className={long ? 'text-warn' : undefined} title={long ? 'Long download. A server with fewer missing mods gets you playing sooner.' : 'Estimate from your earlier downloads'}>
+    <span className={long ? 'text-warn' : undefined} title={long ? t('Long download. A server with fewer missing mods gets you playing sooner.') : t('Estimate from your earlier downloads')}>
       {' · '}
       {long && <Clock className="mr-1 mb-0.5 inline size-3.5" aria-hidden />}
-      {formatWait(seconds)}
-      {suffix}
+      {left ? t('{time} left', { time: formatWait(seconds) }) : formatWait(seconds)}
     </span>
   );
 }
@@ -733,7 +739,7 @@ export function NoteField({ note, onSave, collapsible = false }: { note: string;
 
   const title = (
     <>
-      Your note {saved && <span className="normal-case text-good">saved</span>}
+      {t('Your note')} {saved && <span className="normal-case text-good">{t('saved')}</span>}
     </>
   );
 
@@ -757,14 +763,14 @@ export function NoteField({ note, onSave, collapsible = false }: { note: string;
       )}
       {open && (
         <textarea
-          aria-label="Your note"
+          aria-label={t('Your note')}
           value={text}
           maxLength={500}
           rows={3}
           autoFocus={focusOnOpen}
           onChange={(e) => setText(e.target.value)}
           onBlur={save}
-          placeholder="Only you see this, e.g. base near Zelenogorsk, good admins"
+          placeholder={t('Only you see this, e.g. base near Zelenogorsk, good admins')}
           className={`${collapsible ? 'mt-2 ' : ''}w-full resize-none rounded-md border border-line bg-field px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent`}
         />
       )}
@@ -780,7 +786,7 @@ function ShareButton({ address }: { address: string }) {
     const timer = setTimeout(() => setState('idle'), 1800);
     return () => clearTimeout(timer);
   }, [state]);
-  const label = state === 'copied' ? 'Link copied: paste it in Discord or a chat' : state === 'failed' ? 'This server cannot be shared' : 'Copy share link';
+  const label = state === 'copied' ? t('Link copied: paste it in Discord or a chat') : state === 'failed' ? t('This server cannot be shared') : t('Copy share link');
   return (
     <button
       type="button"
@@ -814,14 +820,14 @@ export function CopyAddress({ address }: { address: string }) {
         await navigator.clipboard.writeText(address);
         setCopied(true);
       }}
-      title="Copy address"
+      title={t('Copy address')}
       className="group -ml-1 inline-flex items-center gap-1.5 rounded px-1 py-0.5 font-mono text-[11px] select-text hover:bg-panel-2 hover:text-ink"
     >
       {address}
       {copied ? (
         <span className="flex items-center gap-1 font-ui text-[11px] text-accent">
           <Check className="size-3" aria-hidden />
-          Copied
+          {t('Copied')}
         </span>
       ) : (
         <Copy className="size-3 opacity-50 group-hover:opacity-100" aria-hidden />

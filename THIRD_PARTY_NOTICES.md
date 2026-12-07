@@ -27,3 +27,10 @@ OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWA
 The DayZ A2S_RULES mod-list layout decoded in `packages/dayz-core/src/a2s.ts` follows the format
 documented by [dayzquery](https://github.com/Yepoleb/dayzquery), MIT License,
 Copyright (c) 2022 Gabriel Huber. No code was copied.
+
+## DB-IP IP to City Lite (server regions)
+
+The API service downloads the free "IP to City Lite" database once a month to sort servers into
+regions (EU, US East, ...). IP Geolocation by [DB-IP](https://db-ip.com), licensed under
+[Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The database is
+not part of the repository or the app; the app shows the attribution in Settings.

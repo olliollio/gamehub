@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /** Map ids as servers report them (lower-cased) → display names and grouping for the map filter. */
 export const OFFICIAL_MAPS: Record<string, string> = {
   chernarusplus: 'Chernarus',
@@ -31,8 +32,8 @@ export function groupMaps(counts: Map<string, number>): MapGroup[] {
   const pick = (filter: (id: string) => boolean) =>
     entries.filter(([id]) => filter(id)).map(([id, count]) => ({ id, label: mapLabel(id), count }));
   return [
-    { label: 'Official maps', maps: pick((id) => id in OFFICIAL_MAPS) },
-    { label: 'Popular mod maps', maps: pick((id) => id in FAMOUS_MOD_MAPS) },
-    { label: 'Other maps', maps: pick((id) => !(id in OFFICIAL_MAPS) && !(id in FAMOUS_MOD_MAPS)) },
+    { label: t('Official maps'), maps: pick((id) => id in OFFICIAL_MAPS) },
+    { label: t('Popular mod maps'), maps: pick((id) => id in FAMOUS_MOD_MAPS) },
+    { label: t('Other maps'), maps: pick((id) => !(id in OFFICIAL_MAPS) && !(id in FAMOUS_MOD_MAPS)) },
   ].filter((g) => g.maps.length > 0);
 }

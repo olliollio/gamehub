@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { SetupStatus } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { Button, Card, Spinner } from './ui';
+import { t } from '../lib/i18n';
 
 const RECHECK_MS = 30_000;
 /** While something blocks playing (e.g. Steam closed), look again often, so the note goes away soon after it is fixed. */
@@ -45,24 +46,24 @@ export function SetupCheck() {
   return (
     <Card className="space-y-3 p-5">
       <div className="flex items-center gap-3">
-        <h2 className="flex-1 text-sm font-semibold">Setup check</h2>
+        <h2 className="flex-1 text-sm font-semibold">{t('Setup check')}</h2>
         <Button onClick={check} disabled={checking}>
-          {checking ? <Spinner /> : null} Check again
+          {checking ? <Spinner /> : null} {t('Check again')}
         </Button>
-        <Button onClick={copy} disabled={!status} title="Copies a report without your user name or folder paths">
-          {copied ? 'Copied' : 'Copy report'}
+        <Button onClick={copy} disabled={!status} title={t('Copies a report without your user name or folder paths')}>
+          {copied ? t('Copied') : t('Copy report')}
         </Button>
       </div>
       {!status ? (
-        <p className="text-sm text-muted">Checking Steam and DayZ…</p>
+        <p className="text-sm text-muted">{t('Checking Steam and DayZ…')}</p>
       ) : status.problems.length === 0 ? (
-        <p className="text-sm text-good">Steam is connected and DayZ was found. Everything is ready.</p>
+        <p className="text-sm text-good">{t('Steam is connected and DayZ was found. Everything is ready.')}</p>
       ) : (
         <ul className="space-y-2">
           {status.problems.map((p) => (
             <li key={p.code} className={`rounded-md border px-3 py-2 text-sm ${p.severity === 'error' ? 'border-bad/40 bg-bad/10' : 'border-warn/40 bg-warn/10'}`}>
-              <div className={p.severity === 'error' ? 'text-bad' : 'text-warn'}>{p.title}</div>
-              <div className="mt-0.5 text-muted">{p.fix}</div>
+              <div className={p.severity === 'error' ? 'text-bad' : 'text-warn'}>{t(p.title)}</div>
+              <div className="mt-0.5 text-muted">{t(p.fix)}</div>
             </li>
           ))}
         </ul>
@@ -81,10 +82,10 @@ export function SetupHint({ onOpen, compact = false }: { onOpen: () => void; com
       <button
         type="button"
         onClick={onOpen}
-        title={`${first.title}. ${first.fix}`}
+        title={`${t(first.title)}. ${t(first.fix)}`}
         className="flex h-10 items-center rounded-md bg-bad/10 px-3 font-ui text-[11px] tracking-wider text-bad uppercase transition-colors hover:bg-bad/20"
       >
-        Can't play yet
+        {t("Can't play yet")}
       </button>
     );
   }
@@ -93,10 +94,10 @@ export function SetupHint({ onOpen, compact = false }: { onOpen: () => void; com
       type="button"
       onClick={onOpen}
       className="mb-3 w-full rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-left text-xs text-bad hover:border-bad"
-      title={first.fix}
+      title={t(first.fix)}
     >
-      <div className="font-medium">Can't play yet</div>
-      <div className="mt-0.5 line-clamp-2 text-muted">{first.title}</div>
+      <div className="font-medium">{t("Can't play yet")}</div>
+      <div className="mt-0.5 line-clamp-2 text-muted">{t(first.title)}</div>
     </button>
   );
 }

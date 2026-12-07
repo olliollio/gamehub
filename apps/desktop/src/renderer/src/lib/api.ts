@@ -1,4 +1,5 @@
 import type { GameHubApi } from '../../../shared/ipc';
+import { locale } from './i18n';
 
 declare global {
   interface Window {
@@ -22,5 +23,5 @@ export function formatBytes(bytes: number | null | undefined): string {
 
 export function formatDate(unixSeconds: number): string {
   if (!unixSeconds) return '–';
-  return new Date(unixSeconds * 1000).toLocaleDateString();
+  return new Date(unixSeconds * 1000).toLocaleDateString(locale());
 }

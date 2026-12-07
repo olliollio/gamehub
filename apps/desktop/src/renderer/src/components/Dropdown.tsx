@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { createPortal } from 'react-dom';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion, type Transition } from 'motion/react';
 import { Check, ChevronDown, X, type LucideIcon } from 'lucide-react';
+import { t } from '../lib/i18n';
 
 /*
  * Building blocks for every dropdown in the app: a button that opens it, a menu that folds out
@@ -40,7 +41,7 @@ export function DropdownTrigger({
   title,
   onKeyDown,
   onClear,
-  clearTitle = 'Clear',
+  clearTitle = t('Clear'),
 }: {
   open: boolean;
   onToggle: () => void;
@@ -255,6 +256,8 @@ export interface DropdownOption<V extends string> {
   value: V;
   label: string;
   icon?: LucideIcon;
+  /** Small text on the right, e.g. how many servers this choice leaves. */
+  meta?: string;
 }
 
 /**
@@ -327,7 +330,7 @@ export function Dropdown<V extends string>({
         <ul ref={list} tabIndex={-1} role="listbox" aria-label={label} className="p-1.5 outline-none" onMouseLeave={() => setActive(-1)}>
           {options.map((o, i) => (
             <OptionRow key={o.value} first={i === 0} hasRest={options.length > 1}>
-              <DropdownItem label={o.label} icon={o.icon} selected={o.value === value} active={i === active} onPoint={() => setActive(i)} onSelect={() => pick(o.value)} />
+              <DropdownItem label={o.label} icon={o.icon} meta={o.meta} selected={o.value === value} active={i === active} onPoint={() => setActive(i)} onSelect={() => pick(o.value)} />
             </OptionRow>
           ))}
         </ul>

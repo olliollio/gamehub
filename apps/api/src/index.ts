@@ -6,6 +6,7 @@ import { lookupInvite } from './discord.js';
 import { Database } from './db.js';
 import { createHttpServer } from './http.js';
 import { ReleaseReader } from './releases.js';
+import { GeoRegions } from './geo.js';
 import { fetchPopulatedServers } from './steam-list.js';
 import { RustStore, ServerStore, type BaseStore } from './store.js';
 
@@ -23,6 +24,21 @@ const dayz = new ServerStore(config.dataDir, config.retentionMs);
 const enabled = new Set((process.env['GAMES'] ?? 'dayz').split(',').map((g) => g.trim()));
 const rust = enabled.has('rust') ? new RustStore(config.dataDir, config.retentionMs, Date.now, 'rust.json') : null;
 const stores: Array<[string, BaseStore<unknown>]> = rust ? [['dayz', dayz], ['rust', rust]] : [['dayz', dayz]];
+
+// Server regions by IP (DB-IP, once a month) for the app's region filter. GEOIP=0 switches it off.
+const geo = process.env['GEOIP'] === '0' ? null : new GeoRegions({ dataDir: config.dataDir, log, urlTemplate: process.env['GEOIP_URL']?.trim() || undefined });
+if (geo) {
+  geo.loadCached();
+  for (const [, store] of stores) store.setRegionLookup((ip) => geo.lookup(ip));
+  // Re-applied after a new table: the stores drop their cached list and the next one carries the new regions.
+  const apply = () => {
+    for (const [, store] of stores) store.setRegionLookup((ip) => geo.lookup(ip));
+  };
+  const check = () => void geo.update().then(apply, (err) => log.warn('[geo] update failed:', (err as Error).message));
+  // A little after start, so the first server list goes out first; then once a day.
+  setTimeout(check, 20_000).unref();
+  setInterval(check, 86_400_000).unref();
+}
 
 // With DATABASE_URL (Docker setup on the server) state lives in Postgres, otherwise in JSON files.
 const db = config.databaseUrl ? Database.connect(config.databaseUrl) : null;

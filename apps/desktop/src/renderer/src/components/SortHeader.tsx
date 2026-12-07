@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 export interface SortState<K extends string> {
   key: K;
   desc: boolean;
@@ -42,7 +43,7 @@ export function SortHeader({
       <button
         type="button"
         onClick={onClick}
-        title={`Sort by ${label.toLowerCase()}`}
+        title={t('Sort by {column}', { column: label })}
         className={`inline-flex items-center gap-1.5 whitespace-nowrap uppercase tracking-wide hover:text-ink ${align === 'right' ? 'w-full justify-end' : ''} ${active ? 'text-ink' : ''}`}
       >
         {label}

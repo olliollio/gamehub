@@ -65,6 +65,8 @@ pub struct BrowseServer {
     pub suspect: Vec<String>,
     /// Paid DLCs the server needs (`frostline`, `badlands`).
     pub dlcs: Vec<String>,
+    /// Where the server stands (`eu`, `us-east` …, by its IP address); None when the service does not know.
+    pub region: Option<String>,
     /// When the service last read or confirmed the mod list (Unix ms); decides background re-reads.
     #[serde(skip)]
     pub mods_checked_at: Option<f64>,
@@ -107,6 +109,8 @@ struct PublicServer {
     #[serde(default)]
     dlcs: Value,
     #[serde(default)]
+    region: Value,
+    #[serde(default)]
     mods_checked_at: Value,
 }
 
@@ -122,6 +126,13 @@ fn dlc_ids(v: &Value) -> Vec<String> {
     v.as_array()
         .map(|a| a.iter().filter_map(Value::as_str).filter(|id| crate::suspicion::dlc_by_id(id).is_some()).map(String::from).collect())
         .unwrap_or_default()
+}
+
+/// Regions the service sends (SERVER_REGIONS in dayz-core); anything else counts as unknown.
+const REGIONS: [&str; 8] = ["eu", "us-east", "us-west", "ru", "asia", "oce", "sa", "af"];
+
+fn region(v: &Value) -> Option<String> {
+    v.as_str().filter(|r| REGIONS.contains(r)).map(String::from)
 }
 
 pub struct ServerList {
@@ -244,6 +255,7 @@ impl ServerList {
                     password_protected: s.password_protected.as_bool(),
                     suspect: reasons(&s.suspect),
                     dlcs: dlc_ids(&s.dlcs),
+                    region: region(&s.region),
                     mods_checked_at: s.mods_checked_at.as_f64().filter(|t| t.is_finite() && *t > 0.0),
                 })
             })
@@ -328,7 +340,7 @@ mod tests {
         let raw = serde_json::json!({
             "generatedAt": 1,
             "servers": [
-                {"address":"1.2.3.4:2302","queryPort":27016,"name":"A","map":"chernarusplus","players":5,"maxPlayers":60,"version":"1.28","modded":true,"modIds":["1559212036"],"suspect":["Copied name", 5],"dlcs":["frostline","evil"]},
+                {"address":"1.2.3.4:2302","queryPort":27016,"name":"A","map":"chernarusplus","players":5,"maxPlayers":60,"version":"1.28","modded":true,"modIds":["1559212036"],"suspect":["Copied name", 5],"dlcs":["frostline","evil"],"region":"eu"},
                 {"address":"192.168.1.2:2302","queryPort":27016,"name":"LAN","map":"x","players":0,"maxPlayers":10,"version":"1","modded":false,"modIds":null},
                 {"address":"1.2.3.4:2302","queryPort":27016,"name":"dup","map":"x","players":0,"maxPlayers":10,"version":"1","modded":false,"modIds":null},
                 {"name":"broken"}
@@ -342,5 +354,6 @@ mod tests {
         assert_eq!(browse.servers[0].missing_bytes, Some(1000));
         assert_eq!(browse.servers[0].suspect, vec!["Copied name".to_string()]);
         assert_eq!(browse.servers[0].dlcs, vec!["frostline".to_string()]);
+        assert_eq!(browse.servers[0].region.as_deref(), Some("eu"));
     }
 }

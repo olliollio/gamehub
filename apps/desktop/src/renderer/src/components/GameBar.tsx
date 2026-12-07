@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { GameId, GameMeta } from '../../../shared/ipc';
+import { t } from '../lib/i18n';
 
 /**
  * Game names in the top bar are set in Oxanium like the GameHub wordmark (Olli, 2026-12-02),
@@ -16,7 +17,7 @@ export function GameBar({ games, value, onChange, right }: { games: GameMeta[]; 
       <div className="shrink-0 font-brand text-[34px] leading-none font-bold tracking-wide whitespace-nowrap">
         GAME<span className="text-accent">HUB</span>
       </div>
-      <div role="tablist" aria-label="Game" className="flex items-center gap-3">
+      <div role="tablist" aria-label={t('Game')} className="flex items-center gap-3">
         {games.map((g) => {
           const active = g.id === value;
           return (
