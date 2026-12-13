@@ -1,0 +1,19 @@
+# GameHub website on the LauncherDB VPS, served as www.gamehubdb.io through the Cloudflare tunnel
+# that LauncherDB already runs. This project is separate from LauncherDB (/docker/launcherdb):
+# it does not join its network and nothing of LauncherDB is changed.
+#
+# Lives on the VPS in /docker/gamehub-web (site files in ./site). Update with deploy-website-vps.ps1.
+#
+# The port is bound to the docker0 bridge address only (172.16.0.1), so it is not reachable from the
+# internet, but the cloudflared container can reach it. Tunnel public hostname:
+#   www.gamehubdb.io  ->  HTTP  172.16.0.1:8081
+services:
+  web:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "172.16.0.1:8081:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
+    mem_limit: 128m
