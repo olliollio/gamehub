@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import type { DownloadEstimate, DownloadProgress, ServerDetails, ServerMod } from '../../../shared/ipc';
+import type { DownloadEstimate, DownloadProgress, ListSource, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Check, ChevronRight, Clock, Copy, RefreshCw, Share2, ShieldAlert, Users } from 'lucide-react';
+import { Check, ChevronRight, Clock, Copy, RefreshCw, Share2, ShieldAlert, TriangleAlert, Users } from 'lucide-react';
 import { StatusIcon } from './StatusIcon';
 import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
 import { useAnimate } from 'motion/react';
 import { ProgressBar } from './DownloadManager';
 import { rememberModSizes } from '../lib/mod-format';
-import { regionLabel } from '../lib/regions';
+import { ipDataCredit, regionLabel } from '../lib/regions';
 import { useHoverGlide } from './HoverGlide';
 import { ModThumb } from './ModThumb';
 import { Badge, Button, Card, CloseButton, Input, Notice, Spinner, StarIcon } from './ui';
@@ -45,6 +45,8 @@ interface Props {
   unreachable?: string;
   /** Where the server stands (from the server list), e.g. `eu`. */
   region?: string | null;
+  /** Who sent the server list: decides the IP data credit next to the region. */
+  listSource?: ListSource;
 }
 
 const STATUS_LABEL: Record<ServerMod['status'], string> = {
@@ -72,7 +74,7 @@ const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 
 /** Toolbar buttons of the details column: same look as its close button (visible at rest, accent when pointed at). */
 const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-close-hover hover:text-close-text-hover';
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region, listSource }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
@@ -166,6 +168,10 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       }),
     [server.mods, progress],
   );
+
+  // Mods the server has not updated yet (LauncherDB): DayZ may refuse the join until it restarts with them.
+  const serverOutdated = useMemo(() => new Set(server.serverOutdatedMods ?? []), [server.serverOutdatedMods]);
+  const outdatedNames = useMemo(() => server.mods.filter((m) => serverOutdated.has(m.workshopId)).map((m) => m.name || m.workshopId), [server.mods, serverOutdated]);
 
   const sortedMods = useMemo(() => {
     if (sort.key === 'order') return mods;
@@ -438,7 +444,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           {server.perspective && <Badge>{server.perspective}</Badge>}
           {server.gameTime && <Badge>{server.gameTime}</Badge>}
           {region && (
-            <Badge title={t('Server region, going by its IP address')}>{regionLabel(region)}</Badge>
+            <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit(listSource)}`}>{regionLabel(region)}</Badge>
           )}
           {server.passwordProtected && <Badge tone="warn">{t('Password')}</Badge>}
           <WipeBadges name={server.name} />
@@ -504,6 +510,11 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
                         <button type="button" className="text-left hover:text-accent" onClick={() => api.openWorkshopPage(m.workshopId)}>
                           {m.name || m.workshopId}
                         </button>
+                        {serverOutdated.has(m.workshopId) && (
+                          <span title={t('The server runs an older version of this mod than the Workshop.')} className="text-warn">
+                            <TriangleAlert className="size-3.5" aria-label={t('Older version on the server')} />
+                          </span>
+                        )}
                       </span>
                     </td>
                     <td className="px-2 py-2 font-mono text-[11px] whitespace-nowrap text-muted">{formatBytes(m.size)}</td>
@@ -578,6 +589,11 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
         </div>
         {unreachable && !updating && (
           <Notice tone="warn">{t(unreachable)} {t('These details may be out of date, and joining may fail. Refresh to try again.')}</Notice>
+        )}
+        {outdatedNames.length > 0 && (
+          <Notice tone="warn">
+            {t(outdatedNames.length > 1 ? msg('This server runs older versions of {mods}. You may not be able to join until it updates.') : msg('This server runs an older version of {mods}. You may not be able to join until it updates.'), { mods: outdatedNames.join(', ') })}
+          </Notice>
         )}
         {server.modListIncomplete && (
           <Notice>{t('This server publishes an incomplete mod list. Some mods may still be missing after the download.')}</Notice>

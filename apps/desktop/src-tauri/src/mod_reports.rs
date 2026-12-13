@@ -277,6 +277,7 @@ mod tests {
             dlcs: vec![],
             region: None,
             mods_checked_at: checked,
+            mods_outdated: vec![],
         }
     }
 
@@ -305,6 +306,7 @@ mod tests {
             ],
             mod_names: Default::default(),
             mod_sizes: Default::default(),
+            source: "gamehub",
         };
         let answered: HashSet<String> = ["1.1.1.1:2302", "2.2.2.2:2302", "3.3.3.3:2302", "5.5.5.5:2302", "6.6.6.6:2302"].iter().map(|s| s.to_string()).collect();
         let known: HashSet<String> = ["6.6.6.6:2302".to_string()].into();
@@ -319,7 +321,7 @@ mod tests {
         reports.record(report("1.1.1.1:2302", &["10", "11"]));
         reports.record(report("1.1.1.1:2302", &["10", "11"]));
         assert_eq!(reports.version(), 1);
-        let mut list = BrowseList { generated_at: 0.0, servers: vec![row("1.1.1.1:2302", 5, None, None)], mod_names: Default::default(), mod_sizes: [("11".to_string(), 500)].into() };
+        let mut list = BrowseList { generated_at: 0.0, servers: vec![row("1.1.1.1:2302", 5, None, None)], mod_names: Default::default(), mod_sizes: [("11".to_string(), 500)].into(), source: "gamehub" };
         reports.overlay(&mut list, &["10".to_string()].into());
         let s = &list.servers[0];
         assert_eq!(s.mod_ids.as_deref(), Some(&["10".to_string(), "11".to_string()][..]));

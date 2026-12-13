@@ -29,6 +29,7 @@ const api: GameHubApi = {
   getModPreviews: (workshopIds) => invoke('get_mod_previews', { workshopIds }),
   openDiscordInvite: (code) => invoke('open_discord_invite', { code }),
   openDlcStorePage: (dlc) => invoke('open_dlc_store_page', { dlc }),
+  openIpDataCredit: (source) => invoke('open_ip_data_credit', { source }),
   refreshServer: (address, queryPort, game) => invoke('refresh_server', { address, queryPort, game: game ?? null }),
   queryServer: (address, queryPort, game) => invoke('query_server', { address, queryPort: queryPort ?? null, game: game ?? null }),
   queryServers: (servers) => invoke('query_servers', { servers }),

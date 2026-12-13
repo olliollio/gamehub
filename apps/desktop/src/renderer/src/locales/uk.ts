@@ -524,4 +524,8 @@ export const uk: Dictionary = {
   "Not found": "Не знайдено",
   "Found": "Знайдено",
   "Close filters (Esc)": "Закрити фільтри (Esc)",
+  "The server runs an older version of this mod than the Workshop.": "Сервер використовує старішу версію цього мода, ніж у Майстерні.",
+  "Older version on the server": "Старіша версія на сервері",
+  "This server runs older versions of {mods}. You may not be able to join until it updates.": "Цей сервер використовує старіші версії {mods}. Можливо, ви не зможете приєднатися, доки він не оновиться.",
+  "This server runs an older version of {mods}. You may not be able to join until it updates.": "Цей сервер використовує старішу версію {mods}. Можливо, ви не зможете приєднатися, доки він не оновиться.",
 };

@@ -524,4 +524,8 @@ export const cs: Dictionary = {
   "Not found": "Nenalezeno",
   "Found": "Nalezeno",
   "Close filters (Esc)": "Zavřít filtry (Esc)",
+  "The server runs an older version of this mod than the Workshop.": "Server používá starší verzi tohoto modu než Workshop.",
+  "Older version on the server": "Starší verze na serveru",
+  "This server runs older versions of {mods}. You may not be able to join until it updates.": "Tento server používá starší verze {mods}. Možná se nepřipojíš, dokud se neaktualizuje.",
+  "This server runs an older version of {mods}. You may not be able to join until it updates.": "Tento server používá starší verzi {mods}. Možná se nepřipojíš, dokud se neaktualizuje.",
 };

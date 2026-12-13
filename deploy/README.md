@@ -26,6 +26,15 @@ Only ports 80 and 443 are open to the internet (plus SSH for you).
 5. **Start:** `docker compose up -d --build`
 6. **Check:** `https://<domain>/health` shows the server count after a few minutes; `docker compose logs -f api` shows the crawler.
 
+## Where the app gets its server list
+
+Since 0.1.6 the app reads the DayZ server list from **LauncherDB** (`https://api.gamehubdb.io/v1/servers`, public, no key) and falls back to this service's `/v1/servers` when LauncherDB does not answer (it then retries LauncherDB after 10 minutes). Mod lists the app reads itself go to both. Everything else stays on this service: updates (`/updates/win/`), share links (`/s/…`) and the download page. So this service must keep running.
+
+- Other list address in a build: set `GAMEHUB_RELEASE_LIST_URL` when building (`off` = only this service).
+- Development: `GAMEHUB_LIST_URL` works the same way; `GAMEHUB_LIST_URL=off npm run dev` tests against the local API only.
+- LauncherDB's API key (history, stats, Rust) is never built into the app: anything in the installer can be extracted. Use it only from this service.
+- LauncherDB's regions come from IPinfo: the app shows "IP address data powered by IPinfo" next to the region filter and in Settings.
+
 ## Release builds of the app
 
 The app (apps/desktop) is built on Windows with the server address baked in; installed builds use it for the server list and for updates. Every release is signed with GameHub's update key, and installed copies only accept updates carrying that signature. **If the key or its password is lost, existing installs can no longer be updated** (players would have to download GameHub again), so keep a backup of both.
