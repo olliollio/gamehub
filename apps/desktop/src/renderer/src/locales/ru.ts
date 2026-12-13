@@ -524,4 +524,8 @@ export const ru: Dictionary = {
   "Not found": "Не найдено",
   "Found": "Найдено",
   "Close filters (Esc)": "Закрыть фильтры (Esc)",
+  "The server runs an older version of this mod than the Workshop.": "Сервер использует более старую версию этого мода, чем в Мастерской.",
+  "Older version on the server": "Старая версия на сервере",
+  "This server runs older versions of {mods}. You may not be able to join until it updates.": "Этот сервер использует старые версии {mods}. Возможно, вы не сможете подключиться, пока он не обновится.",
+  "This server runs an older version of {mods}. You may not be able to join until it updates.": "Этот сервер использует старую версию {mods}. Возможно, вы не сможете подключиться, пока он не обновится.",
 };

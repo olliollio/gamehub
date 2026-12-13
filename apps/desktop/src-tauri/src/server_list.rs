@@ -1,10 +1,16 @@
-//! DayZ server list from the GameHub service, checked entry by entry before the UI sees it.
+//! DayZ server list, checked entry by entry before the UI sees it.
+//!
+//! The list comes from LauncherDB (api.gamehubdb.io): the same format as the GameHub service, with
+//! fake, farm and duplicate servers already left out. When LauncherDB does not answer, the GameHub
+//! service's own list is used instead. Updates, share links and the download page stay on the
+//! GameHub service (`api_base_url`).
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 use std::net::Ipv4Addr;
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 /// Upper bound for one list; DayZ has a few thousand populated servers.
 const MAX_SERVERS: usize = 50_000;
@@ -17,6 +23,26 @@ pub fn api_base_url() -> Option<String> {
     }
     let from_env = std::env::var("GAMEHUB_API_URL").ok().map(|u| u.trim().trim_end_matches('/').to_string()).filter(|u| !u.is_empty());
     Some(from_env.unwrap_or_else(|| "http://127.0.0.1:8787".to_string()))
+}
+
+/// LauncherDB's public server feed (no key needed).
+pub const LAUNCHERDB_URL: &str = "https://api.gamehubdb.io";
+
+/// Where the server list comes from first: LauncherDB unless the build or the environment names
+/// another address (`GAMEHUB_RELEASE_LIST_URL` baked in, else `GAMEHUB_LIST_URL`); `off` there means
+/// only the GameHub service. None when that would be the GameHub service itself.
+pub fn list_primary_url() -> Option<String> {
+    let chosen = option_env!("GAMEHUB_RELEASE_LIST_URL")
+        .map(str::trim)
+        .filter(|u| !u.is_empty())
+        .map(String::from)
+        .or_else(|| std::env::var("GAMEHUB_LIST_URL").ok().map(|u| u.trim().to_string()).filter(|u| !u.is_empty()))
+        .unwrap_or_else(|| LAUNCHERDB_URL.to_string());
+    let chosen = chosen.trim_end_matches('/').to_string();
+    if chosen.eq_ignore_ascii_case("off") || !(chosen.starts_with("https://") || chosen.starts_with("http://")) {
+        return None;
+    }
+    (Some(chosen.as_str()) != api_base_url().as_deref()).then_some(chosen)
 }
 
 /// Public address for share links (`<base>/s/<ip:port>`): the release's service, else
@@ -70,6 +96,9 @@ pub struct BrowseServer {
     /// When the service last read or confirmed the mod list (Unix ms); decides background re-reads.
     #[serde(skip)]
     pub mods_checked_at: Option<f64>,
+    /// Mods this server runs in an older version than the Workshop's (LauncherDB only).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub mods_outdated: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -79,6 +108,8 @@ pub struct BrowseList {
     pub servers: Vec<BrowseServer>,
     pub mod_names: BTreeMap<String, String>,
     pub mod_sizes: BTreeMap<String, u64>,
+    /// Who sent the list: `gamehubdb` (LauncherDB) or `gamehub` (the GameHub service).
+    pub source: &'static str,
 }
 
 /// A server as the service sends it. Fields are checked in `parse_server`.
@@ -112,6 +143,11 @@ struct PublicServer {
     region: Value,
     #[serde(default)]
     mods_checked_at: Value,
+    /// LauncherDB: modded, but its mod list is not known yet (`modIds` is then `[]`).
+    #[serde(default)]
+    mods_incomplete: Value,
+    #[serde(default)]
+    mods_outdated: Value,
 }
 
 /// Short texts from the service: at most a few, each cut to one line.
@@ -140,6 +176,7 @@ pub struct ServerList {
     generated_at: f64,
     mod_names: BTreeMap<String, String>,
     mod_sizes: BTreeMap<String, u64>,
+    source: &'static str,
 }
 
 /// Public IPv4 only: the ping sweep must never be pointed at the player's own network.
@@ -183,6 +220,11 @@ fn parse_server(v: Value) -> Option<PublicServer> {
             return None;
         }
     }
+    // LauncherDB sends `[]` with modsIncomplete for a modded server whose list it has not read yet:
+    // unknown, not "no mods" (which would show the server as ready to play).
+    if s.mods_incomplete.as_bool() == Some(true) && s.mod_ids.as_ref().is_some_and(Vec::is_empty) {
+        s.mod_ids = None;
+    }
     s.name = truncate(&s.name, 256);
     s.map = truncate(&s.map, 64);
     s.version = truncate(&s.version, 32);
@@ -203,7 +245,15 @@ pub fn parse(raw: Value) -> Result<ServerList, String> {
         _ => BTreeMap::new(),
     };
     let generated_at = body.get("generatedAt").and_then(Value::as_f64).unwrap_or(0.0);
-    Ok(ServerList { list, generated_at, mod_names, mod_sizes })
+    Ok(ServerList { list, generated_at, mod_names, mod_sizes, source: "gamehub" })
+}
+
+/// Workshop ids from `modsOutdated` that are also in the server's own mod list.
+fn outdated_ids(v: &Value, mod_ids: Option<&Vec<String>>) -> Vec<String> {
+    let Some(ids) = mod_ids else { return Vec::new() };
+    v.as_array()
+        .map(|a| a.iter().filter_map(Value::as_str).filter(|id| ids.iter().any(|m| m == id)).map(String::from).collect())
+        .unwrap_or_default()
 }
 
 fn opt_u32(v: &Value) -> Option<u32> {
@@ -257,45 +307,106 @@ impl ServerList {
                     dlcs: dlc_ids(&s.dlcs),
                     region: region(&s.region),
                     mods_checked_at: s.mods_checked_at.as_f64().filter(|t| t.is_finite() && *t > 0.0),
+                    mods_outdated: outdated_ids(&s.mods_outdated, s.mod_ids.as_ref()),
                 })
             })
             .collect();
-        BrowseList { generated_at: self.generated_at, servers, mod_names: self.mod_names.clone(), mod_sizes: self.mod_sizes.clone() }
+        BrowseList { generated_at: self.generated_at, servers, mod_names: self.mod_names.clone(), mod_sizes: self.mod_sizes.clone(), source: self.source }
     }
 }
 
-/// Fetches the list with ETag revalidation, so an unchanged list costs almost nothing.
-pub struct ListClient {
-    http: reqwest::Client,
+/// After LauncherDB failed, the GameHub service is asked directly for this long.
+const PRIMARY_RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
+
+/// One place the list can come from, with its ETag and last answer.
+#[derive(Default)]
+struct Source {
     etag: Option<String>,
     cached: Option<ServerList>,
+}
+
+/// Fetches the list with ETag revalidation, so an unchanged list costs almost nothing: from
+/// LauncherDB first, from the GameHub service when LauncherDB does not answer.
+pub struct ListClient {
+    http: reqwest::Client,
+    primary: Source,
+    fallback: Source,
+    primary_failed_at: Option<Instant>,
+    /// Which source answered last, so a fall back to the other is logged once.
+    last_source: Option<&'static str>,
 }
 
 impl ListClient {
     pub fn new() -> Self {
         let http = reqwest::Client::builder().timeout(Duration::from_secs(15)).user_agent(concat!("GameHub/", env!("CARGO_PKG_VERSION"))).build().expect("http client");
-        ListClient { http, etag: None, cached: None }
+        ListClient { http, primary: Source::default(), fallback: Source::default(), primary_failed_at: None, last_source: None }
     }
 
     pub async fn fetch(&mut self) -> Result<&ServerList, String> {
-        let base = api_base_url().ok_or("The server list is not available in this build yet.")?;
-        let mut req = self.http.get(format!("{base}/v1/servers")).header("Accept", "application/json");
-        if let (Some(etag), Some(_)) = (&self.etag, &self.cached) {
-            req = req.header("If-None-Match", etag);
+        let fallback = api_base_url();
+        let primary = list_primary_url().filter(|_| self.primary_failed_at.map_or(true, |t| t.elapsed() >= PRIMARY_RETRY_AFTER));
+        let mut first_error = None;
+        if let Some(base) = primary {
+            match fetch_from(&self.http, &base, &mut self.primary, "gamehubdb").await {
+                Ok(()) => {
+                    self.primary_failed_at = None;
+                    self.note_source("gamehubdb");
+                    return Ok(self.primary.cached.as_ref().unwrap());
+                }
+                Err(e) => {
+                    log::warn!("[ServerList] LauncherDB: {e}");
+                    self.primary_failed_at = Some(Instant::now());
+                    first_error = Some(e);
+                }
+            }
         }
-        let res = req.send().await.map_err(|e| explain(&e, &base))?;
-        if res.status() == reqwest::StatusCode::NOT_MODIFIED && self.cached.is_some() {
-            return Ok(self.cached.as_ref().unwrap());
+        let Some(base) = fallback else {
+            return Err(first_error.unwrap_or_else(|| "The server list is not available in this build yet.".to_string()));
+        };
+        match fetch_from(&self.http, &base, &mut self.fallback, "gamehub").await {
+            Ok(()) => {
+                self.note_source("gamehub");
+                Ok(self.fallback.cached.as_ref().unwrap())
+            }
+            // The GameHub service failed too: an older LauncherDB list beats none.
+            Err(e) if self.primary.cached.is_some() => {
+                log::warn!("[ServerList] GameHub service: {e}; showing the last LauncherDB list");
+                Ok(self.primary.cached.as_ref().unwrap())
+            }
+            Err(e) => Err(e),
         }
-        if !res.status().is_success() {
-            return Err(format!("The GameHub server list answered with an error ({}). Try again in a minute.", res.status().as_u16()));
-        }
-        let etag = res.headers().get("etag").and_then(|v| v.to_str().ok()).map(String::from);
-        let raw: Value = res.json().await.map_err(|_| "Server list has an unexpected format".to_string())?;
-        self.cached = Some(parse(raw)?);
-        self.etag = etag;
-        Ok(self.cached.as_ref().unwrap())
     }
+
+    fn note_source(&mut self, source: &'static str) {
+        if self.last_source != Some(source) {
+            log::info!("[ServerList] list from {}", if source == "gamehubdb" { "LauncherDB" } else { "the GameHub service" });
+            self.last_source = Some(source);
+        }
+    }
+}
+
+async fn fetch_from(http: &reqwest::Client, base: &str, source: &mut Source, name: &'static str) -> Result<(), String> {
+    let mut req = http.get(format!("{base}/v1/servers")).header("Accept", "application/json");
+    if let (Some(etag), Some(_)) = (&source.etag, &source.cached) {
+        req = req.header("If-None-Match", etag);
+    }
+    let res = req.send().await.map_err(|e| explain(&e, base))?;
+    if res.status() == reqwest::StatusCode::NOT_MODIFIED && source.cached.is_some() {
+        return Ok(());
+    }
+    if !res.status().is_success() {
+        return Err(format!("The GameHub server list answered with an error ({}). Try again in a minute.", res.status().as_u16()));
+    }
+    let etag = res.headers().get("etag").and_then(|v| v.to_str().ok()).map(String::from);
+    let raw: Value = res.json().await.map_err(|_| "Server list has an unexpected format".to_string())?;
+    let mut list = parse(raw)?;
+    if list.list.is_empty() {
+        return Err("The server list came back empty.".to_string());
+    }
+    list.source = name;
+    source.cached = Some(list);
+    source.etag = etag;
+    Ok(())
 }
 
 /// Sends mod lists this PC read to the service. `Err(wait)`: try again after that long.
@@ -318,6 +429,66 @@ pub async fn send_mod_reports(http: &reqwest::Client, reports: &[crate::mod_repo
         // An older service without the endpoint, or reports it refuses: not worth sending again soon.
         400..=499 => Err(Duration::from_secs(3600)),
         _ => Err(Duration::from_secs(300)),
+    }
+}
+
+/// LauncherDB takes the same reports (up to 256 KB a request, 20 requests a minute per sender).
+const LAUNCHERDB_MAX_BODY: usize = 200 * 1024;
+const LAUNCHERDB_PER_MINUTE: usize = 15;
+
+/// Requests sent to LauncherDB in the last minute, and when it last asked us to wait.
+static LAUNCHERDB_SENDS: Mutex<(Vec<Instant>, Option<Instant>)> = Mutex::new((Vec::new(), None));
+
+/// Passes mod lists on to LauncherDB as well. Best effort: the GameHub service already has them, so
+/// anything LauncherDB refuses or that would go over its limits is dropped, not queued.
+pub async fn send_mod_reports_launcherdb(http: &reqwest::Client, reports: &[crate::mod_reports::Report]) {
+    let Some(base) = list_primary_url() else { return };
+    let mut chunks: Vec<&[crate::mod_reports::Report]> = vec![reports];
+    let mut bodies = Vec::new();
+    while let Some(chunk) = chunks.pop() {
+        let Ok(body) = serde_json::to_vec(&serde_json::json!({ "reports": chunk })) else { continue };
+        if body.len() <= LAUNCHERDB_MAX_BODY {
+            bodies.push(body);
+        } else if chunk.len() > 1 {
+            let (a, b) = chunk.split_at(chunk.len() / 2);
+            chunks.push(b);
+            chunks.push(a);
+        }
+    }
+    for body in bodies {
+        {
+            let mut sends = LAUNCHERDB_SENDS.lock().unwrap_or_else(|e| e.into_inner());
+            if sends.1.is_some_and(|until| Instant::now() < until) {
+                return;
+            }
+            sends.0.retain(|t| t.elapsed() < Duration::from_secs(60));
+            if sends.0.len() >= LAUNCHERDB_PER_MINUTE {
+                return;
+            }
+            sends.0.push(Instant::now());
+        }
+        let res = http
+            .post(format!("{base}/v1/servers/mods"))
+            .timeout(Duration::from_secs(20))
+            .header("Content-Type", "application/json")
+            .body(body)
+            .send()
+            .await;
+        let wait = match res {
+            Ok(r) if r.status().is_success() => None,
+            Ok(r) if r.status().as_u16() == 429 => {
+                Some(r.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok()).unwrap_or(300).clamp(60, 3600))
+            }
+            Ok(r) => {
+                log::info!("[ModLists] LauncherDB refused mod lists ({})", r.status().as_u16());
+                Some(3600)
+            }
+            Err(_) => Some(300),
+        };
+        if let Some(secs) = wait {
+            LAUNCHERDB_SENDS.lock().unwrap_or_else(|e| e.into_inner()).1 = Some(Instant::now() + Duration::from_secs(secs));
+            return;
+        }
     }
 }
 
@@ -355,5 +526,32 @@ mod tests {
         assert_eq!(browse.servers[0].suspect, vec!["Copied name".to_string()]);
         assert_eq!(browse.servers[0].dlcs, vec!["frostline".to_string()]);
         assert_eq!(browse.servers[0].region.as_deref(), Some("eu"));
+    }
+
+    #[test]
+    fn reads_launcherdb_feed() {
+        let raw = serde_json::json!({
+            "generatedAt": 1,
+            "source": "LauncherDB",
+            "attribution": "IP address data powered by IPinfo",
+            "servers": [
+                {"id": 9171, "trust": 90, "address":"1.2.3.4:2302","queryPort":27016,"name":"A","map":"chernarusplus","players":5,"maxPlayers":60,"queue":0,"perspective":"1PP","battlEye":true,"passwordProtected":false,"version":"1.28","modded":true,"modIds":["11","12"],"modsCheckedAt":5,"modsIncomplete":false,"region":"us-east","discord":{"code":"abc","name":null},"dlcs":[],"lastPopulated":1,"modsOutdated":["12","99"]},
+                {"address":"5.6.7.8:2302","queryPort":27016,"name":"B","map":"enoch","players":0,"maxPlayers":60,"version":"1.28","modded":true,"modIds":[],"modsIncomplete":true},
+                {"address":"5.6.7.9:2302","queryPort":27016,"name":"C","map":"enoch","players":0,"maxPlayers":60,"version":"1.28","modded":false,"modIds":[],"modsIncomplete":false}
+            ],
+            "modNames": {"11": "CF"},
+            "modSizes": {"11": 10, "12": 20},
+            "modUpdated": {"11": 1700000000},
+            "modStatus": {}
+        });
+        let browse = parse(raw).unwrap().to_browse(&["11".to_string()].into());
+        let a = &browse.servers[0];
+        assert_eq!((a.mod_count, a.missing_mods, a.missing_bytes), (Some(2), Some(1), Some(20)));
+        assert_eq!(a.mods_outdated, vec!["12".to_string()]);
+        assert_eq!(a.discord.as_ref().map(|d| (d.code.as_str(), d.name.clone())), Some(("abc", None)));
+        // Modded, list not read yet: unknown, never "ready".
+        assert_eq!((browse.servers[1].mod_ids.clone(), browse.servers[1].missing_mods), (None, None));
+        // Vanilla stays an empty list.
+        assert_eq!(browse.servers[2].mod_count, Some(0));
     }
 }

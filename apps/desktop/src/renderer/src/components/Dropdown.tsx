@@ -272,6 +272,7 @@ export function Dropdown<V extends string>({
   label,
   className = 'w-36',
   align = 'left',
+  footer,
 }: {
   value: V;
   onChange: (v: V) => void;
@@ -282,6 +283,8 @@ export function Dropdown<V extends string>({
   label: string;
   className?: string;
   align?: 'left' | 'right';
+  /** Small print under the options (a source credit, say). */
+  footer?: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -334,6 +337,7 @@ export function Dropdown<V extends string>({
             </OptionRow>
           ))}
         </ul>
+        {footer && <div className="border-t border-line/60 px-3 py-2 font-ui text-[10px] text-muted">{footer}</div>}
       </DropdownPanel>
     </div>
   );

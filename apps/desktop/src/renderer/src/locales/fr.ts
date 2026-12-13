@@ -524,4 +524,8 @@ export const fr: Dictionary = {
   "Not found": "Introuvable",
   "Found": "Trouvé",
   "Close filters (Esc)": "Fermer les filtres (Échap)",
+  "The server runs an older version of this mod than the Workshop.": "Le serveur utilise une version de ce mod plus ancienne que celle du Workshop.",
+  "Older version on the server": "Version plus ancienne sur le serveur",
+  "This server runs older versions of {mods}. You may not be able to join until it updates.": "Ce serveur utilise d'anciennes versions de {mods}. Vous ne pourrez peut-être pas le rejoindre avant sa mise à jour.",
+  "This server runs an older version of {mods}. You may not be able to join until it updates.": "Ce serveur utilise une ancienne version de {mods}. Vous ne pourrez peut-être pas le rejoindre avant sa mise à jour.",
 };

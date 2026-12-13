@@ -524,4 +524,8 @@ export const ptBR: Dictionary = {
   "Not found": "Não encontrado",
   "Found": "Encontrado",
   "Close filters (Esc)": "Fechar filtros (Esc)",
+  "The server runs an older version of this mod than the Workshop.": "O servidor usa uma versão deste mod mais antiga que a da Workshop.",
+  "Older version on the server": "Versão mais antiga no servidor",
+  "This server runs older versions of {mods}. You may not be able to join until it updates.": "Este servidor usa versões antigas de {mods}. Talvez você não consiga entrar até ele atualizar.",
+  "This server runs an older version of {mods}. You may not be able to join until it updates.": "Este servidor usa uma versão antiga de {mods}. Talvez você não consiga entrar até ele atualizar.",
 };

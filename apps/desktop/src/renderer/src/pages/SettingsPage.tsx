@@ -181,7 +181,15 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
 
       <UpdateCard />
       <p className="px-1 pb-2 font-ui text-[11px] text-muted">
-        {t('Server regions:')} IP Geolocation by DB-IP (db-ip.com), CC BY 4.0
+        {t('Server regions:')}{' '}
+        <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit('gamehubdb')}>
+          IP address data powered by IPinfo
+        </button>
+        {' · '}
+        <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit('gamehub')}>
+          IP Geolocation by DB-IP
+        </button>{' '}
+        (CC BY 4.0)
       </p>
       </div>
     </div>

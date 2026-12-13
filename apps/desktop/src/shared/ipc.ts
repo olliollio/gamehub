@@ -115,6 +115,8 @@ export interface ServerDetails {
   suspect?: string[];
   /** Paid DLCs the server needs. */
   dlcs?: DlcNeed[];
+  /** Mods the server runs in an older version than the Workshop's (from LauncherDB): joining may fail. */
+  serverOutdatedMods?: string[];
   /** Shown from the server list and local caches while the live query is still running. */
   preview?: boolean;
 }
@@ -235,6 +237,8 @@ export interface BrowseServer {
   region?: ServerRegion | null;
   /** Paid DLCs the server needs (`frostline`, `badlands`). */
   dlcs?: string[];
+  /** Mods this server runs in an older version than the Workshop's (LauncherDB only). */
+  modsOutdated?: string[];
 }
 
 /** Mod lists this PC read itself (details, background reads), as updated list rows. */
@@ -252,7 +256,11 @@ export interface BrowseList {
   modNames: Record<string, string>;
   /** Workshop id → download size in bytes, where the server list knows it. */
   modSizes?: Record<string, number>;
+  /** Who sent the list: LauncherDB (`gamehubdb`) or, when it does not answer, the GameHub service. */
+  source?: ListSource;
 }
+
+export type ListSource = 'gamehubdb' | 'gamehub';
 
 export interface GameStatus {
   running: boolean;
@@ -336,6 +344,8 @@ export interface GameHubApi {
   openDiscordInvite(code: string): Promise<void>;
   /** Opens the Steam store page of a DayZ DLC (`frostline`, `badlands`). */
   openDlcStorePage(dlc: string): Promise<void>;
+  /** Opens the website of the IP data behind server regions (IPinfo for LauncherDB lists, else DB-IP). */
+  openIpDataCredit(source: ListSource): Promise<void>;
   // --- DayZ mod manager ---
   /** Every installed or subscribed mod with update, download and usage state. */
   getModOverview(): Promise<ModOverview>;
@@ -438,6 +448,7 @@ export const API_METHODS = [
   'getModPreviews',
   'openDiscordInvite',
   'openDlcStorePage',
+  'openIpDataCredit',
   'getModOverview',
   'getDownloadQueue',
   'controlDownloads',

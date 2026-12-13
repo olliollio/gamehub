@@ -392,7 +392,10 @@ fn send_mod_reports(app: tauri::AppHandle) {
                     break;
                 }
                 match server_list::send_mod_reports(&state.http, &batch).await {
-                    Ok(()) => state.reports.sent(&batch),
+                    Ok(()) => {
+                        state.reports.sent(&batch);
+                        server_list::send_mod_reports_launcherdb(&state.http, &batch).await;
+                    }
                     Err(wait) => {
                         log::info!("[ModLists] could not send {} lists, next try in {} s", batch.len(), wait.as_secs());
                         state.reports.failed(batch, wait);
@@ -540,6 +543,13 @@ fn open_discord_invite(app: tauri::AppHandle, code: String) {
     }
 }
 
+/// Credits for the IP data behind server regions (their licences ask for a link).
+#[tauri::command]
+fn open_ip_data_credit(app: tauri::AppHandle, source: String) {
+    let url = if source == "gamehubdb" { "https://ipinfo.io" } else { "https://db-ip.com" };
+    let _ = app.opener().open_url(url, None::<&str>);
+}
+
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -581,6 +591,8 @@ struct ServerDetails {
     suspect: Vec<String>,
     /// Paid DLCs the server needs, and whether this player owns them.
     dlcs: Vec<DlcNeed>,
+    /// Mods the server runs in an older version than the Workshop's (from LauncherDB): joining may fail.
+    server_outdated_mods: Vec<String>,
     /// Built from the server list and local caches only (`preview_server`): the live query is still on its way.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     preview: bool,
@@ -666,6 +678,7 @@ async fn preview_server(state: State<'_, AppState>, address: String) -> Result<O
         discord: listed.discord,
         suspect: listed.suspect,
         dlcs,
+        server_outdated_mods: listed.mods_outdated,
         preview: true,
     }))
 }
@@ -756,6 +769,7 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
     state.mods.remember_server_mods(&key, Some(q.info.name.clone()), &ids);
     let listed = state.last_browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).cloned());
     let discord = listed.as_ref().and_then(|s| s.discord.clone());
+    let server_outdated_mods: Vec<String> = listed.as_ref().map(|s| s.mods_outdated.iter().filter(|id| ids.contains(id)).cloned().collect()).unwrap_or_default();
     let suspect = merge_suspect(listed.as_ref().map(|s| s.suspect.as_slice()).unwrap_or_default(), players.ok().as_deref(), q.info.players as u32);
     let dlc_flags = q.dayz.as_ref().map(|d| d.dlc_flags).unwrap_or(0);
     let dlcs = suspicion::required_dlcs(&q.info.keywords, dlc_flags)
@@ -799,6 +813,7 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
         discord,
         suspect,
         dlcs,
+        server_outdated_mods,
         preview: false,
     })
     .into())
@@ -906,6 +921,11 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         dlcs: suspicion::required_dlcs(&q.info.keywords, q.dayz.as_ref().map(|d| d.dlc_flags).unwrap_or(0)).iter().map(|d| d.id.to_string()).collect(),
         suspect: previous.as_ref().map(|p| p.suspect.clone()).unwrap_or_default(),
         region: previous.as_ref().and_then(|p| p.region.clone()),
+        // Still flagged only while the server runs that mod at all; clears with LauncherDB's next list.
+        mods_outdated: previous
+            .as_ref()
+            .map(|p| p.mods_outdated.iter().filter(|id| mod_ids.as_ref().is_some_and(|m| m.contains(id))).cloned().collect())
+            .unwrap_or_default(),
         discord: previous.and_then(|p| p.discord),
         mod_ids,
         password_protected: Some(q.info.password_protected),
@@ -1769,6 +1789,7 @@ pub fn run() {
             open_workshop_page,
             get_mod_previews,
             open_discord_invite,
+            open_ip_data_credit,
             open_dlc_store_page,
             take_open_request,
             take_damaged_mods,

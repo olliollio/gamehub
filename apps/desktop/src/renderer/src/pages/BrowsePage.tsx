@@ -5,7 +5,7 @@ import { showContextMenu } from '../components/ContextMenu';
 import { DiscordLogo, PuzzleUpright } from '../components/icons';
 import type { BrowseList, BrowseServer, FriendsView, SavedServer, ServerDetails, ServerRegion, Settings } from '../../../shared/ipc';
 import { locale, msg, t } from '../lib/i18n';
-import { REGIONS, regionLabel } from '../lib/regions';
+import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { api, formatBytes } from '../lib/api';
 import { modSize, rememberModSizes } from '../lib/mod-format';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from '../lib/eta';
@@ -736,6 +736,11 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
             { value: 'all' as const, label: t('Any region') },
             ...REGIONS.map((r) => ({ value: r.id, label: t(r.label), meta: (regionCounts.get(r.id) ?? 0).toLocaleString(locale()) })),
           ]}
+          footer={
+            <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit(list?.source ?? 'gamehub')}>
+              {ipDataCredit(list?.source)}
+            </button>
+          }
         />
         <ModPicker value={requiredMods} onChange={setRequiredMods} mods={modChoices} />
       </div>
@@ -972,6 +977,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 updating={updating === key(selected)}
                 unreachable={unreachable[key(selected)]}
                 region={list?.servers.find((s) => s.address === key(selected))?.region}
+                listSource={list?.source}
                 autoJoin={autoJoin === key(selected)}
                 onAutoJoin={() => setAutoJoin(null)}
                 onJoined={async () => onSettings(await api.getSettings())}
