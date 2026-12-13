@@ -1,0 +1,23 @@
+# Plain HTTP inside the VPS; Cloudflare does HTTPS in front of the tunnel.
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	root * /srv
+	encode zstd gzip
+
+	# Bare domain -> www (in case gamehubdb.io is routed here too)
+	@apex host gamehubdb.io
+	redir @apex https://www.gamehubdb.io{uri} permanent
+
+	# Hashed build assets never change; pages are revalidated.
+	@assets path /_astro/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	header -Server
+	header X-Content-Type-Options nosniff
+	header Referrer-Policy strict-origin-when-cross-origin
+
+	file_server
+}
