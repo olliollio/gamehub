@@ -23,8 +23,16 @@ npm run preview    # optional: look at the built version on http://localhost:432
 ```
 
 `dist/` can be served by any web server. For the test phase on ollio.de/gamehub use
-`npm run build:ollio` instead (see deploy/MITTWALD.md). On the VPS, Caddy serves `deploy/site/` today (the small
-placeholder page); switching it to this site is a later step.
+`npm run build:ollio` instead (see deploy/MITTWALD.md).
+
+## Going live on www.gamehubdb.io
+
+Push to `main`. The "Website" GitHub workflow (`.github/workflows/website.yml`) builds the site with
+`npm run build:gamehubdb`, packs it with Caddy (`deploy/website-vps/Dockerfile`) and publishes
+`ghcr.io/olliollio/gamehub-web`. The LauncherDB VPS checks for a new image every 5 minutes and switches
+to it by itself, so the change is live within about 10 minutes. Nobody logs in to the server; see
+`deploy/website-vps/docker-compose.yml` for how it runs there. To publish without a code change, run the
+workflow by hand (Actions, Website, Run workflow).
 
 ## Where things are
 
