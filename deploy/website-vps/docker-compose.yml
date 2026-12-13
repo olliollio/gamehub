@@ -1,19 +1,45 @@
-# GameHub website on the LauncherDB VPS, served as www.gamehubdb.io through the Cloudflare tunnel
-# that LauncherDB already runs. This project is separate from LauncherDB (/docker/launcherdb):
-# it does not join its network and nothing of LauncherDB is changed.
+# GameHub website on the LauncherDB VPS: https://www.gamehubdb.io (gamehubdb.io redirects to www).
 #
-# Lives on the VPS in /docker/gamehub-web (site files in ./site). Update with deploy-website-vps.ps1.
+# A Docker project of its own ("gamehub-web" in Hostinger's Docker Manager), separate from LauncherDB:
+# its own network, its own Cloudflare tunnel, nothing shared with LauncherDB's database or secrets.
+# No ports are opened on the VPS; visitors reach the site only through the tunnel.
 #
-# The port is bound to the docker0 bridge address only (172.16.0.1), so it is not reachable from the
-# internet, but the cloudflared container can reach it. Tunnel public hostname:
-#   www.gamehubdb.io  ->  HTTP  172.16.0.1:8081
+#   web          the site (image built by .github/workflows/website.yml from website/ + Caddyfile)
+#   cloudflared  connector for the "gamehub-web" tunnel: gamehubdb.io and www.gamehubdb.io -> http://web:80
+#   watchtower   checks ghcr.io every 5 minutes and switches `web` to a new :latest; it only touches
+#                containers labelled with its scope, so LauncherDB's containers are never updated by it
+#
+# Updating the site: push to main. Nobody needs to log in to the server.
+# Environment (set in Hostinger, never in this file): TUNNEL_TOKEN = the gamehub-web tunnel's token.
 services:
   web:
-    image: caddy:2.10-alpine
+    image: ghcr.io/olliollio/gamehub-web:latest
     restart: unless-stopped
-    ports:
-      - "172.16.0.1:8081:80"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./site:/srv:ro
     mem_limit: 128m
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+      com.centurylinklabs.watchtower.scope: gamehub-web
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      - web
+    mem_limit: 128m
+
+  watchtower:
+    image: nickfedor/watchtower:latest
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_SCOPE: gamehub-web
+      WATCHTOWER_POLL_INTERVAL: "300"
+      WATCHTOWER_CLEANUP: "true"
+    labels:
+      com.centurylinklabs.watchtower.scope: gamehub-web
+    mem_limit: 64m
