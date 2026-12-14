@@ -23,6 +23,7 @@ import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 import { useHoverGlide } from '../components/HoverGlide';
 import { DirectConnect } from '../components/DirectConnect';
 import { OfflinePanel } from '../components/OfflinePanel';
+import { ListTabs, type ListTab } from '../components/ListTabs';
 
 type Scope = 'all' | 'favorites' | 'played' | 'friends' | 'direct';
 /** Window event that switches Browse to the Favorites tab, e.g. after the DZSA import. */
@@ -810,8 +811,10 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
             counts={scopeCounts}
           />
           {list && scope !== 'direct' && (
-            <span className="ml-auto pb-2">
-              {t('{n} servers', { n: filtered.length })} · {t('{n} players online', { n: totalPlayers })}
+            // Narrow window: only the server count (and the suspicious link) stays, so the tabs keep their room.
+            <span className="ml-auto shrink-[100] pb-2 text-right">
+              {t('{n} servers', { n: filtered.length })}
+              <span className="max-2xl:hidden"> · {t('{n} players online', { n: totalPlayers })}</span>
               {suspectHidden > 0 && (
                 <>
                   {' · '}
@@ -825,7 +828,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                   </button>
                 </>
               )}
-              {loadedAt && ` · ${t('updated {time}', { time: new Date(loadedAt).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })}`}
+              {loadedAt && (
+                <span className="max-2xl:hidden">{` · ${t('updated {time}', { time: new Date(loadedAt).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })}`}</span>
+              )}
             </span>
           )}
         </div>
@@ -1279,33 +1284,14 @@ function ScopeTabs({
   onChange: (v: Scope) => void;
   counts: { favorites: number; played: number; friends?: number };
 }) {
-  const tabs: { id: Scope; label: string; count?: number; title: string }[] = [
+  const tabs: ListTab<Scope>[] = [
     { id: 'all', label: t('All servers'), title: t('Every server') },
     { id: 'favorites', label: t('Favorites'), count: counts.favorites, title: t('Only your favorite servers') },
     { id: 'played', label: t('Played'), count: counts.played, title: t('Servers you joined before') },
     { id: 'friends', label: t('Friends'), count: counts.friends, title: t('Servers your Steam friends play on right now') },
     { id: 'direct', label: t('Direct connect'), title: t('Join by IP address, or a server running on this PC') },
   ];
-  return (
-    <div role="tablist" aria-label={t('Which servers')} className="flex items-end gap-1.5">
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          role="tab"
-          aria-selected={value === tab.id}
-          title={tab.title}
-          onClick={() => onChange(tab.id)}
-          className={`rounded-t-box px-5 py-2.5 font-brand text-[15px] font-semibold tracking-wider uppercase transition-colors ${
-            value === tab.id ? 'bg-panel text-ink shadow-[inset_0_2px_0_var(--color-accent)]' : 'bg-panel/40 hover:bg-panel/70 hover:text-ink'
-          }`}
-        >
-          {tab.label}
-          {tab.count !== undefined && <span className="ml-2 font-ui text-xs font-normal text-muted/70">{tab.count}</span>}
-        </button>
-      ))}
-    </div>
-  );
+  return <ListTabs tabs={tabs} value={value} onChange={onChange} label={t('Which servers')} />;
 }
 
 /**
