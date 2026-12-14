@@ -362,7 +362,8 @@ export function ModsPage() {
                   <SortHeader label={t('Status')} active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
                   <SortHeader label={t('Size')} active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
                   <SortHeader label={t('Last used')} active={sort.key === 'lastUsed'} desc={sort.desc} onClick={() => sortBy('lastUsed')} className="hidden @5xl:table-cell px-3 py-2" />
-                  <th className="hidden @4xl:table-cell px-3 py-2 font-medium">{t('Used on')}</th>
+                  {/* Wider on big windows, so server names fit; the Mod column gives up the room (Olli, 14.12.). */}
+                <th className="hidden @4xl:table-cell w-64 max-w-64 @7xl:w-[26rem] @7xl:max-w-[26rem] px-3 py-2 font-medium">{t('Used on')}</th>
                   <SortHeader label={t('Updated')} active={sort.key === 'updated'} desc={sort.desc} onClick={() => sortBy('updated')} className="hidden @6xl:table-cell px-3 py-2" />
                   <th className="sticky right-0 bg-panel px-4 py-2 text-right font-medium">{t('Actions')}</th>
                 </tr>
@@ -420,7 +421,7 @@ export function ModsPage() {
                     <td className="hidden @5xl:table-cell px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums" title={r.joins ? t('{n} joins through GameHub', { n: r.joins }) : undefined}>
                       {formatAgo(r.lastUsed, now)}
                     </td>
-                    <td className="hidden @4xl:table-cell max-w-56 px-3 py-2 text-xs text-muted">
+                    <td className="hidden @4xl:table-cell w-64 max-w-64 @7xl:w-[26rem] @7xl:max-w-[26rem] px-3 py-2 text-xs text-muted">
                       {r.requiredByFavorites.length > 0 && <div className="truncate text-accent" title={r.requiredByFavorites.join(', ')}>★ {r.requiredByFavorites.join(', ')}</div>}
                       {r.usedOn.length > 0 && <div className="mt-0.5 truncate font-ui text-[11px]" title={r.usedOn.join(', ')}>{r.usedOn.join(', ')}</div>}
                       {r.usedOn.length === 0 && r.requiredByFavorites.length === 0 && '–'}
