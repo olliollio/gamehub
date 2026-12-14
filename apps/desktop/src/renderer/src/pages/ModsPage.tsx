@@ -8,6 +8,7 @@ import { useHoverGlide } from '../components/HoverGlide';
 import { showContextMenu, showMenuBelow } from '../components/ContextMenu';
 import { ModThumb } from '../components/ModThumb';
 import { StatusIcon } from '../components/StatusIcon';
+import { ListTabs, type ListTab } from '../components/ListTabs';
 import { ArrowDownToLine, ChevronRight, Copy, Eraser, ExternalLink, FolderOpen, RefreshCw, RotateCw, ShieldCheck, Trash2, Wrench } from 'lucide-react';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 import { locale, t } from '../lib/i18n';
@@ -211,6 +212,14 @@ export function ModsPage() {
   const selectable = visible.filter((r) => !r.removalPending);
   const allVisibleSelected = selectable.length > 0 && selectable.every((r) => selected.has(r.workshopId));
   const failedChecks = checks?.filter((c) => !c.ok) ?? [];
+  const filterTabs: ListTab<Filter>[] = [
+    { id: 'all', label: t('All mods'), count: counts.all },
+    { id: 'attention', label: t('Needs attention'), count: counts.attention, countTone: 'warn' },
+    { id: 'recent', label: t('Used this week'), count: counts.recent },
+    { id: 'unused90', label: t('Unused 90+ days'), count: counts.unused90 },
+    { id: 'never', label: t('Not used via GameHub'), count: counts.never },
+    { id: 'favorites', label: t('Needed by favorites'), count: counts.favorites },
+  ];
 
   return (
     <div className="flex h-full flex-col gap-4 p-5">
@@ -252,23 +261,6 @@ export function ModsPage() {
       )}
       {overview?.updateCheckFailed && <Notice>{t('The Steam Workshop could not be reached, so update states are unknown.')}</Notice>}
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
-
-      <div className="flex flex-wrap items-center gap-2 font-ui text-[13px]">
-        <Chip active={filter === 'all'} onClick={() => setFilter('all')} label={t('All')} count={counts.all} />
-        <Chip active={filter === 'attention'} onClick={() => setFilter('attention')} label={t('Needs attention')} count={counts.attention} tone="warn" />
-        <Chip active={filter === 'recent'} onClick={() => setFilter('recent')} label={t('Used this week')} count={counts.recent} />
-        <Chip active={filter === 'unused90'} onClick={() => setFilter('unused90')} label={t('Unused 90+ days')} count={counts.unused90} />
-        <Chip active={filter === 'never'} onClick={() => setFilter('never')} label={t('Not used via GameHub')} count={counts.never} />
-        <Chip active={filter === 'favorites'} onClick={() => setFilter('favorites')} label={t('Needed by favorites')} count={counts.favorites} />
-      </div>
-
-      {(filter === 'unused90' || filter === 'never') && overview && (
-        <p className="-mt-2 text-xs text-muted">
-          {t('GameHub counts joins through GameHub since {date}. Mods you used with another launcher count as never used here.', { date: new Date(overview.usageSince).toLocaleDateString(locale()) })}
-          {filter === 'unused90' && now - overview.usageSince < 90 * DAY && ` ${t('Mods never used through GameHub show up here once GameHub has watched for 90 days.')}`}
-          {filter === 'unused90' && counts.unused90 > 0 && ` ${t('Removing all {n} would free {size}.', { n: counts.unused90, size: formatBytes(counts.unused90Size) })}`}
-        </p>
-      )}
 
       {checking > 0 && (
         <Notice tone="accent">
@@ -327,119 +319,130 @@ export function ModsPage() {
         </div>
       )}
 
-      {/* Narrow window: less important columns hide (container width), Actions stays pinned on the right. */}
-      <Card className="@container min-h-0 flex-1 overflow-auto">
-        {!overview ? (
-          <div className="flex items-center gap-2 p-5 text-muted">
-            <Spinner /> {t('Scanning Steam libraries…')}
-          </div>
-        ) : visible.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted">
-            {rows.length === 0 ? t('No mods yet. Join a modded server or subscribe on the Steam Workshop.') : t('No mods match this search or filter.')}
-          </div>
-        ) : (
-          <div ref={rowGlide.ref} {...rowGlide.handlers} className="relative">
-          {rowGlide.highlight}
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-panel text-left font-ui text-[11px] uppercase tracking-wide text-muted">
-              <tr>
-                <th className="w-10 py-2 pl-4">
-                  <Checkbox
-                    label={t('Select all shown mods')}
-                    checked={allVisibleSelected}
-                    onChange={() =>
-                      setSelected((prev) => {
-                        const next = new Set(prev);
-                        for (const r of selectable) allVisibleSelected ? next.delete(r.workshopId) : next.add(r.workshopId);
-                        return next;
-                      })
-                    }
-                  />
-                </th>
-                <SortHeader label={t('Mod')} active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
-                <SortHeader label={t('Status')} active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
-                <SortHeader label={t('Size')} active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
-                <SortHeader label={t('Last used')} active={sort.key === 'lastUsed'} desc={sort.desc} onClick={() => sortBy('lastUsed')} className="hidden @5xl:table-cell px-3 py-2" />
-                <th className="hidden @4xl:table-cell px-3 py-2 font-medium">{t('Used on')}</th>
-                <SortHeader label={t('Updated')} active={sort.key === 'updated'} desc={sort.desc} onClick={() => sortBy('updated')} className="hidden @6xl:table-cell px-3 py-2" />
-                <th className="sticky right-0 bg-panel px-4 py-2 text-right font-medium">{t('Actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((r) => (
-                <tr
-                  key={r.workshopId}
-                  onContextMenu={(e) =>
-                    showContextMenu(e, [
-                      !isBusy(r) &&
-                        (r.attention === 'missing' || r.attention === 'outdated' || r.queue?.state === 'failed') && {
-                          label: r.attention === 'outdated' ? t('Update') : t('Download'),
-                          icon: ArrowDownToLine,
-                          onSelect: () => queueDownloads([r.workshopId]),
-                        },
-                      r.installed && { label: t('Open mod folder'), icon: FolderOpen, onSelect: () => void api.openModFolder(r.workshopId) },
-                      { label: t('Open Workshop page'), icon: ExternalLink, onSelect: () => void api.openWorkshopPage(r.workshopId) },
-                      { label: t('Copy Workshop id'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(r.workshopId) },
-                      r.installed && { label: t('Check files'), icon: ShieldCheck, onSelect: () => void runChecks([r.workshopId]) },
-                      !r.removalPending && r.subscribed !== false && 'separator',
-                      !r.removalPending && r.subscribed !== false && { label: t('Unsubscribe…'), icon: Trash2, danger: true, onSelect: () => setConfirmUnsub([r.workshopId]) },
-                    ])
-                  }
-                  aria-disabled={r.removalPending || undefined}
-                  data-glide={r.removalPending ? 'off' : ''}
-                  className={`relative border-t border-line/60 ${
-                    r.removalPending ? 'pointer-events-none opacity-50 select-none' : selected.has(r.workshopId) ? 'bg-panel-2' : ''
-                  }`}
-                >
-                  <td className="py-2 pl-4">
-                    <Checkbox label={t('Select {name}', { name: r.name ?? r.workshopId })} checked={selected.has(r.workshopId)} onChange={() => toggle(r.workshopId)} />
-                  </td>
-                  <td className="w-full max-w-0 px-3 py-2">
-                    <div className="flex items-center gap-3">
-                      <ModThumb workshopId={r.workshopId} />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate" title={r.name ?? r.workshopId}>
-                          {r.name ?? <span className="text-muted">{t('Unnamed mod')}</span>}
-                        </div>
-                        <div className="font-mono text-[11px] text-muted">{r.workshopId}</div>
-                        {/* Only while the "Used on" column is hidden (narrow window); otherwise it would say the same twice. */}
-                        {needsAttention(r) && (
-                          <div className="@4xl:hidden">
-                            <NeededFor row={r} />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-3 py-2">
-                    <StatusCell row={r} />
-                  </td>
-                  <td className="px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatBytes(r.size)}</td>
-                  <td className="hidden @5xl:table-cell px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums" title={r.joins ? t('{n} joins through GameHub', { n: r.joins }) : undefined}>
-                    {formatAgo(r.lastUsed, now)}
-                  </td>
-                  <td className="hidden @4xl:table-cell max-w-56 px-3 py-2 text-xs text-muted">
-                    {r.requiredByFavorites.length > 0 && <div className="truncate text-accent" title={r.requiredByFavorites.join(', ')}>★ {r.requiredByFavorites.join(', ')}</div>}
-                    {r.usedOn.length > 0 && <div className="mt-0.5 truncate font-ui text-[11px]" title={r.usedOn.join(', ')}>{r.usedOn.join(', ')}</div>}
-                    {r.usedOn.length === 0 && r.requiredByFavorites.length === 0 && '–'}
-                  </td>
-                  <td className="hidden @6xl:table-cell px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatDate(r.timeUpdated)}</td>
-                  <td className={`sticky right-0 px-4 py-2 text-right ${selected.has(r.workshopId) ? 'bg-panel-2' : ''}`}>
-                    <RowActions
-                      row={r}
-                      onDownload={() => queueDownloads([r.workshopId])}
-                      onCheck={() => runChecks([r.workshopId])}
-                      onUnsubscribe={() => setConfirmUnsub([r.workshopId])}
-                      onDelete={() => void unsubscribe([r.workshopId])}
+      {/* Same tabs as the server list: they sit right on top of the list box, the active one merges into it. */}
+      <div className="flex min-h-0 flex-1 flex-col">
+        <ListTabs tabs={filterTabs} value={filter} onChange={setFilter} label={t('Which mods')} />
+        {/* Narrow window: less important columns hide (container width), Actions stays pinned on the right. */}
+        <Card className={`@container min-h-0 flex-1 overflow-auto ${filter === 'all' ? 'rounded-tl-none' : ''}`}>
+          {(filter === 'unused90' || filter === 'never') && overview && (
+            <p className="border-b border-line/60 px-4 py-2.5 text-xs text-muted">
+              {t('GameHub counts joins through GameHub since {date}. Mods you used with another launcher count as never used here.', { date: new Date(overview.usageSince).toLocaleDateString(locale()) })}
+              {filter === 'unused90' && now - overview.usageSince < 90 * DAY && ` ${t('Mods never used through GameHub show up here once GameHub has watched for 90 days.')}`}
+              {filter === 'unused90' && counts.unused90 > 0 && ` ${t('Removing all {n} would free {size}.', { n: counts.unused90, size: formatBytes(counts.unused90Size) })}`}
+            </p>
+          )}
+          {!overview ? (
+            <div className="flex items-center gap-2 p-5 text-muted">
+              <Spinner /> {t('Scanning Steam libraries…')}
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="p-8 text-center text-sm text-muted">
+              {rows.length === 0 ? t('No mods yet. Join a modded server or subscribe on the Steam Workshop.') : t('No mods match this search or filter.')}
+            </div>
+          ) : (
+            <div ref={rowGlide.ref} {...rowGlide.handlers} className="relative">
+            {rowGlide.highlight}
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 z-10 bg-panel text-left font-ui text-[11px] uppercase tracking-wide text-muted">
+                <tr>
+                  <th className="w-10 py-2 pl-4">
+                    <Checkbox
+                      label={t('Select all shown mods')}
+                      checked={allVisibleSelected}
+                      onChange={() =>
+                        setSelected((prev) => {
+                          const next = new Set(prev);
+                          for (const r of selectable) allVisibleSelected ? next.delete(r.workshopId) : next.add(r.workshopId);
+                          return next;
+                        })
+                      }
                     />
-                  </td>
+                  </th>
+                  <SortHeader label={t('Mod')} active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
+                  <SortHeader label={t('Status')} active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
+                  <SortHeader label={t('Size')} active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
+                  <SortHeader label={t('Last used')} active={sort.key === 'lastUsed'} desc={sort.desc} onClick={() => sortBy('lastUsed')} className="hidden @5xl:table-cell px-3 py-2" />
+                  <th className="hidden @4xl:table-cell px-3 py-2 font-medium">{t('Used on')}</th>
+                  <SortHeader label={t('Updated')} active={sort.key === 'updated'} desc={sort.desc} onClick={() => sortBy('updated')} className="hidden @6xl:table-cell px-3 py-2" />
+                  <th className="sticky right-0 bg-panel px-4 py-2 text-right font-medium">{t('Actions')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        )}
-      </Card>
+              </thead>
+              <tbody>
+                {visible.map((r) => (
+                  <tr
+                    key={r.workshopId}
+                    onContextMenu={(e) =>
+                      showContextMenu(e, [
+                        !isBusy(r) &&
+                          (r.attention === 'missing' || r.attention === 'outdated' || r.queue?.state === 'failed') && {
+                            label: r.attention === 'outdated' ? t('Update') : t('Download'),
+                            icon: ArrowDownToLine,
+                            onSelect: () => queueDownloads([r.workshopId]),
+                          },
+                        r.installed && { label: t('Open mod folder'), icon: FolderOpen, onSelect: () => void api.openModFolder(r.workshopId) },
+                        { label: t('Open Workshop page'), icon: ExternalLink, onSelect: () => void api.openWorkshopPage(r.workshopId) },
+                        { label: t('Copy Workshop id'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(r.workshopId) },
+                        r.installed && { label: t('Check files'), icon: ShieldCheck, onSelect: () => void runChecks([r.workshopId]) },
+                        !r.removalPending && r.subscribed !== false && 'separator',
+                        !r.removalPending && r.subscribed !== false && { label: t('Unsubscribe…'), icon: Trash2, danger: true, onSelect: () => setConfirmUnsub([r.workshopId]) },
+                      ])
+                    }
+                    aria-disabled={r.removalPending || undefined}
+                    data-glide={r.removalPending ? 'off' : ''}
+                    className={`relative border-t border-line/60 ${
+                      r.removalPending ? 'pointer-events-none opacity-50 select-none' : selected.has(r.workshopId) ? 'bg-panel-2' : ''
+                    }`}
+                  >
+                    <td className="py-2 pl-4">
+                      <Checkbox label={t('Select {name}', { name: r.name ?? r.workshopId })} checked={selected.has(r.workshopId)} onChange={() => toggle(r.workshopId)} />
+                    </td>
+                    <td className="w-full max-w-0 px-3 py-2">
+                      <div className="flex items-center gap-3">
+                        <ModThumb workshopId={r.workshopId} />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate" title={r.name ?? r.workshopId}>
+                            {r.name ?? <span className="text-muted">{t('Unnamed mod')}</span>}
+                          </div>
+                          <div className="font-mono text-[11px] text-muted">{r.workshopId}</div>
+                          {/* Only while the "Used on" column is hidden (narrow window); otherwise it would say the same twice. */}
+                          {needsAttention(r) && (
+                            <div className="@4xl:hidden">
+                              <NeededFor row={r} />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2">
+                      <StatusCell row={r} />
+                    </td>
+                    <td className="px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatBytes(r.size)}</td>
+                    <td className="hidden @5xl:table-cell px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums" title={r.joins ? t('{n} joins through GameHub', { n: r.joins }) : undefined}>
+                      {formatAgo(r.lastUsed, now)}
+                    </td>
+                    <td className="hidden @4xl:table-cell max-w-56 px-3 py-2 text-xs text-muted">
+                      {r.requiredByFavorites.length > 0 && <div className="truncate text-accent" title={r.requiredByFavorites.join(', ')}>★ {r.requiredByFavorites.join(', ')}</div>}
+                      {r.usedOn.length > 0 && <div className="mt-0.5 truncate font-ui text-[11px]" title={r.usedOn.join(', ')}>{r.usedOn.join(', ')}</div>}
+                      {r.usedOn.length === 0 && r.requiredByFavorites.length === 0 && '–'}
+                    </td>
+                    <td className="hidden @6xl:table-cell px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatDate(r.timeUpdated)}</td>
+                    <td className={`sticky right-0 px-4 py-2 text-right ${selected.has(r.workshopId) ? 'bg-panel-2' : ''}`}>
+                      <RowActions
+                        row={r}
+                        onDownload={() => queueDownloads([r.workshopId])}
+                        onCheck={() => runChecks([r.workshopId])}
+                        onUnsubscribe={() => setConfirmUnsub([r.workshopId])}
+                        onDelete={() => void unsubscribe([r.workshopId])}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </div>
+          )}
+        </Card>
+      </div>
 
       {cleanUp && overview && (
         <CleanUpDialog
@@ -569,19 +572,6 @@ function RowActions({
     </div>
   );
 }
-
-function Chip({ active, onClick, label, count, tone }: { active: boolean; onClick: () => void; label: string; count: number; tone?: 'warn' }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-full border px-3 py-1 transition ${active ? 'border-accent bg-accent/10 text-ink' : 'border-line text-muted hover:text-ink'}`}
-    >
-      {label} <span className={tone === 'warn' && count > 0 ? 'text-warn' : 'text-muted'}>{count}</span>
-    </button>
-  );
-}
-
 
 /**
  * "Clean up": unsubscribes every installed mod that no kept server needs, to free disk space.
