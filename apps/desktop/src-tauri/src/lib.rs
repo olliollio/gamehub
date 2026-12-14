@@ -156,6 +156,20 @@ impl AppState {
         scan
     }
 
+    /// The installed mods as a join sees them: mods unsubscribed through GameHub are left out (Steam
+    /// deletes them when GameHub quits), so servers that need them show those mods as missing again.
+    async fn join_scan(&self, force: bool) -> Arc<InstalledModScan> {
+        let scan = self.scan(force).await;
+        let gone = self.mods.pending_removal();
+        if !scan.mods.iter().any(|m| gone.contains(&m.workshop_id)) {
+            return scan;
+        }
+        Arc::new(InstalledModScan {
+            mods: scan.mods.iter().filter(|m| !gone.contains(&m.workshop_id)).cloned().collect(),
+            junction_map: scan.junction_map.iter().filter(|(_, id)| !gone.contains(*id)).map(|(k, v)| (k.clone(), v.clone())).collect(),
+        })
+    }
+
     fn invalidate_scan(&self) {
         *self.scan_cache.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
@@ -274,7 +288,7 @@ async fn list_servers(app: tauri::AppHandle, state: State<'_, AppState>, game: S
     if game != "dayz" {
         return Ok(Err("Only DayZ is available in the Tauri trial.".to_string()).into());
     }
-    let installed = state.scan(false).await.ids();
+    let installed = state.join_scan(false).await.ids();
     let mut client = state.list.lock().await;
     let mut result = client.fetch().await.map(|list| list.to_browse(&installed));
     if let Ok(list) = &mut result {
@@ -308,7 +322,7 @@ async fn get_mod_list_updates(state: State<'_, AppState>, since: u64) -> Result<
     if changed.is_empty() {
         return Ok(out);
     }
-    let installed = state.scan(false).await.ids();
+    let installed = state.join_scan(false).await.ids();
     let mut browse = state.last_browse.lock().unwrap_or_else(|e| e.into_inner());
     let Some(list) = browse.as_mut() else { return Ok(out) };
     state.reports.overlay(list, &installed);
@@ -624,7 +638,7 @@ async fn preview_server(state: State<'_, AppState>, address: String) -> Result<O
         (s, names, sizes)
     };
     // Forced: only two file dates are compared, so mods downloaded a moment ago show as installed.
-    let scan = state.scan(true).await;
+    let scan = state.join_scan(true).await;
     let ids = listed.mod_ids.clone().unwrap_or_default();
     let matched = workshop_local::match_required(&ids, &scan);
     let installed_ids: HashSet<String> = matched.installed.iter().map(|(_, id)| id.clone()).collect();
@@ -724,7 +738,7 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
             Err(_) => a2s::query_dayz_server(&host, port, query_port, Duration::from_secs(6)).await,
         }
     };
-    let (result, scan) = tokio::join!(query, state.scan(true));
+    let (result, scan) = tokio::join!(query, state.join_scan(true));
     let q = match result {
         Ok(q) => q,
         Err(e) => {
@@ -889,7 +903,7 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         state.reports.record(report);
     }
     let k = a2s::parse_keywords(&q.info.keywords);
-    let installed = state.scan(false).await.ids();
+    let installed = state.join_scan(false).await.ids();
     let key = format!("{host}:{port}");
     let mut browse = state.last_browse.lock().unwrap_or_else(|e| e.into_inner());
     let sizes = browse.as_ref().map(|b| b.mod_sizes.clone()).unwrap_or_default();
@@ -991,7 +1005,7 @@ async fn check_join(state: State<'_, AppState>, host: String, port: u16, query_p
         Some(ids) => {
             let before: HashSet<&String> = mod_ids.iter().collect();
             let now: HashSet<&String> = ids.iter().collect();
-            let scan = state.scan(true).await;
+            let scan = state.join_scan(true).await;
             (before != now, workshop_local::match_required(ids, &scan).missing)
         }
         None => (false, Vec::new()),
@@ -1137,6 +1151,12 @@ fn control_downloads(app: tauri::AppHandle, state: State<'_, AppState>, action: 
 #[tauri::command]
 fn cancel_downloads(state: State<'_, AppState>, workshop_ids: Vec<String>) -> mods::QueueView {
     state.mods.cancel(&workshop_ids)
+}
+
+/// Of these mods, the ones GameHub subscribed itself: after a cancelled join, "Undo" unsubscribes them.
+#[tauri::command]
+fn get_new_subscriptions(state: State<'_, AppState>, workshop_ids: Vec<String>) -> Vec<String> {
+    state.mods.subscribed_by_gamehub(&workshop_ids)
 }
 
 #[derive(Serialize)]
@@ -1810,6 +1830,7 @@ pub fn run() {
             control_downloads,
             cancel_downloads,
             unsubscribe_mods,
+            get_new_subscriptions,
             get_mod_overview,
             check_mods,
             open_mod_folder,

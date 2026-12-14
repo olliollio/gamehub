@@ -218,6 +218,29 @@ impl ModManager {
         self.view()
     }
 
+    /// Of a cancelled join's mods, the ones GameHub subscribed for it: what "Undo" may unsubscribe.
+    pub fn subscribed_by_gamehub(&self, ids: &[String]) -> Vec<String> {
+        lock(&self.queue).subscribed_by_gamehub(ids)
+    }
+
+    /// Unsubscribed through GameHub and not subscribed again. Their files stay on disk until GameHub
+    /// quits, but a server that needs them should count them as missing.
+    pub fn pending_removal(&self) -> HashSet<String> {
+        let unsub = lock(&self.unsubscribed);
+        if unsub.is_empty() {
+            return HashSet::new();
+        }
+        let client = self.workshop.ugc();
+        unsub
+            .iter()
+            .filter(|id| match (client.as_ref(), id.parse::<u64>()) {
+                (Some(c), Ok(num)) => c.state(num) & ugc_state::SUBSCRIBED == 0,
+                _ => true,
+            })
+            .cloned()
+            .collect()
+    }
+
     /// Progress in the shape the server panel's join flow polls.
     pub fn progress(&self, ids: &[String], libraries: &[PathBuf]) -> Vec<DownloadProgress> {
         let q = lock(&self.queue);

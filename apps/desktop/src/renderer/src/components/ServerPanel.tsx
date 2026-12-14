@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { DownloadEstimate, DownloadProgress, ListSource, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Check, ChevronRight, Clock, Copy, RefreshCw, Share2, ShieldAlert, TriangleAlert, Users } from 'lucide-react';
+import { Check, ChevronRight, Clock, Copy, RefreshCw, Share2, ShieldAlert, TriangleAlert, Undo2, Users } from 'lucide-react';
 import { StatusIcon } from './StatusIcon';
 import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
@@ -77,7 +77,9 @@ const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transiti
 export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region, listSource }: Props) {
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
   const [downloading, setDownloading] = useState<string[]>([]);
-  const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
+  /** `undo`: mods a cancelled join subscribed; the notice offers to unsubscribe them again. */
+  const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string; undo?: string[] } | null>(null);
+  const [undoing, setUndoing] = useState(false);
   const [password, setPassword] = useState('');
   const [joining, setJoining] = useState(false);
   const [launch, setLaunch] = useState<LaunchPhase | null>(null);
@@ -233,20 +235,37 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
 
   /**
    * Stops a join that waits for downloads: mods still waiting are taken out of the queue. Nothing is
-   * uninstalled; mods that finished stay, so the next join is quicker.
+   * uninstalled; mods that finished stay, so the next join is quicker. The notice offers an undo
+   * that unsubscribes the mods GameHub subscribed for this join (a misclick on "Download & join").
    */
   async function cancelJoin() {
     const wasJoin = joinQueued;
+    const ids = downloading;
     setJoinQueued(false);
     setCancelling(true);
-    await api.cancelDownloads(downloading);
+    await api.cancelDownloads(ids);
+    const added = await api.getNewSubscriptions(ids).catch(() => [] as string[]);
     setCancelling(false);
-    setProgress((prev) => Object.fromEntries(Object.entries(prev).filter(([id, p]) => !downloading.includes(id) || p.state === 'installed')));
+    setProgress((prev) => Object.fromEntries(Object.entries(prev).filter(([id, p]) => !ids.includes(id) || p.state === 'installed')));
     setDownloading([]);
-    setMessage({
-      tone: 'warn',
-      text: `${wasJoin ? t('Join cancelled.') : t('Downloads cancelled.')} ${t('Mods that finished downloading stay installed. A mod Steam had already started may still finish in the background.')}`,
-    });
+    const head = wasJoin ? t('Join cancelled.') : t('Downloads cancelled.');
+    setMessage(
+      added.length > 0
+        ? { tone: 'warn', text: `${head} ${t('Mods that finished downloading stay installed.')}`, undo: added }
+        : { tone: 'warn', text: `${head} ${t('Mods that finished downloading stay installed. A mod Steam had already started may still finish in the background.')}` },
+    );
+  }
+
+  /** Undo after a cancelled join: unsubscribes the mods it added. Mods the player had before stay. */
+  async function undoDownload(ids: string[]) {
+    setUndoing(true);
+    const result = await api.unsubscribeMods(ids);
+    setUndoing(false);
+    if (!result.ok) return setMessage({ tone: 'bad', text: t(result.error) });
+    setProgress((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !ids.includes(id))));
+    setMessage({ tone: 'good', text: t('Unsubscribed from {n} mods. Steam removes the files when you close GameHub.', { n: result.value.unsubscribed }) });
+    // The removed mods count as missing again.
+    onRefresh();
   }
 
   /** Join button: joins right away when every mod is there, else downloads first and joins after. */
@@ -598,7 +617,25 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
         {server.modListIncomplete && (
           <Notice>{t('This server publishes an incomplete mod list. Some mods may still be missing after the download.')}</Notice>
         )}
-        {message && <Notice tone={message.tone}>{message.text}</Notice>}
+        {message && (
+          <Notice tone={message.tone}>
+            {message.text}
+            {message.undo && (
+              <div className="mt-2 flex justify-end">
+                <Button
+                  variant="secondary"
+                  className="whitespace-nowrap"
+                  disabled={undoing}
+                  onClick={() => void undoDownload(message.undo!)}
+                  title={t('Unsubscribes the mods this download added. Mods you had before are not touched.')}
+                >
+                  {undoing ? <Spinner /> : <Undo2 className="size-4" aria-hidden />}
+                  {t('Undo: remove {n} new mods', { n: message.undo.length })}
+                </Button>
+              </div>
+            )}
+          </Notice>
+        )}
         {askVersion && (
           <div className="space-y-2 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
             <p className="text-warn">
