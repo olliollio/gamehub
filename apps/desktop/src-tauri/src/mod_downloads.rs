@@ -6,7 +6,7 @@
 use crate::steam_ugc::{state as ugc_state, Ugc};
 use crate::workshop_local::is_workshop_id;
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -123,6 +123,9 @@ pub struct DownloadQueue {
     tracking: HashMap<String, Tracking>,
     max_active: usize,
     timing: Timing,
+    /// Mods GameHub subscribed itself (they were not subscribed before). Only these may be
+    /// unsubscribed again when the player undoes a cancelled join.
+    subscribed_here: HashSet<String>,
 }
 
 /// What a tick finished, for the caller (update stamps, rescan, log).
@@ -130,7 +133,7 @@ pub type Finished = Vec<DownloadItem>;
 
 impl DownloadQueue {
     pub fn new(timing: Timing) -> Self {
-        DownloadQueue { items: Vec::new(), tracking: HashMap::new(), max_active: 2, timing }
+        DownloadQueue { items: Vec::new(), tracking: HashMap::new(), max_active: 2, timing, subscribed_here: HashSet::new() }
     }
 
     pub fn busy(&self) -> bool {
@@ -233,6 +236,28 @@ impl DownloadQueue {
     /// Removes an id entirely (e.g. after unsubscribing).
     pub fn forget(&mut self, workshop_id: &str) {
         self.drop_id(workshop_id);
+        self.subscribed_here.remove(workshop_id);
+    }
+
+    /// GameHub is about to subscribe this mod (it was not subscribed): remembered for an undo.
+    pub fn note_subscribing(&mut self, workshop_id: &str) {
+        self.subscribed_here.insert(workshop_id.to_string());
+    }
+
+    /// Steam refused the subscription: nothing to undo.
+    pub fn note_subscribe_failed(&mut self, workshop_id: &str) {
+        self.subscribed_here.remove(workshop_id);
+    }
+
+    /// Of these ids, the ones GameHub subscribed itself (mods the player had before are left out).
+    pub fn subscribed_by_gamehub(&self, ids: &[String]) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for id in ids {
+            if self.subscribed_here.contains(id) && !out.contains(id) {
+                out.push(id.clone());
+            }
+        }
+        out
     }
 
     pub fn get(&self, workshop_id: &str) -> Option<&DownloadItem> {
@@ -487,10 +512,16 @@ pub async fn tick(queue: &std::sync::Mutex<DownloadQueue>, client: Option<&dyn U
     let starts = lock().plan_starts(client, now());
     for (id, needs_subscribe) in starts {
         let err = if needs_subscribe {
-            match id.parse::<u64>() {
+            // Noted before the await: a join cancelled while Steam answers can still be undone.
+            lock().note_subscribing(&id);
+            let err = match id.parse::<u64>() {
                 Ok(num) => client.subscribe(num).await.err(),
                 Err(_) => Some("invalid id".into()),
+            };
+            if err.is_some() {
+                lock().note_subscribe_failed(&id);
             }
+            err
         } else {
             None
         };
@@ -623,6 +654,22 @@ mod tests {
         fn finished(&self) -> Vec<String> {
             self.finished.lock().unwrap().clone()
         }
+    }
+
+    #[tokio::test]
+    async fn remembers_only_the_mods_it_subscribed_itself() {
+        let s = Setup::new(Timing::default());
+        s.steam.add(111, |_| {});
+        // Subscribed before (e.g. on the Workshop page) but not downloaded yet: not GameHub's to undo.
+        s.steam.add(222, |i| i.state = ugc_state::SUBSCRIBED);
+        s.steam.add(333, |_| {});
+        s.enqueue(&["111", "222", "333"], true);
+        s.tick().await;
+        let ids: Vec<String> = ["111", "222", "333"].iter().map(|i| i.to_string()).collect();
+        // 333 still waits in GameHub's queue, so Steam never heard of it.
+        assert_eq!(s.queue.lock().unwrap().subscribed_by_gamehub(&ids), vec!["111".to_string()]);
+        s.queue.lock().unwrap().forget("111");
+        assert!(s.queue.lock().unwrap().subscribed_by_gamehub(&ids).is_empty());
     }
 
     #[tokio::test]

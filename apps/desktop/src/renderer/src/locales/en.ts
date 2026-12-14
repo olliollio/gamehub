@@ -13,6 +13,7 @@ export const en: Dictionary = {
   "{n} friends": { one: "{n} friend", other: "{n} friends" },
   "{n} mods to download": { one: "{n} mod to download", other: "{n} mods to download" },
   "Download {n} mods": { one: "Download {n} mod", other: "Download {n} mods" },
+  "Undo: remove {n} new mods": { one: "Undo: remove {n} new mod", other: "Undo: remove {n} new mods" },
   "{n} days ago": { one: "{n} day ago", other: "{n} days ago" },
   "Wiped {n} days ago": { one: "Wiped {n} day ago", other: "Wiped {n} days ago" },
   "Wiped {n} months ago": { one: "Wiped {n} month ago", other: "Wiped {n} months ago" },

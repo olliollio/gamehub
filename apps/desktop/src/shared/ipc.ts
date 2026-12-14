@@ -373,6 +373,8 @@ export interface GameHubApi {
   closeDayZ(): Promise<Result<{ closed: boolean }>>;
   /** Drops waiting downloads and skips running ones (cancelling a join's downloads). */
   cancelDownloads(workshopIds: string[]): Promise<DownloadQueueView>;
+  /** Of these mods, the ones GameHub subscribed itself (not the player's earlier ones): what undoing a cancelled join removes. */
+  getNewSubscriptions(workshopIds: string[]): Promise<string[]>;
   // --- Browse extras ---
   /** Saves (or with empty text removes) the personal note for a server. */
   setServerNote(address: string, text: string): Promise<Settings>;
@@ -467,6 +469,7 @@ export const API_METHODS = [
   'getSetupStatus',
   'closeDayZ',
   'cancelDownloads',
+  'getNewSubscriptions',
   'setServerNote',
   'removeRecent',
   'getUpdateStatus',

@@ -49,6 +49,7 @@ const api: GameHubApi = {
   getDownloadQueue: () => invoke('get_download_queue'),
   controlDownloads: (action, workshopId) => invoke('control_downloads', { action, workshopId: workshopId ?? null }),
   cancelDownloads: (workshopIds) => invoke('cancel_downloads', { workshopIds }),
+  getNewSubscriptions: (workshopIds) => invoke('get_new_subscriptions', { workshopIds }),
   unsubscribeMods: (workshopIds) => invoke('unsubscribe_mods', { workshopIds }),
   getModOverview: () => invoke('get_mod_overview'),
   checkMods: (workshopIds) => invoke('check_mods', { workshopIds }),
