@@ -53,6 +53,8 @@ interface Props {
   onRemoveRequest?: () => void;
   /** Mods of this server were unsubscribed through it. */
   onModsRemoved?: () => void;
+  /** Mods other favourite or played servers need (from the server list), kept by "Remove this server's mods". */
+  keepMods?: Set<string>;
 }
 
 const STATUS_LABEL: Record<ServerMod['status'], string> = {
@@ -85,7 +87,7 @@ function queuedProgress(ids: string[]): Record<string, DownloadProgress> {
   return Object.fromEntries(ids.map((id) => [id, { workshopId: id, state: 'queued' as const, bytesDone: 0, bytesTotal: 0 }]));
 }
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region, listSource, removeRequest = false, onRemoveRequest, onModsRemoved }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region, listSource, removeRequest = false, onRemoveRequest, onModsRemoved, keepMods }: Props) {
   const address = `${server.host}:${server.port}`;
   // A download started for this server earlier (then the player looked at other servers) carries on
   // here: its progress, its Cancel button and a join that waits for it.
@@ -235,8 +237,9 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   }, [address, server.mods, idle]);
   const removable = useMemo(() => {
     const only = new Set(onlyMods ?? []);
-    return mods.filter((m) => only.has(m.workshopId) && m.status === 'installed');
-  }, [mods, onlyMods]);
+    // GameHub knows a server's mods once it opened it; the server list also knows those of favourites never opened here.
+    return mods.filter((m) => only.has(m.workshopId) && m.status === 'installed' && !keepMods?.has(m.workshopId));
+  }, [mods, onlyMods, keepMods]);
   const removableSize = removable.reduce((sum, m) => sum + (m.size ?? 0), 0);
 
   // From the list's right-click menu: open the dialog once it is known what there is to remove.
