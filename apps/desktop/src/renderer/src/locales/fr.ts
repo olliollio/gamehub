@@ -532,4 +532,8 @@ export const fr: Dictionary = {
   "Older version on the server": "Version plus ancienne sur le serveur",
   "This server runs older versions of {mods}. You may not be able to join until it updates.": "Ce serveur utilise d'anciennes versions de {mods}. Vous ne pourrez peut-être pas le rejoindre avant sa mise à jour.",
   "This server runs an older version of {mods}. You may not be able to join until it updates.": "Ce serveur utilise une ancienne version de {mods}. Vous ne pourrez peut-être pas le rejoindre avant sa mise à jour.",
+  "GameHub did not download any mods that only this server needs.": "GameHub n'a téléchargé aucun mod dont seul ce serveur a besoin.",
+  "Remove this server's mods…": "Supprimer les mods de ce serveur…",
+  "Remove this server's mods?": "Supprimer les mods de ce serveur ?",
+  "GameHub downloaded these mods for this server, and none of your favorites or played servers needs them. Mods you had before stay. Steam deletes the files when you close GameHub.": "GameHub a téléchargé ces mods pour ce serveur, et aucun de tes favoris ni des serveurs où tu as joué n'en a besoin. Les mods que tu avais déjà restent. Steam supprime les fichiers quand tu fermes GameHub.",
 };

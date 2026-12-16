@@ -375,6 +375,12 @@ export interface GameHubApi {
   cancelDownloads(workshopIds: string[]): Promise<DownloadQueueView>;
   /** Of these mods, the ones GameHub subscribed itself (not the player's earlier ones): what undoing a cancelled join removes. */
   getNewSubscriptions(workshopIds: string[]): Promise<string[]>;
+  /** A server's downloads ended: GameHub keeps which of these mods it subscribed for that server. */
+  rememberServerDownloads(address: string, workshopIds: string[]): Promise<void>;
+  /** Mods GameHub downloaded for this server that no joined or favourite server needs ("Remove this server's mods"). */
+  getServerOnlyMods(address: string): Promise<string[]>;
+  /** Servers that have such mods. */
+  getServersWithOnlyMods(): Promise<string[]>;
   // --- Browse extras ---
   /** Saves (or with empty text removes) the personal note for a server. */
   setServerNote(address: string, text: string): Promise<Settings>;
@@ -470,6 +476,9 @@ export const API_METHODS = [
   'closeDayZ',
   'cancelDownloads',
   'getNewSubscriptions',
+  'rememberServerDownloads',
+  'getServerOnlyMods',
+  'getServersWithOnlyMods',
   'setServerNote',
   'removeRecent',
   'getUpdateStatus',

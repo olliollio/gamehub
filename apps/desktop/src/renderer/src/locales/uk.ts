@@ -532,4 +532,8 @@ export const uk: Dictionary = {
   "Older version on the server": "Старіша версія на сервері",
   "This server runs older versions of {mods}. You may not be able to join until it updates.": "Цей сервер використовує старіші версії {mods}. Можливо, ви не зможете приєднатися, доки він не оновиться.",
   "This server runs an older version of {mods}. You may not be able to join until it updates.": "Цей сервер використовує старішу версію {mods}. Можливо, ви не зможете приєднатися, доки він не оновиться.",
+  "GameHub did not download any mods that only this server needs.": "GameHub не завантажував модів, потрібних лише цьому серверу.",
+  "Remove this server's mods…": "Видалити моди цього сервера…",
+  "Remove this server's mods?": "Видалити моди цього сервера?",
+  "GameHub downloaded these mods for this server, and none of your favorites or played servers needs them. Mods you had before stay. Steam deletes the files when you close GameHub.": "GameHub завантажив ці моди для цього сервера, і жоден з ваших обраних чи зіграних серверів їх не потребує. Моди, які були у вас раніше, залишаться. Steam видалить файли, коли ви закриєте GameHub.",
 };
