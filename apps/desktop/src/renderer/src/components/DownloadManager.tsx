@@ -38,6 +38,18 @@ export function useDownloadQueue(): [DownloadQueueView | null, (action: Download
 }
 
 /**
+ * Bytes still to download for every open mod, waiting ones included. Steam reports a mod's size only
+ * once it starts, so waiting mods count with the size the interface already knows (server details);
+ * Steam's own total alone jumped up and down as mods started and finished (Olli, 2026-12-16).
+ */
+function bytesLeft(view: DownloadQueueView): number {
+  const own = view.items
+    .filter((i) => i.state === 'queued' || i.state === 'downloading')
+    .reduce((sum, i) => sum + Math.max(0, modSize(i.workshopId, i.bytesTotal) - i.bytesDone), 0);
+  return Math.max(own, view.bytesRemaining);
+}
+
+/**
  * Mods of the current download run: every mod that was queued since the queue was last empty.
  * Keeps the overall bar steady (finished mods still count) instead of shrinking as mods finish.
  */
@@ -75,7 +87,7 @@ export function DownloadDock({ compact = false }: { compact?: boolean }) {
   const current = open_.find((i) => i.state === 'downloading' && i.bytesDone > 0) ?? open_.find((i) => i.state === 'downloading') ?? open_[0];
   const overall = percent(batch.got, batch.total);
   const speed = view?.speed ?? 0;
-  const left = Math.max(batch.total - batch.got, view?.bytesRemaining ?? 0);
+  const left = Math.max(batch.total - batch.got, view ? bytesLeft(view) : 0);
   const eta = speed > 0 && left > 0 ? left / speed : null;
 
   if (compact) {
@@ -200,6 +212,7 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
   const failed = view.items.filter((i) => i.state === 'failed');
   const finished = view.items.filter((i) => i.state === 'done' || i.state === 'skipped');
   const running = active.length + waiting.length;
+  const left = bytesLeft(view);
   // Which server each mod is downloaded for (started in a server's details column).
   const servers = useServerDownloads();
   const serverOf = new Map(servers.flatMap((d) => d.ids.map((id) => [id, d.name] as const)));
@@ -218,7 +231,7 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
             <h2 className="font-display text-lg font-semibold">{t('Downloads')}</h2>
             <p className="mt-0.5 font-ui text-[11px] tracking-wide text-muted uppercase tabular-nums">
               {running > 0
-                ? [t('{n} in progress', { n: running }), view.bytesRemaining > 0 && t('{size} left', { size: formatBytes(view.bytesRemaining) }), view.speed > 0 && formatSpeed(view.speed)].filter(Boolean).join(' · ')
+                ? [t('{n} in progress', { n: running }), left > 0 && t('{size} left', { size: formatBytes(left) }), view.speed > 0 && formatSpeed(view.speed)].filter(Boolean).join(' · ')
                 : t('Nothing is downloading')}
             </p>
           </div>
