@@ -8,6 +8,7 @@ import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
 import { useAnimate } from 'motion/react';
 import { ProgressBar } from './DownloadManager';
 import { rememberModSizes } from '../lib/mod-format';
+import { addServerDownload, endServerDownload, getServerDownload, setServerJoin } from '../lib/server-downloads';
 import { ipDataCredit, regionLabel } from '../lib/regions';
 import { useHoverGlide } from './HoverGlide';
 import { ModThumb } from './ModThumb';
@@ -34,7 +35,7 @@ interface Props {
   /** Names of Steam friends playing on this server. */
   friends?: string[];
   onSaveNote?: (text: string) => void;
-  /** Mods of this server were queued for download (so the server list can show the progress). */
+  /** Mods of this server were queued for download (the details shown get stale). */
   onDownloadStart?: (workshopIds: string[]) => void;
   /** Join right away once shown (right-click "Join server" in the list); onAutoJoin confirms it was started. */
   autoJoin?: boolean;
@@ -74,9 +75,17 @@ const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 
 /** Toolbar buttons of the details column: same look as its close button (visible at rest, accent when pointed at). */
 const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-close-hover hover:text-close-text-hover';
 
+/** Mods of a download that is still running for this server: shown as queued until Steam reports on them. */
+function queuedProgress(ids: string[]): Record<string, DownloadProgress> {
+  return Object.fromEntries(ids.map((id) => [id, { workshopId: id, state: 'queued' as const, bytesDone: 0, bytesTotal: 0 }]));
+}
+
 export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region, listSource }: Props) {
-  const [progress, setProgress] = useState<Record<string, DownloadProgress>>({});
-  const [downloading, setDownloading] = useState<string[]>([]);
+  const address = `${server.host}:${server.port}`;
+  // A download started for this server earlier (then the player looked at other servers) carries on
+  // here: its progress, its Cancel button and a join that waits for it.
+  const [progress, setProgress] = useState<Record<string, DownloadProgress>>(() => queuedProgress(getServerDownload(address)?.ids ?? []));
+  const [downloading, setDownloading] = useState<string[]>(() => getServerDownload(address)?.ids ?? []);
   /** `undo`: mods a cancelled join subscribed; the notice offers to unsubscribe them again. */
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string; undo?: string[] } | null>(null);
   const [undoing, setUndoing] = useState(false);
@@ -92,7 +101,11 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   /** The server set a password after the details opened: show the field. */
   const [passwordNow, setPasswordNow] = useState(false);
   /** Join was pressed while mods were missing: join by itself once the downloads are done. */
-  const [joinQueued, setJoinQueued] = useState(false);
+  const [joinQueued, setJoinQueuedState] = useState(() => getServerDownload(address)?.join ?? false);
+  function setJoinQueued(join: boolean) {
+    setJoinQueuedState(join);
+    setServerJoin(address, join);
+  }
   /** Join was pressed while the details still came from the list: join once the server itself has answered. */
   const [joinAfterCheck, setJoinAfterCheck] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -138,17 +151,18 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   }, [launch]);
 
   useEffect(() => {
-    setProgress({});
-    setDownloading([]);
+    const running = getServerDownload(address);
+    setProgress(queuedProgress(running?.ids ?? []));
+    setDownloading(running?.ids ?? []);
     setMessage(null);
     setPassword('');
     setAskClose(false);
     setAskVersion(false);
     setAskDlc(false);
     setPasswordNow(false);
-    setJoinQueued(false);
+    setJoinQueuedState(running?.join ?? false);
     setJoinAfterCheck(false);
-  }, [server.host, server.port]);
+  }, [address]);
 
   // The slide in and out on a server change lives around the panel (BrowsePage); here only the header
   // lights up briefly in the accent colour.
@@ -202,16 +216,23 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     void api.getDownloadEstimate().then(setSpeed);
   }, [downloading.length === 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Poll Steam for download progress while mods are queued.
+  // Poll Steam for download progress while mods are queued (right away too: the column may open on a running download).
   useEffect(() => {
     if (downloading.length === 0) return;
-    const timer = setInterval(async () => {
+    let live = true;
+    const tick = async () => {
       const [list, estimate] = await Promise.all([api.getDownloadProgress(downloading), api.getDownloadEstimate()]);
+      if (!live) return;
       setSpeed(estimate);
       setProgress((prev) => ({ ...prev, ...Object.fromEntries(list.map((p) => [p.workshopId, p])) }));
       if (list.every((p) => p.state === 'installed')) setDownloading([]);
-    }, 1000);
-    return () => clearInterval(timer);
+    };
+    void tick();
+    const timer = setInterval(tick, 1000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
   }, [downloading]);
 
   /** Queues the missing mods; true when GameHub downloads them itself (Steam running). */
@@ -228,8 +249,9 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     }
     setMessage(null);
     setDownloading((prev) => [...new Set([...prev, ...ids])]);
+    addServerDownload(address, server.name, ids);
     onDownloadStart?.(ids);
-    setProgress((prev) => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, { workshopId: id, state: 'queued' as const, bytesDone: 0, bytesTotal: 0 }])) }));
+    setProgress((prev) => ({ ...prev, ...queuedProgress(ids) }));
     return true;
   }
 
@@ -246,6 +268,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     await api.cancelDownloads(ids);
     const added = await api.getNewSubscriptions(ids).catch(() => [] as string[]);
     setCancelling(false);
+    endServerDownload(address);
     setProgress((prev) => Object.fromEntries(Object.entries(prev).filter(([id, p]) => !ids.includes(id) || p.state === 'installed')));
     setDownloading([]);
     const head = wasJoin ? t('Join cancelled.') : t('Downloads cancelled.');

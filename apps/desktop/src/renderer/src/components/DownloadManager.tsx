@@ -6,6 +6,7 @@ import { OPEN_DOWNLOADS_EVENT, formatEta, formatSpeed, modSize, percent } from '
 import { AnimatePresence, motion } from 'motion/react';
 import { Badge, CloseButton } from './ui';
 import { t } from '../lib/i18n';
+import { showServer, useServerDownloads, type ServerDownload } from '../lib/server-downloads';
 
 const POLL_BUSY_MS = 1000;
 const POLL_IDLE_MS = 4000;
@@ -199,6 +200,9 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
   const failed = view.items.filter((i) => i.state === 'failed');
   const finished = view.items.filter((i) => i.state === 'done' || i.state === 'skipped');
   const running = active.length + waiting.length;
+  // Which server each mod is downloaded for (started in a server's details column).
+  const servers = useServerDownloads();
+  const serverOf = new Map(servers.flatMap((d) => d.ids.map((id) => [id, d.name] as const)));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -226,11 +230,27 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
         )}
 
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-4">
+          {servers.length > 0 && (
+            <div className="space-y-2">
+              {servers.map((d) => (
+                <ServerCard
+                  key={d.address}
+                  download={d}
+                  items={view.items}
+                  onShow={() => {
+                    showServer(d.address);
+                    onClose();
+                  }}
+                />
+              ))}
+            </div>
+          )}
+
           {active.map((item) => (
             <div key={item.workshopId} className="rounded-box bg-accent/10 p-3 shadow-[inset_3px_0_0_var(--color-accent)]">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <ItemTitle item={item} />
+                  <ItemTitle item={item} server={serverOf.get(item.workshopId)} />
                 </div>
                 <IconButton title={t('Skip this mod')} onClick={() => act('skip', item.workshopId)}>
                   <SkipForward className="size-4" />
@@ -249,7 +269,7 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
           {waiting.length > 0 && (
             <Section title={t('Waiting')} count={waiting.length} action={<IconButton title={t('Clear the queue')} onClick={() => act('clearQueue')}><ListX className="size-4" /></IconButton>}>
               {waiting.map((item, index) => (
-                <Row key={item.workshopId} item={item}>
+                <Row key={item.workshopId} item={item} server={serverOf.get(item.workshopId)}>
                   {index > 0 && !item.priority && (
                     <IconButton title={t('Download next')} onClick={() => act('prioritize', item.workshopId)}>
                       <ArrowUpToLine className="size-4" />
@@ -304,24 +324,59 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
   );
 }
 
-function ItemTitle({ item, plain = false }: { item: DownloadQueueItem; plain?: boolean }) {
+/**
+ * A server whose mods are downloading: its name, whether GameHub joins after, and its overall progress
+ * (the queue only lists mods). Click: shows the server in Browse.
+ */
+function ServerCard({ download, items, onShow }: { download: ServerDownload; items: DownloadQueueItem[]; onShow: () => void }) {
+  const ids = new Set(download.ids);
+  const mine = items.filter((i) => ids.has(i.workshopId) && i.state !== 'skipped');
+  const total = mine.reduce((s, i) => s + modSize(i.workshopId, i.bytesTotal), 0);
+  const got = mine.reduce((s, i) => s + (i.state === 'done' ? modSize(i.workshopId, i.bytesTotal) : i.bytesDone), 0);
+  const done = mine.filter((i) => i.state === 'done').length;
+  const value = percent(got, total);
+  return (
+    <button
+      type="button"
+      onClick={onShow}
+      title={t('Show details')}
+      className="block w-full rounded-box bg-panel-2 p-3 text-left transition-colors hover:bg-line"
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium" title={download.name}>
+          {download.name}
+        </span>
+        <Badge tone="accent">{download.join ? t('Joins after download…') : t('Downloading')}</Badge>
+      </div>
+      <ProgressBar value={value} className="mt-2 h-1.5" />
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 font-ui text-[11px] text-muted tabular-nums">
+        <span className="text-ink">{value}%</span>
+        <span>{t('{done} of {total}', { done, total: t('{n} mods', { n: mine.length }) })}</span>
+        {total > 0 && <span>{`${formatBytes(got)} / ${formatBytes(total)}`}</span>}
+      </div>
+    </button>
+  );
+}
+
+/** `server`: the server the mod is downloaded for, named in the "For join" badge's tooltip. */
+function ItemTitle({ item, plain = false, server }: { item: DownloadQueueItem; plain?: boolean; server?: string }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
       <span className="min-w-0 flex-1 truncate text-sm font-medium" title={item.name ?? item.workshopId}>
         {item.name ?? <span className="text-muted">{t('Mod {id}', { id: item.workshopId })}</span>}
       </span>
-      {!plain && item.priority && <Badge tone="accent">{t('For join')}</Badge>}
+      {!plain && item.priority && <Badge tone="accent" title={server}>{t('For join')}</Badge>}
       {!plain && item.kind === 'update' && <Badge tone="warn">{t('Update')}</Badge>}
     </div>
   );
 }
 
 /** `plain`: finished rows, whose status badge already says it all. */
-function Row({ item, message, tone, plain, children }: { item: DownloadQueueItem; message?: string | null; tone?: 'bad'; plain?: boolean; children?: ReactNode }) {
+function Row({ item, message, tone, plain, server, children }: { item: DownloadQueueItem; message?: string | null; tone?: 'bad'; plain?: boolean; server?: string; children?: ReactNode }) {
   return (
     <li className="flex items-center gap-2 border-t border-line/60 py-2.5 first:border-t-0">
       <div className="min-w-0 flex-1">
-        <ItemTitle item={item} plain={plain} />
+        <ItemTitle item={item} plain={plain} server={server} />
         {message && <p className={`mt-0.5 font-ui text-[11px] leading-snug ${tone === 'bad' ? 'text-bad' : 'text-muted'}`}>{message}</p>}
       </div>
       {children}
