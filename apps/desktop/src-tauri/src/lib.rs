@@ -1159,6 +1159,26 @@ fn get_new_subscriptions(state: State<'_, AppState>, workshop_ids: Vec<String>) 
     state.mods.subscribed_by_gamehub(&workshop_ids)
 }
 
+/// A server's downloads ended: remembers the mods GameHub subscribed for it (see `get_server_only_mods`).
+#[tauri::command]
+fn remember_server_downloads(state: State<'_, AppState>, address: String, workshop_ids: Vec<String>) {
+    state.mods.remember_downloads_for(&address, &workshop_ids)
+}
+
+/// Mods GameHub downloaded for this server that no other joined or favourite server needs.
+#[tauri::command]
+fn get_server_only_mods(state: State<'_, AppState>, address: String) -> Vec<String> {
+    let settings = state.settings().get();
+    state.mods.server_only_mods(&address, &settings)
+}
+
+/// Servers that have mods only they need ("Remove this server's mods" in their menu).
+#[tauri::command]
+fn get_servers_with_only_mods(state: State<'_, AppState>) -> Vec<String> {
+    let settings = state.settings().get();
+    state.mods.servers_with_only_mods(&settings)
+}
+
 #[derive(Serialize)]
 struct Unsubscribed {
     unsubscribed: usize,
@@ -1831,6 +1851,9 @@ pub fn run() {
             cancel_downloads,
             unsubscribe_mods,
             get_new_subscriptions,
+            remember_server_downloads,
+            get_server_only_mods,
+            get_servers_with_only_mods,
             get_mod_overview,
             check_mods,
             open_mod_folder,

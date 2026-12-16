@@ -532,4 +532,8 @@ export const ptBR: Dictionary = {
   "Older version on the server": "Versão mais antiga no servidor",
   "This server runs older versions of {mods}. You may not be able to join until it updates.": "Este servidor usa versões antigas de {mods}. Talvez você não consiga entrar até ele atualizar.",
   "This server runs an older version of {mods}. You may not be able to join until it updates.": "Este servidor usa uma versão antiga de {mods}. Talvez você não consiga entrar até ele atualizar.",
+  "GameHub did not download any mods that only this server needs.": "O GameHub não baixou nenhum mod que só este servidor precisa.",
+  "Remove this server's mods…": "Remover os mods deste servidor…",
+  "Remove this server's mods?": "Remover os mods deste servidor?",
+  "GameHub downloaded these mods for this server, and none of your favorites or played servers needs them. Mods you had before stay. Steam deletes the files when you close GameHub.": "O GameHub baixou estes mods para este servidor, e nenhum dos seus favoritos ou servidores jogados precisa deles. Os mods que você já tinha ficam. A Steam apaga os arquivos quando você fecha o GameHub.",
 };

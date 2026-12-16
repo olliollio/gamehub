@@ -309,6 +309,28 @@ impl ModManager {
         lock(&self.usage).remember_server_mods(key, name, mod_ids);
     }
 
+    /// A server's downloads are done (or cancelled): the ones GameHub subscribed itself are kept as
+    /// "added for this server", so they can be removed again later.
+    pub fn remember_downloads_for(&self, key: &str, mod_ids: &[String]) {
+        let mine = self.subscribed_by_gamehub(mod_ids);
+        lock(&self.usage).remember_added(key, &mine);
+    }
+
+    /// Mods GameHub subscribed for this server that no other server needs (joined or favourite):
+    /// what "Remove this server's mods" offers. Mods the player had before are never in it.
+    pub fn server_only_mods(&self, key: &str, settings: &Settings) -> Vec<String> {
+        let favorites: Vec<String> = settings.favorites.iter().map(|f| f.key()).collect();
+        let usage = lock(&self.usage);
+        let elsewhere = usage.needed_elsewhere(key, &favorites);
+        usage.added_for(key).into_iter().filter(|id| !elsewhere.contains(id)).collect()
+    }
+
+    /// Servers with mods only they need (see `server_only_mods`): the server menu offers to remove them.
+    pub fn servers_with_only_mods(&self, settings: &Settings) -> Vec<String> {
+        let keys = lock(&self.usage).servers_with_added();
+        keys.into_iter().filter(|k| !self.server_only_mods(k, settings).is_empty()).collect()
+    }
+
     pub async fn overview(&self, ctx: Ctx<'_>, settings: &Settings) -> Overview {
         let scan = ctx.scan;
         let report = mod_updates::check(ctx.updates, ctx.http, &scan.mods).await;
@@ -418,6 +440,7 @@ impl ModManager {
         if done.is_empty() {
             return Err("Steam did not accept the request. Try again in a moment.".into());
         }
+        lock(&self.usage).forget_added(&done);
         Ok(done.len())
     }
 

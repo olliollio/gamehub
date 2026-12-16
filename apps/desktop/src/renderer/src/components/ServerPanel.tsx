@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { DownloadEstimate, DownloadProgress, ListSource, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { Check, ChevronRight, Clock, Copy, RefreshCw, Share2, ShieldAlert, TriangleAlert, Undo2, Users } from 'lucide-react';
+import { Check, ChevronRight, Clock, Copy, RefreshCw, Share2, ShieldAlert, Trash2, TriangleAlert, Undo2, Users } from 'lucide-react';
 import { StatusIcon } from './StatusIcon';
 import { DiscordLogo } from './icons';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
@@ -12,7 +12,7 @@ import { addServerDownload, endServerDownload, getServerDownload, setServerJoin 
 import { ipDataCredit, regionLabel } from '../lib/regions';
 import { useHoverGlide } from './HoverGlide';
 import { ModThumb } from './ModThumb';
-import { Badge, Button, Card, CloseButton, Input, Notice, Spinner, StarIcon } from './ui';
+import { Badge, Button, Card, CloseButton, HoldToConfirmButton, Input, Notice, Spinner, StarIcon } from './ui';
 import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
@@ -48,6 +48,11 @@ interface Props {
   region?: string | null;
   /** Who sent the server list: decides the IP data credit next to the region. */
   listSource?: ListSource;
+  /** Open "Remove this server's mods" once shown (from the list's right-click menu); onRemoveRequest confirms it. */
+  removeRequest?: boolean;
+  onRemoveRequest?: () => void;
+  /** Mods of this server were unsubscribed through it. */
+  onModsRemoved?: () => void;
 }
 
 const STATUS_LABEL: Record<ServerMod['status'], string> = {
@@ -80,7 +85,7 @@ function queuedProgress(ids: string[]): Record<string, DownloadProgress> {
   return Object.fromEntries(ids.map((id) => [id, { workshopId: id, state: 'queued' as const, bytesDone: 0, bytesTotal: 0 }]));
 }
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region, listSource }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region, listSource, removeRequest = false, onRemoveRequest, onModsRemoved }: Props) {
   const address = `${server.host}:${server.port}`;
   // A download started for this server earlier (then the player looked at other servers) carries on
   // here: its progress, its Cancel button and a join that waits for it.
@@ -109,6 +114,10 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   /** Join was pressed while the details still came from the list: join once the server itself has answered. */
   const [joinAfterCheck, setJoinAfterCheck] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  /** Mods GameHub downloaded only for this server (null until known): the trash button next to Join removes them. */
+  const [onlyMods, setOnlyMods] = useState<string[] | null>(null);
+  const [askRemove, setAskRemove] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [closing, setClosing] = useState(false);
   // Missing mods first by default; 'order' = the server's own load order.
   const [sort, setSort] = useState<SortState<ModSortKey>>({ key: 'status', desc: false });
@@ -162,6 +171,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setPasswordNow(false);
     setJoinQueuedState(running?.join ?? false);
     setJoinAfterCheck(false);
+    setOnlyMods(null);
+    setAskRemove(false);
   }, [address]);
 
   // The slide in and out on a server change lives around the panel (BrowsePage); here only the header
@@ -212,6 +223,44 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const missingDlcs = (server.dlcs ?? []).filter((d) => d.owned === false);
   const needsPassword = server.passwordProtected || passwordNow;
 
+  // Asked again when the mod states change (a download ended, mods were removed).
+  const idle = downloading.length === 0;
+  useEffect(() => {
+    if (!idle) return;
+    let live = true;
+    void api.getServerOnlyMods(address).then((ids) => live && setOnlyMods(ids), () => live && setOnlyMods([]));
+    return () => {
+      live = false;
+    };
+  }, [address, server.mods, idle]);
+  const removable = useMemo(() => {
+    const only = new Set(onlyMods ?? []);
+    return mods.filter((m) => only.has(m.workshopId) && m.status === 'installed');
+  }, [mods, onlyMods]);
+  const removableSize = removable.reduce((sum, m) => sum + (m.size ?? 0), 0);
+
+  // From the list's right-click menu: open the dialog once it is known what there is to remove.
+  useEffect(() => {
+    if (!removeRequest || onlyMods === null || server.preview) return;
+    onRemoveRequest?.();
+    if (removable.length > 0) setAskRemove(true);
+    else setMessage({ tone: 'warn', text: t('GameHub did not download any mods that only this server needs.') });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request
+  }, [removeRequest, onlyMods, server.preview]);
+
+  /** "Remove this server's mods": unsubscribes the mods GameHub downloaded only for this server. */
+  async function removeServerMods() {
+    const ids = removable.map((m) => m.workshopId);
+    setRemoving(true);
+    const result = await api.unsubscribeMods(ids);
+    setRemoving(false);
+    setAskRemove(false);
+    if (!result.ok) return setMessage({ tone: 'bad', text: t(result.error) });
+    setMessage({ tone: 'good', text: t('Unsubscribed from {n} mods. Steam removes the files when you close GameHub.', { n: result.value.unsubscribed }) });
+    onModsRemoved?.();
+    onRefresh();
+  }
+
   useEffect(() => {
     void api.getDownloadEstimate().then(setSpeed);
   }, [downloading.length === 0]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -225,7 +274,11 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       if (!live) return;
       setSpeed(estimate);
       setProgress((prev) => ({ ...prev, ...Object.fromEntries(list.map((p) => [p.workshopId, p])) }));
-      if (list.every((p) => p.state === 'installed')) setDownloading([]);
+      if (list.every((p) => p.state === 'installed')) {
+        // Remembered first, so the trash button next to Join knows these mods once it asks.
+        await api.rememberServerDownloads(address, downloading).catch(() => undefined);
+        if (live) setDownloading([]);
+      }
     };
     void tick();
     const timer = setInterval(tick, 1000);
@@ -267,6 +320,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setCancelling(true);
     await api.cancelDownloads(ids);
     const added = await api.getNewSubscriptions(ids).catch(() => [] as string[]);
+    // Mods that finished stay: "Remove this server's mods" can take them away later.
+    void api.rememberServerDownloads(address, ids).catch(() => undefined);
     setCancelling(false);
     endServerDownload(address);
     setProgress((prev) => Object.fromEntries(Object.entries(prev).filter(([id, p]) => !ids.includes(id) || p.state === 'installed')));
@@ -736,6 +791,18 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             {joining || closing || joinQueued || joinAfterCheck ? <Spinner /> : null}{' '}
             {closing ? t('Closing DayZ…') : joinAfterCheck ? t('Checking server…') : joinQueued ? t('Joins after download…') : ready ? t('Join server') : needed.length > 0 ? t('Download & join') : t('Join after download')}
           </Button>
+          {/* Right of Join (Olli, 2026-12-16): removes the mods GameHub downloaded only for this server. */}
+          {removable.length > 0 && !joinQueued && inFlight.length === 0 && (
+            <button
+              type="button"
+              onClick={() => setAskRemove(true)}
+              title={`${t("Remove this server's mods…")} ${t('{n} mods', { n: removable.length })} · ${formatBytes(removableSize)}`}
+              aria-label={t("Remove this server's mods…")}
+              className="flex size-9 shrink-0 items-center justify-center rounded-md bg-panel-2 text-muted transition hover:bg-bad/20 hover:text-bad"
+            >
+              <Trash2 className="size-4" aria-hidden />
+            </button>
+          )}
           {/* The server's Discord, right of Join (Olli, 2026-12-01); only when a confirmed invite is known. */}
           {server.discord && (
             <button
@@ -751,7 +818,63 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
         </div>
       </footer>
       {launch && <LaunchOverlay phase={launch} serverName={server.name} onClose={() => setLaunch(null)} onCancel={cancelStart} />}
+      {askRemove && removable.length > 0 && (
+        <RemoveServerModsDialog mods={removable} size={removableSize} busy={removing} onCancel={() => setAskRemove(false)} onConfirm={() => void removeServerMods()} />
+      )}
     </Card>
+    </div>
+  );
+}
+
+/**
+ * "Remove this server's mods": the mods GameHub downloaded for this server that none of the player's
+ * favourites or played servers needs. Mods the player had before are never in it.
+ */
+function RemoveServerModsDialog({ mods, size, busy, onCancel, onConfirm }: { mods: ServerMod[]; size: number; busy: boolean; onCancel: () => void; onConfirm: () => void }) {
+  const [showList, setShowList] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={onCancel}>
+      <div className="w-[460px] max-w-full rounded-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t("Remove this server's mods…")}>
+        <h2 className="text-lg font-semibold">{t("Remove this server's mods?")}</h2>
+        <p className="mt-2 text-sm text-muted">
+          {t('GameHub downloaded these mods for this server, and none of your favorites or played servers needs them. Mods you had before stay. Steam deletes the files when you close GameHub.')}
+        </p>
+        <div className="mt-4 rounded-md bg-panel-2 px-4 py-3">
+          <div className="font-mono text-2xl font-semibold tabular-nums">
+            {formatBytes(size)} <span className="text-sm font-normal text-muted">{t('freed')}</span>
+          </div>
+          <button type="button" onClick={() => setShowList((v) => !v)} className="mt-1 flex items-center gap-1 font-ui text-[12px] text-muted hover:text-ink">
+            <ChevronRight className={`size-3.5 transition-transform ${showList ? 'rotate-90' : ''}`} aria-hidden />
+            {t('{n} mods to remove', { n: mods.length })}
+          </button>
+          {showList && (
+            <ul className="mt-2 max-h-56 overflow-auto pr-1 text-sm">
+              {[...mods]
+                .sort((a, b) => (b.size ?? 0) - (a.size ?? 0))
+                .map((m) => (
+                  <li key={m.workshopId} className="flex items-center gap-2.5 py-1">
+                    <ModThumb workshopId={m.workshopId} size={20} />
+                    <span className="min-w-0 flex-1 truncate">{m.name || m.workshopId}</span>
+                    <span className="font-mono text-[11px] text-muted">{formatBytes(m.size)}</span>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={onCancel}>
+            {t('Cancel')}
+          </Button>
+          <HoldToConfirmButton disabled={busy} title={t('Hold to remove')} onConfirm={onConfirm}>
+            {busy ? <Spinner /> : null} {t('Hold to remove {n} mods', { n: mods.length })}
+          </HoldToConfirmButton>
+        </div>
+      </div>
     </div>
   );
 }

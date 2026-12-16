@@ -491,6 +491,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (pending.length > 0) continue;
       endServerDownload(d.address);
       delete shares[d.address];
+      // Mods GameHub subscribed for it are remembered: "Remove this server's mods" can take them away later.
+      void api.rememberServerDownloads(d.address, d.ids).then(refreshOwnMods, () => undefined);
       detailsCache.current.delete(d.address); // its mods are installed now
       const server = list?.servers.find((x) => x.address === d.address);
       if (server) void refreshOne(server);
@@ -628,6 +630,12 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
 
   /** Server to join as soon as its details are open (right-click "Join server"). */
   const [autoJoin, setAutoJoin] = useState<string | null>(null);
+  /** Server whose "Remove this server's mods" dialog opens once its details are shown (right-click). */
+  const [removeRequest, setRemoveRequest] = useState<string | null>(null);
+  /** Servers with mods GameHub downloaded only for them: their right-click menu offers to remove them. */
+  const [ownMods, setOwnMods] = useState<Set<string>>(() => new Set());
+  const refreshOwnMods = useCallback(() => void api.getServersWithOnlyMods().then((list) => setOwnMods(new Set(list)), () => undefined), []);
+  useEffect(refreshOwnMods, [refreshOwnMods, settings.favorites, settings.recent]);
 
   /** Right-click menu of a server row. */
   function serverMenu(e: ReactMouseEvent, s: BrowseServer) {
@@ -640,6 +648,8 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       { label: t('Copy address'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.address) },
       { label: t('Copy share link'), icon: Share2, onSelect: () => void api.shareLink(s.address).then((link) => { if (link) void navigator.clipboard.writeText(link); }) },
       s.discord && { label: t('Open Discord'), icon: DiscordLogo, onSelect: () => void api.openDiscordInvite(s.discord!.code) },
+      ownMods.has(s.address) && 'separator',
+      ownMods.has(s.address) && { label: t("Remove this server's mods…"), icon: Trash2, danger: true, onSelect: () => void open(s.address, s.queryPort).then((ok) => ok && setRemoveRequest(s.address)) },
     ]);
   }
 
@@ -1007,6 +1017,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 listSource={list?.source}
                 autoJoin={autoJoin === key(selected)}
                 onAutoJoin={() => setAutoJoin(null)}
+                removeRequest={removeRequest === key(selected)}
+                onRemoveRequest={() => setRemoveRequest(null)}
+                onModsRemoved={refreshOwnMods}
                 onJoined={async () => onSettings(await api.getSettings())}
                 onClose={() => {
                   setEnterFrom(undefined); // closing slides out to the right

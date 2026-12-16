@@ -3,7 +3,7 @@
 
 use crate::workshop_local::is_workshop_id;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 const MAX_SERVERS: usize = 200;
@@ -29,6 +29,10 @@ struct UsageFile {
     since: f64,
     mods: HashMap<String, ModUsage>,
     servers: HashMap<String, ServerModRecord>,
+    /// Per server, the mods GameHub subscribed itself to download them for it (the player did not
+    /// have them before). "Remove this server's mods" only ever offers these.
+    #[serde(default)]
+    added: HashMap<String, Vec<String>>,
 }
 
 pub struct ModUsageStore {
@@ -48,7 +52,7 @@ fn unique_ids(ids: &[String]) -> Vec<String> {
 
 impl ModUsageStore {
     pub fn open(file: Option<PathBuf>, now: f64) -> Self {
-        let empty = UsageFile { version: 1, since: now, mods: HashMap::new(), servers: HashMap::new() };
+        let empty = UsageFile { version: 1, since: now, mods: HashMap::new(), servers: HashMap::new(), added: HashMap::new() };
         let data = file
             .as_ref()
             .and_then(|f| std::fs::read(f).ok())
@@ -75,7 +79,12 @@ impl ModUsageStore {
                             .collect()
                     })
                     .unwrap_or_default();
-                Some(UsageFile { version: 1, since, mods, servers })
+                let added = v
+                    .get("added")
+                    .and_then(|m| serde_json::from_value::<HashMap<String, Vec<String>>>(m.clone()).ok())
+                    .map(|m| m.into_iter().map(|(k, ids)| (k, unique_ids(&ids))).filter(|(_, ids)| !ids.is_empty()).collect())
+                    .unwrap_or_default();
+                Some(UsageFile { version: 1, since, mods, servers, added })
             })
             .unwrap_or(empty);
         ModUsageStore { file, data }
@@ -129,6 +138,59 @@ impl ModUsageStore {
         list.into_iter().map(|(k, _)| k.clone()).collect()
     }
 
+    /// GameHub subscribed these mods to download them for this server.
+    pub fn remember_added(&mut self, server_key: &str, mod_ids: &[String]) {
+        let ids = unique_ids(mod_ids);
+        if ids.is_empty() {
+            return;
+        }
+        let list = self.data.added.entry(server_key.to_string()).or_default();
+        let before = list.len();
+        for id in ids {
+            if !list.contains(&id) {
+                list.push(id);
+            }
+        }
+        if list.len() != before {
+            self.save();
+        }
+    }
+
+    /// Mods GameHub subscribed for this server.
+    pub fn added_for(&self, server_key: &str) -> Vec<String> {
+        self.data.added.get(server_key).cloned().unwrap_or_default()
+    }
+
+    /// Servers GameHub subscribed mods for.
+    pub fn servers_with_added(&self) -> Vec<String> {
+        self.data.added.keys().cloned().collect()
+    }
+
+    /// These mods were unsubscribed: no server lists them as added any more.
+    pub fn forget_added(&mut self, mod_ids: &[String]) {
+        let mut changed = false;
+        for list in self.data.added.values_mut() {
+            let before = list.len();
+            list.retain(|id| !mod_ids.contains(id));
+            changed |= list.len() != before;
+        }
+        self.data.added.retain(|_, list| !list.is_empty());
+        if changed {
+            self.save();
+        }
+    }
+
+    /// Mods that another server still needs: one the player joined through GameHub, or a favourite
+    /// (by its last known mod list).
+    pub fn needed_elsewhere(&self, server_key: &str, favorites: &[String]) -> HashSet<String> {
+        self.data
+            .servers
+            .iter()
+            .filter(|(k, s)| k.as_str() != server_key && (s.last_joined > 0.0 || favorites.contains(k)))
+            .flat_map(|(_, s)| s.mods.iter().cloned())
+            .collect()
+    }
+
     fn save(&self) {
         let Some(file) = &self.file else { return };
         if let Some(dir) = file.parent() {
@@ -162,5 +224,26 @@ mod tests {
         assert_eq!(reloaded.usage("1"), Some(ModUsage { last_used: 1000.0, joins: 1 }));
         assert_eq!(reloaded.servers_using("2"), vec!["5.6.7.8:2302", "1.2.3.4:2302"]);
         assert_eq!(reloaded.server("1.2.3.4:2302").unwrap().mods, vec!["1", "2"]);
+    }
+
+    #[test]
+    fn added_mods_persist_and_others_keep_theirs() {
+        let dir = std::env::temp_dir().join(format!("usage-added-{}", std::process::id()));
+        let file = dir.join("mod-usage.json");
+        let _ = std::fs::remove_file(&file);
+        let mut store = ModUsageStore::open(Some(file.clone()), 1000.0);
+        store.remember_server_mods("9.9.9.9:2302", Some("New".into()), &["1".into(), "2".into(), "3".into(), "4".into()]);
+        store.remember_added("9.9.9.9:2302", &["1".into(), "2".into(), "3".into(), "bad".into()]);
+        // Joined elsewhere: mod 2. Favourite (only opened): mod 3. Only opened, not a favourite: mod 1.
+        store.record_join("1.2.3.4:2302", Some("Played".into()), &["2".into()], 2000.0);
+        store.remember_server_mods("5.6.7.8:2302", Some("Fav".into()), &["3".into()]);
+        store.remember_server_mods("7.7.7.7:2302", Some("Seen".into()), &["1".into()]);
+        let reloaded = ModUsageStore::open(Some(file), 9999.0);
+        assert_eq!(reloaded.added_for("9.9.9.9:2302"), vec!["1", "2", "3"]);
+        let elsewhere = reloaded.needed_elsewhere("9.9.9.9:2302", &["5.6.7.8:2302".into()]);
+        assert!(elsewhere.contains("2") && elsewhere.contains("3") && !elsewhere.contains("1") && !elsewhere.contains("4"));
+        let mut store = reloaded;
+        store.forget_added(&["1".into(), "2".into(), "3".into()]);
+        assert!(store.added_for("9.9.9.9:2302").is_empty());
     }
 }
