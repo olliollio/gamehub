@@ -8,6 +8,7 @@ import { locale, msg, t } from '../lib/i18n';
 import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { api, formatBytes } from '../lib/api';
 import { modSize, rememberModSizes } from '../lib/mod-format';
+import { OPEN_SERVER_EVENT, SHOW_BROWSE_EVENT, endServerDownload, getServerDownloads, useServerDownloads } from '../lib/server-downloads';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from '../lib/eta';
 import { ServerPanel } from '../components/ServerPanel';
 import { Badge, Button, Card, Chip, Notice, Spinner, StarIcon } from '../components/ui';
@@ -28,8 +29,7 @@ import { ListTabs, type ListTab } from '../components/ListTabs';
 type Scope = 'all' | 'favorites' | 'played' | 'friends' | 'direct';
 /** Window event that switches Browse to the Favorites tab, e.g. after the DZSA import. */
 export const SHOW_FAVORITES_EVENT = 'gamehub:show-favorites';
-/** Opens the server in `detail` (its address) in the details column: shared links land here. */
-export const OPEN_SERVER_EVENT = 'gamehub:open-server';
+export { OPEN_SERVER_EVENT };
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -191,9 +191,11 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [refreshing, setRefreshing] = useState<Set<string>>(new Set());
   /** Filters always visible under the search (Settings → Always show filters) instead of in its panel. */
   const [pinFilters, setPinFiltersState] = useState(getPinFilters);
-  /** The server whose mods are downloading (started in the details column), shown with its progress in the list. */
-  const [downloadFor, setDownloadFor] = useState<{ address: string; ids: string[] } | null>(null);
-  const [downloadShare, setDownloadShare] = useState<number | null>(null);
+  /** Servers whose mods are downloading (started in the details column): shown with their progress at the top of the list. */
+  const serverDownloads = useServerDownloads();
+  const downloadingSet = useMemo(() => new Set(serverDownloads.map((d) => d.address)), [serverDownloads]);
+  /** Overall progress per downloading server, in percent. */
+  const [downloadShare, setDownloadShare] = useState<Record<string, number>>({});
   /** Steam friends playing DayZ (once turned on in Settings), refreshed every half minute. */
   const [friends, setFriends] = useState<FriendsView | null>(null);
   useEffect(() => {
@@ -402,6 +404,10 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       }
     };
     return result.sort((a, b) => {
+      // Servers whose mods are downloading stay on top, whatever the sort, so they are easy to find again (Olli, 2026-12-16).
+      const la = downloadingSet.has(a.address);
+      const lb = downloadingSet.has(b.address);
+      if (la !== lb) return la ? -1 : 1;
       // Servers that did not answer the ping sweep go to the end, whatever the sort.
       const da = silent.has(a.address);
       const db = silent.has(b.address);
@@ -411,7 +417,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, freshWipe, roleplay, wipes, favoriteSet, filterPingOf, sort, silent]);
+  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, freshWipe, roleplay, wipes, favoriteSet, filterPingOf, sort, silent, downloadingSet]);
 
   // Suspicious servers only leave "All servers": a favourite or a played server stays in its tab, with its badge.
   const filtered = useMemo(
@@ -465,29 +471,45 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
     return () => clearTimeout(timer);
   }, [visibleKey, limit, pingRunning]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Follow that download in the queue; once nothing of it is left, the row gets fresh mod info.
-  useEffect(() => {
-    if (!downloadFor) return;
-    const ids = new Set(downloadFor.ids);
-    const tick = async () => {
-      const view = await api.getDownloadQueue().catch(() => null);
-      if (!view) return;
-      const items = view.items.filter((i) => ids.has(i.workshopId) && i.state !== 'skipped');
-      const open = items.filter((i) => i.state === 'queued' || i.state === 'downloading');
+  // Follow those downloads in the queue. Once nothing of one is left, its row gets fresh mod info, and a
+  // join that waited for it starts: in the details column if it shows that server (it joins by itself),
+  // else GameHub opens the server and joins.
+  const followDownloads = useRef<() => Promise<void>>(async () => undefined);
+  followDownloads.current = async () => {
+    const running = getServerDownloads();
+    if (running.length === 0) return;
+    const view = await api.getDownloadQueue().catch(() => null);
+    if (!view) return;
+    const byId = new Map(view.items.map((i) => [i.workshopId, i]));
+    const shares: Record<string, number> = {};
+    for (const d of running) {
+      const items = d.ids.flatMap((id) => byId.get(id) ?? []).filter((i) => i.state !== 'skipped');
+      const pending = items.filter((i) => i.state === 'queued' || i.state === 'downloading');
       const total = items.reduce((sum, i) => sum + modSize(i.workshopId, i.bytesTotal), 0);
       const done = items.reduce((sum, i) => sum + (i.state === 'done' ? modSize(i.workshopId, i.bytesTotal) : i.bytesDone), 0);
-      setDownloadShare(total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0);
-      if (open.length === 0) {
-        setDownloadFor(null);
-        setDownloadShare(null);
-        const server = list?.servers.find((x) => x.address === downloadFor.address);
-        if (server) void refreshOne(server);
+      shares[d.address] = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+      if (pending.length > 0) continue;
+      endServerDownload(d.address);
+      delete shares[d.address];
+      detailsCache.current.delete(d.address); // its mods are installed now
+      const server = list?.servers.find((x) => x.address === d.address);
+      if (server) void refreshOne(server);
+      const allDone = d.ids.every((id) => byId.get(id)?.state === 'done');
+      const current = selectedRef.current;
+      if (d.join && allDone && (!current || key(current) !== d.address)) {
+        window.dispatchEvent(new Event(SHOW_BROWSE_EVENT));
+        void open(d.address, server?.queryPort).then((ok) => ok && setAutoJoin(d.address));
       }
-    };
-    void tick();
-    const timer = setInterval(tick, 1000);
+    }
+    setDownloadShare(shares);
+  };
+  const followingDownloads = serverDownloads.length > 0;
+  useEffect(() => {
+    if (!followingDownloads) return;
+    void followDownloads.current();
+    const timer = setInterval(() => void followDownloads.current(), 1000);
     return () => clearInterval(timer);
-  }, [downloadFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [followingDownloads]);
 
   function toggleSort(k: SortKey) {
     setSort((prev) => (prev.key === k ? { key: k, dir: (prev.dir * -1) as 1 | -1 } : { key: k, dir: DEFAULT_DIR[k] }));
@@ -899,7 +921,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                       active={shown === s.address}
                       opening={opening === s.address}
                       refreshing={refreshing.has(s.address)}
-                      download={downloadFor?.address === s.address ? (downloadShare ?? 0) : null}
+                      download={downloadingSet.has(s.address) ? (downloadShare[s.address] ?? 0) : null}
                       note={settings.notes[s.address]}
                       wipe={wipes.get(s.address)}
                       speed={speed}
@@ -994,13 +1016,9 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 note={settings.notes[key(selected)] ?? ''}
                 friends={friendsOn.get(key(selected))}
                 onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
-                onDownloadStart={(ids) => {
+                onDownloadStart={() => {
                   // Its mod states change now: the next click asks the server again instead of showing the old ones.
                   detailsCache.current.delete(key(selected));
-                  setDownloadFor((prev) => {
-                    const address = key(selected);
-                    return prev?.address === address ? { address, ids: [...new Set([...prev.ids, ...ids])] } : { address, ids };
-                  });
                 }}
               />
               ) : offline ? (

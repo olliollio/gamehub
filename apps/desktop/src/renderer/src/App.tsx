@@ -19,6 +19,7 @@ import { GameBar } from './components/GameBar';
 import { LanguagePicker } from './components/LanguagePicker';
 import { msg, t } from './lib/i18n';
 import { BrowsePage, OPEN_SERVER_EVENT, SHOW_FAVORITES_EVENT } from './pages/BrowsePage';
+import { SHOW_BROWSE_EVENT } from './lib/server-downloads';
 import { RustBrowsePage } from './pages/RustBrowsePage';
 import { ModsPage } from './pages/ModsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -51,6 +52,16 @@ export function App() {
       setSettings(s);
       if (!s.dayzPath) setPage('settings');
     });
+  }, []);
+
+  // A join that waited for its downloads starts: show it, also when the player is on another page now.
+  useEffect(() => {
+    const show = () => {
+      setGame('dayz');
+      setPage('browse');
+    };
+    window.addEventListener(SHOW_BROWSE_EVENT, show);
+    return () => window.removeEventListener(SHOW_BROWSE_EVENT, show);
   }, []);
 
   // A shared server link (gamehub://connect/ip:port) opens that server in Browse: at start, and
