@@ -634,6 +634,12 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   const [removeRequest, setRemoveRequest] = useState<string | null>(null);
   /** Servers with mods GameHub downloaded only for them: their right-click menu offers to remove them. */
   const [ownMods, setOwnMods] = useState<Set<string>>(() => new Set());
+  /** Mods of favourite and played servers from the server list: never offered by another server's "Remove this server's mods". */
+  const savedServerMods = useMemo(() => {
+    const saved = new Set([...favoriteSet, ...recentSet]);
+    return (list?.servers ?? []).filter((s) => saved.has(s.address)).map((s) => [s.address, s.modIds ?? []] as const);
+  }, [list, favoriteSet, recentSet]);
+  const keepModsFor = useCallback((address: string) => new Set(savedServerMods.flatMap(([a, ids]) => (a === address ? [] : ids))), [savedServerMods]);
   const refreshOwnMods = useCallback(() => void api.getServersWithOnlyMods().then((list) => setOwnMods(new Set(list)), () => undefined), []);
   useEffect(refreshOwnMods, [refreshOwnMods, settings.favorites, settings.recent]);
 
@@ -1017,6 +1023,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 listSource={list?.source}
                 autoJoin={autoJoin === key(selected)}
                 onAutoJoin={() => setAutoJoin(null)}
+                keepMods={keepModsFor(key(selected))}
                 removeRequest={removeRequest === key(selected)}
                 onRemoveRequest={() => setRemoveRequest(null)}
                 onModsRemoved={refreshOwnMods}
