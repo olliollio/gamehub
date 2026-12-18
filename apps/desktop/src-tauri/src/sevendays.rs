@@ -154,8 +154,8 @@ pub fn parse_tags(keywords: &[String], game_port: u16, max_players: u32) -> Opti
     let offset = (0..4).find(|o| v.get(F_PORT + o) == Some(&(game_port as i64)) && v.get(F_MAX_PLAYERS + o) == Some(&(max_players as i64)))?;
     let at = |f: usize| v.get(f + offset);
     let time = at(F_TIME).copied().filter(|t| (0..=10_000_000_000).contains(t));
-    // The flag bits were only checked on V 3.x rows (no shift, 46 numbers).
-    let flags = (offset == 0 && v.len() == 46).then(|| raw[F_FLAGS]);
+    // Flag bits checked against A2S rules on V 3.x rows (46 numbers) and V 2.x rows (one more in front).
+    let flags = (v.len() == 46 + offset).then(|| raw[F_FLAGS + offset]);
     Some(SevenDaysInfo {
         day: time.map(|t| day_and_hour(t).0),
         hour: time.map(|t| day_and_hour(t).1),
@@ -401,7 +401,8 @@ mod tests {
         let p = parse_tags(&[PASSWORD_PVP.to_string()], 26900, 20).unwrap();
         assert_eq!((p.killing_mode, p.eac, p.password), (Some(2), Some(false), Some(true)));
         let old = parse_tags(&[V26.to_string()], 26970, 30).unwrap();
-        assert_eq!((old.day, old.blood_moon_every, old.day_length, old.eac), (Some(58), Some(10), Some(120), None));
+        assert_eq!((old.day, old.blood_moon_every, old.day_length), (Some(58), Some(10), Some(120)));
+        assert_eq!((old.eac, old.password), (Some(false), Some(true)));
         assert!(parse_tags(&[VORTEX.to_string()], 26901, 42).is_none());
         assert!(parse_tags(&["nope!".to_string()], 26900, 42).is_none());
     }

@@ -111,8 +111,8 @@ export function parseSevenDaysTags(gametype: string | string[], gamePort: number
   const at = (k: keyof typeof F) => v[F[k] + offset];
   const time = within(at('time'), 0, 1e10);
   const killing = at('killingMode');
-  // The flag bits were only checked on V 3.x rows (no shift, 46 numbers).
-  const flags = offset === 0 && v.length === 46 ? row.raw[F.flags] : undefined;
+  // Flag bits checked against A2S rules on V 3.x rows (46 numbers) and V 2.x rows (one more in front).
+  const flags = v.length === 46 + offset ? row.raw[F.flags + offset] : undefined;
   return {
     day: time === null ? null : Math.floor(time / TICKS_PER_DAY) + 1,
     hour: time === null ? null : Math.floor((time % TICKS_PER_DAY) / 1000),
