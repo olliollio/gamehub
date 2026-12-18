@@ -23,20 +23,21 @@ impl GameListClient {
     }
 
     /// The GameHub service; a development build whose local service is not running (DayZ's list
-    /// comes from LauncherDB, so `npm run api` is often off) uses the public one instead.
+    /// comes from LauncherDB, so `npm run api` is often off), has no list for the game yet (just
+    /// started) or does not know the game uses the public one instead.
     pub async fn fetch(&mut self) -> Result<BrowseList, String> {
         let base = api_base_url().ok_or_else(|| format!("The {} server list is not available in this build yet.", self.label))?;
         let public = share_base_url();
         match self.fetch_inner(&base).await {
             Err((true, _)) if public != base => {
-                log::info!("[{}] {base} did not answer, using {public}", self.label);
+                log::info!("[{}] no list from {base}, using {public}", self.label);
                 self.fetch_inner(&public).await.map_err(|(_, msg)| msg)
             }
             other => other.map_err(|(_, msg)| msg),
         }
     }
 
-    /// `Err((true, _))`: the address could not be reached at all.
+    /// `Err((true, _))`: worth asking another address (not reached, game unknown there, list still empty).
     async fn fetch_inner(&mut self, base: &str) -> Result<BrowseList, (bool, String)> {
         let label = self.label;
         let mut req = self.http.get(format!("{base}/v1/games/{}/servers", self.game)).header("Accept", "application/json");
@@ -55,7 +56,7 @@ impl GameListClient {
         if res.status() == reqwest::StatusCode::NOT_FOUND {
             // An older service that does not offer this game yet.
             log::warn!("[{label}] server list: the service does not offer this game");
-            return Err((false, format!("The {label} server list is not available yet. Try again later.")));
+            return Err((true, format!("The {label} server list is not available yet. Try again later.")));
         }
         if !res.status().is_success() {
             log::warn!("[{label}] server list answered {}", res.status());
@@ -65,7 +66,8 @@ impl GameListClient {
         let raw: Value = res.json().await.map_err(|_| (false, "Server list has an unexpected format".to_string()))?;
         let list = (self.parse)(&raw).map_err(|e| (false, e))?;
         if list.servers.is_empty() {
-            return Err((false, format!("The {label} server list came back empty.")));
+            // A service that has just started has no list yet.
+            return Err((true, format!("The {label} server list came back empty. Try again in a minute.")));
         }
         self.etag = etag;
         self.cached = Some(list.clone());
