@@ -43,7 +43,7 @@ mStudio has no field for environment variables, so the settings are two files in
   SERVE_UPDATES=1          # no Caddy here: the service serves updates/win/ itself
   UPDATES_DIR=updates
   MOD_CRAWL=0              # Mittwald blocks outgoing UDP, so the service cannot read mod lists
-  GAMES=dayz,rust          # Rust's list comes from Steam's web API alone (no UDP needed)
+  GAMES=dayz,rust,7dtd     # Rust and 7 Days to Die lists come from Steam's web API alone (no UDP needed)
   ```
 - `.env` with `STEAM_API_KEY=...` (a copy of the local `apps/api/.env`, never in the repository)
   and `SEED_TOKEN=...` (key of the seed script, see section 7). The service also reads

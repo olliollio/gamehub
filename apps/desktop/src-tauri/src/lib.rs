@@ -20,6 +20,8 @@ mod ping;
 mod process;
 mod profiles;
 mod rust_game;
+mod game_list;
+mod sevendays;
 mod server_list;
 mod settings;
 mod setup;
@@ -84,8 +86,11 @@ struct AppState {
     list: tokio::sync::Mutex<ListClient>,
     last_browse: Mutex<Option<BrowseList>>,
     /// Rust's list, kept apart so the DayZ list (mods, prefetch, details) stays as it is.
-    rust_list: tokio::sync::Mutex<rust_game::RustListClient>,
+    rust_list: tokio::sync::Mutex<game_list::GameListClient>,
     rust_browse: Mutex<Option<BrowseList>>,
+    /// 7 Days to Die's list, likewise apart.
+    sevendays_list: tokio::sync::Mutex<game_list::GameListClient>,
+    sevendays_browse: Mutex<Option<BrowseList>>,
     pings: PingSweeper,
     /// Mod lists read on this PC, shown at once and shared with the service (see mod_reports.rs).
     reports: mod_reports::ModReports,
@@ -287,22 +292,32 @@ fn list_games() -> Vec<GameMeta> {
     vec![
         GameMeta { id: "dayz", name: "DayZ", steam_app_id: 221100, client_mods: true },
         GameMeta { id: "rust", name: "Rust", steam_app_id: 252490, client_mods: false },
+        GameMeta { id: "7dtd", name: "7 Days to Die", steam_app_id: sevendays::STEAM_APP_ID, client_mods: false },
     ]
 }
 
-const ONLY_DAYZ_AND_RUST: &str = "GameHub supports DayZ and Rust.";
+const UNKNOWN_GAME: &str = "GameHub supports DayZ, Rust and 7 Days to Die.";
+
+/// The browse list kept for a game (DayZ's for anything else).
+fn browse_of<'a>(state: &'a AppState, game: Option<&str>) -> &'a Mutex<Option<BrowseList>> {
+    match game {
+        Some("rust") => &state.rust_browse,
+        Some("7dtd") => &state.sevendays_browse,
+        _ => &state.last_browse,
+    }
+}
 
 #[tauri::command]
 async fn list_servers(app: tauri::AppHandle, state: State<'_, AppState>, game: String) -> Result<ApiResult<BrowseList>, ()> {
-    if game == "rust" {
-        let result = state.rust_list.lock().await.fetch().await;
+    if game == "rust" || game == "7dtd" {
+        let result = if game == "rust" { state.rust_list.lock().await.fetch().await } else { state.sevendays_list.lock().await.fetch().await };
         if let Ok(list) = &result {
-            *state.rust_browse.lock().unwrap_or_else(|e| e.into_inner()) = Some(list.clone());
+            *browse_of(&state, Some(&game)).lock().unwrap_or_else(|e| e.into_inner()) = Some(list.clone());
         }
         return Ok(result.into());
     }
     if game != "dayz" {
-        return Ok(Err(ONLY_DAYZ_AND_RUST.to_string()).into());
+        return Ok(Err(UNKNOWN_GAME.to_string()).into());
     }
     let installed = state.join_scan(false).await.ids();
     let mut client = state.list.lock().await;
@@ -439,8 +454,7 @@ fn send_mod_reports(app: tauri::AppHandle) {
 
 #[tauri::command]
 fn start_ping_sweep(state: State<'_, AppState>, game: Option<String>) {
-    let browse = if game.as_deref() == Some("rust") { &state.rust_browse } else { &state.last_browse };
-    if let Some(list) = browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+    if let Some(list) = browse_of(&state, game.as_deref()).lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
         state.pings.start(&list.servers);
     }
 }
@@ -538,7 +552,7 @@ async fn pick_folder(app: tauri::AppHandle, title: String) -> Result<Option<Stri
 
 #[tauri::command]
 fn toggle_favorite(state: State<'_, AppState>, server: SavedServer, game: Option<String>) -> Result<Settings, String> {
-    state.settings().toggle_favorite(server, game.as_deref() == Some("rust"))
+    state.settings().toggle_favorite(server, game.as_deref().unwrap_or("dayz"))
 }
 
 #[tauri::command]
@@ -548,7 +562,7 @@ fn set_server_note(state: State<'_, AppState>, address: String, text: String) ->
 
 #[tauri::command]
 fn remove_recent(state: State<'_, AppState>, address: String, game: Option<String>) -> Settings {
-    state.settings().remove_recent(&address, game.as_deref() == Some("rust"))
+    state.settings().remove_recent(&address, game.as_deref().unwrap_or("dayz"))
 }
 
 /// Only Steam and Discord pages ever open from GameHub, with ids checked here.
@@ -630,6 +644,9 @@ struct ServerDetails {
     /// Rust servers only.
     #[serde(skip_serializing_if = "Option::is_none")]
     rust: Option<rust_game::RustInfo>,
+    /// 7 Days to Die servers only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    seven_days: Option<sevendays::SevenDaysInfo>,
 }
 
 /// Status of each server mod on this PC: missing, outdated (known from the last update check) or installed.
@@ -715,6 +732,7 @@ async fn preview_server(state: State<'_, AppState>, address: String) -> Result<O
         server_outdated_mods: listed.mods_outdated,
         preview: true,
         rust: None,
+        seven_days: None,
     }))
 }
 
@@ -747,8 +765,11 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
     if game.as_deref() == Some("rust") {
         return Ok(query_rust_server(&state, &address, query_port).await.into());
     }
+    if game.as_deref() == Some("7dtd") {
+        return Ok(query_sevendays_server(&state, &address, query_port).await.into());
+    }
     if game.as_deref().is_some_and(|g| g != "dayz") {
-        return Ok(Err(ONLY_DAYZ_AND_RUST.to_string()).into());
+        return Ok(Err(UNKNOWN_GAME.to_string()).into());
     }
     let Some((host, port)) = parse_address(&address) else {
         return Ok(Err("Enter a server address like 1.2.3.4:2302.".to_string()).into());
@@ -854,6 +875,7 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
         server_outdated_mods,
         preview: false,
         rust: None,
+        seven_days: None,
     })
     .into())
 }
@@ -907,6 +929,7 @@ async fn query_rust_server(state: &AppState, address: &str, query_port: Option<u
         server_outdated_mods: Vec::new(),
         preview: false,
         rust: Some(tags.info),
+        seven_days: None,
     })
 }
 
@@ -942,6 +965,7 @@ async fn refresh_rust_server(state: &AppState, address: &str, query_port: u16) -
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: Some(tags.info),
+        seven_days: None,
     };
     if let Some(b) = state.rust_browse.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -964,6 +988,118 @@ fn join_rust_server(app: &tauri::AppHandle, request: &JoinRequest) -> Result<Lau
         "Steam could not be started. Is Steam installed?".to_string()
     })?;
     log::info!("[Rust] join {host}:{port}");
+    Ok(Launched { launched_mods: 0 })
+}
+
+/// `ip[:port]` of a 7 Days to Die server (default port 26900 when none is given); public IPv4 only.
+fn parse_sevendays_address(address: &str) -> Option<(String, u16)> {
+    let t = address.trim();
+    let (host, port) = match t.rsplit_once(':') {
+        Some((h, p)) => (h, p.parse::<u16>().ok().filter(|p| *p > 0)?),
+        None => (t, sevendays::DEFAULT_GAME_PORT),
+    };
+    server_list::is_public_ipv4(host).then(|| (host.to_string(), port))
+}
+
+/// Live details of a 7 Days to Die server: A2S info and its rules (every setting by name).
+async fn query_sevendays_server(state: &AppState, address: &str, query_port: Option<u16>) -> Result<ServerDetails, String> {
+    let (host, port) = parse_sevendays_address(address).ok_or("Enter a server address like 1.2.3.4:26900.")?;
+    let answer = match sevendays::query(&host, port, query_port, Duration::from_secs(3), true).await {
+        Some(a) => a,
+        None => sevendays::query(&host, port, query_port, Duration::from_secs(6), true)
+            .await
+            .ok_or("The server did not answer. It may be offline, or its query port is blocked.")?,
+    };
+    let key = format!("{host}:{port}");
+    let measured = state.pings.ping_one(&key, &host, answer.query_port).await;
+    let info = answer.info;
+    let settings = answer.settings;
+    let version = settings.as_ref().and_then(|s| s.server_version.clone()).unwrap_or_else(|| sevendays::display_version(&info.version));
+    Ok(ServerDetails {
+        host,
+        port,
+        query_port: answer.query_port,
+        name: info.name,
+        map: info.map,
+        players: info.players.into(),
+        max_players: info.max_players.into(),
+        queue: None,
+        version,
+        client_version: None,
+        version_mismatch: false,
+        password_protected: info.password_protected || settings.as_ref().and_then(|s| s.password).unwrap_or(false),
+        battl_eye: false,
+        perspective: None,
+        game_time: None,
+        mods: Vec::new(),
+        mod_list_incomplete: false,
+        mod_list_unavailable: false,
+        ping_ms: measured.map(u64::from).unwrap_or(answer.ms),
+        discord: None,
+        suspect: Vec::new(),
+        dlcs: Vec::new(),
+        server_outdated_mods: Vec::new(),
+        preview: false,
+        rust: None,
+        seven_days: settings,
+    })
+}
+
+/// Re-reads one 7 Days to Die server and updates its row in the cached list.
+async fn refresh_sevendays_server(state: &AppState, address: &str, query_port: u16) -> Result<server_list::BrowseServer, String> {
+    let (host, port) = parse_sevendays_address(address).ok_or("Invalid server address.")?;
+    let answer = sevendays::query(&host, port, Some(query_port), Duration::from_secs(3), false).await.ok_or("The server did not answer.")?;
+    let key = format!("{host}:{port}");
+    let mut browse = state.sevendays_browse.lock().unwrap_or_else(|e| e.into_inner());
+    let previous = browse.as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).cloned());
+    let info = answer.info;
+    // The keywords may not carry the settings: then the list's stay.
+    let settings = answer.settings.or_else(|| previous.as_ref().and_then(|p| p.seven_days.clone()));
+    let server = server_list::BrowseServer {
+        address: key.clone(),
+        host,
+        port,
+        query_port: answer.query_port,
+        name: info.name,
+        map: info.map,
+        players: info.players.into(),
+        max_players: info.max_players.into(),
+        queue: None,
+        perspective: None,
+        game_time: None,
+        version: previous.as_ref().map(|p| p.version.clone()).filter(|v| !v.is_empty()).unwrap_or_else(|| sevendays::display_version(&info.version)),
+        modded: false,
+        mod_count: None,
+        missing_mods: None,
+        missing_bytes: None,
+        discord: None,
+        mod_ids: None,
+        password_protected: Some(info.password_protected),
+        suspect: Vec::new(),
+        dlcs: Vec::new(),
+        region: previous.as_ref().and_then(|p| p.region.clone()),
+        mods_checked_at: None,
+        mods_outdated: Vec::new(),
+        rust: None,
+        seven_days: settings,
+    };
+    if let Some(b) = browse.as_mut() {
+        for s in b.servers.iter_mut().filter(|s| s.address == key) {
+            *s = server.clone();
+        }
+    }
+    Ok(server)
+}
+
+/// 7 Days to Die needs no mods from GameHub: Steam starts the game (or offers to install it) and connects.
+fn join_sevendays_server(app: &tauri::AppHandle, request: &JoinRequest) -> Result<Launched, String> {
+    let (host, port) = parse_sevendays_address(&format!("{}:{}", request.host, request.port)).ok_or("This server address cannot be joined.")?;
+    let url = format!("steam://connect/{host}:{port}");
+    app.opener().open_url(url, None::<&str>).map_err(|e| {
+        log::warn!("[7DTD] join: {e}");
+        "Steam could not be started. Is Steam installed?".to_string()
+    })?;
+    log::info!("[7DTD] join {host}:{port}");
     Ok(Launched { launched_mods: 0 })
 }
 
@@ -1029,8 +1165,11 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
     if game.as_deref() == Some("rust") {
         return Ok(refresh_rust_server(&state, &address, query_port).await.into());
     }
+    if game.as_deref() == Some("7dtd") {
+        return Ok(refresh_sevendays_server(&state, &address, query_port).await.into());
+    }
     if game.as_deref().is_some_and(|g| g != "dayz") {
-        return Ok(Err(ONLY_DAYZ_AND_RUST.to_string()).into());
+        return Ok(Err(UNKNOWN_GAME.to_string()).into());
     }
     let Some((host, port)) = parse_address(&address) else { return Ok(Err("Invalid server address.".to_string()).into()) };
     let Ok(q) = a2s::query_dayz_server(&host, port, Some(query_port), Duration::from_secs(3)).await else {
@@ -1082,6 +1221,7 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         password_protected: Some(q.info.password_protected),
         mods_checked_at: None,
         rust: None,
+        seven_days: None,
     };
     if let Some(b) = browse.as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -1431,16 +1571,16 @@ const STEAM_NOT_RUNNING_FOR_JOIN: &str = "Steam is not running. Start Steam and 
 
 #[tauri::command]
 async fn join_server(app: tauri::AppHandle, state: State<'_, AppState>, request: JoinRequest, game: Option<String>) -> Result<ApiResult<Launched>, ()> {
-    if game.as_deref() == Some("rust") {
-        let result = join_rust_server(&app, &request);
+    if let Some(other @ ("rust" | "7dtd")) = game.as_deref() {
+        let result = if other == "rust" { join_rust_server(&app, &request) } else { join_sevendays_server(&app, &request) };
         if result.is_ok() {
             let server = SavedServer { host: request.host.clone(), port: request.port, query_port: request.query_port, name: request.name.clone(), last_joined: None };
-            state.settings().remember_join(server, now_ms() as f64, true);
+            state.settings().remember_join(server, now_ms() as f64, other);
         }
         return Ok(result.into());
     }
     if game.as_deref().is_some_and(|g| g != "dayz") {
-        return Ok(Err(ONLY_DAYZ_AND_RUST.to_string()).into());
+        return Ok(Err(UNKNOWN_GAME.to_string()).into());
     }
     let s = state.settings().get();
     let Some(dayz_dir) = s.dayz_path.clone() else {
@@ -1497,7 +1637,7 @@ async fn join_server(app: tauri::AppHandle, state: State<'_, AppState>, request:
     state.launch_started_at.store(now_ms(), Ordering::SeqCst);
     state.set_playing(true);
     let server = SavedServer { host: request.host.clone(), port: request.port, query_port: request.query_port, name: request.name.clone(), last_joined: None };
-    state.settings().remember_join(server, now_ms() as f64, false);
+    state.settings().remember_join(server, now_ms() as f64, "dayz");
     let address = format!("{}:{}", request.host, request.port);
     let playing = discord::Playing::now(request.name.clone(), share_link(address.clone()));
     let (enabled, show_server) = (s.discord_status, s.discord_show_server);
@@ -1896,8 +2036,10 @@ pub fn run() {
                 settings: Mutex::new(store),
                 list: tokio::sync::Mutex::new(ListClient::new()),
                 last_browse: Mutex::new(None),
-                rust_list: tokio::sync::Mutex::new(rust_game::RustListClient::new()),
+                rust_list: tokio::sync::Mutex::new(game_list::GameListClient::new("rust", "Rust", rust_game::parse_list)),
                 rust_browse: Mutex::new(None),
+                sevendays_list: tokio::sync::Mutex::new(game_list::GameListClient::new("7dtd", "7 Days to Die", sevendays::parse_list)),
+                sevendays_browse: Mutex::new(None),
                 pings: PingSweeper::default(),
                 reports: mod_reports::ModReports::default(),
                 http: reqwest::Client::builder().user_agent(concat!("GameHub/", env!("CARGO_PKG_VERSION"))).build().expect("http client"),

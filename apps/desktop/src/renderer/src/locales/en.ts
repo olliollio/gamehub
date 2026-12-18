@@ -37,4 +37,5 @@ export const en: Dictionary = {
   "Hold to remove {n} mods": { one: "Hold to remove {n} mod", other: "Hold to remove {n} mods" },
   "Unsubscribe from {n} mods?": { one: "Unsubscribe from {n} mod?", other: "Unsubscribe from {n} mods?" },
   "{n} of them are needed by your favorite servers. GameHub downloads them again when you join.": { one: "{n} of them is needed by your favorite servers. GameHub downloads it again when you join.", other: "{n} of them are needed by your favorite servers. GameHub downloads them again when you join." },
+  "Every {n} days": { one: "Every day", other: "Every {n} days" },
 };

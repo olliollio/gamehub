@@ -102,6 +102,9 @@ pub struct BrowseServer {
     /// Rust servers only: wipe, team limit, gather rate, modes and region from the Steam tags.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rust: Option<crate::rust_game::RustInfo>,
+    /// 7 Days to Die servers only: settings (day, PvE/PvP, XP, loot …) from the Steam list.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seven_days: Option<crate::sevendays::SevenDaysInfo>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -312,6 +315,7 @@ impl ServerList {
                     mods_checked_at: s.mods_checked_at.as_f64().filter(|t| t.is_finite() && *t > 0.0),
                     mods_outdated: outdated_ids(&s.mods_outdated, s.mod_ids.as_ref()),
                     rust: None,
+                    seven_days: None,
                 })
             })
             .collect();

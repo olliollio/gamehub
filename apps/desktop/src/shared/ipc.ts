@@ -1,6 +1,22 @@
-import type { GameId, GameMeta, RustServerInfo } from '@gamehub/games';
+import type { GameId, GameMeta, RustServerInfo, SevenDaysServerInfo } from '@gamehub/games';
 
 export type { GameId, GameMeta } from '@gamehub/games';
+
+/** A 7 Days to Die server's settings with what only the live A2S rules tell. */
+export interface SevenDaysDetails extends SevenDaysServerInfo {
+  language?: string;
+  /** The region the server names itself ("Europe", "NorthAmericaEast" …). */
+  serverRegion?: string;
+  description?: string;
+  website?: string;
+  /** Players need mods on their own PC. */
+  requiresMod?: boolean;
+  crossplay?: boolean;
+  /** 0 nothing, 1 everything, 2 toolbelt, 3 backpack, 4 delete all. */
+  dropOnDeath?: number;
+  /** The game's own version text ("V.3.50.16"). */
+  serverVersion?: string;
+}
 
 /**
  * Contract between the interface and the Rust backend. src/bridge.ts provides exactly these
@@ -35,6 +51,9 @@ export interface Settings {
   /** Rust's favourites and played servers, kept apart from DayZ's. */
   rustFavorites: SavedServer[];
   rustRecent: SavedServer[];
+  /** 7 Days to Die's favourites and played servers. */
+  sevenDaysFavorites: SavedServer[];
+  sevenDaysRecent: SavedServer[];
   /** Personal notes per server, keyed by `host:port`. */
   notes: Record<string, string>;
   /** Show which Steam friends play DayZ and where (read from Steam on this PC). Off until turned on. */
@@ -112,6 +131,8 @@ export interface ServerDetails {
   versionMismatch?: boolean;
   /** Rust servers only. */
   rust?: RustServerInfo;
+  /** 7 Days to Die servers only: settings, plus texts from the live query. */
+  sevenDays?: SevenDaysDetails | null;
   /** The server's Discord (from the server list), when known. */
   discord?: ServerDiscord | null;
   /** Why this may be a fake server (bots, copied name, test server); empty when nothing stands out. */
@@ -234,6 +255,8 @@ export interface BrowseServer {
   passwordProtected: boolean | null;
   /** Rust servers: wipe, team limit, gather rate, modes and region from the Steam tags. */
   rust?: RustServerInfo;
+  /** 7 Days to Die servers: day, PvE/PvP, XP, loot … from the Steam list; null when unreadable. */
+  sevenDays?: SevenDaysServerInfo | null;
   /** Why this may be a fake server; empty when nothing stands out. */
   suspect?: string[];
   /** Where the server stands; null when the server list does not know (older service, no IP data). */

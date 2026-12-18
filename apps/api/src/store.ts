@@ -3,7 +3,7 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { findSuspicious, judgePlayers, parseServerKeywords, requiredDlcs, type PublicServer, type ServerListResponse, type ServerRegion } from '@gamehub/dayz-core';
-import { parseRustTags, type GameServer, type GameServerListResponse } from '@gamehub/games';
+import { parseRustTags, parseSevenDaysTags, sevenDaysVersion, type GameServer, type GameServerListResponse } from '@gamehub/games';
 import type { SteamServerEntry } from './steam-list.js';
 import { DiscordDirectory, type InviteState } from './discord.js';
 import type { ModReport } from './reports.js';
@@ -479,5 +479,28 @@ export class RustStore extends BaseStore<GameServer> {
 
   protected payload(generatedAt: number, sorted: ServerRecord[]): GameServerListResponse {
     return { game: 'rust', generatedAt, servers: sorted.map((s) => this.toPublic(s)) };
+  }
+}
+
+/** 7 Days to Die: the settings come from the Steam list's `gametype` (see packages/games/src/sevendays.ts). */
+export class SevenDaysStore extends BaseStore<GameServer> {
+  toPublic(rec: ServerRecord): GameServer {
+    const region = this.regionOf(rec.ip);
+    return {
+      address: serverKey(rec.ip, rec.gamePort),
+      queryPort: rec.queryPort,
+      name: rec.name,
+      map: rec.map,
+      players: rec.players,
+      maxPlayers: rec.maxPlayers,
+      version: sevenDaysVersion(rec.version),
+      lastPopulated: rec.lastPopulated,
+      sevenDays: parseSevenDaysTags(rec.keywords, rec.gamePort, rec.maxPlayers),
+      ...(region ? { region } : {}),
+    };
+  }
+
+  protected payload(generatedAt: number, sorted: ServerRecord[]): GameServerListResponse {
+    return { game: '7dtd', generatedAt, servers: sorted.map((s) => this.toPublic(s)) };
   }
 }

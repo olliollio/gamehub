@@ -31,7 +31,7 @@ services:
     environment:
       STEAM_API_KEY: ${STEAM_API_KEY:?Set STEAM_API_KEY in deploy/.env}
       DATABASE_URL: postgres://gamehub:${POSTGRES_PASSWORD}@db:5432/gamehub
-      GAMES: ${GAMES:-dayz,rust}
+      GAMES: ${GAMES:-dayz,rust,7dtd}
       # Caddy in front sets X-Forwarded-For; the rate limit uses it.
       TRUST_PROXY: '1'
       UPDATES_DIR: /srv/updates

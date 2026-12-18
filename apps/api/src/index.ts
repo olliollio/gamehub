@@ -8,7 +8,7 @@ import { createHttpServer } from './http.js';
 import { ReleaseReader } from './releases.js';
 import { GeoRegions } from './geo.js';
 import { fetchPopulatedServers } from './steam-list.js';
-import { RustStore, ServerStore, type BaseStore } from './store.js';
+import { RustStore, SevenDaysStore, ServerStore, type BaseStore } from './store.js';
 
 const log: Logger = {
   debug: () => {},
@@ -20,10 +20,15 @@ const log: Logger = {
 const config = loadConfig();
 const dayz = new ServerStore(config.dataDir, config.retentionMs);
 // DayZ keeps its original snapshot name so existing data survives the upgrade.
-// GAMES picks the games (default dayz,rust); GAMES=dayz switches Rust off.
-const enabled = new Set((process.env['GAMES'] ?? 'dayz,rust').split(',').map((g) => g.trim()));
+// GAMES picks the games (default dayz,rust,7dtd); GAMES=dayz switches the others off.
+const enabled = new Set((process.env['GAMES'] ?? 'dayz,rust,7dtd').split(',').map((g) => g.trim()));
 const rust = enabled.has('rust') ? new RustStore(config.dataDir, config.retentionMs, Date.now, 'rust.json') : null;
-const stores: Array<[string, BaseStore<unknown>]> = rust ? [['dayz', dayz], ['rust', rust]] : [['dayz', dayz]];
+const sevenDays = enabled.has('7dtd') ? new SevenDaysStore(config.dataDir, config.retentionMs, Date.now, '7dtd.json') : null;
+/** Games whose list is the Steam list alone (settings in its tags): nothing to crawl. */
+const tagGames: Array<['rust' | '7dtd', BaseStore<unknown>]> = [];
+if (rust) tagGames.push(['rust', rust]);
+if (sevenDays) tagGames.push(['7dtd', sevenDays]);
+const stores: Array<[string, BaseStore<unknown>]> = [['dayz', dayz], ...tagGames];
 
 // Server regions by IP (DB-IP, once a month) for the app's region filter. GEOIP=0 switches it off.
 const geo = process.env['GEOIP'] === '0' ? null : new GeoRegions({ dataDir: config.dataDir, log, urlTemplate: process.env['GEOIP_URL']?.trim() || undefined });
@@ -84,29 +89,29 @@ async function refresh(): Promise<void> {
     } catch (err) {
       log.error('[dayz] refresh failed:', (err as Error).message);
     }
-    // Rust: everything comes from the Steam list tags, nothing to crawl
-    if (rust) {
+    // Rust, 7 Days to Die: everything comes from the Steam list tags, nothing to crawl
+    for (const [game, store] of tagGames) {
       try {
-        const entries = await fetchPopulatedServers(config.steamApiKey, GAMES.rust.steamAppId);
-        rust.applySteamList(entries);
-        log.info(`[rust] ${entries.length} populated servers`);
-        await saveState(rust, 'rust');
+        const entries = await fetchPopulatedServers(config.steamApiKey, GAMES[game].steamAppId);
+        store.applySteamList(entries);
+        log.info(`[${game}] ${entries.length} populated servers`);
+        await saveState(store, game);
       } catch (err) {
-        log.error('[rust] refresh failed:', (err as Error).message);
+        log.error(`[${game}] refresh failed:`, (err as Error).message);
       }
     }
-    log.info('[stats]', { dayz: dayz.stats(), ...(rust ? { rust: rust.stats() } : {}) });
+    log.info('[stats]', Object.fromEntries(stores.map(([game, store]) => [game, store.stats()])));
   } finally {
     refreshing = false;
   }
 }
 
 await loadState();
-log.info(`[start] ${dayz.size} DayZ servers from ${db ? 'database' : 'snapshot'}${rust ? `, ${rust.size} Rust` : ''}`);
+log.info(`[start] ${dayz.size} DayZ servers from ${db ? 'database' : 'snapshot'}${tagGames.map(([game, store]) => `, ${store.size} ${game}`).join('')}`);
 if (!config.seedToken) log.info('[start] SEED_TOKEN not set (or shorter than 24 characters): the seed script cannot send mod lists');
 
 const reportTotals: Record<string, number> = {};
-const server = createHttpServer(rust ? { dayz, rust } : { dayz }, {
+const server = createHttpServer({ dayz, ...(rust ? { rust } : {}), ...(sevenDays ? { '7dtd': sevenDays } : {}) }, {
   trustProxy: process.env['TRUST_PROXY'] === '1',
   releases: new ReleaseReader(config.updatesDir),
   // SERVE_UPDATES=1: this process serves the update files itself (no Caddy in front, e.g. Mittwald).

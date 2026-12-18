@@ -53,6 +53,9 @@ pub struct Settings {
     /// Rust's favourites and played servers, kept apart from DayZ's.
     pub rust_favorites: Vec<SavedServer>,
     pub rust_recent: Vec<SavedServer>,
+    /// 7 Days to Die's favourites and played servers.
+    pub seven_days_favorites: Vec<SavedServer>,
+    pub seven_days_recent: Vec<SavedServer>,
     pub notes: BTreeMap<String, String>,
     /// Show which Steam friends play DayZ and where. Off until the player turns it on: it reads the
     /// friends list from the Steam client on this PC (nothing leaves the PC).
@@ -76,6 +79,8 @@ impl Default for Settings {
             recent: Vec::new(),
             rust_favorites: Vec::new(),
             rust_recent: Vec::new(),
+            seven_days_favorites: Vec::new(),
+            seven_days_recent: Vec::new(),
             notes: BTreeMap::new(),
             show_friends: false,
             discord_status: false,
@@ -121,6 +126,11 @@ impl Settings {
         self.rust_favorites = self.rust_favorites.into_iter().map(SavedServer::clamp).collect();
         self.rust_recent.retain(SavedServer::is_valid);
         self.rust_recent.truncate(50);
+        self.seven_days_favorites.retain(SavedServer::is_valid);
+        self.seven_days_favorites.truncate(MAX_FAVORITES);
+        self.seven_days_favorites = self.seven_days_favorites.into_iter().map(SavedServer::clamp).collect();
+        self.seven_days_recent.retain(SavedServer::is_valid);
+        self.seven_days_recent.truncate(50);
         self.notes.retain(|k, _| k.len() <= 300);
         for text in self.notes.values_mut() {
             *text = text.chars().take(500).collect();
@@ -179,22 +189,22 @@ impl SettingsStore {
         self.get()
     }
 
-    /// Favourites and played servers of one game: DayZ's, or Rust's with `rust`.
-    fn lists(&mut self, rust: bool) -> (&mut Vec<SavedServer>, &mut Vec<SavedServer>) {
+    /// Favourites and played servers of one game (`rust`, `7dtd`; anything else is DayZ).
+    fn lists(&mut self, game: &str) -> (&mut Vec<SavedServer>, &mut Vec<SavedServer>) {
         let d = &mut self.data;
-        if rust {
-            (&mut d.rust_favorites, &mut d.rust_recent)
-        } else {
-            (&mut d.favorites, &mut d.recent)
+        match game {
+            "rust" => (&mut d.rust_favorites, &mut d.rust_recent),
+            "7dtd" => (&mut d.seven_days_favorites, &mut d.seven_days_recent),
+            _ => (&mut d.favorites, &mut d.recent),
         }
     }
 
-    pub fn toggle_favorite(&mut self, server: SavedServer, rust: bool) -> Result<Settings, String> {
+    pub fn toggle_favorite(&mut self, server: SavedServer, game: &str) -> Result<Settings, String> {
         if !server.is_valid() {
             return Err("Invalid server".into());
         }
         let key = server.key();
-        let (favorites, _) = self.lists(rust);
+        let (favorites, _) = self.lists(game);
         if favorites.iter().any(|f| f.key() == key) {
             favorites.retain(|f| f.key() != key);
         } else if favorites.len() < MAX_FAVORITES {
@@ -204,8 +214,8 @@ impl SettingsStore {
         Ok(self.get())
     }
 
-    pub fn remove_recent(&mut self, address: &str, rust: bool) -> Settings {
-        self.lists(rust).1.retain(|r| r.key() != address);
+    pub fn remove_recent(&mut self, address: &str, game: &str) -> Settings {
+        self.lists(game).1.retain(|r| r.key() != address);
         self.save();
         self.get()
     }
@@ -229,10 +239,10 @@ impl SettingsStore {
         self.get()
     }
 
-    pub fn remember_join(&mut self, mut server: SavedServer, now_ms: f64, rust: bool) {
+    pub fn remember_join(&mut self, mut server: SavedServer, now_ms: f64, game: &str) {
         server.last_joined = Some(now_ms);
         let key = server.key();
-        let (favorites, recent) = self.lists(rust);
+        let (favorites, recent) = self.lists(game);
         recent.retain(|r| r.key() != key);
         recent.insert(0, server.clone());
         recent.truncate(MAX_RECENT);
@@ -324,6 +334,8 @@ fn salvage(raw: &[u8]) -> Settings {
     out.recent = list("recent");
     out.rust_favorites = list("rustFavorites");
     out.rust_recent = list("rustRecent");
+    out.seven_days_favorites = list("sevenDaysFavorites");
+    out.seven_days_recent = list("sevenDaysRecent");
     if let Some(serde_json::Value::Object(notes)) = field("notes") {
         out.notes = notes.into_iter().filter_map(|(k, v)| v.as_str().map(|t| (k, t.to_string()))).collect();
     }
@@ -353,7 +365,7 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         let mut store = SettingsStore::open(&dir);
         let s = |host: &str, last: Option<f64>| SavedServer { host: host.into(), port: 2302, query_port: Some(27016), name: None, last_joined: last };
-        store.remember_join(s("1.1.1.1", None), 50.0, false);
+        store.remember_join(s("1.1.1.1", None), 50.0, "dayz");
         let (f, r) = store.import_servers(vec![s("2.2.2.2", None), s("2.2.2.2", None)], vec![s("1.1.1.1", Some(10.0)), s("3.3.3.3", Some(99.0))]);
         assert_eq!((f, r), (1, 1));
         let got = store.get();
@@ -367,12 +379,14 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         let mut store = SettingsStore::open(&dir);
         let s = SavedServer { host: "1.2.3.4".into(), port: 28015, query_port: Some(28016), name: Some("R".into()), last_joined: None };
-        store.toggle_favorite(s.clone(), true).unwrap();
-        store.remember_join(s.clone(), 5.0, true);
+        store.toggle_favorite(s.clone(), "rust").unwrap();
+        store.remember_join(s.clone(), 5.0, "rust");
+        store.toggle_favorite(s.clone(), "7dtd").unwrap();
         let got = SettingsStore::open(&dir).get();
         assert_eq!((got.favorites.len(), got.recent.len()), (0, 0));
         assert_eq!((got.rust_favorites.len(), got.rust_recent.len()), (1, 1));
         assert_eq!(got.rust_favorites[0].last_joined, Some(5.0));
+        assert_eq!((got.seven_days_favorites.len(), got.seven_days_recent.len()), (1, 0));
     }
 
     #[test]

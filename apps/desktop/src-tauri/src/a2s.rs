@@ -9,7 +9,7 @@ use std::time::Duration;
 use tokio::net::UdpSocket;
 
 const A2S_INFO: u8 = 0x54;
-const A2S_RULES: u8 = 0x56;
+pub const A2S_RULES: u8 = 0x56;
 const A2S_PLAYER: u8 = 0x55;
 const S2C_CHALLENGE: u8 = 0x41;
 const S2A_INFO: u8 = 0x49;
