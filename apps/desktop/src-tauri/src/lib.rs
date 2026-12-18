@@ -319,6 +319,34 @@ fn installed_games(state: State<'_, AppState>) -> Vec<&'static str> {
         .collect()
 }
 
+/// Players online right now per game (`dayz`, `rust`, `7dtd`, `scum`, …) from LauncherDB's public
+/// /v1/stats, shown under the game names in the top bar. Empty when it cannot be reached, while the
+/// game runs (background work pauses) or when the build reads its list elsewhere (`GAMEHUB_LIST_URL=off`).
+#[tauri::command]
+async fn get_players_online(state: State<'_, AppState>) -> Result<std::collections::HashMap<String, u64>, ()> {
+    let mut out = std::collections::HashMap::new();
+    if state.playing.load(Ordering::SeqCst) || server_list::list_primary_url().is_none() {
+        return Ok(out);
+    }
+    #[derive(serde::Deserialize)]
+    struct Stats {
+        games: std::collections::HashMap<String, GameStats>,
+    }
+    #[derive(serde::Deserialize)]
+    struct GameStats {
+        players: Option<u64>,
+    }
+    let url = format!("{}/v1/stats", server_list::LAUNCHERDB_URL);
+    let res = state.http.get(url).timeout(std::time::Duration::from_secs(10)).send().await;
+    if let Ok(stats) = match res.and_then(|r| r.error_for_status()) {
+        Ok(r) => r.json::<Stats>().await,
+        Err(e) => Err(e),
+    } {
+        out.extend(stats.games.into_iter().filter_map(|(id, g)| Some((id, g.players?))));
+    }
+    Ok(out)
+}
+
 const UNKNOWN_GAME: &str = "GameHub supports DayZ, Rust, 7 Days to Die and SCUM.";
 
 /// The browse list kept for a game (DayZ's for anything else).
@@ -2362,6 +2390,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             list_games,
             installed_games,
+            get_players_online,
             list_servers,
             get_mod_list_updates,
             start_ping_sweep,

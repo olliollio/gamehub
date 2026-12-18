@@ -722,4 +722,5 @@ export const de: Dictionary = {
   "Beginner-friendly": "Anfängerfreundlich",
   "Wipe date from the server list": "Wipe-Datum aus der Serverliste",
   "Loot multiplier, going by the server name (×1 = normal)": "Loot-Multiplikator, laut Servername (×1 = normal)",
+  "{n} online": "{n} online",
 };
