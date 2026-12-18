@@ -54,6 +54,8 @@ struct State {
     paused: bool,
     /// Servers of another list (e.g. Rust while the DayZ sweep runs): measured once the running sweep ends.
     queued: Vec<Target>,
+    /// Servers to measure by ICMP alone (games whose servers do not answer A2S, e.g. SCUM), once the running sweep ends.
+    icmp_queued: Vec<Target>,
 }
 
 /// Every server of a running sweep, by address and by query address; grows when a list is added.
@@ -184,6 +186,99 @@ impl PingSweeper {
         self.start_targets(sorted.into_iter().filter_map(target).collect());
     }
 
+    /// Like `start`, but by ICMP alone, one ping per IP: for servers that do not answer A2S (SCUM).
+    /// A server whose IP does not answer gets no value (null), which here does not mean offline.
+    pub fn start_icmp(&self, servers: &[BrowseServer]) {
+        let mut sorted: Vec<&BrowseServer> = servers.iter().collect();
+        sorted.sort_by(|a, b| b.players.cmp(&a.players));
+        let targets: Vec<Target> = sorted.into_iter().filter_map(target).collect();
+        {
+            let mut st = self.lock();
+            if st.paused {
+                return;
+            }
+            let missing = targets.iter().any(|t| !st.pings.contains_key(&t.address));
+            if st.running {
+                if missing {
+                    st.icmp_queued = targets;
+                }
+                return;
+            }
+            if !missing && st.finished_at.is_some_and(|t| t.elapsed() < FRESH) {
+                return;
+            }
+        }
+        self.start_icmp_targets(targets);
+    }
+
+    fn start_icmp_targets(&self, targets: Vec<Target>) {
+        {
+            let mut st = self.lock();
+            if st.running {
+                st.icmp_queued = targets;
+                return;
+            }
+            st.running = true;
+            st.total = targets.len();
+            st.done = 0;
+        }
+        let me = self.clone();
+        tauri::async_runtime::spawn(async move {
+            let started = Instant::now();
+            // Visible rows first, then by players; one ping per IP serves all its servers.
+            let priority = me.lock().priority.clone();
+            let by_address: HashMap<&str, &Target> = targets.iter().map(|t| (t.address.as_str(), t)).collect();
+            let mut by_ip: HashMap<Ipv4Addr, Vec<String>> = HashMap::new();
+            let mut order: Vec<Ipv4Addr> = Vec::new();
+            for t in priority.iter().filter_map(|a| by_address.get(a.as_str()).copied()).chain(targets.iter()) {
+                let list = by_ip.entry(t.host).or_default();
+                if list.is_empty() {
+                    order.push(t.host);
+                }
+                if !list.contains(&t.address) {
+                    list.push(t.address.clone());
+                }
+            }
+            let ips = order.len();
+            let sem = Arc::new(tokio::sync::Semaphore::new(ICMP_CONCURRENCY));
+            let mut jobs = tokio::task::JoinSet::new();
+            for ip in order {
+                let sem = sem.clone();
+                let me = me.clone();
+                jobs.spawn(async move {
+                    let _permit = sem.acquire_owned().await.ok()?;
+                    if me.is_paused() {
+                        return None;
+                    }
+                    Some((ip, icmp_ping(ip, ICMP_TIMEOUT_MS).await))
+                });
+            }
+            let mut answered = 0;
+            while let Some(res) = jobs.join_next().await {
+                if let Ok(Some((ip, ms))) = res {
+                    answered += usize::from(ms.is_some());
+                    let mut st = me.lock();
+                    for a in by_ip.get(&ip).into_iter().flatten() {
+                        st.done += 1;
+                        st.set(a, ms);
+                    }
+                }
+            }
+            let (queued, icmp) = {
+                let mut st = me.lock();
+                st.running = false;
+                st.finished_at = Some(Instant::now());
+                log::info!("[Ping] ICMP sweep of {} servers ({answered}/{ips} IPs answered) took {} s", st.total, started.elapsed().as_secs());
+                (std::mem::take(&mut st.queued), std::mem::take(&mut st.icmp_queued))
+            };
+            if !queued.is_empty() {
+                me.start_targets(queued);
+            } else if !icmp.is_empty() {
+                me.start_icmp_targets(icmp);
+            }
+        });
+    }
+
     fn start_targets(&self, targets: Vec<Target>) {
         {
             let mut st = self.lock();
@@ -208,6 +303,10 @@ impl PingSweeper {
             // Added after the first pass was done: a sweep of their own.
             if !queued.is_empty() {
                 me.start_targets(queued);
+            }
+            let icmp = std::mem::take(&mut me.lock().icmp_queued);
+            if !icmp.is_empty() {
+                me.start_icmp_targets(icmp);
             }
         });
     }

@@ -221,13 +221,6 @@ export function ScumBrowsePage({ settings, onSettings }: { settings: Settings; o
   const pingMatters = maxPing > 0 || sort.key === 'ping';
   const filterPings = pingMatters ? pings : null;
 
-  /** Servers that gave no answer to the ping sweep go to the end once the sweep is done (as in DayZ). */
-  const [silent, setSilent] = useState<Set<string>>(() => new Set());
-  useEffect(() => {
-    if (pingRunning) return;
-    setSilent(new Set(Object.keys(pings).filter((a) => pings[a] === null)));
-  }, [pingRunning, waiting]); // eslint-disable-line react-hooks/exhaustive-deps -- only when a sweep ends
-
   const regionCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const s of list?.servers ?? []) if (s.region) counts.set(s.region, (counts.get(s.region) ?? 0) + 1);
@@ -280,16 +273,14 @@ export function ScumBrowsePage({ settings, onSettings }: { settings: Settings; o
           return s.players;
       }
     };
+    // No ping answer does not mean offline here (many SCUM hosts drop pings), so those rows stay in place.
     return rows.sort((a, b) => {
-      const da = silent.has(a.address);
-      const db = silent.has(b.address);
-      if (da !== db) return da ? 1 : -1;
       const va = value(a);
       const vb = value(b);
       if (va === null || vb === null) return va === vb ? b.players - a.players : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir || b.players - a.players;
     });
-  }, [list, search, filter, hideFull, noPassword, freshWipe, wipes, minPlayers, maxPing, filterPings, sort, favoriteSet, silent]);
+  }, [list, search, filter, hideFull, noPassword, freshWipe, wipes, minPlayers, maxPing, filterPings, sort, favoriteSet]);
 
   const filtered = useMemo(
     () =>
@@ -638,7 +629,7 @@ export function ScumBrowsePage({ settings, onSettings }: { settings: Settings; o
                           note={settings.notes[s.address]}
                           friends={friendsOn.get(s.address)}
                           wipe={wipes.get(s.address)}
-                          unreachable={unreachable[s.address] ?? (pings[s.address] === null ? NO_PING : undefined)}
+                          unreachable={unreachable[s.address]}
                           flash={flash === s.address}
                           actions={rowActions}
                         />
@@ -850,7 +841,7 @@ const ScumRow = memo(function ScumRow({
         <span className={`text-right font-mono text-[13px] tabular-nums text-muted ${WIDE_ONLY}`} title={t(TIME_HELP)}>
           {r?.gameTime ?? '–'}
         </span>
-        <span className="text-right">
+        <span className="text-right" title={ping === null ? t(NO_PING) : undefined}>
           <PingValue ms={ping} />
         </span>
         <span className="text-right font-mono text-[13px] tabular-nums">
