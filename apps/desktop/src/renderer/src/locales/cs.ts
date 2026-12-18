@@ -255,8 +255,6 @@ export const cs: Dictionary = {
   "Check again": "Zkontrolovat znovu",
   "Copies a report without your user name or folder paths": "Zkopíruje zprávu bez tvého uživatelského jména a cest ke složkám",
   "Copy report": "Kopírovat zprávu",
-  "Checking Steam and DayZ…": "Kontroluji Steam a DayZ…",
-  "Steam is connected and DayZ was found. Everything is ready.": "Steam je připojený a DayZ nalezeno. Vše je připraveno.",
   "Can't play yet": "Zatím nelze hrát",
   "Sort by {column}": "Seřadit podle: {column}",
   "Dark": "Tmavý",

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { EnvironmentStatus, GameId, Settings, SettingsPatch } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { Badge, Button, Card, Input, SwitchRow } from '../components/ui';
@@ -42,9 +42,10 @@ type Props = {
 export function SettingsPage({ settings, onSettings, tab, onTab, onOpenMods }: Props) {
   const [env, setEnv] = useState<EnvironmentStatus | null>(null);
 
+  const refreshEnv = useCallback(() => api.getEnvironment().then(setEnv), []);
   useEffect(() => {
-    void api.getEnvironment().then(setEnv);
-  }, [settings.steamPath, settings.dayzPath]);
+    void refreshEnv();
+  }, [refreshEnv, settings.steamPath, settings.dayzPath]);
 
   // "Steam client: not running" switches to "connected" by itself once Steam has started.
   const steamReady = env?.steamApiReady ?? true;
@@ -56,7 +57,7 @@ export function SettingsPage({ settings, onSettings, tab, onTab, onOpenMods }: P
 
   const gameIds = useOfferedGames();
   const tabs: ListTab<SettingsTab>[] = [{ id: 'general', label: t('General') }, ...gameIds.map((id) => ({ id, label: GAMES[id].name }))];
-  const shared = { settings, onSettings, env };
+  const shared = { settings, onSettings, env, refreshEnv };
 
   return (
     <div className="h-full overflow-y-auto">
@@ -83,7 +84,7 @@ function useOfferedGames(): GameId[] {
   return ids;
 }
 
-type TabProps = { settings: Settings; onSettings: (s: Settings) => void; env: EnvironmentStatus | null };
+type TabProps = { settings: Settings; onSettings: (s: Settings) => void; env: EnvironmentStatus | null; refreshEnv: () => Promise<void> };
 
 function GeneralTab({ settings, onSettings, env }: TabProps) {
   const [pinFilters, setPinFiltersState] = useState(getPinFilters);
@@ -177,7 +178,7 @@ function GeneralTab({ settings, onSettings, env }: TabProps) {
   );
 }
 
-function DayzTab({ settings, onSettings, env, onOpenMods }: TabProps & { onOpenMods?: () => void }) {
+function DayzTab({ settings, onSettings, env, refreshEnv, onOpenMods }: TabProps & { onOpenMods?: () => void }) {
   const [scanLan, setScanLanState] = useState(getScanLan);
   const save = (patch: SettingsPatch) => void api.updateSettings(patch).then(onSettings);
   // Typed text saves by itself shortly after the last key (no Save button, like every other setting).
@@ -186,7 +187,7 @@ function DayzTab({ settings, onSettings, env, onOpenMods }: TabProps & { onOpenM
 
   return (
     <>
-      <SetupCheck />
+      <SetupCheck game="dayz" env={env} onRefreshEnv={refreshEnv} />
 
       <Card className="space-y-4 p-5">
         <h2 className="text-sm font-semibold">{t('DayZ folder')}</h2>
@@ -288,33 +289,14 @@ function DayzTab({ settings, onSettings, env, onOpenMods }: TabProps & { onOpenM
 const EXTRA_ARGS = { rust: 'rustExtraArgs', '7dtd': 'sevenDaysExtraArgs', scum: 'scumExtraArgs' } as const;
 
 /** Rust, 7 Days to Die and SCUM: GameHub only hands the join to Steam, so there is little to set. */
-function OtherGameTab({ settings, onSettings, env, game }: TabProps & { game: 'rust' | '7dtd' | 'scum' }) {
+function OtherGameTab({ settings, onSettings, env, refreshEnv, game }: TabProps & { game: 'rust' | '7dtd' | 'scum' }) {
   const name = GAMES[game].name;
   const field = EXTRA_ARGS[game];
   const [extraArgs, setExtraArgs] = useAutoSave(settings[field], (v) => void api.updateSettings({ [field]: v }).then(onSettings));
-  // null while asking Steam; empty when Steam could not tell (then no badge).
-  const [installed, setInstalled] = useState<GameId[] | null>(null);
-  useEffect(() => {
-    void api.installedGames().then(setInstalled, () => setInstalled([]));
-  }, []);
 
   return (
     <>
-      <Card className="space-y-3 p-5">
-        <h2 className="text-sm font-semibold">{name}</h2>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
-          {installed && installed.length > 0 && (
-            <span>
-              {t('Game')}{' '}
-              {installed.includes(game) ? <Badge tone="good">{t('installed')}</Badge> : <Badge tone="warn">{t('not installed')}</Badge>}
-            </span>
-          )}
-          <SteamClientState env={env} />
-        </div>
-        {installed && installed.length > 0 && !installed.includes(game) && (
-          <p className="font-ui text-[11px] leading-snug text-muted">{t('Steam offers to install {game} when you join a server.', { game: name })}</p>
-        )}
-      </Card>
+      <SetupCheck game={game} env={env} onRefreshEnv={refreshEnv} />
 
       <Card className="space-y-4 p-5">
         <h2 className="text-sm font-semibold">{t('Launch')}</h2>
