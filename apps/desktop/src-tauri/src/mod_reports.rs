@@ -280,6 +280,7 @@ mod tests {
             mods_outdated: vec![],
             rust: None,
             seven_days: None,
+            scum: None,
         }
     }
 

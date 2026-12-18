@@ -54,7 +54,8 @@ export function SettingsPage({ settings, onSettings, tab, onTab, onOpenMods }: P
     return () => clearInterval(timer);
   }, [steamReady]);
 
-  const tabs: ListTab<SettingsTab>[] = [{ id: 'general', label: t('General') }, ...GAME_IDS.map((id) => ({ id, label: GAMES[id].name }))];
+  const gameIds = useOfferedGames();
+  const tabs: ListTab<SettingsTab>[] = [{ id: 'general', label: t('General') }, ...gameIds.map((id) => ({ id, label: GAMES[id].name }))];
   const shared = { settings, onSettings, env };
 
   return (
@@ -66,11 +67,20 @@ export function SettingsPage({ settings, onSettings, tab, onTab, onOpenMods }: P
         <div key={tab} className={`space-y-5 ${tab === 'general' ? '[&>*:first-child]:rounded-tl-none' : ''}`}>
           {tab === 'general' && <GeneralTab {...shared} />}
           {tab === 'dayz' && <DayzTab {...shared} onOpenMods={onOpenMods} />}
-          {(tab === 'rust' || tab === '7dtd') && <OtherGameTab {...shared} game={tab} />}
+          {(tab === 'rust' || tab === '7dtd' || tab === 'scum') && <OtherGameTab {...shared} game={tab} />}
         </div>
       </div>
     </div>
   );
+}
+
+/** Games this build offers (a game still in the works shows only in development builds). */
+function useOfferedGames(): GameId[] {
+  const [ids, setIds] = useState<GameId[]>(() => GAME_IDS.filter((id) => id !== 'scum'));
+  useEffect(() => {
+    void api.listGames().then((games) => setIds(games.map((g) => g.id)), () => undefined);
+  }, []);
+  return ids;
 }
 
 type TabProps = { settings: Settings; onSettings: (s: Settings) => void; env: EnvironmentStatus | null };
@@ -78,6 +88,7 @@ type TabProps = { settings: Settings; onSettings: (s: Settings) => void; env: En
 function GeneralTab({ settings, onSettings, env }: TabProps) {
   const [pinFilters, setPinFiltersState] = useState(getPinFilters);
   const [startGame, setStartGameState] = useState<string>(() => getStartGame() ?? 'ask');
+  const gameIds = useOfferedGames();
 
   return (
     <>
@@ -104,7 +115,7 @@ function GeneralTab({ settings, onSettings, env }: TabProps) {
               setStartGame(v === 'ask' ? null : (GAME_IDS.find((id) => id === v) ?? null));
               setStartGameState(v);
             }}
-            options={[{ value: 'ask', label: t('Ask every time') }, ...GAME_IDS.map((id) => ({ value: id, label: GAMES[id].name }))]}
+            options={[{ value: 'ask', label: t('Ask every time') }, ...gameIds.map((id) => ({ value: id, label: GAMES[id].name }))]}
           />
         </div>
       </Card>
@@ -273,12 +284,14 @@ function DayzTab({ settings, onSettings, env, onOpenMods }: TabProps & { onOpenM
   );
 }
 
-/** Rust and 7 Days to Die: GameHub only hands the join to Steam, so there is little to set. */
-function OtherGameTab({ settings, onSettings, env, game }: TabProps & { game: 'rust' | '7dtd' }) {
+/** Launch parameters of the games GameHub starts through Steam (settings field per game). */
+const EXTRA_ARGS = { rust: 'rustExtraArgs', '7dtd': 'sevenDaysExtraArgs', scum: 'scumExtraArgs' } as const;
+
+/** Rust, 7 Days to Die and SCUM: GameHub only hands the join to Steam, so there is little to set. */
+function OtherGameTab({ settings, onSettings, env, game }: TabProps & { game: 'rust' | '7dtd' | 'scum' }) {
   const name = GAMES[game].name;
-  const [extraArgs, setExtraArgs] = useAutoSave(game === 'rust' ? settings.rustExtraArgs : settings.sevenDaysExtraArgs, (v) =>
-    void api.updateSettings(game === 'rust' ? { rustExtraArgs: v } : { sevenDaysExtraArgs: v }).then(onSettings),
-  );
+  const field = EXTRA_ARGS[game];
+  const [extraArgs, setExtraArgs] = useAutoSave(settings[field], (v) => void api.updateSettings({ [field]: v }).then(onSettings));
   // null while asking Steam; empty when Steam could not tell (then no badge).
   const [installed, setInstalled] = useState<GameId[] | null>(null);
   useEffect(() => {
@@ -308,11 +321,13 @@ function OtherGameTab({ settings, onSettings, env, game }: TabProps & { game: 'r
         <ArgsField
           value={extraArgs}
           onChange={setExtraArgs}
-          placeholder="-screen-fullscreen 0"
+          placeholder={game === 'scum' ? '-windowed' : '-screen-fullscreen 0'}
           hint={
             game === 'rust'
               ? t('Added when GameHub starts {game} through Steam, e.g. -screen-fullscreen 0 for a window. +connect is set by GameHub and ignored here.', { game: name })
-              : t('Added when GameHub starts {game} through Steam, e.g. -screen-fullscreen 0 for a window. If the game is already running, GameHub only connects.', { game: name })
+              : game === 'scum'
+                ? t('Added when GameHub starts SCUM through Steam, e.g. -windowed for a window. If SCUM is already running, GameHub only copies the address.')
+                : t('Added when GameHub starts {game} through Steam, e.g. -screen-fullscreen 0 for a window. If the game is already running, GameHub only connects.', { game: name })
           }
         />
       </Card>
