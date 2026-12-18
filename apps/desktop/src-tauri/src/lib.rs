@@ -1108,15 +1108,40 @@ async fn refresh_sevendays_server(state: &AppState, address: &str, query_port: u
 }
 
 /// 7 Days to Die needs no mods from GameHub: Steam starts the game (or offers to install it) and connects.
-fn join_sevendays_server(app: &tauri::AppHandle, request: &JoinRequest) -> Result<Launched, String> {
+/// Joins a 7 Days to Die server through Steam. The game ignores the `+connect` that `steam://connect`
+/// passes on a cold start (it lands in the main menu, Olli 2026-12-18), but it reads its own invite
+/// argument `-SessionInvite=STM<ip>:<port>` ("STM" = its Steam invite listener) and connects once the
+/// main menu shows. While the game runs, `steam://connect` reaches it as a server-change request, which
+/// does connect (and carries a password). Both read from the game's code (InviteManager).
+async fn join_sevendays_server(app: &tauri::AppHandle, request: &JoinRequest) -> Result<Launched, String> {
     let (host, port) = parse_sevendays_address(&format!("{}:{}", request.host, request.port)).ok_or("This server address cannot be joined.")?;
-    let url = format!("steam://connect/{host}:{port}");
+    let running = process::is_process_running("7DaysToDie.exe").await;
+    let url = sevendays_join_url(&host, port, running, request.password.as_deref());
     app.opener().open_url(url, None::<&str>).map_err(|e| {
         log::warn!("[7DTD] join: {e}");
         "Steam could not be started. Is Steam installed?".to_string()
     })?;
-    log::info!("[7DTD] join {host}:{port}");
+    log::info!("[7DTD] join {host}:{port} (game running: {running})");
     Ok(Launched { launched_mods: 0 })
+}
+
+/// Steam link that joins a 7 Days to Die server; see join_sevendays_server.
+fn sevendays_join_url(host: &str, port: u16, game_running: bool, password: Option<&str>) -> String {
+    if game_running {
+        match password.map(str::trim).filter(|p| !p.is_empty()) {
+            Some(pw) => format!("steam://connect/{host}:{port}/{}", percent_encode(pw)),
+            None => format!("steam://connect/{host}:{port}"),
+        }
+    } else {
+        format!("steam://run/{}//-SessionInvite=STM{host}:{port}/", sevendays::STEAM_APP_ID)
+    }
+}
+
+/// Percent-encodes everything but unreserved URL characters.
+fn percent_encode(text: &str) -> String {
+    text.bytes()
+        .map(|b| if b.is_ascii_alphanumeric() || b"-._~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
+        .collect()
 }
 
 #[derive(Serialize)]
@@ -1596,7 +1621,7 @@ const STEAM_NOT_RUNNING_FOR_JOIN: &str = "Steam is not running. Start Steam and 
 #[tauri::command]
 async fn join_server(app: tauri::AppHandle, state: State<'_, AppState>, request: JoinRequest, game: Option<String>) -> Result<ApiResult<Launched>, ()> {
     if let Some(other @ ("rust" | "7dtd")) = game.as_deref() {
-        let result = if other == "rust" { join_rust_server(&app, &request) } else { join_sevendays_server(&app, &request) };
+        let result = if other == "rust" { join_rust_server(&app, &request) } else { join_sevendays_server(&app, &request).await };
         if result.is_ok() {
             let server = SavedServer { host: request.host.clone(), port: request.port, query_port: request.query_port, name: request.name.clone(), last_joined: None };
             state.settings().remember_join(server, now_ms() as f64, other);
@@ -2212,5 +2237,13 @@ mod link_tests {
         assert_eq!(link_address("gamehub://connect/evil.example:2302"), None);
         assert_eq!(link_address("gamehub://other/1.2.3.4:2302"), None);
         assert_eq!(link_address("https://x/1.2.3.4:2302"), None);
+    }
+
+    #[test]
+    fn sevendays_join_urls() {
+        assert_eq!(sevendays_join_url("5.83.132.91", 26900, false, None), "steam://run/251570//-SessionInvite=STM5.83.132.91:26900/");
+        assert_eq!(sevendays_join_url("5.83.132.91", 26900, false, Some("x")), "steam://run/251570//-SessionInvite=STM5.83.132.91:26900/");
+        assert_eq!(sevendays_join_url("5.83.132.91", 26900, true, None), "steam://connect/5.83.132.91:26900");
+        assert_eq!(sevendays_join_url("5.83.132.91", 26900, true, Some("a b/c")), "steam://connect/5.83.132.91:26900/a%20b%2Fc");
     }
 }
