@@ -126,11 +126,14 @@ export function RustBrowsePage() {
     void load();
   }, [load]);
 
+  // Pings are shared with DayZ: a sweep that runs for DayZ takes the Rust list in and measures it
+  // first, so the page keeps asking while servers are still waiting for their value.
+  const waiting = useMemo(() => (list?.servers ?? []).some((s) => pings[s.address] === undefined), [list, pings]);
   useEffect(() => {
-    if (!pingRunning) return;
+    if (!pingRunning && !waiting) return;
     const timer = setInterval(() => void pullPings(), 1000);
     return () => clearInterval(timer);
-  }, [pingRunning, pullPings]);
+  }, [pingRunning, waiting, pullPings]);
 
   const regions = useMemo(() => {
     const counts = new Map<string, number>();
@@ -169,6 +172,12 @@ export function RustBrowsePage() {
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir || b.players - a.players;
     });
   }, [list, search, filter, hideFull, hideEmpty, maxPing, pings, sort]);
+
+  // Visible rows are measured first (like the DayZ list).
+  useEffect(() => {
+    const timer = setTimeout(() => void api.prioritizePings(filtered.slice(0, limit).map((s) => s.address)), 200);
+    return () => clearTimeout(timer);
+  }, [filtered, limit]);
 
   const toggleSort = (k: SortKey) => setSort((s) => (s.key === k ? { key: k, dir: s.dir === 1 ? -1 : 1 } : { key: k, dir: DEFAULT_DIR[k] }));
   const resetFilters = () => {
