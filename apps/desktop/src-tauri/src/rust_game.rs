@@ -55,6 +55,9 @@ pub struct RustWorld {
     pub image_url: Option<String>,
 }
 
+/// Where Rust map pictures live (`map_image_url`).
+const MAP_IMAGE_HOST: &str = "files.facepunch.com";
+
 /// An https link of reasonable length, or None.
 pub fn https_url(raw: &str) -> Option<String> {
     let t = raw.trim();
@@ -71,7 +74,9 @@ pub fn world_from_rules(rules: &[(Vec<u8>, Vec<u8>)], map_name: &str) -> Option<
     let seed = get("world.seed").and_then(|v| v.parse::<u32>().ok()).filter(|n| *n > 0);
     let size = get("world.size").and_then(|v| v.parse::<u32>().ok()).filter(|n| (500..=10_000).contains(n));
     let level_url = get("world.levelurl").or_else(|| get("levelurl")).or_else(|| get("level_url"));
-    let image_url = get("map_image_url").and_then(|v| https_url(&v));
+    // Facepunch renders every map and hosts the picture (checked on 36 busy servers, Dec 2026). Other
+    // hosts are left out: a picture from the operator's own web server would show them the player's IP.
+    let image_url = get("map_image_url").and_then(|v| https_url(&v)).filter(|u| reqwest::Url::parse(u).ok().and_then(|u| u.host_str().map(|h| h == MAP_IMAGE_HOST)).unwrap_or(false));
     if seed.is_none() && size.is_none() && level_url.is_none() && image_url.is_none() {
         return None;
     }
@@ -409,11 +414,14 @@ mod tests {
             ("world.seed", "1337"),
             ("world.size", "4500"),
             ("world.levelurl", "https://maps.rustmaps.com/291/x/map.map"),
-            ("map_image_url", "https://cdn.example.com/maps/eu-main.jpg"),
+            ("map_image_url", "https://files.facepunch.com/rust/map-images/abc/eu-main.4500.291_abc.jpg"),
         ]);
         let w = world_from_rules(&custom, "Procedural Map").unwrap();
         assert!(w.custom);
-        assert_eq!(w.image_url.as_deref(), Some("https://cdn.example.com/maps/eu-main.jpg"));
+        assert_eq!(w.image_url.as_deref(), Some("https://files.facepunch.com/rust/map-images/abc/eu-main.4500.291_abc.jpg"));
+        // pictures from anywhere else are not loaded (the host would see the player's IP)
+        let elsewhere = rules(&[("world.seed", "5"), ("map_image_url", "https://cdn.example.com/maps/eu-main.jpg")]);
+        assert_eq!(world_from_rules(&elsewhere, "Custom Map").unwrap().image_url, None);
         // another map name is a custom map too; bad links and sizes are dropped
         let odd = rules(&[("world.seed", "1337"), ("world.size", "450"), ("map_image_url", "http://x.example/a.jpg")]);
         assert_eq!(world_from_rules(&odd, "Moose Maps"), Some(RustWorld { seed: Some(1337), size: None, custom: true, image_url: None }));

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ExternalLink, Map as MapIcon } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import type { RustMapPreview, RustWorld } from '@gamehub/games';
 import { api } from '../lib/api';
 import { t } from '../lib/i18n';
@@ -19,12 +19,19 @@ const ready = new Map<string, Extract<RustMapPreview, { state: 'ready' }>>();
 const RETRY_MS = 15_000;
 const MAX_TRIES = 12;
 
-type Shown = { src: string; full: string; source: 'server' | 'rustmaps'; pageUrl: string | null } | 'generating' | null;
+type Shown = { src: string; source: 'server' | 'rustmaps'; pageUrl: string | null } | 'generating' | null;
 
-function useMapPicture(world: RustWorld | undefined): Shown {
-  const serverPicture = world?.imageUrl ?? null;
-  const procedural = !!world && !world.custom && !serverPicture && !!world.seed && !!world.size && world.size >= 1000 && world.size <= 6000;
-  const key = procedural ? `${world!.size}/${world!.seed}` : null;
+/** A picture that has not loaded after this long counts as broken (dead or very slow host). */
+const LOAD_TIMEOUT_MS = 20_000;
+
+/**
+ * What to show: the server's own picture first; when that fails (`serverFailed`) or there is none,
+ * RustMaps.com for a procedural map.
+ */
+function useMapPicture(world: RustWorld | undefined, serverFailed: boolean): Shown {
+  const serverPicture = world?.imageUrl && !serverFailed ? world.imageUrl : null;
+  const procedural = !!world && !world.custom && !!world.seed && !!world.size && world.size >= 1000 && world.size <= 6000;
+  const key = procedural && !serverPicture ? `${world!.size}/${world!.seed}` : null;
   const [preview, setPreview] = useState<RustMapPreview | null>(() => (key ? (ready.get(key) ?? null) : null));
 
   useEffect(() => {
@@ -50,25 +57,41 @@ function useMapPicture(world: RustWorld | undefined): Shown {
     };
   }, [key]);
 
-  if (serverPicture) return { src: serverPicture, full: serverPicture, source: 'server', pageUrl: null };
-  if (preview?.state === 'ready') return { src: preview.imageUrl, full: preview.imageUrl, source: 'rustmaps', pageUrl: preview.pageUrl };
-  if (preview?.state === 'generating') return 'generating';
+  if (serverPicture) return { src: serverPicture, source: 'server', pageUrl: null };
+  if (key && preview?.state === 'ready') return { src: preview.imageUrl, source: 'rustmaps', pageUrl: preview.pageUrl };
+  if (key && preview?.state === 'generating') return 'generating';
   return null;
 }
 
-export function RustMapPicture({ world }: { world: RustWorld | undefined }) {
-  const shown = useMapPicture(world);
-  const [loaded, setLoaded] = useState(false);
-  const [broken, setBroken] = useState(false);
-  const [large, setLarge] = useState(false);
-  const src = shown && shown !== 'generating' ? shown.src : null;
-  useEffect(() => {
-    setLoaded(false);
-    setBroken(false);
-    setLarge(false);
-  }, [src]);
+/** Pictures that failed this session (dead links), so they are not tried again on every open. */
+const failed = new Set<string>();
 
-  if (!shown || broken) return null;
+export function RustMapPicture({ world }: { world: RustWorld | undefined }) {
+  // Load state belongs to one picture address: a state left from another server never counts.
+  const [state, setState] = useState<{ src: string; status: 'loaded' | 'failed' } | null>(null);
+  const [large, setLarge] = useState(false);
+  const serverFailed = !!world?.imageUrl && (failed.has(world.imageUrl) || (state?.src === world.imageUrl && state.status === 'failed'));
+  const shown = useMapPicture(world, serverFailed);
+  const src = shown && shown !== 'generating' ? shown.src : null;
+  const status = src && failed.has(src) ? 'failed' : state?.src === src ? state.status : 'loading';
+  const img = useRef<HTMLImageElement>(null);
+
+  const fail = useCallback((which: string) => {
+    failed.add(which);
+    setState({ src: which, status: 'failed' });
+  }, []);
+
+  useEffect(() => {
+    setLarge(false);
+    if (!src || status !== 'loading') return;
+    // Already there (from the cache) before React saw the load event.
+    const el = img.current;
+    if (el?.complete && el.naturalWidth > 0) return setState({ src, status: 'loaded' });
+    const timer = setTimeout(() => fail(src), LOAD_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [src, status, fail]);
+
+  if (!shown || status === 'failed') return null;
   if (shown === 'generating') {
     return (
       <div className="px-5 pt-5">
@@ -79,24 +102,27 @@ export function RustMapPicture({ world }: { world: RustWorld | undefined }) {
       </div>
     );
   }
+  const loaded = status === 'loaded';
+  // Until the picture is there, nothing takes up room: no empty box when a host is slow or dead.
   return (
-    <div className="px-5 pt-5">
+    <div className={loaded ? 'px-5 pt-5' : 'h-0 overflow-hidden'} aria-hidden={!loaded}>
       <button
         type="button"
         onClick={() => setLarge(true)}
         title={t('Show larger')}
         aria-label={t('Show the map larger')}
+        tabIndex={loaded ? 0 : -1}
         className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-lg bg-panel-2 focus-visible:outline-2 focus-visible:outline-accent"
       >
-        {!loaded && <MapIcon className="absolute top-1/2 left-1/2 size-8 -translate-1/2 text-muted/40" aria-hidden />}
         <img
+          ref={img}
+          key={shown.src}
           src={shown.src}
           alt={t('Map')}
-          decoding="async"
           draggable={false}
           referrerPolicy="no-referrer"
-          onLoad={() => setLoaded(true)}
-          onError={() => setBroken(true)}
+          onLoad={(e) => (e.currentTarget.naturalWidth > 0 ? setState({ src: shown.src, status: 'loaded' }) : fail(shown.src))}
+          onError={() => fail(shown.src)}
           className={`size-full object-cover transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.02] motion-reduce:transition-none ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />
       </button>
@@ -109,7 +135,7 @@ export function RustMapPicture({ world }: { world: RustWorld | undefined }) {
           </button>
         )}
       </div>
-      <MapLightbox src={large ? shown.full : null} onClose={() => setLarge(false)} />
+      <MapLightbox src={large ? shown.src : null} onClose={() => setLarge(false)} />
     </div>
   );
 }
