@@ -3,7 +3,7 @@
 //! itself (only by hand in its "Data Management" window). Each 6K–10K world is 70–200 MB, so
 //! trying many servers fills the disk (Olli, 2026-12-18). Read from the folders on 2026-12-18:
 //! `hosts.txt` = `ip:port` of the server, `RemoteWorldInfo.xml` = world, game name and version,
-//! `completed` = the download finished.
+//! `World\completed` = the download finished.
 
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -22,7 +22,7 @@ pub struct LocalWorld {
     pub size: u64,
     /// Newest file change, ms since 1970: the last time the world was played (or downloaded).
     pub last_used: Option<f64>,
-    /// The download finished (`completed` marker).
+    /// The download finished (`World\completed` marker).
     pub complete: bool,
 }
 
@@ -68,7 +68,7 @@ fn read_world(path: &Path, id: String) -> LocalWorld {
         last_used: newest
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map(|d| d.as_millis() as f64),
-        complete: path.join("completed").exists(),
+        complete: path.join("World").join("completed").exists(),
     }
 }
 
@@ -168,7 +168,7 @@ mod tests {
         std::fs::write(world.join("hosts.txt"), "82.25.45.136:26900").unwrap();
         std::fs::write(world.join("RemoteWorldInfo.xml"), r#"<RemoteWorldInfo worldName="Navezgane" gameVersion="V.3.50.16" />"#).unwrap();
         std::fs::write(world.join("World").join("dtm_processed.raw"), vec![0u8; 1000]).unwrap();
-        std::fs::write(world.join("completed"), "").unwrap();
+        std::fs::write(world.join("World").join("completed"), "").unwrap();
         std::fs::create_dir_all(dir.join("NotAWorld")).unwrap();
 
         let worlds = list(&dir);
