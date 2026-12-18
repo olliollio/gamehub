@@ -21,6 +21,7 @@ mod process;
 mod profiles;
 mod rust_game;
 mod game_list;
+mod pz;
 mod scum;
 mod sevendays;
 mod sevendays_worlds;
@@ -96,6 +97,9 @@ struct AppState {
     /// SCUM's list, likewise apart.
     scum_list: tokio::sync::Mutex<game_list::GameListClient>,
     scum_browse: Mutex<Option<BrowseList>>,
+    /// Project Zomboid's list, likewise apart.
+    pz_list: tokio::sync::Mutex<game_list::GameListClient>,
+    pz_browse: Mutex<Option<BrowseList>>,
     pings: PingSweeper,
     /// Mod lists read on this PC, shown at once and shared with the service (see mod_reports.rs).
     reports: mod_reports::ModReports,
@@ -299,6 +303,7 @@ fn list_games() -> Vec<GameMeta> {
         GameMeta { id: "rust", name: "Rust", steam_app_id: 252490, client_mods: false },
         GameMeta { id: "7dtd", name: "7 Days to Die", steam_app_id: sevendays::STEAM_APP_ID, client_mods: false },
         GameMeta { id: "scum", name: "SCUM", steam_app_id: scum::STEAM_APP_ID, client_mods: false },
+        GameMeta { id: "pz", name: "Project Zomboid", steam_app_id: pz::STEAM_APP_ID, client_mods: false },
     ]
     .into()
 }
@@ -347,7 +352,7 @@ async fn get_players_online(state: State<'_, AppState>) -> Result<std::collectio
     Ok(out)
 }
 
-const UNKNOWN_GAME: &str = "GameHub supports DayZ, Rust, 7 Days to Die and SCUM.";
+const UNKNOWN_GAME: &str = "GameHub supports DayZ, Rust, 7 Days to Die, SCUM and Project Zomboid.";
 
 /// The browse list kept for a game (DayZ's for anything else).
 fn browse_of<'a>(state: &'a AppState, game: Option<&str>) -> &'a Mutex<Option<BrowseList>> {
@@ -355,16 +360,18 @@ fn browse_of<'a>(state: &'a AppState, game: Option<&str>) -> &'a Mutex<Option<Br
         Some("rust") => &state.rust_browse,
         Some("7dtd") => &state.sevendays_browse,
         Some("scum") => &state.scum_browse,
+        Some("pz") => &state.pz_browse,
         _ => &state.last_browse,
     }
 }
 
 #[tauri::command]
 async fn list_servers(app: tauri::AppHandle, state: State<'_, AppState>, game: String) -> Result<ApiResult<BrowseList>, ()> {
-    if game == "rust" || game == "7dtd" || game == "scum" {
+    if game == "rust" || game == "7dtd" || game == "scum" || game == "pz" {
         let result = match game.as_str() {
             "rust" => state.rust_list.lock().await.fetch().await,
             "7dtd" => state.sevendays_list.lock().await.fetch().await,
+            "pz" => state.pz_list.lock().await.fetch().await,
             _ => state.scum_list.lock().await.fetch().await,
         };
         if let Ok(list) = &result {
@@ -725,6 +732,9 @@ struct ServerDetails {
     /// SCUM servers only.
     #[serde(skip_serializing_if = "Option::is_none")]
     scum: Option<scum::ScumInfo>,
+    /// Project Zomboid servers only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pz: Option<pz::PzInfo>,
 }
 
 /// Status of each server mod on this PC: missing, outdated (known from the last update check) or installed.
@@ -812,6 +822,7 @@ async fn preview_server(state: State<'_, AppState>, address: String) -> Result<O
         rust: None,
         seven_days: None,
         scum: None,
+        pz: None,
     }))
 }
 
@@ -849,6 +860,9 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
     }
     if game.as_deref() == Some("scum") {
         return Ok(query_scum_server(&state, &address).await.into());
+    }
+    if game.as_deref() == Some("pz") {
+        return Ok(query_pz_server(&state, &address, query_port).await.into());
     }
     if game.as_deref().is_some_and(|g| g != "dayz") {
         return Ok(Err(UNKNOWN_GAME.to_string()).into());
@@ -959,6 +973,7 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
         rust: None,
         seven_days: None,
         scum: None,
+        pz: None,
     })
     .into())
 }
@@ -1014,6 +1029,7 @@ async fn query_rust_server(state: &AppState, address: &str, query_port: Option<u
         rust: Some(tags.info),
         seven_days: None,
         scum: None,
+        pz: None,
     })
 }
 
@@ -1051,6 +1067,7 @@ async fn refresh_rust_server(state: &AppState, address: &str, query_port: u16) -
         rust: Some(tags.info),
         seven_days: None,
         scum: None,
+        pz: None,
     };
     if let Some(b) = state.rust_browse.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -1129,6 +1146,7 @@ async fn query_sevendays_server(state: &AppState, address: &str, query_port: Opt
         rust: None,
         seven_days: settings,
         scum: None,
+        pz: None,
     })
 }
 
@@ -1170,6 +1188,7 @@ async fn refresh_sevendays_server(state: &AppState, address: &str, query_port: u
         rust: None,
         seven_days: settings,
         scum: None,
+        pz: None,
     };
     if let Some(b) = browse.as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -1212,12 +1231,13 @@ fn sevendays_join_url(host: &str, port: u16, game_running: bool, password: Optio
     }
 }
 
-/// Launch parameters the player set for Rust, 7 Days to Die or SCUM (Settings → game tab).
+/// Launch parameters the player set for Rust, 7 Days to Die, SCUM or Project Zomboid (Settings → game tab).
 fn state_extra_args(app: &tauri::AppHandle, game: &str) -> String {
     let s = app.state::<AppState>().settings().get();
     match game {
         "rust" => s.rust_extra_args,
         "scum" => s.scum_extra_args,
+        "pz" => s.pz_extra_args,
         _ => s.seven_days_extra_args,
     }
 }
@@ -1262,6 +1282,7 @@ async fn query_scum_server(state: &AppState, address: &str) -> Result<ServerDeta
         rust: None,
         seven_days: None,
         scum: listed.scum,
+        pz: None,
     })
 }
 
@@ -1293,6 +1314,119 @@ async fn join_scum_server(app: &tauri::AppHandle, request: &JoinRequest) -> Resu
     Ok(Launched { launched_mods: 0 })
 }
 
+/// Live details of a Project Zomboid server: A2S info and its rules (description, mods, last wipe);
+/// what the list knows (region, Discord, wipe) fills the gaps.
+async fn query_pz_server(state: &AppState, address: &str, query_port: Option<u16>) -> Result<ServerDetails, String> {
+    let (host, port) = pz::parse_address(address).ok_or("Enter a server address like 1.2.3.4:16261.")?;
+    let answer = match pz::query(&host, port, query_port, Duration::from_secs(3), true).await {
+        Some(a) => a,
+        None => pz::query(&host, port, query_port, Duration::from_secs(6), true)
+            .await
+            .ok_or("The server did not answer. It may be offline, or its query port is blocked.")?,
+    };
+    let key = format!("{host}:{port}");
+    let measured = state.pings.ping_one(&key, &host, answer.query_port).await;
+    let listed = state.pz_browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).cloned());
+    let mut info = answer.pz;
+    if info.wipe_date.is_none() {
+        info.wipe_date = listed.as_ref().and_then(|l| l.pz.as_ref()).and_then(|p| p.wipe_date.clone());
+    }
+    let version = answer.build.or_else(|| listed.as_ref().map(|l| l.version.clone()).filter(|v| !v.is_empty())).unwrap_or(answer.info.version.clone());
+    Ok(ServerDetails {
+        host,
+        port,
+        query_port: answer.query_port,
+        name: answer.info.name,
+        map: answer.info.map,
+        players: answer.info.players.into(),
+        max_players: answer.info.max_players.into(),
+        queue: None,
+        version,
+        client_version: None,
+        version_mismatch: false,
+        password_protected: answer.info.password_protected,
+        battl_eye: false,
+        perspective: None,
+        game_time: None,
+        mods: Vec::new(),
+        mod_list_incomplete: false,
+        mod_list_unavailable: false,
+        ping_ms: measured.map(u64::from).unwrap_or(answer.ms),
+        discord: listed.and_then(|l| l.discord),
+        suspect: Vec::new(),
+        dlcs: Vec::new(),
+        server_outdated_mods: Vec::new(),
+        preview: false,
+        rust: None,
+        seven_days: None,
+        scum: None,
+        pz: Some(info),
+    })
+}
+
+/// Re-reads one Project Zomboid server (A2S info, no rules) and updates its row in the cached list.
+async fn refresh_pz_server(state: &AppState, address: &str, query_port: u16) -> Result<server_list::BrowseServer, String> {
+    let (host, port) = pz::parse_address(address).ok_or("Invalid server address.")?;
+    let answer = pz::query(&host, port, Some(query_port), Duration::from_secs(3), false).await.ok_or("The server did not answer.")?;
+    let key = format!("{host}:{port}");
+    let mut browse = state.pz_browse.lock().unwrap_or_else(|e| e.into_inner());
+    let previous = browse.as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).cloned());
+    let before = previous.as_ref().and_then(|p| p.pz.clone()).unwrap_or_default();
+    // Without the rules only the keywords and the password are new; mod count and wipe stay.
+    let info = pz::PzInfo { mod_count: before.mod_count, wipe_date: before.wipe_date.clone(), ..answer.pz };
+    let server = server_list::BrowseServer {
+        address: key.clone(),
+        host,
+        port,
+        query_port: answer.query_port,
+        name: answer.info.name,
+        map: answer.info.map,
+        players: answer.info.players.into(),
+        max_players: answer.info.max_players.into(),
+        queue: None,
+        perspective: None,
+        game_time: None,
+        version: answer.build.or_else(|| previous.as_ref().map(|p| p.version.clone())).unwrap_or_default(),
+        modded: info.modded.unwrap_or(false),
+        mod_count: info.mod_count.map(|n| n as usize),
+        missing_mods: None,
+        missing_bytes: None,
+        discord: previous.as_ref().and_then(|p| p.discord.clone()),
+        mod_ids: None,
+        password_protected: Some(answer.info.password_protected),
+        suspect: Vec::new(),
+        dlcs: Vec::new(),
+        region: previous.as_ref().and_then(|p| p.region.clone()),
+        mods_checked_at: None,
+        mods_outdated: Vec::new(),
+        rust: None,
+        seven_days: None,
+        scum: None,
+        pz: Some(info),
+    };
+    if let Some(b) = browse.as_mut() {
+        for s in b.servers.iter_mut().filter(|s| s.address == key) {
+            *s = server.clone();
+        }
+    }
+    Ok(server)
+}
+
+/// Project Zomboid downloads a server's mods itself: Steam starts the game with `+connect` (and
+/// `+password`), or hands the server to the game when it runs already (see pz::join_url).
+async fn join_pz_server(app: &tauri::AppHandle, request: &JoinRequest) -> Result<Launched, String> {
+    let (host, port) = pz::parse_address(&format!("{}:{}", request.host, request.port)).ok_or("This server address cannot be joined.")?;
+    let running = process::is_process_running(pz::GAME_EXE).await;
+    let extra = steam_run_args(&state_extra_args(app, "pz"));
+    let url = pz::join_url(&host, port, running, request.password.as_deref(), &extra);
+    app.opener().open_url(url, None::<&str>).map_err(|e| {
+        log::warn!("[PZ] join: {e}");
+        "Steam could not be started. Is Steam installed?".to_string()
+    })?;
+    log::info!("[PZ] join {host}:{port} (game running: {running})");
+    Ok(Launched { launched_mods: 0 })
+}
+
 /// The player's launch parameters for a `steam://run/<app>//` link: each word encoded, each followed
 /// by `%20`, so GameHub's own connect part comes right after. Parameters GameHub sets itself
 /// (`+connect`, `-SessionInvite`) are left out, so they cannot send the game somewhere else.
@@ -1319,7 +1453,7 @@ fn steam_run_args(extra: &str) -> String {
 }
 
 /// Percent-encodes everything but unreserved URL characters.
-fn percent_encode(text: &str) -> String {
+pub(crate) fn percent_encode(text: &str) -> String {
     text.bytes()
         .map(|b| if b.is_ascii_alphanumeric() || b"-._~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
         .collect()
@@ -1393,6 +1527,9 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
     if game.as_deref() == Some("scum") {
         return Ok(refresh_scum_server(&state, &address).await.into());
     }
+    if game.as_deref() == Some("pz") {
+        return Ok(refresh_pz_server(&state, &address, query_port).await.into());
+    }
     if game.as_deref().is_some_and(|g| g != "dayz") {
         return Ok(Err(UNKNOWN_GAME.to_string()).into());
     }
@@ -1448,6 +1585,7 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         rust: None,
         seven_days: None,
         scum: None,
+        pz: None,
     };
     if let Some(b) = browse.as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -1503,6 +1641,7 @@ fn get_friends(state: State<'_, AppState>, game: Option<String>) -> friends::Fri
         Some("rust") => rust_game::STEAM_APP_ID,
         Some("7dtd") => sevendays::STEAM_APP_ID,
         Some("scum") => scum::STEAM_APP_ID,
+        Some("pz") => pz::STEAM_APP_ID,
         _ => crate::steam::DAYZ_APP_ID.parse().unwrap_or(221_100),
     };
     let enabled = state.settings().get().show_friends;
@@ -1845,10 +1984,11 @@ const STEAM_NOT_RUNNING_FOR_JOIN: &str = "Steam is not running. Start Steam and 
 
 #[tauri::command]
 async fn join_server(app: tauri::AppHandle, state: State<'_, AppState>, request: JoinRequest, game: Option<String>) -> Result<ApiResult<Launched>, ()> {
-    if let Some(other @ ("rust" | "7dtd" | "scum")) = game.as_deref() {
+    if let Some(other @ ("rust" | "7dtd" | "scum" | "pz")) = game.as_deref() {
         let result = match other {
             "rust" => join_rust_server(&app, &request),
             "7dtd" => join_sevendays_server(&app, &request).await,
+            "pz" => join_pz_server(&app, &request).await,
             _ => join_scum_server(&app, &request).await,
         };
         if result.is_ok() {
@@ -2328,6 +2468,8 @@ pub fn run() {
                 sevendays_browse: Mutex::new(None),
                 scum_list: tokio::sync::Mutex::new(game_list::GameListClient::new("scum", "SCUM", scum::parse_list).from_launcherdb()),
                 scum_browse: Mutex::new(None),
+                pz_list: tokio::sync::Mutex::new(game_list::GameListClient::new("pz", "Project Zomboid", pz::parse_list).from_launcherdb()),
+                pz_browse: Mutex::new(None),
                 pings: PingSweeper::default(),
                 reports: mod_reports::ModReports::default(),
                 http: reqwest::Client::builder().user_agent(concat!("GameHub/", env!("CARGO_PKG_VERSION"))).build().expect("http client"),

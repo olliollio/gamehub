@@ -25,6 +25,7 @@ import { SHOW_BROWSE_EVENT } from './lib/server-downloads';
 import { RustBrowsePage } from './pages/RustBrowsePage';
 import { SevenDaysBrowsePage } from './pages/SevenDaysBrowsePage';
 import { ScumBrowsePage } from './pages/ScumBrowsePage';
+import { PzBrowsePage } from './pages/PzBrowsePage';
 import { ModsPage } from './pages/ModsPage';
 import { SevenDaysWorldsPage } from './pages/SevenDaysWorldsPage';
 import { SettingsPage, type SettingsTab } from './pages/SettingsPage';
@@ -73,10 +74,12 @@ export function App() {
   const [rustOpened, setRustOpened] = useState(false);
   const [sevenDaysOpened, setSevenDaysOpened] = useState(false);
   const [scumOpened, setScumOpened] = useState(false);
+  const [pzOpened, setPzOpened] = useState(false);
   useEffect(() => {
     if (game === 'rust') setRustOpened(true);
     if (game === '7dtd') setSevenDaysOpened(true);
     if (game === 'scum') setScumOpened(true);
+    if (game === 'pz') setPzOpened(true);
   }, [game]);
 
   useEffect(() => {
@@ -209,6 +212,11 @@ export function App() {
         {scumOpened && (
           <div className={page === 'browse' && game === 'scum' ? 'h-full' : 'hidden'}>
             <ScumBrowsePage settings={settings} onSettings={setSettings} active={page === 'browse' && game === 'scum'} />
+          </div>
+        )}
+        {pzOpened && (
+          <div className={page === 'browse' && game === 'pz' ? 'h-full' : 'hidden'}>
+            <PzBrowsePage settings={settings} onSettings={setSettings} active={page === 'browse' && game === 'pz'} />
           </div>
         )}
         {page === 'mods' && game === 'dayz' && <ModsPage />}

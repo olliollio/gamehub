@@ -2,6 +2,7 @@ import type { GameId } from './registry.js';
 import type { RustServerInfo } from './rust.js';
 import type { SevenDaysServerInfo } from './sevendays.js';
 import type { ScumServerInfo } from './scum.js';
+import type { PzServerInfo } from './pz.js';
 
 /**
  * Server list entry for games without client-side mods. DayZ uses its own richer
@@ -23,6 +24,8 @@ export interface GameServer {
   sevenDays?: SevenDaysServerInfo | null;
   /** SCUM: play style, official, password, in-game time; null when the source has none. */
   scum?: ScumServerInfo | null;
+  /** Project Zomboid: PvP, mods, whitelist, password; null when the source has none. */
+  pz?: PzServerInfo | null;
   /** Where the server stands, from its IP (same regions as DayZ's list). */
   region?: string;
 }

@@ -205,6 +205,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
         rust: None,
         seven_days: None,
         scum: info,
+        pz: None,
     })
 }
 

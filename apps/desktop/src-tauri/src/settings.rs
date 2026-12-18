@@ -59,6 +59,9 @@ pub struct Settings {
     /// SCUM's favourites and played servers.
     pub scum_favorites: Vec<SavedServer>,
     pub scum_recent: Vec<SavedServer>,
+    /// Project Zomboid's favourites and played servers.
+    pub pz_favorites: Vec<SavedServer>,
+    pub pz_recent: Vec<SavedServer>,
     pub notes: BTreeMap<String, String>,
     /// Show which Steam friends play DayZ and where. Off until the player turns it on: it reads the
     /// friends list from the Steam client on this PC (nothing leaves the PC).
@@ -67,10 +70,11 @@ pub struct Settings {
     pub discord_status: bool,
     /// The status names the server and has a "Join server" button (else: "On a server").
     pub discord_show_server: bool,
-    /// Extra launch parameters for Rust, 7 Days to Die and SCUM (Settings → game tab), added to Steam's start.
+    /// Extra launch parameters for Rust, 7 Days to Die, SCUM and Project Zomboid (Settings → game tab), added to Steam's start.
     pub rust_extra_args: String,
     pub seven_days_extra_args: String,
     pub scum_extra_args: String,
+    pub pz_extra_args: String,
 }
 
 impl Default for Settings {
@@ -90,6 +94,8 @@ impl Default for Settings {
             seven_days_recent: Vec::new(),
             scum_favorites: Vec::new(),
             scum_recent: Vec::new(),
+            pz_favorites: Vec::new(),
+            pz_recent: Vec::new(),
             notes: BTreeMap::new(),
             show_friends: false,
             discord_status: false,
@@ -97,6 +103,7 @@ impl Default for Settings {
             rust_extra_args: String::new(),
             seven_days_extra_args: String::new(),
             scum_extra_args: String::new(),
+            pz_extra_args: String::new(),
         }
     }
 }
@@ -119,6 +126,7 @@ pub struct SettingsPatch {
     pub rust_extra_args: Option<String>,
     pub seven_days_extra_args: Option<String>,
     pub scum_extra_args: Option<String>,
+    pub pz_extra_args: Option<String>,
 }
 
 /// Tells "field missing" (no change) apart from "field is null" (clear it).
@@ -134,6 +142,7 @@ impl Settings {
         self.rust_extra_args = self.rust_extra_args.chars().take(1000).collect();
         self.seven_days_extra_args = self.seven_days_extra_args.chars().take(1000).collect();
         self.scum_extra_args = self.scum_extra_args.chars().take(1000).collect();
+        self.pz_extra_args = self.pz_extra_args.chars().take(1000).collect();
         self.favorites.retain(SavedServer::is_valid);
         self.favorites.truncate(MAX_FAVORITES);
         self.favorites = self.favorites.into_iter().map(SavedServer::clamp).collect();
@@ -154,6 +163,11 @@ impl Settings {
         self.scum_favorites = self.scum_favorites.into_iter().map(SavedServer::clamp).collect();
         self.scum_recent.retain(SavedServer::is_valid);
         self.scum_recent.truncate(50);
+        self.pz_favorites.retain(SavedServer::is_valid);
+        self.pz_favorites.truncate(MAX_FAVORITES);
+        self.pz_favorites = self.pz_favorites.into_iter().map(SavedServer::clamp).collect();
+        self.pz_recent.retain(SavedServer::is_valid);
+        self.pz_recent.truncate(50);
         self.notes.retain(|k, _| k.len() <= 300);
         for text in self.notes.values_mut() {
             *text = text.chars().take(500).collect();
@@ -216,18 +230,22 @@ impl SettingsStore {
         if let Some(v) = patch.scum_extra_args {
             d.scum_extra_args = v;
         }
+        if let Some(v) = patch.pz_extra_args {
+            d.pz_extra_args = v;
+        }
         self.data = std::mem::take(&mut self.data).sanitise();
         self.save();
         self.get()
     }
 
-    /// Favourites and played servers of one game (`rust`, `7dtd`, `scum`; anything else is DayZ).
+    /// Favourites and played servers of one game (`rust`, `7dtd`, `scum`, `pz`; anything else is DayZ).
     fn lists(&mut self, game: &str) -> (&mut Vec<SavedServer>, &mut Vec<SavedServer>) {
         let d = &mut self.data;
         match game {
             "rust" => (&mut d.rust_favorites, &mut d.rust_recent),
             "7dtd" => (&mut d.seven_days_favorites, &mut d.seven_days_recent),
             "scum" => (&mut d.scum_favorites, &mut d.scum_recent),
+            "pz" => (&mut d.pz_favorites, &mut d.pz_recent),
             _ => (&mut d.favorites, &mut d.recent),
         }
     }

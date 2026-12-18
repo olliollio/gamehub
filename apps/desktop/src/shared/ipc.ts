@@ -1,8 +1,15 @@
-import type { GameId, GameMeta, RustServerInfo, ScumServerInfo, SevenDaysServerInfo } from '@gamehub/games';
+import type { GameId, GameMeta, PzServerInfo, RustServerInfo, ScumServerInfo, SevenDaysServerInfo } from '@gamehub/games';
 
 export type { GameId, GameMeta } from '@gamehub/games';
 
 /** A 7 Days to Die server's settings with what only the live A2S rules tell. */
+/** Project Zomboid details: the list's flags plus what only the live A2S rules carry. */
+export interface PzDetails extends PzServerInfo {
+  description?: string;
+  /** The mods' own names (not Workshop ids). */
+  mods?: string[];
+}
+
 export interface SevenDaysDetails extends SevenDaysServerInfo {
   language?: string;
   /** The region the server names itself ("Europe", "NorthAmericaEast" …). */
@@ -57,6 +64,9 @@ export interface Settings {
   /** SCUM's favourites and played servers. */
   scumFavorites: SavedServer[];
   scumRecent: SavedServer[];
+  /** Project Zomboid's favourites and played servers. */
+  pzFavorites: SavedServer[];
+  pzRecent: SavedServer[];
   /** Personal notes per server, keyed by `host:port`. */
   notes: Record<string, string>;
   /** Show which Steam friends play DayZ and where (read from Steam on this PC). Off until turned on. */
@@ -69,10 +79,11 @@ export interface Settings {
   rustExtraArgs: string;
   sevenDaysExtraArgs: string;
   scumExtraArgs: string;
+  pzExtraArgs: string;
 }
 
 export type SettingsPatch = Partial<
-  Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'discordStatus' | 'discordShowServer' | 'rustExtraArgs' | 'sevenDaysExtraArgs' | 'scumExtraArgs'>
+  Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'discordStatus' | 'discordShowServer' | 'rustExtraArgs' | 'sevenDaysExtraArgs' | 'scumExtraArgs' | 'pzExtraArgs'>
 >;
 
 /** A Steam friend playing DayZ right now. */
@@ -165,6 +176,8 @@ export interface ServerDetails {
   sevenDays?: SevenDaysDetails | null;
   /** SCUM servers only: play style, official, password, in-game time (from the list). */
   scum?: ScumServerInfo | null;
+  /** Project Zomboid servers only: flags, plus description and mod names from the live query. */
+  pz?: PzDetails | null;
   /** The server's Discord (from the server list), when known. */
   discord?: ServerDiscord | null;
   /** Why this may be a fake server (bots, copied name, test server); empty when nothing stands out. */
@@ -291,6 +304,8 @@ export interface BrowseServer {
   sevenDays?: SevenDaysServerInfo | null;
   /** SCUM servers: play style, official, password, in-game time; null when the list has none. */
   scum?: ScumServerInfo | null;
+  /** Project Zomboid servers: PvP, mods, whitelist, password; null when the list has none. */
+  pz?: PzServerInfo | null;
   /** Why this may be a fake server; empty when nothing stands out. */
   suspect?: string[];
   /** Where the server stands; null when the server list does not know (older service, no IP data). */
