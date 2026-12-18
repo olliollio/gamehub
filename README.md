@@ -59,8 +59,8 @@ GameHub is built around one adapter per game.
 
 1. Register the game in `packages/games/src/registry.ts` (Steam app id, whether the client needs mods).
 2. Put tag/name parsing for its server list in `packages/games/src/<game>.ts` (see `rust.ts`).
-3. API: add a store for it in `apps/api/src/store.ts` (`BaseStore` subclass) and wire it in `apps/api/src/index.ts`. It is served at `/v1/games/<game>/servers`. Rust is prepared and enabled with `GAMES=dayz,rust`.
+3. API: add a store for it in `apps/api/src/store.ts` (`BaseStore` subclass) and wire it in `apps/api/src/index.ts`. It is served at `/v1/games/<game>/servers`. `GAMES` picks the games (default `dayz,rust`).
    Browse filters for Rust (wipe, cycle, team size, gather rate, mode, region) live in `packages/games/src/rust-filter.ts`.
 4. App: add the game to the Rust backend (`apps/desktop/src-tauri/src/lib.rs`, list and query commands). Game-specific calls (`listServers`, `queryServer`, `refreshServer`, `joinServer`) take the game id as their optional last argument.
 
-Rust (the game) has its own browse page (`RustBrowsePage.tsx`) and API support (`GAMES=dayz,rust` for `npm run api`); the app backend does not list it yet.
+Rust (the game) has its own browse page (`RustBrowsePage.tsx`) and backend (`src-tauri/src/rust_game.rs`): the list comes from the GameHub service (`/v1/games/rust/servers`), details over A2S, joining through `steam://connect/<ip>:<port>`.

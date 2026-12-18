@@ -11,7 +11,7 @@ import { DAMAGED_MODS_EVENT, OPEN_REQUEST_EVENT, UPDATE_STATUS_EVENT, type GameH
 const api: GameHubApi = {
   listGames: () => invoke('list_games'),
   listServers: (game) => invoke('list_servers', { game: game ?? 'dayz' }),
-  startPingSweep: () => invoke('start_ping_sweep'),
+  startPingSweep: (game) => invoke('start_ping_sweep', { game: game ?? null }),
   getPings: (since) => invoke('get_pings', { since: since ?? null }),
   getModListUpdates: (since) => invoke('get_mod_list_updates', { since }),
   getPingStatus: () => invoke('get_ping_status'),

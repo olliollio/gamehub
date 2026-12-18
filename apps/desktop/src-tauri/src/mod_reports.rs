@@ -278,6 +278,7 @@ mod tests {
             region: None,
             mods_checked_at: checked,
             mods_outdated: vec![],
+            rust: None,
         }
     }
 

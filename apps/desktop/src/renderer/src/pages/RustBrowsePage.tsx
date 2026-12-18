@@ -19,8 +19,8 @@ import { SortArrows } from '../components/SortHeader';
 import { t } from '../lib/i18n';
 
 /**
- * Rust server browser (prepared, development builds only for now). Same look as the DayZ
- * browser; the filters are Rust's own: wipe, team limit, gather rate, mode and region.
+ * Rust server browser. Same look as the DayZ browser; the filters are Rust's own: wipe,
+ * team limit, gather rate, mode and region.
  */
 
 type SortKey = 'name' | 'wipe' | 'ping' | 'players';
@@ -118,7 +118,7 @@ export function RustBrowsePage() {
     if (!result.ok) return setError(result.error);
     setList(result.value);
     setLoadedAt(Date.now());
-    await api.startPingSweep();
+    await api.startPingSweep('rust');
     await pullPings();
   }, [pullPings]);
 
@@ -189,7 +189,7 @@ export function RustBrowsePage() {
 
   async function join(server: ServerDetails) {
     const result = await api.joinServer({ host: server.host, port: server.port, queryPort: server.queryPort, name: server.name, modIds: [] }, 'rust');
-    setNotice(result.ok ? { tone: 'good', text: 'Steam is starting Rust and connecting to the server.' } : { tone: 'bad', text: result.error });
+    setNotice(result.ok ? { tone: 'good', text: t('Steam is starting Rust and connecting to the server.') } : { tone: 'bad', text: t(result.error) });
   }
 
   const totalPlayers = useMemo(() => (list?.servers ?? []).reduce((sum, s) => sum + s.players, 0), [list]);

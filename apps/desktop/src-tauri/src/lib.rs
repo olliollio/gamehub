@@ -19,6 +19,7 @@ mod mods;
 mod ping;
 mod process;
 mod profiles;
+mod rust_game;
 mod server_list;
 mod settings;
 mod setup;
@@ -82,6 +83,9 @@ struct AppState {
     settings: Mutex<SettingsStore>,
     list: tokio::sync::Mutex<ListClient>,
     last_browse: Mutex<Option<BrowseList>>,
+    /// Rust's list, kept apart so the DayZ list (mods, prefetch, details) stays as it is.
+    rust_list: tokio::sync::Mutex<rust_game::RustListClient>,
+    rust_browse: Mutex<Option<BrowseList>>,
     pings: PingSweeper,
     /// Mod lists read on this PC, shown at once and shared with the service (see mod_reports.rs).
     reports: mod_reports::ModReports,
@@ -280,13 +284,25 @@ fn path_of(p: &Option<String>) -> Option<PathBuf> {
 
 #[tauri::command]
 fn list_games() -> Vec<GameMeta> {
-    vec![GameMeta { id: "dayz", name: "DayZ", steam_app_id: 221100, client_mods: true }]
+    vec![
+        GameMeta { id: "dayz", name: "DayZ", steam_app_id: 221100, client_mods: true },
+        GameMeta { id: "rust", name: "Rust", steam_app_id: 252490, client_mods: false },
+    ]
 }
+
+const ONLY_DAYZ_AND_RUST: &str = "GameHub supports DayZ and Rust.";
 
 #[tauri::command]
 async fn list_servers(app: tauri::AppHandle, state: State<'_, AppState>, game: String) -> Result<ApiResult<BrowseList>, ()> {
+    if game == "rust" {
+        let result = state.rust_list.lock().await.fetch().await;
+        if let Ok(list) = &result {
+            *state.rust_browse.lock().unwrap_or_else(|e| e.into_inner()) = Some(list.clone());
+        }
+        return Ok(result.into());
+    }
     if game != "dayz" {
-        return Ok(Err("Only DayZ is available in the Tauri trial.".to_string()).into());
+        return Ok(Err(ONLY_DAYZ_AND_RUST.to_string()).into());
     }
     let installed = state.join_scan(false).await.ids();
     let mut client = state.list.lock().await;
@@ -422,8 +438,9 @@ fn send_mod_reports(app: tauri::AppHandle) {
 }
 
 #[tauri::command]
-fn start_ping_sweep(state: State<'_, AppState>) {
-    if let Some(list) = state.last_browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+fn start_ping_sweep(state: State<'_, AppState>, game: Option<String>) {
+    let browse = if game.as_deref() == Some("rust") { &state.rust_browse } else { &state.last_browse };
+    if let Some(list) = browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
         state.pings.start(&list.servers);
     }
 }
@@ -582,8 +599,8 @@ struct ServerDetails {
     query_port: u16,
     name: String,
     map: String,
-    players: u8,
-    max_players: u8,
+    players: u32,
+    max_players: u32,
     queue: Option<u32>,
     version: String,
     /// DayZ version of the installed game, when it could be read.
@@ -610,6 +627,9 @@ struct ServerDetails {
     /// Built from the server list and local caches only (`preview_server`): the live query is still on its way.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     preview: bool,
+    /// Rust servers only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rust: Option<rust_game::RustInfo>,
 }
 
 /// Status of each server mod on this PC: missing, outdated (known from the last update check) or installed.
@@ -674,8 +694,8 @@ async fn preview_server(state: State<'_, AppState>, address: String) -> Result<O
         query_port: listed.query_port,
         name: listed.name,
         map: listed.map,
-        players: listed.players.min(u8::MAX as u32) as u8,
-        max_players: listed.max_players.min(u8::MAX as u32) as u8,
+        players: listed.players,
+        max_players: listed.max_players,
         queue: listed.queue,
         version_mismatch: game_version::is_mismatch(Some(&listed.version), client_version.as_deref()),
         client_version,
@@ -694,6 +714,7 @@ async fn preview_server(state: State<'_, AppState>, address: String) -> Result<O
         dlcs,
         server_outdated_mods: listed.mods_outdated,
         preview: true,
+        rust: None,
     }))
 }
 
@@ -723,8 +744,11 @@ fn merge_suspect(listed: &[String], live: Option<&[f32]>, reported: u32) -> Vec<
 
 #[tauri::command]
 async fn query_server(state: State<'_, AppState>, address: String, query_port: Option<u16>, game: Option<String>) -> Result<ApiResult<ServerDetails>, ()> {
+    if game.as_deref() == Some("rust") {
+        return Ok(query_rust_server(&state, &address, query_port).await.into());
+    }
     if game.as_deref().is_some_and(|g| g != "dayz") {
-        return Ok(Err("Only DayZ is available in the Tauri trial.".to_string()).into());
+        return Ok(Err(ONLY_DAYZ_AND_RUST.to_string()).into());
     }
     let Some((host, port)) = parse_address(&address) else {
         return Ok(Err("Enter a server address like 1.2.3.4:2302.".to_string()).into());
@@ -810,8 +834,8 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
         query_port: q.query_port,
         name: q.info.name,
         map: q.info.map,
-        players: q.info.players,
-        max_players: q.info.max_players,
+        players: q.info.players.into(),
+        max_players: q.info.max_players.into(),
         queue: k.queue,
         version_mismatch: game_version::is_mismatch(Some(&q.info.version), client_version.as_deref()),
         client_version,
@@ -829,8 +853,114 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
         dlcs,
         server_outdated_mods,
         preview: false,
+        rust: None,
     })
     .into())
+}
+
+/// `ip[:port]` of a Rust server (Rust's default game port when none is given); public IPv4 only.
+fn parse_rust_address(address: &str) -> Option<(String, u16)> {
+    let t = address.trim();
+    let (host, port) = match t.rsplit_once(':') {
+        Some((h, p)) => (h, p.parse::<u16>().ok().filter(|p| *p > 0)?),
+        None => (t, rust_game::DEFAULT_GAME_PORT),
+    };
+    server_list::is_public_ipv4(host).then(|| (host.to_string(), port))
+}
+
+/// Live details of a Rust server: A2S on its likely query ports, the rest from its Steam tags.
+async fn query_rust_server(state: &AppState, address: &str, query_port: Option<u16>) -> Result<ServerDetails, String> {
+    let (host, port) = parse_rust_address(address).ok_or("Enter a server address like 1.2.3.4:28015.")?;
+    let answer = match rust_game::query(&host, port, query_port, Duration::from_secs(3)).await {
+        Some(a) => a,
+        None => rust_game::query(&host, port, query_port, Duration::from_secs(6))
+            .await
+            .ok_or("The server did not answer. It may be offline, or its query port is blocked.")?,
+    };
+    let key = format!("{host}:{port}");
+    let measured = state.pings.ping_one(&key, &host, answer.query_port).await;
+    let info = answer.info;
+    let tags = answer.tags;
+    Ok(ServerDetails {
+        host,
+        port,
+        query_port: answer.query_port,
+        name: info.name,
+        map: info.map,
+        players: tags.players.unwrap_or(info.players.into()),
+        max_players: tags.max_players.unwrap_or(info.max_players.into()),
+        queue: Some(tags.info.queue).filter(|q| *q > 0),
+        version: info.version,
+        client_version: None,
+        version_mismatch: false,
+        password_protected: info.password_protected,
+        battl_eye: false,
+        perspective: None,
+        game_time: None,
+        mods: Vec::new(),
+        mod_list_incomplete: false,
+        mod_list_unavailable: false,
+        ping_ms: measured.map(u64::from).unwrap_or(answer.ms),
+        discord: None,
+        suspect: Vec::new(),
+        dlcs: Vec::new(),
+        server_outdated_mods: Vec::new(),
+        preview: false,
+        rust: Some(tags.info),
+    })
+}
+
+/// Re-reads one Rust server and updates its row in the cached Rust list.
+async fn refresh_rust_server(state: &AppState, address: &str, query_port: u16) -> Result<server_list::BrowseServer, String> {
+    let (host, port) = parse_rust_address(address).ok_or("Invalid server address.")?;
+    let answer = rust_game::query(&host, port, Some(query_port), Duration::from_secs(3)).await.ok_or("The server did not answer.")?;
+    let tags = answer.tags;
+    let key = format!("{host}:{port}");
+    let server = server_list::BrowseServer {
+        address: key.clone(),
+        host,
+        port,
+        query_port: answer.query_port,
+        name: answer.info.name,
+        map: answer.info.map,
+        players: tags.players.unwrap_or(answer.info.players.into()),
+        max_players: tags.max_players.unwrap_or(answer.info.max_players.into()),
+        queue: Some(tags.info.queue).filter(|q| *q > 0),
+        perspective: None,
+        game_time: None,
+        version: answer.info.version,
+        modded: tags.info.modes.iter().any(|m| m == "modded"),
+        mod_count: None,
+        missing_mods: None,
+        missing_bytes: None,
+        discord: None,
+        mod_ids: None,
+        password_protected: Some(answer.info.password_protected),
+        suspect: Vec::new(),
+        dlcs: Vec::new(),
+        region: None,
+        mods_checked_at: None,
+        mods_outdated: Vec::new(),
+        rust: Some(tags.info),
+    };
+    if let Some(b) = state.rust_browse.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+        for s in b.servers.iter_mut().filter(|s| s.address == key) {
+            *s = server.clone();
+        }
+    }
+    Ok(server)
+}
+
+/// Rust needs no mods from GameHub: Steam starts Rust (or offers to install it) and connects.
+fn join_rust_server(app: &tauri::AppHandle, request: &JoinRequest) -> Result<Launched, String> {
+    // Only public servers go to Steam; the URL is built from checked parts.
+    let (host, port) = parse_rust_address(&format!("{}:{}", request.host, request.port)).ok_or("This server address cannot be joined.")?;
+    app.opener().open_url(format!("steam://connect/{host}:{port}"), None::<&str>).map_err(|e| {
+        log::warn!("[Rust] join: {e}");
+        "Steam could not be started. Is Steam installed?".to_string()
+    })?;
+    log::info!("[Rust] join {host}:{port}");
+    Ok(Launched { launched_mods: 0 })
 }
 
 #[derive(Serialize)]
@@ -892,8 +1022,11 @@ async fn query_servers(servers: Vec<SavedServer>) -> Result<Vec<ServerSummary>, 
 /// Re-queries one server (players, mods) and updates the cached list.
 #[tauri::command]
 async fn refresh_server(state: State<'_, AppState>, address: String, query_port: u16, game: Option<String>) -> Result<ApiResult<server_list::BrowseServer>, ()> {
+    if game.as_deref() == Some("rust") {
+        return Ok(refresh_rust_server(&state, &address, query_port).await.into());
+    }
     if game.as_deref().is_some_and(|g| g != "dayz") {
-        return Ok(Err("Only DayZ is available in the Tauri trial.".to_string()).into());
+        return Ok(Err(ONLY_DAYZ_AND_RUST.to_string()).into());
     }
     let Some((host, port)) = parse_address(&address) else { return Ok(Err("Invalid server address.".to_string()).into()) };
     let Ok(q) = a2s::query_dayz_server(&host, port, Some(query_port), Duration::from_secs(3)).await else {
@@ -944,6 +1077,7 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         mod_ids,
         password_protected: Some(q.info.password_protected),
         mods_checked_at: None,
+        rust: None,
     };
     if let Some(b) = browse.as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -1292,9 +1426,12 @@ impl Drop for LaunchingGuard<'_> {
 const STEAM_NOT_RUNNING_FOR_JOIN: &str = "Steam is not running. Start Steam and sign in, then press Join again. DayZ needs Steam to connect to a server.";
 
 #[tauri::command]
-async fn join_server(state: State<'_, AppState>, request: JoinRequest, game: Option<String>) -> Result<ApiResult<Launched>, ()> {
+async fn join_server(app: tauri::AppHandle, state: State<'_, AppState>, request: JoinRequest, game: Option<String>) -> Result<ApiResult<Launched>, ()> {
+    if game.as_deref() == Some("rust") {
+        return Ok(join_rust_server(&app, &request).into());
+    }
     if game.as_deref().is_some_and(|g| g != "dayz") {
-        return Ok(Err("Only DayZ is available in the Tauri trial.".to_string()).into());
+        return Ok(Err(ONLY_DAYZ_AND_RUST.to_string()).into());
     }
     let s = state.settings().get();
     let Some(dayz_dir) = s.dayz_path.clone() else {
@@ -1750,6 +1887,8 @@ pub fn run() {
                 settings: Mutex::new(store),
                 list: tokio::sync::Mutex::new(ListClient::new()),
                 last_browse: Mutex::new(None),
+                rust_list: tokio::sync::Mutex::new(rust_game::RustListClient::new()),
+                rust_browse: Mutex::new(None),
                 pings: PingSweeper::default(),
                 reports: mod_reports::ModReports::default(),
                 http: reqwest::Client::builder().user_agent(concat!("GameHub/", env!("CARGO_PKG_VERSION"))).build().expect("http client"),

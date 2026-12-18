@@ -7,6 +7,7 @@ export const pl: Dictionary = {
   "Settings": "Ustawienia",
   "Main": "Menu główne",
   "Coming soon": "Wkrótce",
+  "Steam is starting Rust and connecting to the server.": "Steam uruchamia Rust i łączy z serwerem.",
   "GameHub {version} installs when you restart.": "GameHub {version} zainstaluje się po ponownym uruchomieniu.",
   "Update ready": "Aktualizacja gotowa",
   "Updates": "Aktualizacje",

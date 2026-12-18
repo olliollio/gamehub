@@ -99,6 +99,9 @@ pub struct BrowseServer {
     /// Mods this server runs in an older version than the Workshop's (LauncherDB only).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mods_outdated: Vec<String>,
+    /// Rust servers only: wipe, team limit, gather rate, modes and region from the Steam tags.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rust: Option<crate::rust_game::RustInfo>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -180,7 +183,7 @@ pub struct ServerList {
 }
 
 /// Public IPv4 only: the ping sweep must never be pointed at the player's own network.
-fn is_public_ipv4(ip: &str) -> bool {
+pub fn is_public_ipv4(ip: &str) -> bool {
     let Ok(addr) = ip.parse::<Ipv4Addr>() else { return false };
     let [a, b, ..] = addr.octets();
     !(a == 0
@@ -308,6 +311,7 @@ impl ServerList {
                     region: region(&s.region),
                     mods_checked_at: s.mods_checked_at.as_f64().filter(|t| t.is_finite() && *t > 0.0),
                     mods_outdated: outdated_ids(&s.mods_outdated, s.mod_ids.as_ref()),
+                    rust: None,
                 })
             })
             .collect();
