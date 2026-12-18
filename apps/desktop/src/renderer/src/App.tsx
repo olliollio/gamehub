@@ -17,6 +17,8 @@ import { ThemeWelcome } from './components/ThemePicker';
 import { ContextMenuHost } from './components/ContextMenu';
 import { GameBar } from './components/GameBar';
 import { LanguagePicker } from './components/LanguagePicker';
+import { StartScreen } from './components/StartScreen';
+import { getStartGame } from './lib/prefs';
 import { msg, t } from './lib/i18n';
 import { BrowsePage, OPEN_SERVER_EVENT, SHOW_FAVORITES_EVENT } from './pages/BrowsePage';
 import { SHOW_BROWSE_EVENT } from './lib/server-downloads';
@@ -26,6 +28,17 @@ import { ModsPage } from './pages/ModsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 type Page = 'browse' | 'mods' | 'settings';
+
+/**
+ * Game of this session, once picked. Kept outside the component: a language change remounts App,
+ * and the start screen must not ask again then.
+ */
+let sessionGame: GameId | null = null;
+/** The start screen was shown this session (the top bar then skips its logo animation). */
+let askedThisSession = false;
+
+/** The game to open with: picked this session, else the saved start game; null = ask (start screen). */
+const decidedGame = (): GameId | null => sessionGame ?? getStartGame();
 
 const NAV: Array<NavItem<Page>> = [
   // Moves when an item becomes active (Olli, 2026-12-03): Browse turns only its needle half a turn
@@ -39,7 +52,13 @@ export function App() {
   const [page, setPage] = useState<Page>('browse');
   const [settings, setSettings] = useState<Settings | null>(null);
   const [games, setGames] = useState<GameMeta[]>([]);
-  const [game, setGame] = useState<GameId>('dayz');
+  const [game, setGameState] = useState<GameId | null>(decidedGame);
+  /** Games Steam has installed on this PC (start screen); null while loading, empty = unknown. */
+  const [installed, setInstalled] = useState<GameId[] | null>(null);
+  const setGame = (g: GameId) => {
+    sessionGame = g;
+    setGameState(g);
+  };
   /** Rust's and 7 Days to Die's browsers load once first opened and then stay mounted, like DayZ's (filters, chosen server). */
   const [rustOpened, setRustOpened] = useState(false);
   const [sevenDaysOpened, setSevenDaysOpened] = useState(false);
@@ -50,15 +69,17 @@ export function App() {
 
   useEffect(() => {
     void api.listGames().then(setGames);
+    void api.installedGames().then(setInstalled, () => setInstalled([]));
   }, []);
 
   // Game theme follows the selected game (accent, fonts, effects); dark/light is separate (lib/theme.ts).
-  useEffect(() => setGameTheme(game), [game]);
+  useEffect(() => setGameTheme(game ?? 'dayz'), [game]);
 
   useEffect(() => {
     void api.getSettings().then((s) => {
       setSettings(s);
-      if (!s.dayzPath) setPage('settings');
+      // Without a DayZ folder, DayZ opens on Settings (folders). Picked on the start screen: see its onPick below.
+      if (!s.dayzPath && decidedGame() === 'dayz') setPage('settings');
     });
   }, []);
 
@@ -95,7 +116,16 @@ export function App() {
     };
   }, [ready]);
 
-  if (!settings) {
+  // Start screen: only games installed here (all when Steam could not tell, or none of ours is installed).
+  const installedHere = games.filter((g) => installed?.includes(g.id));
+  const offered = installedHere.length > 0 ? installedHere : games;
+  // Only one game installed: nothing to ask, open it (not remembered, so a second game shows the screen again).
+  const onlyOne = game === null && installed !== null && installedHere.length === 1 ? (installedHere[0]?.id ?? null) : null;
+  useEffect(() => {
+    if (onlyOne) setGame(onlyOne);
+  }, [onlyOne]);
+
+  if (!settings || (game === null && (games.length === 0 || installed === null || onlyOne))) {
     return (
       <div className="flex h-full items-center justify-center text-muted">
         <Spinner />
@@ -103,9 +133,27 @@ export function App() {
     );
   }
 
+  if (game === null) {
+    askedThisSession = true;
+    return (
+      <div className="h-full">
+        <StartScreen
+          games={offered}
+          onPick={(g) => {
+            setGame(g);
+            setPage(g === 'dayz' && !settings.dayzPath ? 'settings' : 'browse');
+          }}
+        />
+        <ThemeWelcome />
+        <UpdatePrompt />
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full flex-col">
       <GameBar
+        still={askedThisSession}
         games={games}
         value={game}
         onChange={(g) => {
@@ -150,10 +198,10 @@ export function App() {
         {page === 'settings' && <SettingsPage settings={settings} onSettings={setSettings} onOpenMods={() => setPage('mods')} />}
       </div>
       </div>
-      <DzsaImport onImported={async () => setSettings(await api.getSettings())} onShowServers={() => {
+      {game === 'dayz' && <DzsaImport onImported={async () => setSettings(await api.getSettings())} onShowServers={() => {
           setPage('browse');
           window.dispatchEvent(new Event(SHOW_FAVORITES_EVENT));
-        }} />
+        }} />}
       {/* After DzsaImport so it lies on top: the look is asked first, the DZSA import right after. */}
       <ThemeWelcome />
       <DamagedMods />

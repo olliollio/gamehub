@@ -110,11 +110,27 @@
   }
 }
 
+/* The start screen (StartScreen.tsx) already played the logo animation: the top bar after it shows
+   logo and tiles at once (GameBar `still`). The hover pulse stays. */
+.gh-still .gh-cut,
+.gh-still .gh-markbox,
+.gh-still .gh-ltr,
+.gh-still .gh-tile-in {
+  animation: none;
+}
+
+/* Start screen: question, tiles and the "remember" line fade in one after another while the logo plays. */
+.gh-start-in {
+  animation: gh-tile-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.4s + var(--i, 0) * 120ms);
+}
+
 /* Reduced motion: the finished logo and the tiles at once, no hover pulse. */
 @media (prefers-reduced-motion: reduce) {
   .gh-brand,
   .gh-brand *,
-  .gh-tile-in {
+  .gh-tile-in,
+  .gh-start-in {
     animation-duration: 0.01s !important;
     animation-delay: 0s !important;
   }

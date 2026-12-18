@@ -654,4 +654,10 @@ export const fr: Dictionary = {
   "Easy Anti-Cheat. With EAC on, the game must start with EAC too.": "Easy Anti-Cheat. Si l’EAC est activé, le jeu doit aussi démarrer avec l’EAC.",
   "7 Days to Die needs nothing from GameHub. GameHub hands the address to Steam, which starts the game and connects.": "7 Days to Die n’a besoin de rien de GameHub. GameHub transmet l’adresse à Steam, qui lance le jeu et se connecte.",
   "This server needs mods on your PC. GameHub cannot install them for 7 Days to Die: see the server's website or Discord.": "Ce serveur demande des mods sur ton PC. GameHub ne peut pas les installer pour 7 Days to Die : vois le site ou le Discord du serveur.",
+  "Which game do you play today?": "À quel jeu jouez-vous aujourd'hui ?",
+  "Remember my choice": "Mémoriser mon choix",
+  "Next time GameHub opens this game right away. You can change it in Settings.": "La prochaine fois, GameHub ouvrira directement ce jeu. Vous pouvez le changer dans les Paramètres.",
+  "The game GameHub opens with. \"Ask every time\" shows the game choice at every start.": "Le jeu qu'ouvre GameHub au démarrage. « Demander à chaque fois » affiche le choix du jeu à chaque démarrage.",
+  "Game at start": "Jeu au démarrage",
+  "Ask every time": "Demander à chaque fois",
 };
