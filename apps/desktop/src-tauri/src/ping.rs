@@ -52,6 +52,8 @@ struct State {
     priority: Vec<String>,
     /// While DayZ runs: no sweeps, a running one stops after the packets already out.
     paused: bool,
+    /// Servers of another list (e.g. Rust while the DayZ sweep runs): measured once the running sweep ends.
+    queued: Vec<BrowseServer>,
 }
 
 impl State {
@@ -133,8 +135,15 @@ impl PingSweeper {
     /// Starts a sweep unless one runs or the values are still fresh.
     pub fn start(&self, servers: &[BrowseServer]) {
         {
-            let st = self.lock();
-            if st.running || st.paused {
+            let mut st = self.lock();
+            if st.paused {
+                return;
+            }
+            if st.running {
+                let waiting: Vec<BrowseServer> = servers.iter().filter(|s| !st.pings.contains_key(&s.address)).cloned().collect();
+                if !waiting.is_empty() {
+                    st.queued = waiting;
+                }
                 return;
             }
             let missing = servers.iter().any(|s| !st.pings.contains_key(&s.address));
@@ -155,10 +164,16 @@ impl PingSweeper {
         tauri::async_runtime::spawn(async move {
             let started = Instant::now();
             me.run(targets).await;
-            let mut st = me.lock();
-            st.running = false;
-            st.finished_at = Some(Instant::now());
-            log::info!("[Ping] sweep of {} servers took {} s", st.total, started.elapsed().as_secs());
+            let queued = {
+                let mut st = me.lock();
+                st.running = false;
+                st.finished_at = Some(Instant::now());
+                log::info!("[Ping] sweep of {} servers took {} s", st.total, started.elapsed().as_secs());
+                std::mem::take(&mut st.queued)
+            };
+            if !queued.is_empty() {
+                me.start(&queued);
+            }
         });
     }
 

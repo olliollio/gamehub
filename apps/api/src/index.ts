@@ -20,8 +20,8 @@ const log: Logger = {
 const config = loadConfig();
 const dayz = new ServerStore(config.dataDir, config.retentionMs);
 // DayZ keeps its original snapshot name so existing data survives the upgrade.
-// Further games are prepared but switched off until their desktop adapter exists (GAMES=dayz,rust).
-const enabled = new Set((process.env['GAMES'] ?? 'dayz').split(',').map((g) => g.trim()));
+// GAMES picks the games (default dayz,rust); GAMES=dayz switches Rust off.
+const enabled = new Set((process.env['GAMES'] ?? 'dayz,rust').split(',').map((g) => g.trim()));
 const rust = enabled.has('rust') ? new RustStore(config.dataDir, config.retentionMs, Date.now, 'rust.json') : null;
 const stores: Array<[string, BaseStore<unknown>]> = rust ? [['dayz', dayz], ['rust', rust]] : [['dayz', dayz]];
 

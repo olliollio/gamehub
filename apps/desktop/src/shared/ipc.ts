@@ -293,7 +293,8 @@ export interface GameHubApi {
   listGames(): Promise<GameMeta[]>;
   listServers(game?: GameId): Promise<Result<BrowseList>>;
   /** Starts measuring ping to every server of the last loaded list (no-op while running or fresh). */
-  startPingSweep(): Promise<void>;
+  /** Measures the pings of the last list of that game (DayZ when none is given). */
+  startPingSweep(game?: GameId): Promise<void>;
   /** Ping values; with `since` (a previous `version`) only the ones that changed since then. */
   getPings(since?: number): Promise<PingSnapshot>;
   /** Rows whose mod list this PC read after `since` (a version from the last call, 0 at first). */
