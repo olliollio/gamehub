@@ -6,7 +6,7 @@ DayZ server browser and mod launcher for Windows. Rebuild of the original GameHu
 
 | Path | Purpose |
 | --- | --- |
-| `packages/games` | Game registry (DayZ, Rust prepared), shared server-list types, per-game tag parsers |
+| `packages/games` | Game registry (DayZ, Rust, 7 Days to Die), shared server-list types, per-game tag parsers |
 | `packages/dayz-core` | Steam, Workshop, A2S server query and DayZ logic in TypeScript (used by the server list service) |
 | `apps/desktop` | The Windows app (Tauri): React interface in `src/renderer`, Rust backend in `src-tauri`. See `apps/desktop/README.md` |
 | `apps/api` | Server list service: Steam Web API list of populated servers, A2S crawler for mod lists, gzip JSON API with ETag, release info for the download page |
@@ -58,8 +58,8 @@ npx tsx packages/dayz-core/scripts/local-check.ts
 GameHub is built around one adapter per game.
 
 1. Register the game in `packages/games/src/registry.ts` (Steam app id, whether the client needs mods).
-2. Put tag/name parsing for its server list in `packages/games/src/<game>.ts` (see `rust.ts`).
-3. API: add a store for it in `apps/api/src/store.ts` (`BaseStore` subclass) and wire it in `apps/api/src/index.ts`. It is served at `/v1/games/<game>/servers`. `GAMES` picks the games (default `dayz,rust`).
+2. Put tag/name parsing for its server list in `packages/games/src/<game>.ts` (see `rust.ts`, `sevendays.ts`).
+3. API: add a store for it in `apps/api/src/store.ts` (`BaseStore` subclass) and wire it in `apps/api/src/index.ts`. It is served at `/v1/games/<game>/servers`. `GAMES` picks the games (default `dayz,rust,7dtd`).
    Browse filters for Rust (wipe, cycle, team size, gather rate, mode, region) live in `packages/games/src/rust-filter.ts`.
 4. App: add the game to the Rust backend (`apps/desktop/src-tauri/src/lib.rs`, list and query commands). Game-specific calls (`listServers`, `queryServer`, `refreshServer`, `joinServer`) take the game id as their optional last argument.
 

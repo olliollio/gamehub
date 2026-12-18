@@ -21,6 +21,7 @@ import { msg, t } from './lib/i18n';
 import { BrowsePage, OPEN_SERVER_EVENT, SHOW_FAVORITES_EVENT } from './pages/BrowsePage';
 import { SHOW_BROWSE_EVENT } from './lib/server-downloads';
 import { RustBrowsePage } from './pages/RustBrowsePage';
+import { SevenDaysBrowsePage } from './pages/SevenDaysBrowsePage';
 import { ModsPage } from './pages/ModsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -39,10 +40,12 @@ export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [games, setGames] = useState<GameMeta[]>([]);
   const [game, setGame] = useState<GameId>('dayz');
-  /** Rust's browser loads once it is first opened and then stays mounted, like DayZ's (filters, chosen server). */
+  /** Rust's and 7 Days to Die's browsers load once first opened and then stay mounted, like DayZ's (filters, chosen server). */
   const [rustOpened, setRustOpened] = useState(false);
+  const [sevenDaysOpened, setSevenDaysOpened] = useState(false);
   useEffect(() => {
     if (game === 'rust') setRustOpened(true);
+    if (game === '7dtd') setSevenDaysOpened(true);
   }, [game]);
 
   useEffect(() => {
@@ -136,6 +139,11 @@ export function App() {
         {rustOpened && (
           <div className={page === 'browse' && game === 'rust' ? 'h-full' : 'hidden'}>
             <RustBrowsePage settings={settings} onSettings={setSettings} />
+          </div>
+        )}
+        {sevenDaysOpened && (
+          <div className={page === 'browse' && game === '7dtd' ? 'h-full' : 'hidden'}>
+            <SevenDaysBrowsePage settings={settings} onSettings={setSettings} />
           </div>
         )}
         {page === 'mods' && game === 'dayz' && <ModsPage />}

@@ -185,6 +185,27 @@ describe('multi-game API', () => {
   });
 });
 
+describe('7 Days to Die list', () => {
+  it('serves /v1/games/7dtd/servers with the settings read from the Steam list', async () => {
+    const { SevenDaysStore } = await import('../src/store.js');
+    const dayz = new ServerStore(mkdtempSync(path.join(tmpdir(), 'store-')), 1e9);
+    const sevenDays = new SevenDaysStore(mkdtempSync(path.join(tmpdir(), 'store-')), 1e9, Date.now, '7dtd.json');
+    sevenDays.setRegionLookup(() => 'ru');
+    const gametype = 'PAIDAAwAALKvsAMSA6QBB4ACAzQeAgAAIKQBAAADAgQAiwGkAaQBpAEHAAFBAJSkAxIYKoCAAQcFMhSTHA==';
+    sevenDays.applySteamList([entry('6.6.6.6', 22, { gamePort: 26900, queryPort: 26900, maxPlayers: 42, version: '01.03.50', name: 'VORTEX', keywords: [gametype] })]);
+    const server = createHttpServer({ dayz, '7dtd': sevenDays });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const port = (server.address() as { port: number }).port;
+    try {
+      const body = (await (await fetch(`http://127.0.0.1:${port}/v1/games/7dtd/servers`)).json()) as { game: string; servers: Array<{ version: string; region: string; sevenDays: { day: number; killingMode: number; xp: number } }> };
+      expect(body.game).toBe('7dtd');
+      expect(body.servers[0]).toMatchObject({ version: '3.5', region: 'ru', sevenDays: { day: 148, killingMode: 0, xp: 75 } });
+    } finally {
+      server.close();
+    }
+  });
+});
+
 describe('Discord links', () => {
   it('publishes only confirmed invites that clearly belong to the server', async () => {
     const now = 0;

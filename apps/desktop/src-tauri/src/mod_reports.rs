@@ -279,6 +279,7 @@ mod tests {
             mods_checked_at: checked,
             mods_outdated: vec![],
             rust: None,
+            seven_days: None,
         }
     }
 

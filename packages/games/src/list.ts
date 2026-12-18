@@ -1,5 +1,6 @@
 import type { GameId } from './registry.js';
 import type { RustServerInfo } from './rust.js';
+import type { SevenDaysServerInfo } from './sevendays.js';
 
 /**
  * Server list entry for games without client-side mods. DayZ uses its own richer
@@ -17,6 +18,10 @@ export interface GameServer {
   /** Unix ms when the server last had players. */
   lastPopulated: number;
   rust?: RustServerInfo;
+  /** 7 Days to Die: settings from the Steam list; null when they could not be read. */
+  sevenDays?: SevenDaysServerInfo | null;
+  /** Where the server stands, from its IP (same regions as DayZ's list). */
+  region?: string;
 }
 
 export interface GameServerListResponse {
