@@ -39,6 +39,11 @@ export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [games, setGames] = useState<GameMeta[]>([]);
   const [game, setGame] = useState<GameId>('dayz');
+  /** Rust's browser loads once it is first opened and then stays mounted, like DayZ's (filters, chosen server). */
+  const [rustOpened, setRustOpened] = useState(false);
+  useEffect(() => {
+    if (game === 'rust') setRustOpened(true);
+  }, [game]);
 
   useEffect(() => {
     void api.listGames().then(setGames);
@@ -128,7 +133,11 @@ export function App() {
         <div className={page === 'browse' && game === 'dayz' ? 'h-full' : 'hidden'}>
           <BrowsePage settings={settings} onSettings={setSettings} />
         </div>
-        {page === 'browse' && game === 'rust' && <RustBrowsePage />}
+        {rustOpened && (
+          <div className={page === 'browse' && game === 'rust' ? 'h-full' : 'hidden'}>
+            <RustBrowsePage settings={settings} onSettings={setSettings} />
+          </div>
+        )}
         {page === 'mods' && game === 'dayz' && <ModsPage />}
         {page === 'settings' && <SettingsPage settings={settings} onSettings={setSettings} onOpenMods={() => setPage('mods')} />}
       </div>

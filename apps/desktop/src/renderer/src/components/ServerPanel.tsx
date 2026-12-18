@@ -80,7 +80,7 @@ const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 
 /** Icon buttons in the header (refresh, close): square tile, accent on hover. */
 /** Small icon buttons in the details toolbar. */
 /** Toolbar buttons of the details column: same look as its close button (visible at rest, accent when pointed at). */
-const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-close-hover hover:text-close-text-hover';
+export const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-close-hover hover:text-close-text-hover';
 
 /** Mods of a download that is still running for this server: shown as queued until Steam reports on them. */
 function queuedProgress(ids: string[]): Record<string, DownloadProgress> {

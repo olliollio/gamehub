@@ -32,6 +32,9 @@ export interface Settings {
   emptyWorld: boolean;
   favorites: SavedServer[];
   recent: SavedServer[];
+  /** Rust's favourites and played servers, kept apart from DayZ's. */
+  rustFavorites: SavedServer[];
+  rustRecent: SavedServer[];
   /** Personal notes per server, keyed by `host:port`. */
   notes: Record<string, string>;
   /** Show which Steam friends play DayZ and where (read from Steam on this PC). Off until turned on. */
@@ -337,7 +340,7 @@ export interface GameHubApi {
   takeWhatsNew(): Promise<WhatsNew | null>;
   /** Whether DayZ is running, and whether GameHub started it within the last few minutes. */
   getGameStatus(): Promise<GameStatus>;
-  toggleFavorite(server: SavedServer): Promise<Settings>;
+  toggleFavorite(server: SavedServer, game?: GameId): Promise<Settings>;
   openWorkshopPage(workshopId: string): Promise<void>;
   /** Small Workshop preview images of these mods (id → URL); mods without one are left out. */
   getModPreviews(workshopIds: string[]): Promise<Record<string, string>>;
@@ -386,7 +389,7 @@ export interface GameHubApi {
   /** Saves (or with empty text removes) the personal note for a server. */
   setServerNote(address: string, text: string): Promise<Settings>;
   /** Drops a server from "Recently played" ("host:port"). */
-  removeRecent(address: string): Promise<Settings>;
+  removeRecent(address: string, game?: GameId): Promise<Settings>;
   // --- App updates ---
   getUpdateStatus(): Promise<UpdateStatus>;
   /** Checks the update server now. */

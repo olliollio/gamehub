@@ -537,8 +537,8 @@ async fn pick_folder(app: tauri::AppHandle, title: String) -> Result<Option<Stri
 }
 
 #[tauri::command]
-fn toggle_favorite(state: State<'_, AppState>, server: SavedServer) -> Result<Settings, String> {
-    state.settings().toggle_favorite(server)
+fn toggle_favorite(state: State<'_, AppState>, server: SavedServer, game: Option<String>) -> Result<Settings, String> {
+    state.settings().toggle_favorite(server, game.as_deref() == Some("rust"))
 }
 
 #[tauri::command]
@@ -547,8 +547,8 @@ fn set_server_note(state: State<'_, AppState>, address: String, text: String) ->
 }
 
 #[tauri::command]
-fn remove_recent(state: State<'_, AppState>, address: String) -> Settings {
-    state.settings().remove_recent(&address)
+fn remove_recent(state: State<'_, AppState>, address: String, game: Option<String>) -> Settings {
+    state.settings().remove_recent(&address, game.as_deref() == Some("rust"))
 }
 
 /// Only Steam and Discord pages ever open from GameHub, with ids checked here.
@@ -1428,7 +1428,12 @@ const STEAM_NOT_RUNNING_FOR_JOIN: &str = "Steam is not running. Start Steam and 
 #[tauri::command]
 async fn join_server(app: tauri::AppHandle, state: State<'_, AppState>, request: JoinRequest, game: Option<String>) -> Result<ApiResult<Launched>, ()> {
     if game.as_deref() == Some("rust") {
-        return Ok(join_rust_server(&app, &request).into());
+        let result = join_rust_server(&app, &request);
+        if result.is_ok() {
+            let server = SavedServer { host: request.host.clone(), port: request.port, query_port: request.query_port, name: request.name.clone(), last_joined: None };
+            state.settings().remember_join(server, now_ms() as f64, true);
+        }
+        return Ok(result.into());
     }
     if game.as_deref().is_some_and(|g| g != "dayz") {
         return Ok(Err(ONLY_DAYZ_AND_RUST.to_string()).into());
@@ -1488,7 +1493,7 @@ async fn join_server(app: tauri::AppHandle, state: State<'_, AppState>, request:
     state.launch_started_at.store(now_ms(), Ordering::SeqCst);
     state.set_playing(true);
     let server = SavedServer { host: request.host.clone(), port: request.port, query_port: request.query_port, name: request.name.clone(), last_joined: None };
-    state.settings().remember_join(server, now_ms() as f64);
+    state.settings().remember_join(server, now_ms() as f64, false);
     let address = format!("{}:{}", request.host, request.port);
     let playing = discord::Playing::now(request.name.clone(), share_link(address.clone()));
     let (enabled, show_server) = (s.discord_status, s.discord_show_server);
