@@ -349,8 +349,8 @@ export interface GameHubApi {
   joinServer(request: JoinRequest, game?: GameId): Promise<Result<{ launchedMods: number }>>;
   /** Asks the server once more right before a join: mods or password may have changed since the details opened. */
   checkJoin(host: string, port: number, queryPort: number, modIds: string[]): Promise<JoinCheck>;
-  /** Steam friends playing DayZ, once the player turned friends on. Read locally from Steam. */
-  getFriends(): Promise<FriendsView>;
+  /** Steam friends playing `game` (DayZ when left out), once the player turned friends on. Read locally from Steam. */
+  getFriends(game?: GameId): Promise<FriendsView>;
   /** Server address a `gamehub://connect/…` link asked to open, once; null when there is none. */
   takeOpenRequest(): Promise<string | null>;
   /** Web link to a server that shows as a card in Discord; null for an address that cannot be shared. */
