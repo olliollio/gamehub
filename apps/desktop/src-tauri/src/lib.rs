@@ -485,7 +485,12 @@ fn send_mod_reports(app: tauri::AppHandle) {
 #[tauri::command]
 fn start_ping_sweep(state: State<'_, AppState>, game: Option<String>) {
     if let Some(list) = browse_of(&state, game.as_deref()).lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-        state.pings.start(&list.servers);
+        // SCUM servers do not answer A2S (tested Dec 2026): ICMP alone.
+        if game.as_deref() == Some("scum") {
+            state.pings.start_icmp(&list.servers);
+        } else {
+            state.pings.start(&list.servers);
+        }
     }
 }
 
