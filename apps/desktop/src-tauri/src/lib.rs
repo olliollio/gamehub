@@ -298,11 +298,9 @@ fn list_games() -> Vec<GameMeta> {
         GameMeta { id: "dayz", name: "DayZ", steam_app_id: 221100, client_mods: true },
         GameMeta { id: "rust", name: "Rust", steam_app_id: 252490, client_mods: false },
         GameMeta { id: "7dtd", name: "7 Days to Die", steam_app_id: sevendays::STEAM_APP_ID, client_mods: false },
+        GameMeta { id: "scum", name: "SCUM", steam_app_id: scum::STEAM_APP_ID, client_mods: false },
     ]
-    .into_iter()
-    // SCUM only in development builds until its server list has a source (see scum.rs).
-    .chain(cfg!(debug_assertions).then_some(GameMeta { id: "scum", name: "SCUM", steam_app_id: scum::STEAM_APP_ID, client_mods: false }))
-    .collect()
+    .into()
 }
 
 /// Ids of the games of `list_games` that Steam has installed on this PC (start screen offers only
@@ -1214,7 +1212,7 @@ async fn query_scum_server(state: &AppState, address: &str) -> Result<ServerDeta
         mod_list_incomplete: false,
         mod_list_unavailable: false,
         ping_ms: ping.map(u64::from).unwrap_or(0),
-        discord: None,
+        discord: listed.discord,
         suspect: Vec::new(),
         dlcs: Vec::new(),
         server_outdated_mods: Vec::new(),
@@ -2286,7 +2284,7 @@ pub fn run() {
                 rust_browse: Mutex::new(None),
                 sevendays_list: tokio::sync::Mutex::new(game_list::GameListClient::new("7dtd", "7 Days to Die", sevendays::parse_list)),
                 sevendays_browse: Mutex::new(None),
-                scum_list: tokio::sync::Mutex::new(game_list::GameListClient::new("scum", "SCUM", scum::parse_list)),
+                scum_list: tokio::sync::Mutex::new(game_list::GameListClient::new("scum", "SCUM", scum::parse_list).from_launcherdb()),
                 scum_browse: Mutex::new(None),
                 pings: PingSweeper::default(),
                 reports: mod_reports::ModReports::default(),

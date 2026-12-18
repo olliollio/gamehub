@@ -1,7 +1,9 @@
 /**
  * SCUM servers are not in Steam's server list: the game keeps its own master server. GameHub gets
- * the list from a service (see apps/desktop/src-tauri/src/scum.rs), and this is what it knows
- * about each server besides name, players and version.
+ * the list from LauncherDB (gamehubdb.io), the GameHub service as the fallback (see
+ * apps/desktop/src-tauri/src/scum.rs), and this is what it knows about each server besides name,
+ * players and version. LauncherDB names the play style "pve" / "pvp" / "pvp-pve" (from the server
+ * name, so only for about a quarter of the servers).
  *
  * Read from the SCUM master list (Dec 2026, ~4,900 servers): the play style is a small number,
  * 0 = PvE (the server default), 1 = PvP, 2 = PvPvE; other values are rare and left unnamed.
@@ -15,12 +17,19 @@ export interface ScumServerInfo {
   password: boolean | null;
   /** In-game time "HH:MM". */
   gameTime: string | null;
+  /** Last wipe "YYYY-MM-DD", where the list knows it. */
+  wipeDate?: string | null;
+  /** Loot multiplier the server names (3 = "loot x3"). */
+  loot?: number | null;
+  /** "roleplay", "hardcore", "beginner", "vanilla", "modded". */
+  tags?: string[];
 }
 
 /** The master list's play style number → name; null for values that have no known meaning. */
 export function scumPlaystyle(value: unknown): ScumPlaystyle | null {
   if (typeof value === 'string') {
     const v = value.trim().toLowerCase().replace(/[^a-z]/g, '');
+    if (v === 'pvppve') return 'pvpve';
     return v === 'pve' || v === 'pvp' || v === 'pvpve' ? v : null;
   }
   if (value === 0) return 'pve';

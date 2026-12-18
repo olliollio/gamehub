@@ -76,7 +76,7 @@ export function SettingsPage({ settings, onSettings, tab, onTab, onOpenMods }: P
 
 /** Games this build offers (a game still in the works shows only in development builds). */
 function useOfferedGames(): GameId[] {
-  const [ids, setIds] = useState<GameId[]>(() => GAME_IDS.filter((id) => id !== 'scum'));
+  const [ids, setIds] = useState<GameId[]>(() => [...GAME_IDS]);
   useEffect(() => {
     void api.listGames().then((games) => setIds(games.map((g) => g.id)), () => undefined);
   }, []);

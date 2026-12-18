@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEven
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
 import { BadgeCheck, ClipboardCheck, Copy, Gauge, Info, MapPin, Play, RefreshCw, RotateCcw, SearchX, Skull, Star, StarOff, Tag, Trash2, Users, WifiOff } from 'lucide-react';
 import { DEFAULT_SCUM_FILTER, isDefaultScumFilter, matchesScumFilter, type ScumFilter, type ScumPlaystyle } from '@gamehub/games';
-import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
+import type { BrowseList, BrowseServer, ListSource, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
 import { getPinFilters, setPinFilters } from '../lib/prefs';
@@ -19,13 +19,14 @@ import { showContextMenu } from '../components/ContextMenu';
 import { CopyAddress, NoteField, TOOL_BUTTON } from '../components/ServerPanel';
 import { OfflinePanel } from '../components/OfflinePanel';
 import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
+import { DiscordLogo } from '../components/icons';
 
 /**
  * SCUM server browser, built like the DayZ, Rust and 7 Days to Die ones (Olli, 2026-12-18): search
  * with a filter panel and chips, All / Favorites / Played / Friends tabs, a details column that
  * slides in. SCUM servers are not in Steam's list and do not answer A2S, so everything comes from
- * the list (play style, official, password, in-game time); wipes are read from server names, as in
- * DayZ. SCUM cannot be told to join a server from outside: Join starts SCUM and copies the address
+ * the list (LauncherDB: official, in-game time, region; play style, wipe date, loot and tags where
+ * the server name says so); other wipes are read from server names, as in DayZ. SCUM cannot be told to join a server from outside: Join starts SCUM and copies the address
  * for the player to paste under "Multiplay".
  */
 
@@ -78,6 +79,23 @@ const PLAYSTYLE_HELP: Record<ScumPlaystyle, string> = {
 };
 const TIME_HELP = msg('Time of day in the game world');
 const NO_PING = msg('No answer to the ping. The server may be offline, or it does not answer pings.');
+
+/** Tags of the list shown as badges in the details. */
+const TAG_LABELS: Record<string, string> = {
+  roleplay: msg('Roleplay'),
+  hardcore: msg('Hardcore'),
+  beginner: msg('Beginner-friendly'),
+  vanilla: msg('Vanilla'),
+  modded: msg('Modded'),
+};
+
+/** "2026-11-29" from the list → a wipe at local midnight of that day. */
+function listedWipe(date: string | null | undefined): WipeInfo | null {
+  const m = date?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const at = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+  return Number.isFinite(at) && at <= Date.now() + 86_400_000 ? { kind: 'date', at } : null;
+}
 
 const playstyleShort = (p: ScumPlaystyle | null | undefined) => (p ? t(PLAYSTYLE_SHORT[p]) : null);
 
@@ -226,11 +244,11 @@ export function ScumBrowsePage({ settings, onSettings }: { settings: Settings; o
     for (const s of list?.servers ?? []) if (s.region) counts.set(s.region, (counts.get(s.region) ?? 0) + 1);
     return counts;
   }, [list]);
-  /** Wipe hints in server names ("WIPE 10/30"), as in DayZ. */
+  /** Wipe date from the list, else the hint in the server name ("WIPE 10/30"), as in DayZ. */
   const wipes = useMemo(() => {
     const out = new Map<string, WipeInfo>();
     for (const s of list?.servers ?? []) {
-      const w = parseWipe(s.name);
+      const w = listedWipe(s.scum?.wipeDate) ?? parseWipe(s.name);
       if (w) out.set(s.address, w);
     }
     return out;
@@ -493,8 +511,8 @@ export function ScumBrowsePage({ settings, onSettings }: { settings: Settings; o
             ...REGIONS.filter((r) => regionCounts.has(r.id)).map((r) => ({ value: r.id, label: t(r.label), meta: (regionCounts.get(r.id) ?? 0).toLocaleString(locale()) })),
           ]}
           footer={
-            <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit('gamehub')}>
-              {ipDataCredit('gamehub')}
+            <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit(list?.source ?? 'gamehub')}>
+              {ipDataCredit(list?.source)}
             </button>
           }
         />
@@ -688,6 +706,7 @@ export function ScumBrowsePage({ settings, onSettings }: { settings: Settings; o
                     friends={friendsOn.get(key(selected))}
                     region={listedRow?.region}
                     wipe={listedRow ? wipes.get(listedRow.address) : undefined}
+                    listSource={list?.source}
                     onClose={() => {
                       setEnterFrom(undefined);
                       wanted.current = null;
@@ -940,9 +959,11 @@ function ScumPanel({
   onClose,
   region,
   wipe,
+  listSource,
 }: {
   region: string | null | undefined;
   wipe: WipeInfo | undefined;
+  listSource: ListSource | undefined;
   server: ServerDetails;
   isFavorite: boolean;
   onToggleFavorite: () => void;
@@ -996,7 +1017,8 @@ function ScumPanel({
     [t('Play style'), r?.playstyle ? t(PLAYSTYLE_SHORT[r.playstyle]) : unknown, r?.playstyle ? t(PLAYSTYLE_HELP[r.playstyle]) : undefined],
     [t('Server type'), r?.official == null ? unknown : r.official ? t('Official server') : t('Community server')],
     [t('Time'), r?.gameTime ?? unknown, t(TIME_HELP)],
-    ...(wipe ? [[t('Wipe'), wipeLabel(wipe), t('Going by the server name')] as [string, ReactNode, string]] : []),
+    ...(wipe ? [[t('Wipe'), wipeLabel(wipe), r?.wipeDate ? t('Wipe date from the server list') : t('Going by the server name')] as [string, ReactNode, string]] : []),
+    ...(r?.loot ? [[t('Loot'), `×${r.loot.toLocaleString(locale())}`, t('Loot multiplier, going by the server name (×1 = normal)')] as [string, ReactNode, string]] : []),
     [t('Password'), server.passwordProtected ? t('Yes') : r?.password === false ? t('No') : unknown],
     [t('Version'), server.version || unknown],
   ];
@@ -1042,10 +1064,11 @@ function ScumPanel({
                   {friends.length === 1 ? friends[0] : t('{n} friends', { n: friends.length })}
                 </Badge>
               ) : null}
-              {region && <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit('gamehub')}`}>{regionLabel(region)}</Badge>}
+              {region && <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit(listSource)}`}>{regionLabel(region)}</Badge>}
               {r?.official && <Badge tone="accent">{t('Official')}</Badge>}
               {r?.playstyle && <Badge tone={r.playstyle === 'pve' ? 'good' : 'warn'}>{playstyleShort(r.playstyle)}</Badge>}
               {isFreshWipe(wipe ?? null) && <Badge tone="accent">{t('Fresh wipe')}</Badge>}
+              {r?.tags?.map((tag) => TAG_LABELS[tag] && <Badge key={tag}>{t(TAG_LABELS[tag])}</Badge>)}
               {server.passwordProtected && <Badge tone="warn">{t('Password')}</Badge>}
             </div>
           </div>
@@ -1076,10 +1099,24 @@ function ScumPanel({
         {server.passwordProtected && <p className="text-xs text-muted">{t('This server needs a password. SCUM asks for it when you join.')}</p>}
         {unreachable && !updating && <Notice tone="warn">{t(unreachable)}</Notice>}
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
-        <Button variant="primary" className="w-full whitespace-nowrap" disabled={joining} onClick={() => void join()}>
-          {joining ? <Spinner /> : <Play className="size-4" aria-hidden />}
-          {t('Join server')}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="primary" className="flex-1 whitespace-nowrap" disabled={joining} onClick={() => void join()}>
+            {joining ? <Spinner /> : <Play className="size-4" aria-hidden />}
+            {t('Join server')}
+          </Button>
+          {/* The server's Discord, right of Join, as for DayZ. */}
+          {server.discord && (
+            <button
+              type="button"
+              onClick={() => api.openDiscordInvite(server.discord!.code)}
+              title={`Discord${server.discord.name ? `: ${server.discord.name}` : ''} (discord.gg/${server.discord.code})`}
+              aria-label={server.discord.name ? t("Open the server's Discord, {name}", { name: server.discord.name }) : t("Open the server's Discord")}
+              className="flex size-9 shrink-0 items-center justify-center rounded-md bg-discord text-discord-ink transition hover:brightness-110"
+            >
+              <DiscordLogo className="size-5" aria-hidden />
+            </button>
+          )}
+        </div>
       </footer>
     </Card>
   );

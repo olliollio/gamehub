@@ -719,4 +719,7 @@ export const cs: Dictionary = {
   "SCUM cannot be told to join a server from outside the game. Join starts SCUM and copies the address: paste it under Multiplay.": "SCUM neumí připojit k serveru zvenčí hry. Připojit spustí SCUM a zkopíruje adresu: vložte ji v Multiplay.",
   "This server needs a password. SCUM asks for it when you join.": "Tento server vyžaduje heslo. SCUM se na něj zeptá při připojení.",
   "Added when GameHub starts SCUM through Steam, e.g. -windowed for a window. If SCUM is already running, GameHub only copies the address.": "Přidá se, když GameHub spouští SCUM přes Steam, např. -windowed pro okno. Když SCUM už běží, GameHub jen zkopíruje adresu.",
+  "Beginner-friendly": "Pro začátečníky",
+  "Wipe date from the server list": "Datum wipu ze seznamu serverů",
+  "Loot multiplier, going by the server name (×1 = normal)": "Násobič lootu podle názvu serveru (×1 = normální)",
 };
