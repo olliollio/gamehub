@@ -17,6 +17,7 @@ import { FriendsMark, FriendsNote } from './BrowsePage';
 import { showContextMenu } from '../components/ContextMenu';
 import { CopyAddress, NoteField, TOOL_BUTTON } from '../components/ServerPanel';
 import { OfflinePanel } from '../components/OfflinePanel';
+import { RustMapPicture } from '../components/RustMap';
 
 /**
  * Rust server browser, built like the DayZ one (Olli, 2026-12-18): search with a filter panel and
@@ -1023,6 +1024,8 @@ function RustPanel({
     [t('Team size'), teamName(r?.teamLimit) ?? t('unknown')],
     [t('Gather rate'), r?.gatherRate ? `${r.gatherRate}x` : t('unknown'), t(GATHER_RATE_HELP)],
     [t('Map'), server.map || t('unknown')],
+    ...(r?.world?.size ? ([[t('Map size'), `${r.world.size.toLocaleString(locale())} m`]] as Array<[string, ReactNode]>) : []),
+    ...(r?.world?.seed && !r.world.custom ? ([[t('Seed'), String(r.world.seed)]] as Array<[string, ReactNode]>) : []),
     [t('Version'), server.version || t('unknown')],
   ];
 
@@ -1080,6 +1083,7 @@ function RustPanel({
             </div>
           </div>
         </header>
+        <RustMapPicture world={r?.world} />
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2.5 p-5 text-sm">
           {facts.map(([name, value, help]) => (
             <div key={name} className="contents">

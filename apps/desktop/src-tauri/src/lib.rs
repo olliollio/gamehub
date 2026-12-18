@@ -37,6 +37,7 @@ mod workshop_local;
 
 use ping::{PingSnapshot, PingStatus, PingSweeper};
 use serde::Serialize;
+use serde_json::Value;
 use server_list::{BrowseList, ListClient};
 use settings::{SavedServer, Settings, SettingsPatch, SettingsStore};
 use std::collections::{HashMap, HashSet};
@@ -670,6 +671,57 @@ fn open_discord_invite(app: tauri::AppHandle, code: String) {
     }
 }
 
+/// Preview of a procedural Rust map (size + seed) from RustMaps.com, through the GameHub service,
+/// which holds the RustMaps key. Asks the public service too when the one in use has no previews
+/// (the local development API without a key). None when no service answered.
+#[tauri::command]
+async fn get_rust_map(size: u32, seed: u32) -> Option<Value> {
+    static HTTP: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+    let http = HTTP.get_or_init(|| {
+        reqwest::Client::builder().timeout(Duration::from_secs(12)).user_agent(concat!("GameHub/", env!("CARGO_PKG_VERSION"))).build().expect("http client")
+    });
+    let ask = |base: String| async move {
+        let res = http.get(format!("{base}/v1/games/rust/map?size={size}&seed={seed}")).send().await.ok()?;
+        if !res.status().is_success() {
+            return None;
+        }
+        rust_map_answer(&res.json::<Value>().await.ok()?)
+    };
+    let public = server_list::share_base_url();
+    let base = server_list::api_base_url();
+    let first = match base.clone() {
+        Some(b) => ask(b).await,
+        None => None,
+    };
+    let usable = |v: &Option<Value>| v.as_ref().is_some_and(|v| v["state"] != "unavailable");
+    if usable(&first) || base.as_deref() == Some(public.as_str()) {
+        return first;
+    }
+    ask(public).await.or(first)
+}
+
+/// The service's answer, checked: a state, and for a ready map RustMaps https links only.
+fn rust_map_answer(v: &Value) -> Option<Value> {
+    let link = |k: &str| v.get(k).and_then(Value::as_str).and_then(rust_game::https_url).filter(|u| is_rustmaps_url(u));
+    match v.get("state")?.as_str()? {
+        "ready" => Some(serde_json::json!({ "state": "ready", "imageUrl": link("imageUrl")?, "thumbnailUrl": link("thumbnailUrl"), "pageUrl": link("pageUrl") })),
+        s @ ("generating" | "unavailable") => Some(serde_json::json!({ "state": s })),
+        _ => None,
+    }
+}
+
+fn is_rustmaps_url(url: &str) -> bool {
+    reqwest::Url::parse(url).ok().and_then(|u| u.host_str().map(|h| h == "rustmaps.com" || h.ends_with(".rustmaps.com"))).unwrap_or(false)
+}
+
+/// Opens a map's page on RustMaps.com (monuments, zoom) in the browser.
+#[tauri::command]
+fn open_rust_map(app: tauri::AppHandle, url: String) {
+    if let Some(u) = rust_game::https_url(&url).filter(|u| is_rustmaps_url(u)) {
+        let _ = app.opener().open_url(u, None::<&str>);
+    }
+}
+
 /// Credits for the IP data behind server regions (their licences ask for a link).
 #[tauri::command]
 fn open_ip_data_credit(app: tauri::AppHandle, source: String) {
@@ -998,9 +1050,15 @@ async fn query_rust_server(state: &AppState, address: &str, query_port: Option<u
             .ok_or("The server did not answer. It may be offline, or its query port is blocked.")?,
     };
     let key = format!("{host}:{port}");
-    let measured = state.pings.ping_one(&key, &host, answer.query_port).await;
+    // The map (seed, size, picture) is in the A2S rules: read beside the ping, never fatal.
+    let rules = async {
+        let addr = a2s::resolve(&host, answer.query_port).await.ok()?;
+        a2s::request(addr, a2s::A2S_RULES, Duration::from_secs(2)).await.ok().and_then(|raw| a2s::parse_rules(&raw).ok())
+    };
+    let (measured, rules) = tokio::join!(state.pings.ping_one(&key, &host, answer.query_port), rules);
     let info = answer.info;
-    let tags = answer.tags;
+    let mut tags = answer.tags;
+    tags.info.world = rules.and_then(|r| rust_game::world_from_rules(&r, &info.map));
     Ok(ServerDetails {
         host,
         port,
@@ -2532,6 +2590,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             list_games,
             installed_games,
+            get_rust_map,
+            open_rust_map,
             get_players_online,
             list_servers,
             get_mod_list_updates,

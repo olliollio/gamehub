@@ -35,6 +35,48 @@ pub struct RustInfo {
     pub modes: Vec<String>,
     pub region: Option<String>,
     pub queue: u32,
+    /// The map, from the server's A2S rules: only in live details, not in the list.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub world: Option<RustWorld>,
+}
+
+/// The map a Rust server runs, as its A2S rules tell (`world.seed`, `world.size`, `world.levelurl`,
+/// `map_image_url`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RustWorld {
+    pub seed: Option<u32>,
+    /// Edge length in metres.
+    pub size: Option<u32>,
+    /// A custom map: the server loads a .map file instead of generating the map from size + seed,
+    /// so size + seed say nothing about how it looks.
+    pub custom: bool,
+    /// Picture of the map the server links itself; https only.
+    pub image_url: Option<String>,
+}
+
+/// An https link of reasonable length, or None.
+pub fn https_url(raw: &str) -> Option<String> {
+    let t = raw.trim();
+    if t.len() > 500 || t.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return None;
+    }
+    let url = reqwest::Url::parse(t).ok()?;
+    (url.scheme() == "https" && url.host_str().is_some_and(|h| h.contains('.')) && url.username().is_empty() && url.password().is_none()).then(|| url.to_string())
+}
+
+/// Reads the map from a Rust server's A2S rules; None when the rules say nothing about it.
+pub fn world_from_rules(rules: &[(Vec<u8>, Vec<u8>)], map_name: &str) -> Option<RustWorld> {
+    let get = |key: &str| rules.iter().find(|(k, _)| k.as_slice() == key.as_bytes()).map(|(_, v)| String::from_utf8_lossy(v).trim().to_string()).filter(|v| !v.is_empty());
+    let seed = get("world.seed").and_then(|v| v.parse::<u32>().ok()).filter(|n| *n > 0);
+    let size = get("world.size").and_then(|v| v.parse::<u32>().ok()).filter(|n| (500..=10_000).contains(n));
+    let level_url = get("world.levelurl").or_else(|| get("levelurl")).or_else(|| get("level_url"));
+    let image_url = get("map_image_url").and_then(|v| https_url(&v));
+    if seed.is_none() && size.is_none() && level_url.is_none() && image_url.is_none() {
+        return None;
+    }
+    let procedural = map_name.trim().eq_ignore_ascii_case("procedural map");
+    Some(RustWorld { seed, size, custom: level_url.is_some() || !procedural, image_url })
 }
 
 /// Tags read live from the server: the info above plus the real player numbers (A2S counts
@@ -192,6 +234,7 @@ fn info_from_value(v: &Value) -> Option<RustInfo> {
             .unwrap_or_default(),
         region: o.get("region").and_then(Value::as_str).filter(|r| r.len() == 2 && r.bytes().all(|b| b.is_ascii_uppercase())).map(String::from),
         queue: num("queue").filter(|n| (0.0..=10_000.0).contains(n)).map_or(0, |n| n as u32),
+        world: None,
     })
 }
 
@@ -348,6 +391,43 @@ mod tests {
         assert_eq!(r.modes, vec!["modded"]);
         assert_eq!(r.team_limit, Some(3));
         assert!(parse_list(&json!({"game":"dayz","servers":[]})).is_err());
+    }
+
+    fn rules(pairs: &[(&str, &str)]) -> Vec<(Vec<u8>, Vec<u8>)> {
+        pairs.iter().map(|(k, v)| (k.as_bytes().to_vec(), v.as_bytes().to_vec())).collect()
+    }
+
+    #[test]
+    fn reads_the_map_from_rules() {
+        let procedural = rules(&[("world.seed", "259149771"), ("world.size", "4850"), ("fps", "60")]);
+        assert_eq!(
+            world_from_rules(&procedural, "Procedural Map"),
+            Some(RustWorld { seed: Some(259_149_771), size: Some(4850), custom: false, image_url: None })
+        );
+        // a .map file: custom, whatever the map name says
+        let custom = rules(&[
+            ("world.seed", "1337"),
+            ("world.size", "4500"),
+            ("world.levelurl", "https://maps.rustmaps.com/291/x/map.map"),
+            ("map_image_url", "https://cdn.example.com/maps/eu-main.jpg"),
+        ]);
+        let w = world_from_rules(&custom, "Procedural Map").unwrap();
+        assert!(w.custom);
+        assert_eq!(w.image_url.as_deref(), Some("https://cdn.example.com/maps/eu-main.jpg"));
+        // another map name is a custom map too; bad links and sizes are dropped
+        let odd = rules(&[("world.seed", "1337"), ("world.size", "450"), ("map_image_url", "http://x.example/a.jpg")]);
+        assert_eq!(world_from_rules(&odd, "Moose Maps"), Some(RustWorld { seed: Some(1337), size: None, custom: true, image_url: None }));
+        assert_eq!(world_from_rules(&rules(&[("fps", "60")]), "Procedural Map"), None);
+    }
+
+    #[test]
+    fn accepts_only_https_links() {
+        assert_eq!(https_url(" https://a.example/x.jpg ").as_deref(), Some("https://a.example/x.jpg"));
+        assert_eq!(https_url("http://a.example/x.jpg"), None);
+        assert_eq!(https_url("javascript:alert(1)"), None);
+        assert_eq!(https_url("https://user:pw@a.example/x.jpg"), None);
+        assert_eq!(https_url("https://localhost/x.jpg"), None);
+        assert_eq!(https_url(&format!("https://a.example/{}", "x".repeat(600))), None);
     }
 
     #[test]

@@ -23,7 +23,26 @@ export interface RustServerInfo {
   region: string | null;
   /** Players in the queue (`qp` tag). */
   queue: number;
+  /** The map, from the server's A2S rules: only in the app's live details, never in the list. */
+  world?: RustWorld;
 }
+
+/** A Rust server's map (A2S rules `world.seed`, `world.size`, `world.levelurl`, `map_image_url`). */
+export interface RustWorld {
+  seed: number | null;
+  /** Edge length in metres. */
+  size: number | null;
+  /** Loaded from a .map file: size + seed say nothing about how it looks. */
+  custom: boolean;
+  /** Picture of the map the server links itself (https). */
+  imageUrl: string | null;
+}
+
+/** Preview of a procedural map from RustMaps.com, through the GameHub service. */
+export type RustMapPreview =
+  | { state: 'ready'; imageUrl: string; thumbnailUrl: string | null; pageUrl: string | null }
+  | { state: 'generating' }
+  | { state: 'unavailable' };
 
 const CARET: Record<string, WipeCycle | RustMode> = {
   m: 'monthly',

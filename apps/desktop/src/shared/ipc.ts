@@ -1,4 +1,4 @@
-import type { GameId, GameMeta, PzServerInfo, RustServerInfo, ScumServerInfo, SevenDaysServerInfo } from '@gamehub/games';
+import type { GameId, GameMeta, PzServerInfo, RustMapPreview, RustServerInfo, ScumServerInfo, SevenDaysServerInfo } from '@gamehub/games';
 
 export type { GameId, GameMeta } from '@gamehub/games';
 
@@ -432,6 +432,10 @@ export interface GameHubApi {
   openDlcStorePage(dlc: string): Promise<void>;
   /** Opens the website of the IP data behind server regions (IPinfo for LauncherDB lists, else DB-IP). */
   openIpDataCredit(source: ListSource): Promise<void>;
+  /** Picture of a procedural Rust map (size + seed) from RustMaps.com; null when the service is not reached. */
+  getRustMap(size: number, seed: number): Promise<RustMapPreview | null>;
+  /** Opens a map's page on RustMaps.com in the browser. */
+  openRustMap(url: string): Promise<void>;
   // --- DayZ mod manager ---
   /** Every installed or subscribed mod with update, download and usage state. */
   getModOverview(): Promise<ModOverview>;
@@ -550,6 +554,8 @@ export const API_METHODS = [
   'openDiscordInvite',
   'openDlcStorePage',
   'openIpDataCredit',
+  'getRustMap',
+  'openRustMap',
   'getModOverview',
   'getDownloadQueue',
   'controlDownloads',

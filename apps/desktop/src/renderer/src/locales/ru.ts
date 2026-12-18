@@ -747,4 +747,12 @@ export const ru: Dictionary = {
   "Project Zomboid downloads the server's mods itself. GameHub hands the address to Steam, which starts the game and connects.": "Project Zomboid сам скачивает моды сервера. GameHub передаёт адрес в Steam, который запускает игру и подключается.",
   "Whitelist server: you need an account from the server team (usually through their Discord) before you can get in.": "Сервер с вайтлистом: нужен аккаунт от команды сервера (обычно через их Discord), чтобы зайти.",
   "Added when GameHub starts Project Zomboid through Steam, e.g. -safemode for weaker graphics cards. +connect and +password are set by GameHub and ignored here.": "Добавляется, когда GameHub запускает Project Zomboid через Steam, напр. -safemode для слабых видеокарт. +connect и +password задаёт GameHub, здесь они игнорируются.",
+  "Map size": "Размер карты",
+  "Seed": "Сид",
+  "RustMaps.com is drawing this map. It shows up here in a minute or two.": "RustMaps.com рисует эту карту. Она появится здесь через минуту-две.",
+  "Show larger": "Увеличить",
+  "Show the map larger": "Увеличить карту",
+  "Picture from the server": "Изображение от сервера",
+  "Map from RustMaps.com": "Карта с RustMaps.com",
+  "Open on RustMaps": "Открыть на RustMaps",
 };

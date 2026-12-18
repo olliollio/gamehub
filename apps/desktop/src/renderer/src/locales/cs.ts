@@ -747,4 +747,12 @@ export const cs: Dictionary = {
   "Project Zomboid downloads the server's mods itself. GameHub hands the address to Steam, which starts the game and connects.": "Project Zomboid si mody serveru stáhne sám. GameHub předá adresu Steamu, který spustí hru a připojí se.",
   "Whitelist server: you need an account from the server team (usually through their Discord) before you can get in.": "Server s whitelistem: potřebuješ účet od týmu serveru (obvykle přes jejich Discord), než se dostaneš dovnitř.",
   "Added when GameHub starts Project Zomboid through Steam, e.g. -safemode for weaker graphics cards. +connect and +password are set by GameHub and ignored here.": "Přidá se, když GameHub spouští Project Zomboid přes Steam, např. -safemode pro slabší grafické karty. +connect a +password nastavuje GameHub, zde se ignorují.",
+  "Map size": "Velikost mapy",
+  "Seed": "Seed",
+  "RustMaps.com is drawing this map. It shows up here in a minute or two.": "RustMaps.com tuto mapu právě kreslí. Objeví se tu za minutu či dvě.",
+  "Show larger": "Zvětšit",
+  "Show the map larger": "Zvětšit mapu",
+  "Picture from the server": "Obrázek ze serveru",
+  "Map from RustMaps.com": "Mapa z RustMaps.com",
+  "Open on RustMaps": "Otevřít na RustMaps",
 };
