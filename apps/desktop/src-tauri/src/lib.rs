@@ -955,7 +955,11 @@ async fn refresh_rust_server(state: &AppState, address: &str, query_port: u16) -
 fn join_rust_server(app: &tauri::AppHandle, request: &JoinRequest) -> Result<Launched, String> {
     // Only public servers go to Steam; the URL is built from checked parts.
     let (host, port) = parse_rust_address(&format!("{}:{}", request.host, request.port)).ok_or("This server address cannot be joined.")?;
-    app.opener().open_url(format!("steam://connect/{host}:{port}"), None::<&str>).map_err(|e| {
+    // `steam://connect` makes Steam query the server first, and Rust servers
+    // answer with an app id Steam rejects ("app id specified by server is
+    // invalid"). Starting Rust with `+connect` skips that check.
+    let url = format!("steam://run/{}//+connect%20{host}:{port}", rust_game::STEAM_APP_ID);
+    app.opener().open_url(url, None::<&str>).map_err(|e| {
         log::warn!("[Rust] join: {e}");
         "Steam could not be started. Is Steam installed?".to_string()
     })?;
