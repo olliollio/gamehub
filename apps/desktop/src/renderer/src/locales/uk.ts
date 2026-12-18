@@ -722,4 +722,5 @@ export const uk: Dictionary = {
   "Beginner-friendly": "Для новачків",
   "Wipe date from the server list": "Дата вайпу зі списку серверів",
   "Loot multiplier, going by the server name (×1 = normal)": "Множник луту за назвою сервера (×1 = звичайний)",
+  "{n} online": "{n} онлайн",
 };

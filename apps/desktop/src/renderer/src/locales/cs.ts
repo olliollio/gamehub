@@ -722,4 +722,5 @@ export const cs: Dictionary = {
   "Beginner-friendly": "Pro začátečníky",
   "Wipe date from the server list": "Datum wipu ze seznamu serverů",
   "Loot multiplier, going by the server name (×1 = normal)": "Násobič lootu podle názvu serveru (×1 = normální)",
+  "{n} online": "{n} online",
 };

@@ -51,6 +51,11 @@
   /* Dimming layer behind dialogs and drawers, used with opacity (bg-scrim/40) */
   --color-scrim: #000000;
   /* Sidebar navigation. A theme can restyle the menu by overriding only these. */
+  /* Game tiles in the top bar (GameBar.tsx): names of the other games a bit brighter than muted, the active tile
+     glows in its accent, a pointed-at tile lifts with a soft shadow. */
+  --color-tile-text: color-mix(in srgb, var(--color-ink) 82%, var(--color-muted));
+  --shadow-tile-glow: 0 0 22px -4px color-mix(in srgb, var(--color-accent) 55%, transparent);
+  --shadow-tile-lift: 0 8px 18px -10px rgb(0 0 0 / 0.8);
   --color-nav-indicator: var(--color-panel-2); /* gliding pill behind the active item */
   --color-nav-indicator-line: var(--color-box-line); /* thin edge of that pill */
   --color-nav-text: var(--color-muted);
@@ -137,6 +142,8 @@
   --color-scrim: #1c1e18;
   --shadow-dropdown: 0 18px 40px -12px rgb(28 30 24 / 0.25), 0 4px 12px -4px rgb(28 30 24 / 0.12);
   --shadow-overlay: -10px 0 24px -12px rgb(28 30 24 / 0.16);
+  --shadow-tile-glow: 0 0 18px -4px color-mix(in srgb, var(--color-accent) 45%, transparent);
+  --shadow-tile-lift: 0 8px 16px -10px rgb(28 30 24 / 0.35);
 }
 
 /*

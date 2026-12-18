@@ -722,4 +722,5 @@ export const ptBR: Dictionary = {
   "Beginner-friendly": "Para iniciantes",
   "Wipe date from the server list": "Data do wipe pela lista de servidores",
   "Loot multiplier, going by the server name (×1 = normal)": "Multiplicador de loot pelo nome do servidor (×1 = normal)",
+  "{n} online": "{n} online",
 };

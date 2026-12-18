@@ -353,6 +353,8 @@ export interface GameHubApi {
   listGames(): Promise<GameMeta[]>;
   /** Games Steam has installed on this PC; empty when Steam was not found (then nothing is known). */
   installedGames(): Promise<GameId[]>;
+  /** Players online right now per game id (LauncherDB stats, top bar); empty when unknown or while a game runs. */
+  getPlayersOnline(): Promise<Partial<Record<GameId, number>>>;
   listServers(game?: GameId): Promise<Result<BrowseList>>;
   /** Starts measuring ping to every server of the last loaded list (no-op while running or fresh). */
   /** Measures the pings of the last list of that game (DayZ when none is given). */
@@ -494,6 +496,7 @@ export const UPDATE_STATUS_EVENT = 'gamehub:update-status';
 export const API_METHODS = [
   'listGames',
   'installedGames',
+  'getPlayersOnline',
   'listServers',
   'startPingSweep',
   'getPings',
