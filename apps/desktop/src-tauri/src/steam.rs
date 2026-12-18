@@ -96,6 +96,11 @@ pub fn find_dayz_path(steam: Option<&Path>) -> Option<PathBuf> {
     declared.into_iter().chain(rest).map(|l| l.path.join("steamapps").join("common").join("DayZ")).find(|p| p.exists())
 }
 
+/// Steam has this app installed in one of its libraries: it keeps an `appmanifest_<id>.acf` for every installed game.
+pub fn is_app_installed(steam: &Path, app_id: u32) -> bool {
+    libraries(steam).iter().any(|l| l.path.join("steamapps").join(format!("appmanifest_{app_id}.acf")).is_file())
+}
+
 /// Local DayZ build id from `appmanifest_221100.acf`.
 pub fn local_dayz_build(steam: Option<&Path>) -> Option<String> {
     for lib in library_paths(steam) {

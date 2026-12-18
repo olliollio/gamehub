@@ -296,6 +296,22 @@ fn list_games() -> Vec<GameMeta> {
     ]
 }
 
+/// Ids of the games of `list_games` that Steam has installed on this PC (start screen offers only
+/// those). Empty when Steam cannot be found: then nothing can be told and every game is offered.
+#[tauri::command]
+fn installed_games(state: State<'_, AppState>) -> Vec<&'static str> {
+    let s = state.settings().get();
+    let Some(steam_dir) = path_of(&s.steam_path).filter(|p| steam::is_steam_dir(p)).or_else(steam::find_steam_path) else {
+        return Vec::new();
+    };
+    let dayz_folder = path_of(&s.dayz_path).is_some_and(|p| p.join("DayZ_x64.exe").is_file());
+    list_games()
+        .into_iter()
+        .filter(|g| steam::is_app_installed(&steam_dir, g.steam_app_id) || (g.id == "dayz" && dayz_folder))
+        .map(|g| g.id)
+        .collect()
+}
+
 const UNKNOWN_GAME: &str = "GameHub supports DayZ, Rust and 7 Days to Die.";
 
 /// The browse list kept for a game (DayZ's for anything else).
@@ -2109,6 +2125,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             list_games,
+            installed_games,
             list_servers,
             get_mod_list_updates,
             start_ping_sweep,

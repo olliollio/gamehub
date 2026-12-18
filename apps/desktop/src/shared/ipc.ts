@@ -317,6 +317,8 @@ export interface PingSnapshot extends PingStatus {
 export interface GameHubApi {
   /** Games this build supports, in display order. */
   listGames(): Promise<GameMeta[]>;
+  /** Games Steam has installed on this PC; empty when Steam was not found (then nothing is known). */
+  installedGames(): Promise<GameId[]>;
   listServers(game?: GameId): Promise<Result<BrowseList>>;
   /** Starts measuring ping to every server of the last loaded list (no-op while running or fresh). */
   /** Measures the pings of the last list of that game (DayZ when none is given). */
@@ -449,6 +451,7 @@ export const UPDATE_STATUS_EVENT = 'gamehub:update-status';
 
 export const API_METHODS = [
   'listGames',
+  'installedGames',
   'listServers',
   'startPingSweep',
   'getPings',

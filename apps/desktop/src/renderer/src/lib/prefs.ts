@@ -1,3 +1,6 @@
+import { isGameId } from '@gamehub/games';
+import type { GameId } from '../../../shared/ipc';
+
 /**
  * Small interface preferences kept in this browser profile (not in settings.json), so they need
  * no change in the app's background part. Reading never throws; a missing value is the default.
@@ -59,5 +62,29 @@ export function setShowSuspect(on: boolean): void {
     else localStorage.removeItem(SHOW_SUSPECT_KEY);
   } catch {
     // Not stored: the choice holds until GameHub restarts.
+  }
+}
+
+const START_GAME_KEY = 'gamehub.startGame';
+
+/**
+ * Game GameHub opens with (Olli, 2026-12-18): set by "Remember my choice" on the start screen or in
+ * Settings (Game at start). null: the start screen asks every time.
+ */
+export function getStartGame(): GameId | null {
+  try {
+    const v = localStorage.getItem(START_GAME_KEY);
+    return isGameId(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStartGame(game: GameId | null): void {
+  try {
+    if (game) localStorage.setItem(START_GAME_KEY, game);
+    else localStorage.removeItem(START_GAME_KEY);
+  } catch {
+    // Not stored: the start screen asks again next time.
   }
 }

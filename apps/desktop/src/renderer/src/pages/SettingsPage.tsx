@@ -7,7 +7,9 @@ import { ThemePicker } from '../components/ThemePicker';
 import { SetupCheck } from '../components/SetupCheck';
 import { UpdateCard } from '../components/AppUpdate';
 import { DzsaImportButton } from '../components/DzsaImport';
-import { getPinFilters, getScanLan, setPinFilters, setScanLan } from '../lib/prefs';
+import { getPinFilters, getScanLan, getStartGame, setPinFilters, setScanLan, setStartGame } from '../lib/prefs';
+import { Dropdown } from '../components/Dropdown';
+import { GAME_IDS, GAMES } from '@gamehub/games';
 import { requestCheckAllMods } from '../lib/mod-format';
 import { FileSearch, FolderOpen } from 'lucide-react';
 import { t } from '../lib/i18n';
@@ -21,6 +23,7 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
   const [saved, setSaved] = useState(false);
   const [scanLan, setScanLanState] = useState(getScanLan);
   const [pinFilters, setPinFiltersState] = useState(getPinFilters);
+  const [startGame, setStartGameState] = useState<string>(() => getStartGame() ?? 'ask');
 
   useEffect(() => {
     void api.getEnvironment().then(setEnv);
@@ -58,6 +61,26 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
           <p className="mt-1 text-xs text-muted">{t('System follows Windows, e.g. light during the day and dark in the evening.')}</p>
         </div>
         <ThemePicker />
+      </Card>
+
+      <Card className="p-5">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold">{t('Game at start')}</h2>
+            <p className="mt-1 text-xs text-muted">{t('The game GameHub opens with. "Ask every time" shows the game choice at every start.')}</p>
+          </div>
+          <Dropdown
+            label={t('Game at start')}
+            className="w-48"
+            align="right"
+            value={startGame}
+            onChange={(v) => {
+              setStartGame(v === 'ask' ? null : GAME_IDS.find((id) => id === v) ?? null);
+              setStartGameState(v);
+            }}
+            options={[{ value: 'ask', label: t('Ask every time') }, ...GAME_IDS.map((id) => ({ value: id, label: GAMES[id].name }))]}
+          />
+        </div>
       </Card>
 
       <Card className="space-y-4 p-5">
