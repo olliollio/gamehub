@@ -255,8 +255,6 @@ export const ptBR: Dictionary = {
   "Check again": "Verificar de novo",
   "Copies a report without your user name or folder paths": "Copia um relatório sem seu nome de usuário nem caminhos de pastas",
   "Copy report": "Copiar relatório",
-  "Checking Steam and DayZ…": "Verificando a Steam e o DayZ…",
-  "Steam is connected and DayZ was found. Everything is ready.": "A Steam está conectada e o DayZ foi encontrado. Tudo pronto.",
   "Can't play yet": "Ainda não dá para jogar",
   "Sort by {column}": "Ordenar por {column}",
   "Dark": "Escuro",

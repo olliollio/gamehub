@@ -255,8 +255,6 @@ export const pl: Dictionary = {
   "Check again": "Sprawdź ponownie",
   "Copies a report without your user name or folder paths": "Kopiuje raport bez nazwy użytkownika i ścieżek folderów",
   "Copy report": "Kopiuj raport",
-  "Checking Steam and DayZ…": "Sprawdzam Steam i DayZ…",
-  "Steam is connected and DayZ was found. Everything is ready.": "Steam jest połączony, DayZ znaleziony. Wszystko gotowe.",
   "Can't play yet": "Nie można jeszcze grać",
   "Sort by {column}": "Sortuj wg: {column}",
   "Dark": "Ciemny",
