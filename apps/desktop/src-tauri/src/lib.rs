@@ -38,7 +38,7 @@ use ping::{PingSnapshot, PingStatus, PingSweeper};
 use serde::Serialize;
 use server_list::{BrowseList, ListClient};
 use settings::{SavedServer, Settings, SettingsPatch, SettingsStore};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -500,6 +500,20 @@ fn get_pings(state: State<'_, AppState>, since: Option<u64>) -> PingSnapshot {
 #[tauri::command]
 fn get_ping_status(state: State<'_, AppState>) -> PingStatus {
     state.pings.status()
+}
+
+/// The servers on screen of the game just opened, measured at once (see `PingSweeper::ping_now`).
+/// Answers once they are measured, so the page can take the values in.
+#[tauri::command]
+async fn ping_visible(state: State<'_, AppState>, game: Option<String>, addresses: Vec<String>) -> Result<(), ()> {
+    let servers: Vec<server_list::BrowseServer> = {
+        let guard = browse_of(&state, game.as_deref()).lock().unwrap_or_else(|e| e.into_inner());
+        let Some(list) = guard.as_ref() else { return Ok(()) };
+        let by_address: HashMap<&str, &server_list::BrowseServer> = list.servers.iter().map(|s| (s.address.as_str(), s)).collect();
+        addresses.iter().take(80).filter_map(|a| by_address.get(a.as_str()).map(|s| (*s).clone())).collect()
+    };
+    state.pings.ping_now(&servers, game.as_deref() == Some("scum")).await;
+    Ok(())
 }
 
 #[tauri::command]
@@ -2354,6 +2368,7 @@ pub fn run() {
             get_pings,
             get_ping_status,
             prioritize_pings,
+            ping_visible,
             ping_server,
             get_environment,
             get_settings,

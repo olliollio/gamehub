@@ -194,21 +194,21 @@ export function App() {
       <div className="min-w-0 flex-1 overflow-hidden">
         {/* Browse stays mounted while other pages are open, so filters, the chosen server and a running mod download are still there on return. */}
         <div className={page === 'browse' && game === 'dayz' ? 'h-full' : 'hidden'}>
-          <BrowsePage settings={settings} onSettings={setSettings} />
+          <BrowsePage settings={settings} onSettings={setSettings} active={page === 'browse' && game === 'dayz'} />
         </div>
         {rustOpened && (
           <div className={page === 'browse' && game === 'rust' ? 'h-full' : 'hidden'}>
-            <RustBrowsePage settings={settings} onSettings={setSettings} />
+            <RustBrowsePage settings={settings} onSettings={setSettings} active={page === 'browse' && game === 'rust'} />
           </div>
         )}
         {sevenDaysOpened && (
           <div className={page === 'browse' && game === '7dtd' ? 'h-full' : 'hidden'}>
-            <SevenDaysBrowsePage settings={settings} onSettings={setSettings} />
+            <SevenDaysBrowsePage settings={settings} onSettings={setSettings} active={page === 'browse' && game === '7dtd'} />
           </div>
         )}
         {scumOpened && (
           <div className={page === 'browse' && game === 'scum' ? 'h-full' : 'hidden'}>
-            <ScumBrowsePage settings={settings} onSettings={setSettings} />
+            <ScumBrowsePage settings={settings} onSettings={setSettings} active={page === 'browse' && game === 'scum'} />
           </div>
         )}
         {page === 'mods' && game === 'dayz' && <ModsPage />}

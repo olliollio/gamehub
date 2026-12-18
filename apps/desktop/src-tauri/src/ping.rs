@@ -434,6 +434,57 @@ impl PingSweeper {
     }
 
     /// One server, as fast as possible: A2S and ICMP start together, ICMP wins when it answers.
+    /// Measures these servers right away, next to any sweep that runs (Olli 2026-12-18: after a
+    /// game switch the rows on screen must not wait for the other game's sweep). A2S first, then
+    /// ICMP per IP for those that answered; with `icmp_only` (SCUM) ICMP alone. At most 80 servers.
+    /// A silent server is left to the sweep (whose retry decides "offline"), except with ICMP
+    /// alone, where no answer only means no ping.
+    pub async fn ping_now(&self, servers: &[BrowseServer], icmp_only: bool) {
+        if self.is_paused() {
+            return;
+        }
+        let targets: Vec<Target> = servers.iter().filter_map(target).take(80).collect();
+        if targets.is_empty() {
+            return;
+        }
+        let a2s: HashMap<SocketAddr, Option<u32>> = if icmp_only {
+            HashMap::new()
+        } else {
+            let mut it = targets.iter().map(|t| t.query);
+            a2s_sweep(|| it.next(), FIRST_PASS_RATE, Duration::from_millis(1500), |_, _| {}).await
+        };
+        let a2s_ms = |t: &Target| a2s.get(&t.query).copied().flatten();
+        let mut ips: Vec<Ipv4Addr> = Vec::new();
+        for t in targets.iter().filter(|t| icmp_only || a2s_ms(t).is_some()) {
+            if !ips.contains(&t.host) {
+                ips.push(t.host);
+            }
+        }
+        let sem = Arc::new(tokio::sync::Semaphore::new(ICMP_CONCURRENCY));
+        let mut jobs = tokio::task::JoinSet::new();
+        for ip in ips {
+            let sem = sem.clone();
+            jobs.spawn(async move {
+                let _permit = sem.acquire_owned().await.ok()?;
+                Some((ip, icmp_ping(ip, ICMP_TIMEOUT_MS).await))
+            });
+        }
+        let mut icmp: HashMap<Ipv4Addr, Option<u32>> = HashMap::new();
+        while let Some(res) = jobs.join_next().await {
+            if let Ok(Some((ip, ms))) = res {
+                icmp.insert(ip, ms);
+            }
+        }
+        let mut st = self.lock();
+        for t in &targets {
+            let ms = icmp.get(&t.host).copied().flatten().or_else(|| a2s_ms(t));
+            if ms.is_some() || (icmp_only && icmp.contains_key(&t.host)) {
+                st.set(&t.address, ms);
+            }
+        }
+        log::info!("[Ping] {} servers on screen measured right away", targets.len());
+    }
+
     pub async fn ping_one(&self, address: &str, host: &str, query_port: u16) -> Option<u32> {
         let ip: Ipv4Addr = host.parse().ok()?;
         let query = SocketAddr::new(IpAddr::V4(ip), query_port);

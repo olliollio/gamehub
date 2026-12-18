@@ -94,7 +94,7 @@ const PANEL_SLIDE: Variants = {
   }),
 };
 
-export function BrowsePage({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
+export function BrowsePage({ settings, onSettings, active = true }: { settings: Settings; onSettings: (s: Settings) => void; /** On screen (this game chosen, Browse open). */ active?: boolean }) {
   const [list, setList] = useState<BrowseList | null>(null);
   const [pings, setPings] = useState<Record<string, number | null>>({});
   const [pingRunning, setPingRunning] = useState(false);
@@ -450,10 +450,21 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
   useEffect(() => {
-    if (!visibleKey || !pingRunning) return;
+    if (!active || !visibleKey || !pingRunning) return;
     const timer = setTimeout(() => void api.prioritizePings(filtered.slice(0, limit).map((s) => s.address)), 200);
     return () => clearTimeout(timer);
-  }, [visibleKey, limit, pingRunning]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active, visibleKey, limit, pingRunning]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Opened or switched to (Olli 2026-12-18): the rows on screen are measured at once, not after
+  // a sweep that runs for another game.
+  useEffect(() => {
+    if (!active || !hasList) return;
+    const timer = setTimeout(() => {
+      const addresses = filtered.slice(0, 40).map((s) => s.address);
+      if (addresses.length) void api.pingVisible('dayz', addresses).then(() => pullPings());
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [active, hasList]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Follow those downloads in the queue. Once nothing of one is left, its row gets fresh mod info, and a
   // join that waited for it starts: in the details column if it shows that server (it joins by itself),
