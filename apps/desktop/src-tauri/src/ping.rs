@@ -53,7 +53,35 @@ struct State {
     /// While DayZ runs: no sweeps, a running one stops after the packets already out.
     paused: bool,
     /// Servers of another list (e.g. Rust while the DayZ sweep runs): measured once the running sweep ends.
-    queued: Vec<BrowseServer>,
+    queued: Vec<Target>,
+}
+
+/// Every server of a running sweep, by address and by query address; grows when a list is added.
+struct Known {
+    list: Vec<Target>,
+    by_address: HashMap<String, Target>,
+    by_query: HashMap<SocketAddr, String>,
+}
+
+impl Known {
+    fn new(targets: &[Target]) -> Self {
+        let mut k = Known { list: Vec::new(), by_address: HashMap::new(), by_query: HashMap::new() };
+        for t in targets {
+            k.add(t);
+        }
+        k
+    }
+
+    /// False when the server is already part of the sweep.
+    fn add(&mut self, t: &Target) -> bool {
+        if self.by_address.contains_key(&t.address) || self.by_query.contains_key(&t.query) {
+            return false;
+        }
+        self.by_address.insert(t.address.clone(), t.clone());
+        self.by_query.insert(t.query, t.address.clone());
+        self.list.push(t.clone());
+        true
+    }
 }
 
 impl State {
@@ -140,10 +168,10 @@ impl PingSweeper {
                 return;
             }
             if st.running {
-                let waiting: Vec<BrowseServer> = servers.iter().filter(|s| !st.pings.contains_key(&s.address)).cloned().collect();
-                if !waiting.is_empty() {
-                    st.queued = waiting;
-                }
+                // Measured by the running sweep right away (see `run`), ahead of its remaining servers.
+                let mut waiting: Vec<&BrowseServer> = servers.iter().filter(|s| !st.pings.contains_key(&s.address)).collect();
+                waiting.sort_by(|a, b| b.players.cmp(&a.players));
+                st.queued = waiting.into_iter().filter_map(target).collect();
                 return;
             }
             let missing = servers.iter().any(|s| !st.pings.contains_key(&s.address));
@@ -153,9 +181,15 @@ impl PingSweeper {
         }
         let mut sorted: Vec<&BrowseServer> = servers.iter().collect();
         sorted.sort_by(|a, b| b.players.cmp(&a.players));
-        let targets: Vec<Target> = sorted.into_iter().filter_map(target).collect();
+        self.start_targets(sorted.into_iter().filter_map(target).collect());
+    }
+
+    fn start_targets(&self, targets: Vec<Target>) {
         {
             let mut st = self.lock();
+            if st.running {
+                return;
+            }
             st.running = true;
             st.total = targets.len();
             st.done = 0;
@@ -171,33 +205,50 @@ impl PingSweeper {
                 log::info!("[Ping] sweep of {} servers took {} s", st.total, started.elapsed().as_secs());
                 std::mem::take(&mut st.queued)
             };
+            // Added after the first pass was done: a sweep of their own.
             if !queued.is_empty() {
-                me.start(&queued);
+                me.start_targets(queued);
             }
         });
     }
 
     async fn run(&self, targets: Vec<Target>) {
-        let by_address: HashMap<String, Target> = targets.iter().map(|t| (t.address.clone(), t.clone())).collect();
-        let by_query: HashMap<SocketAddr, String> = targets.iter().map(|t| (t.query, t.address.clone())).collect();
+        // Servers of another list that arrive meanwhile (the player switched games) join this sweep.
+        let known: Mutex<Known> = Mutex::new(Known::new(&targets));
+        let mut urgent: std::collections::VecDeque<Target> = Default::default();
         let mut handed: HashSet<String> = HashSet::new();
         let mut cursor = 0;
 
-        // Pass 1: visible servers first, then by player count.
+        // Pass 1: the newly added list and visible servers first, then by player count.
         let me = self.clone();
         let next = || -> Option<SocketAddr> {
-            let (priority, paused) = {
-                let st = me.lock();
-                (st.priority.clone(), st.paused)
+            let (priority, paused, added) = {
+                let mut st = me.lock();
+                let added = std::mem::take(&mut st.queued);
+                (st.priority.clone(), st.paused, added)
             };
             if paused {
                 return None;
             }
-            for a in priority {
-                if let Some(t) = by_address.get(&a) {
-                    if handed.insert(a) {
-                        return Some(t.query);
+            if !added.is_empty() {
+                let mut k = known.lock().unwrap_or_else(|e| e.into_inner());
+                let fresh: Vec<Target> = added.into_iter().filter(|t| k.add(t)).collect();
+                me.lock().total += fresh.len();
+                urgent.extend(fresh);
+            }
+            {
+                let k = known.lock().unwrap_or_else(|e| e.into_inner());
+                for a in priority {
+                    if let Some(t) = k.by_address.get(&a) {
+                        if handed.insert(a) {
+                            return Some(t.query);
+                        }
                     }
+                }
+            }
+            while let Some(t) = urgent.pop_front() {
+                if handed.insert(t.address.clone()) {
+                    return Some(t.query);
                 }
             }
             while cursor < targets.len() {
@@ -211,10 +262,11 @@ impl PingSweeper {
         };
         let answered: Mutex<HashSet<String>> = Default::default();
         let record = |q: SocketAddr, ms: Option<u32>, final_pass: bool| {
-            let Some(address) = by_query.get(&q) else { return };
+            let Some(address) = known.lock().unwrap_or_else(|e| e.into_inner()).by_query.get(&q).cloned() else { return };
+            let address = address.as_str();
             let mut st = self.lock();
             if ms.is_some() {
-                answered.lock().unwrap_or_else(|e| e.into_inner()).insert(address.clone());
+                answered.lock().unwrap_or_else(|e| e.into_inner()).insert(address.to_string());
                 st.done += 1;
                 st.set(address, ms);
             } else if final_pass {
@@ -231,9 +283,10 @@ impl PingSweeper {
             log::info!("[Ping] sweep stopped: DayZ is running");
             return;
         }
+        let all: Vec<Target> = known.lock().unwrap_or_else(|e| e.into_inner()).list.clone();
 
         // Pass 2: the ones that did not answer, slower.
-        let retry: Vec<SocketAddr> = targets.iter().filter(|t| !answered.lock().unwrap_or_else(|e| e.into_inner()).contains(&t.address)).map(|t| t.query).collect();
+        let retry: Vec<SocketAddr> = all.iter().filter(|t| !answered.lock().unwrap_or_else(|e| e.into_inner()).contains(&t.address)).map(|t| t.query).collect();
         let mut it = retry.into_iter();
         a2s_sweep(|| it.next(), RETRY_RATE, Duration::from_millis(2500), |q, ms| record(q, ms, true)).await;
         let answered_count = answered.lock().unwrap_or_else(|e| e.into_inner()).len();
@@ -245,10 +298,11 @@ impl PingSweeper {
         // answered A2S: the silent ones are mostly offline, and each of them would cost a full ICMP
         // timeout (this pass took most of a ten-minute sweep, Olli 2026-12-03).
         let answered = answered.into_inner().unwrap_or_else(|e| e.into_inner());
+        let by_address: HashMap<String, Target> = all.iter().map(|t| (t.address.clone(), t.clone())).collect();
         let mut by_ip: HashMap<Ipv4Addr, Vec<String>> = HashMap::new();
         let mut order: Vec<Ipv4Addr> = Vec::new();
         let priority = self.lock().priority.clone();
-        for t in priority.iter().filter_map(|a| by_address.get(a)).chain(targets.iter()).filter(|t| answered.contains(&t.address)) {
+        for t in priority.iter().filter_map(|a| by_address.get(a)).chain(all.iter()).filter(|t| answered.contains(&t.address)) {
             let list = by_ip.entry(t.host).or_default();
             if list.is_empty() {
                 order.push(t.host);
@@ -277,7 +331,7 @@ impl PingSweeper {
                 }
             }
         }
-        log::info!("[Ping] {}/{} answered A2S, {}/{} IPs refined by ICMP", answered_count, targets.len(), refined, ips);
+        log::info!("[Ping] {}/{} answered A2S, {}/{} IPs refined by ICMP", answered_count, all.len(), refined, ips);
     }
 
     /// One server, as fast as possible: A2S and ICMP start together, ICMP wins when it answers.
