@@ -108,6 +108,9 @@ pub struct BrowseServer {
     /// SCUM servers only: play style, official, password, in-game time.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scum: Option<crate::scum::ScumInfo>,
+    /// Project Zomboid servers only: PvP, mods, whitelist, password.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pz: Option<crate::pz::PzInfo>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -320,6 +323,7 @@ impl ServerList {
                     rust: None,
                     seven_days: None,
                     scum: None,
+                    pz: None,
                 })
             })
             .collect();

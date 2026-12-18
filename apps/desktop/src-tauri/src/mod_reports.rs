@@ -281,6 +281,7 @@ mod tests {
             rust: None,
             seven_days: None,
             scum: None,
+            pz: None,
         }
     }
 

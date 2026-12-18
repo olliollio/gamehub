@@ -68,7 +68,7 @@ export function SettingsPage({ settings, onSettings, tab, onTab, onOpenMods }: P
         <div key={tab} className={`space-y-5 ${tab === 'general' ? '[&>*:first-child]:rounded-tl-none' : ''}`}>
           {tab === 'general' && <GeneralTab {...shared} />}
           {tab === 'dayz' && <DayzTab {...shared} onOpenMods={onOpenMods} />}
-          {(tab === 'rust' || tab === '7dtd' || tab === 'scum') && <OtherGameTab {...shared} game={tab} />}
+          {(tab === 'rust' || tab === '7dtd' || tab === 'scum' || tab === 'pz') && <OtherGameTab {...shared} game={tab} />}
         </div>
       </div>
     </div>
@@ -286,10 +286,10 @@ function DayzTab({ settings, onSettings, env, refreshEnv, onOpenMods }: TabProps
 }
 
 /** Launch parameters of the games GameHub starts through Steam (settings field per game). */
-const EXTRA_ARGS = { rust: 'rustExtraArgs', '7dtd': 'sevenDaysExtraArgs', scum: 'scumExtraArgs' } as const;
+const EXTRA_ARGS = { rust: 'rustExtraArgs', '7dtd': 'sevenDaysExtraArgs', scum: 'scumExtraArgs', pz: 'pzExtraArgs' } as const;
 
-/** Rust, 7 Days to Die and SCUM: GameHub only hands the join to Steam, so there is little to set. */
-function OtherGameTab({ settings, onSettings, env, refreshEnv, game }: TabProps & { game: 'rust' | '7dtd' | 'scum' }) {
+/** Rust, 7 Days to Die, SCUM and Project Zomboid: GameHub only hands the join to Steam, so there is little to set. */
+function OtherGameTab({ settings, onSettings, env, refreshEnv, game }: TabProps & { game: 'rust' | '7dtd' | 'scum' | 'pz' }) {
   const name = GAMES[game].name;
   const field = EXTRA_ARGS[game];
   const [extraArgs, setExtraArgs] = useAutoSave(settings[field], (v) => void api.updateSettings({ [field]: v }).then(onSettings));
@@ -303,12 +303,14 @@ function OtherGameTab({ settings, onSettings, env, refreshEnv, game }: TabProps 
         <ArgsField
           value={extraArgs}
           onChange={setExtraArgs}
-          placeholder={game === 'scum' ? '-windowed' : '-screen-fullscreen 0'}
+          placeholder={game === 'scum' ? '-windowed' : game === 'pz' ? '-safemode' : '-screen-fullscreen 0'}
           hint={
             game === 'rust'
               ? t('Added when GameHub starts {game} through Steam, e.g. -screen-fullscreen 0 for a window. +connect is set by GameHub and ignored here.', { game: name })
               : game === 'scum'
                 ? t('Added when GameHub starts SCUM through Steam, e.g. -windowed for a window. If SCUM is already running, GameHub only copies the address.')
+                : game === 'pz'
+                  ? t('Added when GameHub starts Project Zomboid through Steam, e.g. -safemode for weaker graphics cards. +connect and +password are set by GameHub and ignored here.')
                 : t('Added when GameHub starts {game} through Steam, e.g. -screen-fullscreen 0 for a window. If the game is already running, GameHub only connects.', { game: name })
           }
         />

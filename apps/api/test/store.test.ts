@@ -206,6 +206,29 @@ describe('7 Days to Die list', () => {
   });
 });
 
+describe('Project Zomboid list', () => {
+  it('serves public dedicated servers only, with the flags and build from the Steam list', async () => {
+    const { PzStore } = await import('../src/store.js');
+    const dayz = new ServerStore(mkdtempSync(path.join(tmpdir(), 'store-')), 1e9);
+    const pz = new PzStore(mkdtempSync(path.join(tmpdir(), 'store-')), 1e9, Date.now, 'pz.json');
+    pz.applySteamList([
+      entry('7.7.7.7', 14, { gamePort: 16261, queryPort: 16261, version: '1.0.0.0', name: 'Knox', keywords: [';modded;closed;VERSION:42.13.1'] }),
+      entry('8.8.8.8', 2, { gamePort: 16261, queryPort: 16261, version: '1.0.0.0', name: 'Friends', keywords: ['hidden;hosted;vanilla;VERSION:42.13.1'] }),
+    ]);
+    const server = createHttpServer({ dayz, pz });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const port = (server.address() as { port: number }).port;
+    try {
+      const body = (await (await fetch(`http://127.0.0.1:${port}/v1/games/pz/servers`)).json()) as { game: string; servers: Array<Record<string, unknown>> };
+      expect(body.game).toBe('pz');
+      expect(body.servers).toHaveLength(1);
+      expect(body.servers[0]).toMatchObject({ address: '7.7.7.7:16261', version: '42.13.1', pz: { pvp: false, modded: true, whitelist: true, password: null } });
+    } finally {
+      server.close();
+    }
+  });
+});
+
 describe('Discord links', () => {
   it('publishes only confirmed invites that clearly belong to the server', async () => {
     const now = 0;

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { findSuspicious, judgePlayers, parseServerKeywords, requiredDlcs, type PublicServer, type ServerListResponse, type ServerRegion } from '@gamehub/dayz-core';
-import { parseRustTags, parseSevenDaysTags, sevenDaysVersion, type GameServer, type GameServerListResponse } from '@gamehub/games';
+import { parsePzKeywords, parseRustTags, parseSevenDaysTags, sevenDaysVersion, type GameServer, type GameServerListResponse } from '@gamehub/games';
 import type { SteamServerEntry } from './steam-list.js';
 import { DiscordDirectory, type InviteState } from './discord.js';
 import type { ModReport } from './reports.js';
@@ -502,5 +502,37 @@ export class SevenDaysStore extends BaseStore<GameServer> {
 
   protected payload(generatedAt: number, sorted: ServerRecord[]): GameServerListResponse {
     return { game: '7dtd', generatedAt, servers: sorted.map((s) => this.toPublic(s)) };
+  }
+}
+
+/**
+ * Project Zomboid: public dedicated servers only. Steam also lists friends' games and games run from
+ * a player's own game (tagged hidden / hosted, most of the 17,000 listings); those are left out.
+ * Flags and the real build come from the `gametype` words (see packages/games/src/pz.ts).
+ */
+export class PzStore extends BaseStore<GameServer> {
+  override applySteamList(entries: SteamServerEntry[]): void {
+    super.applySteamList(entries.filter((e) => !parsePzKeywords(e.keywords).leftOut));
+  }
+
+  toPublic(rec: ServerRecord): GameServer {
+    const k = parsePzKeywords(rec.keywords);
+    const region = this.regionOf(rec.ip);
+    return {
+      address: serverKey(rec.ip, rec.gamePort),
+      queryPort: rec.queryPort,
+      name: rec.name,
+      map: rec.map,
+      players: rec.players,
+      maxPlayers: rec.maxPlayers,
+      version: k.build ?? rec.version,
+      lastPopulated: rec.lastPopulated,
+      pz: { pvp: k.pvp, modded: k.modded, whitelist: k.whitelist, password: null },
+      ...(region ? { region } : {}),
+    };
+  }
+
+  protected payload(generatedAt: number, sorted: ServerRecord[]): GameServerListResponse {
+    return { game: 'pz', generatedAt, servers: sorted.map((s) => this.toPublic(s)) };
   }
 }

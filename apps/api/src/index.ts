@@ -8,7 +8,7 @@ import { createHttpServer } from './http.js';
 import { ReleaseReader } from './releases.js';
 import { GeoRegions } from './geo.js';
 import { fetchPopulatedServers } from './steam-list.js';
-import { RustStore, SevenDaysStore, ServerStore, type BaseStore } from './store.js';
+import { PzStore, RustStore, SevenDaysStore, ServerStore, type BaseStore } from './store.js';
 
 const log: Logger = {
   debug: () => {},
@@ -20,14 +20,17 @@ const log: Logger = {
 const config = loadConfig();
 const dayz = new ServerStore(config.dataDir, config.retentionMs);
 // DayZ keeps its original snapshot name so existing data survives the upgrade.
-// GAMES picks the games (default dayz,rust,7dtd); GAMES=dayz switches the others off.
-const enabled = new Set((process.env['GAMES'] ?? 'dayz,rust,7dtd').split(',').map((g) => g.trim()));
+// GAMES picks the games (default dayz,rust,7dtd,pz); GAMES=dayz switches the others off.
+const enabled = new Set((process.env['GAMES'] ?? 'dayz,rust,7dtd,pz').split(',').map((g) => g.trim()));
 const rust = enabled.has('rust') ? new RustStore(config.dataDir, config.retentionMs, Date.now, 'rust.json') : null;
 const sevenDays = enabled.has('7dtd') ? new SevenDaysStore(config.dataDir, config.retentionMs, Date.now, '7dtd.json') : null;
+// Project Zomboid: the app reads LauncherDB's list first; this one is its fallback.
+const pz = enabled.has('pz') ? new PzStore(config.dataDir, config.retentionMs, Date.now, 'pz.json') : null;
 /** Games whose list is the Steam list alone (settings in its tags): nothing to crawl. */
-const tagGames: Array<['rust' | '7dtd', BaseStore<unknown>]> = [];
+const tagGames: Array<['rust' | '7dtd' | 'pz', BaseStore<unknown>]> = [];
 if (rust) tagGames.push(['rust', rust]);
 if (sevenDays) tagGames.push(['7dtd', sevenDays]);
+if (pz) tagGames.push(['pz', pz]);
 const stores: Array<[string, BaseStore<unknown>]> = [['dayz', dayz], ...tagGames];
 
 // Server regions by IP (DB-IP, once a month) for the app's region filter. GEOIP=0 switches it off.
@@ -121,7 +124,7 @@ log.info(`[start] ${dayz.size} DayZ servers from ${db ? 'database' : 'snapshot'}
 if (!config.seedToken) log.info('[start] SEED_TOKEN not set (or shorter than 24 characters): the seed script cannot send mod lists');
 
 const reportTotals: Record<string, number> = {};
-const server = createHttpServer({ dayz, ...(rust ? { rust } : {}), ...(sevenDays ? { '7dtd': sevenDays } : {}) }, {
+const server = createHttpServer({ dayz, ...(rust ? { rust } : {}), ...(sevenDays ? { '7dtd': sevenDays } : {}), ...(pz ? { pz } : {}) }, {
   trustProxy: process.env['TRUST_PROXY'] === '1',
   releases: new ReleaseReader(config.updatesDir),
   // SERVE_UPDATES=1: this process serves the update files itself (no Caddy in front, e.g. Mittwald).
