@@ -719,4 +719,7 @@ export const uk: Dictionary = {
   "SCUM cannot be told to join a server from outside the game. Join starts SCUM and copies the address: paste it under Multiplay.": "SCUM не можна підключити до сервера ззовні гри. «Приєднатися» запускає SCUM і копіює адресу: вставте її в Multiplay.",
   "This server needs a password. SCUM asks for it when you join.": "Цьому серверу потрібен пароль. SCUM запитає його під час підключення.",
   "Added when GameHub starts SCUM through Steam, e.g. -windowed for a window. If SCUM is already running, GameHub only copies the address.": "Додається, коли GameHub запускає SCUM через Steam, наприклад -windowed для вікна. Якщо SCUM уже запущено, GameHub лише копіює адресу.",
+  "Beginner-friendly": "Для новачків",
+  "Wipe date from the server list": "Дата вайпу зі списку серверів",
+  "Loot multiplier, going by the server name (×1 = normal)": "Множник луту за назвою сервера (×1 = звичайний)",
 };

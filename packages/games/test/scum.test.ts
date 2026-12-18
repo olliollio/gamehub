@@ -5,7 +5,7 @@ import { scumGameTime, scumPlaystyle, scumVersion, type ScumServerInfo } from '.
 describe('SCUM values', () => {
   it('names the play styles', () => {
     expect([0, 1, 2, 3, -1].map(scumPlaystyle)).toEqual(['pve', 'pvp', 'pvpve', null, null]);
-    expect(['PVE', 'PvP', 'PvPvE', 'pvp/pve'].map(scumPlaystyle)).toEqual(['pve', 'pvp', 'pvpve', null]);
+    expect(['PVE', 'PvP', 'PvPvE', 'pvp-pve', 'pve/pvp'].map(scumPlaystyle)).toEqual(['pve', 'pvp', 'pvpve', 'pvpve', null]);
   });
   it('reads the in-game time', () => {
     expect(scumGameTime(18.15)).toBe('18:09');

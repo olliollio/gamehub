@@ -719,4 +719,7 @@ export const pl: Dictionary = {
   "SCUM cannot be told to join a server from outside the game. Join starts SCUM and copies the address: paste it under Multiplay.": "SCUM nie pozwala dołączyć do serwera spoza gry. Dołącz uruchamia SCUM i kopiuje adres: wklej go w Multiplay.",
   "This server needs a password. SCUM asks for it when you join.": "Ten serwer wymaga hasła. SCUM zapyta o nie przy dołączaniu.",
   "Added when GameHub starts SCUM through Steam, e.g. -windowed for a window. If SCUM is already running, GameHub only copies the address.": "Dodawane, gdy GameHub uruchamia SCUM przez Steam, np. -windowed dla okna. Jeśli SCUM już działa, GameHub tylko kopiuje adres.",
+  "Beginner-friendly": "Dla początkujących",
+  "Wipe date from the server list": "Data wipe'a z listy serwerów",
+  "Loot multiplier, going by the server name (×1 = normal)": "Mnożnik lootu według nazwy serwera (×1 = normalny)",
 };
