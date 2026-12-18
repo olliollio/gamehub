@@ -315,6 +315,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
         mods_outdated: Vec::new(),
         rust: None,
         seven_days: info,
+        scum: None,
     })
 }
 

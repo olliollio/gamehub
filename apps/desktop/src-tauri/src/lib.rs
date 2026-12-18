@@ -21,6 +21,7 @@ mod process;
 mod profiles;
 mod rust_game;
 mod game_list;
+mod scum;
 mod sevendays;
 mod sevendays_worlds;
 mod server_list;
@@ -92,6 +93,9 @@ struct AppState {
     /// 7 Days to Die's list, likewise apart.
     sevendays_list: tokio::sync::Mutex<game_list::GameListClient>,
     sevendays_browse: Mutex<Option<BrowseList>>,
+    /// SCUM's list, likewise apart.
+    scum_list: tokio::sync::Mutex<game_list::GameListClient>,
+    scum_browse: Mutex<Option<BrowseList>>,
     pings: PingSweeper,
     /// Mod lists read on this PC, shown at once and shared with the service (see mod_reports.rs).
     reports: mod_reports::ModReports,
@@ -290,11 +294,15 @@ fn path_of(p: &Option<String>) -> Option<PathBuf> {
 
 #[tauri::command]
 fn list_games() -> Vec<GameMeta> {
-    vec![
+    [
         GameMeta { id: "dayz", name: "DayZ", steam_app_id: 221100, client_mods: true },
         GameMeta { id: "rust", name: "Rust", steam_app_id: 252490, client_mods: false },
         GameMeta { id: "7dtd", name: "7 Days to Die", steam_app_id: sevendays::STEAM_APP_ID, client_mods: false },
     ]
+    .into_iter()
+    // SCUM only in development builds until its server list has a source (see scum.rs).
+    .chain(cfg!(debug_assertions).then_some(GameMeta { id: "scum", name: "SCUM", steam_app_id: scum::STEAM_APP_ID, client_mods: false }))
+    .collect()
 }
 
 /// Ids of the games of `list_games` that Steam has installed on this PC (start screen offers only
@@ -313,21 +321,26 @@ fn installed_games(state: State<'_, AppState>) -> Vec<&'static str> {
         .collect()
 }
 
-const UNKNOWN_GAME: &str = "GameHub supports DayZ, Rust and 7 Days to Die.";
+const UNKNOWN_GAME: &str = "GameHub supports DayZ, Rust, 7 Days to Die and SCUM.";
 
 /// The browse list kept for a game (DayZ's for anything else).
 fn browse_of<'a>(state: &'a AppState, game: Option<&str>) -> &'a Mutex<Option<BrowseList>> {
     match game {
         Some("rust") => &state.rust_browse,
         Some("7dtd") => &state.sevendays_browse,
+        Some("scum") => &state.scum_browse,
         _ => &state.last_browse,
     }
 }
 
 #[tauri::command]
 async fn list_servers(app: tauri::AppHandle, state: State<'_, AppState>, game: String) -> Result<ApiResult<BrowseList>, ()> {
-    if game == "rust" || game == "7dtd" {
-        let result = if game == "rust" { state.rust_list.lock().await.fetch().await } else { state.sevendays_list.lock().await.fetch().await };
+    if game == "rust" || game == "7dtd" || game == "scum" {
+        let result = match game.as_str() {
+            "rust" => state.rust_list.lock().await.fetch().await,
+            "7dtd" => state.sevendays_list.lock().await.fetch().await,
+            _ => state.scum_list.lock().await.fetch().await,
+        };
         if let Ok(list) = &result {
             *browse_of(&state, Some(&game)).lock().unwrap_or_else(|e| e.into_inner()) = Some(list.clone());
         }
@@ -664,6 +677,9 @@ struct ServerDetails {
     /// 7 Days to Die servers only.
     #[serde(skip_serializing_if = "Option::is_none")]
     seven_days: Option<sevendays::SevenDaysInfo>,
+    /// SCUM servers only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    scum: Option<scum::ScumInfo>,
 }
 
 /// Status of each server mod on this PC: missing, outdated (known from the last update check) or installed.
@@ -750,6 +766,7 @@ async fn preview_server(state: State<'_, AppState>, address: String) -> Result<O
         preview: true,
         rust: None,
         seven_days: None,
+        scum: None,
     }))
 }
 
@@ -784,6 +801,9 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
     }
     if game.as_deref() == Some("7dtd") {
         return Ok(query_sevendays_server(&state, &address, query_port).await.into());
+    }
+    if game.as_deref() == Some("scum") {
+        return Ok(query_scum_server(&state, &address).await.into());
     }
     if game.as_deref().is_some_and(|g| g != "dayz") {
         return Ok(Err(UNKNOWN_GAME.to_string()).into());
@@ -893,6 +913,7 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
         preview: false,
         rust: None,
         seven_days: None,
+        scum: None,
     })
     .into())
 }
@@ -947,6 +968,7 @@ async fn query_rust_server(state: &AppState, address: &str, query_port: Option<u
         preview: false,
         rust: Some(tags.info),
         seven_days: None,
+        scum: None,
     })
 }
 
@@ -983,6 +1005,7 @@ async fn refresh_rust_server(state: &AppState, address: &str, query_port: u16) -
         mods_outdated: Vec::new(),
         rust: Some(tags.info),
         seven_days: None,
+        scum: None,
     };
     if let Some(b) = state.rust_browse.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -1060,6 +1083,7 @@ async fn query_sevendays_server(state: &AppState, address: &str, query_port: Opt
         preview: false,
         rust: None,
         seven_days: settings,
+        scum: None,
     })
 }
 
@@ -1100,6 +1124,7 @@ async fn refresh_sevendays_server(state: &AppState, address: &str, query_port: u
         mods_outdated: Vec::new(),
         rust: None,
         seven_days: settings,
+        scum: None,
     };
     if let Some(b) = browse.as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -1142,10 +1167,85 @@ fn sevendays_join_url(host: &str, port: u16, game_running: bool, password: Optio
     }
 }
 
-/// Launch parameters the player set for Rust or 7 Days to Die (Settings → game tab).
+/// Launch parameters the player set for Rust, 7 Days to Die or SCUM (Settings → game tab).
 fn state_extra_args(app: &tauri::AppHandle, game: &str) -> String {
     let s = app.state::<AppState>().settings().get();
-    if game == "rust" { s.rust_extra_args } else { s.seven_days_extra_args }
+    match game {
+        "rust" => s.rust_extra_args,
+        "scum" => s.scum_extra_args,
+        _ => s.seven_days_extra_args,
+    }
+}
+
+/// Details of a SCUM server: what the list knows (SCUM servers do not answer A2S) and a fresh ping.
+async fn query_scum_server(state: &AppState, address: &str) -> Result<ServerDetails, String> {
+    let (host, port) = scum::parse_address(address).ok_or("Enter a server address like 1.2.3.4:7002.")?;
+    let key = format!("{host}:{port}");
+    let listed = state
+        .scum_browse
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|b| b.servers.iter().find(|s| s.address == key).cloned())
+        .ok_or("This server is not in the SCUM list right now. It may be offline.")?;
+    let ping = state.pings.ping_one(&key, &host, listed.query_port).await;
+    Ok(ServerDetails {
+        host,
+        port,
+        query_port: listed.query_port,
+        name: listed.name,
+        map: listed.map,
+        players: listed.players,
+        max_players: listed.max_players,
+        queue: None,
+        version: listed.version,
+        client_version: None,
+        version_mismatch: false,
+        password_protected: listed.password_protected.unwrap_or(false),
+        battl_eye: false,
+        perspective: None,
+        game_time: None,
+        mods: Vec::new(),
+        mod_list_incomplete: false,
+        mod_list_unavailable: false,
+        ping_ms: ping.map(u64::from).unwrap_or(0),
+        discord: None,
+        suspect: Vec::new(),
+        dlcs: Vec::new(),
+        server_outdated_mods: Vec::new(),
+        preview: false,
+        rust: None,
+        seven_days: None,
+        scum: listed.scum,
+    })
+}
+
+/// A SCUM row as the newest list has it (the list is asked again; it answers from cache when unchanged).
+async fn refresh_scum_server(state: &AppState, address: &str) -> Result<server_list::BrowseServer, String> {
+    let (host, port) = scum::parse_address(address).ok_or("Invalid server address.")?;
+    let key = format!("{host}:{port}");
+    if let Ok(list) = state.scum_list.lock().await.fetch().await {
+        *state.scum_browse.lock().unwrap_or_else(|e| e.into_inner()) = Some(list);
+    }
+    let row = state.scum_browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).cloned());
+    let row = row.ok_or("This server is not in the SCUM list right now. It may be offline.")?;
+    state.pings.ping_one(&key, &host, row.query_port).await;
+    Ok(row)
+}
+
+/// SCUM has no documented way to join a server from outside the game: Steam starts SCUM (unless it
+/// runs already) and the interface copies the address for the player to paste under "Multiplay".
+async fn join_scum_server(app: &tauri::AppHandle, request: &JoinRequest) -> Result<Launched, String> {
+    let (host, port) = scum::parse_address(&format!("{}:{}", request.host, request.port)).ok_or("This server address cannot be joined.")?;
+    if !process::is_process_running(scum::GAME_EXE).await {
+        let url = scum::start_url(&steam_run_args(&state_extra_args(app, "scum")));
+        app.opener().open_url(url, None::<&str>).map_err(|e| {
+            log::warn!("[SCUM] start: {e}");
+            "Steam could not be started. Is Steam installed?".to_string()
+        })?;
+    }
+    log::info!("[SCUM] join {host}:{port} (address copied, player pastes it in the game)");
+    Ok(Launched { launched_mods: 0 })
 }
 
 /// The player's launch parameters for a `steam://run/<app>//` link: each word encoded, each followed
@@ -1245,6 +1345,9 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
     if game.as_deref() == Some("7dtd") {
         return Ok(refresh_sevendays_server(&state, &address, query_port).await.into());
     }
+    if game.as_deref() == Some("scum") {
+        return Ok(refresh_scum_server(&state, &address).await.into());
+    }
     if game.as_deref().is_some_and(|g| g != "dayz") {
         return Ok(Err(UNKNOWN_GAME.to_string()).into());
     }
@@ -1299,6 +1402,7 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         mods_checked_at: None,
         rust: None,
         seven_days: None,
+        scum: None,
     };
     if let Some(b) = browse.as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -1353,6 +1457,7 @@ fn get_friends(state: State<'_, AppState>, game: Option<String>) -> friends::Fri
     let app_id = match game.as_deref() {
         Some("rust") => rust_game::STEAM_APP_ID,
         Some("7dtd") => sevendays::STEAM_APP_ID,
+        Some("scum") => scum::STEAM_APP_ID,
         _ => crate::steam::DAYZ_APP_ID.parse().unwrap_or(221_100),
     };
     let enabled = state.settings().get().show_friends;
@@ -1695,8 +1800,12 @@ const STEAM_NOT_RUNNING_FOR_JOIN: &str = "Steam is not running. Start Steam and 
 
 #[tauri::command]
 async fn join_server(app: tauri::AppHandle, state: State<'_, AppState>, request: JoinRequest, game: Option<String>) -> Result<ApiResult<Launched>, ()> {
-    if let Some(other @ ("rust" | "7dtd")) = game.as_deref() {
-        let result = if other == "rust" { join_rust_server(&app, &request) } else { join_sevendays_server(&app, &request).await };
+    if let Some(other @ ("rust" | "7dtd" | "scum")) = game.as_deref() {
+        let result = match other {
+            "rust" => join_rust_server(&app, &request),
+            "7dtd" => join_sevendays_server(&app, &request).await,
+            _ => join_scum_server(&app, &request).await,
+        };
         if result.is_ok() {
             let server = SavedServer { host: request.host.clone(), port: request.port, query_port: request.query_port, name: request.name.clone(), last_joined: None };
             state.settings().remember_join(server, now_ms() as f64, other);
@@ -2172,6 +2281,8 @@ pub fn run() {
                 rust_browse: Mutex::new(None),
                 sevendays_list: tokio::sync::Mutex::new(game_list::GameListClient::new("7dtd", "7 Days to Die", sevendays::parse_list)),
                 sevendays_browse: Mutex::new(None),
+                scum_list: tokio::sync::Mutex::new(game_list::GameListClient::new("scum", "SCUM", scum::parse_list)),
+                scum_browse: Mutex::new(None),
                 pings: PingSweeper::default(),
                 reports: mod_reports::ModReports::default(),
                 http: reqwest::Client::builder().user_agent(concat!("GameHub/", env!("CARGO_PKG_VERSION"))).build().expect("http client"),

@@ -24,6 +24,7 @@ import { BrowsePage, OPEN_SERVER_EVENT, SHOW_FAVORITES_EVENT } from './pages/Bro
 import { SHOW_BROWSE_EVENT } from './lib/server-downloads';
 import { RustBrowsePage } from './pages/RustBrowsePage';
 import { SevenDaysBrowsePage } from './pages/SevenDaysBrowsePage';
+import { ScumBrowsePage } from './pages/ScumBrowsePage';
 import { ModsPage } from './pages/ModsPage';
 import { SevenDaysWorldsPage } from './pages/SevenDaysWorldsPage';
 import { SettingsPage, type SettingsTab } from './pages/SettingsPage';
@@ -68,12 +69,14 @@ export function App() {
     sessionGame = g;
     setGameState(g);
   };
-  /** Rust's and 7 Days to Die's browsers load once first opened and then stay mounted, like DayZ's (filters, chosen server). */
+  /** The other games' browsers load once first opened and then stay mounted, like DayZ's (filters, chosen server). */
   const [rustOpened, setRustOpened] = useState(false);
   const [sevenDaysOpened, setSevenDaysOpened] = useState(false);
+  const [scumOpened, setScumOpened] = useState(false);
   useEffect(() => {
     if (game === 'rust') setRustOpened(true);
     if (game === '7dtd') setSevenDaysOpened(true);
+    if (game === 'scum') setScumOpened(true);
   }, [game]);
 
   useEffect(() => {
@@ -201,6 +204,11 @@ export function App() {
         {sevenDaysOpened && (
           <div className={page === 'browse' && game === '7dtd' ? 'h-full' : 'hidden'}>
             <SevenDaysBrowsePage settings={settings} onSettings={setSettings} />
+          </div>
+        )}
+        {scumOpened && (
+          <div className={page === 'browse' && game === 'scum' ? 'h-full' : 'hidden'}>
+            <ScumBrowsePage settings={settings} onSettings={setSettings} />
           </div>
         )}
         {page === 'mods' && game === 'dayz' && <ModsPage />}

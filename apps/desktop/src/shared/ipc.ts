@@ -1,4 +1,4 @@
-import type { GameId, GameMeta, RustServerInfo, SevenDaysServerInfo } from '@gamehub/games';
+import type { GameId, GameMeta, RustServerInfo, ScumServerInfo, SevenDaysServerInfo } from '@gamehub/games';
 
 export type { GameId, GameMeta } from '@gamehub/games';
 
@@ -54,6 +54,9 @@ export interface Settings {
   /** 7 Days to Die's favourites and played servers. */
   sevenDaysFavorites: SavedServer[];
   sevenDaysRecent: SavedServer[];
+  /** SCUM's favourites and played servers. */
+  scumFavorites: SavedServer[];
+  scumRecent: SavedServer[];
   /** Personal notes per server, keyed by `host:port`. */
   notes: Record<string, string>;
   /** Show which Steam friends play DayZ and where (read from Steam on this PC). Off until turned on. */
@@ -62,13 +65,14 @@ export interface Settings {
   discordStatus: boolean;
   /** The Discord status names the server and has a "Join server" button. */
   discordShowServer: boolean;
-  /** Extra launch parameters for Rust and 7 Days to Die, added to the Steam start (GameHub's connect part always wins). */
+  /** Extra launch parameters for Rust, 7 Days to Die and SCUM, added to the Steam start (GameHub's connect part always wins). */
   rustExtraArgs: string;
   sevenDaysExtraArgs: string;
+  scumExtraArgs: string;
 }
 
 export type SettingsPatch = Partial<
-  Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'discordStatus' | 'discordShowServer' | 'rustExtraArgs' | 'sevenDaysExtraArgs'>
+  Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'discordStatus' | 'discordShowServer' | 'rustExtraArgs' | 'sevenDaysExtraArgs' | 'scumExtraArgs'>
 >;
 
 /** A Steam friend playing DayZ right now. */
@@ -159,6 +163,8 @@ export interface ServerDetails {
   rust?: RustServerInfo;
   /** 7 Days to Die servers only: settings, plus texts from the live query. */
   sevenDays?: SevenDaysDetails | null;
+  /** SCUM servers only: play style, official, password, in-game time (from the list). */
+  scum?: ScumServerInfo | null;
   /** The server's Discord (from the server list), when known. */
   discord?: ServerDiscord | null;
   /** Why this may be a fake server (bots, copied name, test server); empty when nothing stands out. */
@@ -283,6 +289,8 @@ export interface BrowseServer {
   rust?: RustServerInfo;
   /** 7 Days to Die servers: day, PvE/PvP, XP, loot … from the Steam list; null when unreadable. */
   sevenDays?: SevenDaysServerInfo | null;
+  /** SCUM servers: play style, official, password, in-game time; null when the list has none. */
+  scum?: ScumServerInfo | null;
   /** Why this may be a fake server; empty when nothing stands out. */
   suspect?: string[];
   /** Where the server stands; null when the server list does not know (older service, no IP data). */

@@ -105,6 +105,9 @@ pub struct BrowseServer {
     /// 7 Days to Die servers only: settings (day, PvE/PvP, XP, loot …) from the Steam list.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seven_days: Option<crate::sevendays::SevenDaysInfo>,
+    /// SCUM servers only: play style, official, password, in-game time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scum: Option<crate::scum::ScumInfo>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -316,6 +319,7 @@ impl ServerList {
                     mods_outdated: outdated_ids(&s.mods_outdated, s.mod_ids.as_ref()),
                     rust: None,
                     seven_days: None,
+                    scum: None,
                 })
             })
             .collect();
