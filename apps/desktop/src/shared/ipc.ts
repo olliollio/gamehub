@@ -73,6 +73,27 @@ export interface FriendInGame {
   server: string | null;
 }
 
+/** A world 7 Days to Die downloaded from a server (SavesLocal\<id>). */
+export interface SevenDaysWorld {
+  id: string;
+  /** `ip:port` of the server(s) it came from. */
+  servers: string[];
+  worldName: string | null;
+  gameName: string | null;
+  gameVersion: string | null;
+  size: number;
+  /** Last play or download, ms since 1970. */
+  lastUsed: number | null;
+  /** The download finished. */
+  complete: boolean;
+}
+
+export interface SevenDaysWorlds {
+  gameRunning: boolean;
+  folder: string | null;
+  worlds: SevenDaysWorld[];
+}
+
 export interface FriendsView {
   /** The player turned friends on (Settings). */
   enabled: boolean;
@@ -351,6 +372,10 @@ export interface GameHubApi {
   joinServer(request: JoinRequest, game?: GameId): Promise<Result<{ launchedMods: number }>>;
   /** Asks the server once more right before a join: mods or password may have changed since the details opened. */
   checkJoin(host: string, port: number, queryPort: number, modIds: string[]): Promise<JoinCheck>;
+  /** Worlds 7 Days to Die downloaded from servers (kept in its SavesLocal folder). */
+  listSevenDaysWorlds(): Promise<SevenDaysWorlds>;
+  /** Deletes downloaded 7 Days to Die worlds (only while the game is closed); bytes freed. */
+  deleteSevenDaysWorlds(ids: string[]): Promise<Result<number>>;
   /** Steam friends playing `game` (DayZ when left out), once the player turned friends on. Read locally from Steam. */
   getFriends(game?: GameId): Promise<FriendsView>;
   /** Server address a `gamehub://connect/…` link asked to open, once; null when there is none. */
@@ -476,6 +501,8 @@ export const API_METHODS = [
   'checkJoin',
   'getGameStatus',
   'getFriends',
+  'listSevenDaysWorlds',
+  'deleteSevenDaysWorlds',
   'takeOpenRequest',
   'shareLink',
   'takeDamagedMods',

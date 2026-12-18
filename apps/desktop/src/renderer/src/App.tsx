@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Compass, Settings as SettingsIcon } from 'lucide-react';
+import { Compass, Earth, Settings as SettingsIcon } from 'lucide-react';
 import { PuzzleUpright } from './components/icons';
 import { OPEN_REQUEST_EVENT, type GameId, type GameMeta, type Settings } from '../../shared/ipc';
 import { api } from './lib/api';
@@ -25,9 +25,10 @@ import { SHOW_BROWSE_EVENT } from './lib/server-downloads';
 import { RustBrowsePage } from './pages/RustBrowsePage';
 import { SevenDaysBrowsePage } from './pages/SevenDaysBrowsePage';
 import { ModsPage } from './pages/ModsPage';
+import { SevenDaysWorldsPage } from './pages/SevenDaysWorldsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
-type Page = 'browse' | 'mods' | 'settings';
+type Page = 'browse' | 'mods' | 'worlds' | 'settings';
 
 /**
  * Game of this session, once picked. Kept outside the component: a language change remounts App,
@@ -45,6 +46,8 @@ const NAV: Array<NavItem<Page>> = [
   // clockwise, Mods and Settings turn the whole icon; all with the same timing and the same little bump.
   { id: 'browse', label: msg('Browse'), icon: Compass, animatedIcon: CompassNeedle, pop: { scale: [1, 1.12, 1] } },
   { id: 'mods', label: msg('Mods'), icon: PuzzleUpright, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
+  // 7 Days to Die: worlds it downloaded from servers (pages/SevenDaysWorldsPage.tsx).
+  { id: 'worlds', label: msg('Worlds'), icon: Earth, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
   { id: 'settings', label: msg('Settings'), icon: SettingsIcon, pop: { rotate: [0, 90], scale: [1, 1.12, 1] } },
 ];
 
@@ -174,7 +177,7 @@ export function App() {
       <nav className="shrink-0 py-3 pl-3" aria-label={t('Main')}>
         <SideNav
           iconOnly
-          items={(game === 'dayz' ? NAV : NAV.filter((n) => n.id === 'browse' || n.id === 'settings')).map((n) => ({ ...n, label: t(n.label) }))}
+          items={NAV.filter((n) => n.id === 'browse' || n.id === 'settings' || (n.id === 'mods' && game === 'dayz') || (n.id === 'worlds' && game === '7dtd')).map((n) => ({ ...n, label: t(n.label) }))}
           active={page}
           onSelect={setPage}
         />
@@ -195,6 +198,7 @@ export function App() {
           </div>
         )}
         {page === 'mods' && game === 'dayz' && <ModsPage />}
+        {page === 'worlds' && game === '7dtd' && <SevenDaysWorldsPage settings={settings} />}
         {page === 'settings' && <SettingsPage settings={settings} onSettings={setSettings} onOpenMods={() => setPage('mods')} />}
       </div>
       </div>
