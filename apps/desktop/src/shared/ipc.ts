@@ -369,6 +369,8 @@ export interface GameHubApi {
   pingServer(address: string, queryPort: number): Promise<number | null>;
   /** Addresses visible in the list right now; the background sweep measures them next. */
   prioritizePings(addresses: string[]): Promise<void>;
+  /** Measures these servers of a game right away, beside any running sweep (after a game switch). */
+  pingVisible(game: GameId, addresses: string[]): Promise<void>;
   getEnvironment(): Promise<EnvironmentStatus>;
   getSettings(): Promise<Settings>;
   updateSettings(patch: SettingsPatch): Promise<Settings>;
@@ -500,6 +502,7 @@ export const API_METHODS = [
   'refreshServer',
   'pingServer',
   'prioritizePings',
+  'pingVisible',
   'getEnvironment',
   'getSettings',
   'updateSettings',

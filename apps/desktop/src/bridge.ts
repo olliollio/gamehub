@@ -18,6 +18,7 @@ const api: GameHubApi = {
   getPingStatus: () => invoke('get_ping_status'),
   pingServer: (address, queryPort) => invoke('ping_server', { address, queryPort }),
   prioritizePings: (addresses) => invoke('prioritize_pings', { addresses }),
+  pingVisible: (game, addresses) => invoke('ping_visible', { game, addresses }),
   getEnvironment: () => invoke('get_environment'),
   getSettings: () => invoke('get_settings'),
   updateSettings: (patch) => invoke('update_settings', { patch }),

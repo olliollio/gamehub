@@ -146,7 +146,7 @@ function previewOf(s: BrowseServer, ping: number | null | undefined): ServerDeta
   };
 }
 
-export function SevenDaysBrowsePage({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
+export function SevenDaysBrowsePage({ settings, onSettings, active = true }: { settings: Settings; onSettings: (s: Settings) => void; /** On screen (this game chosen, Browse open). */ active?: boolean }) {
   const [list, setList] = useState<BrowseList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -346,10 +346,22 @@ export function SevenDaysBrowsePage({ settings, onSettings }: { settings: Settin
   // Visible rows are measured first (like the DayZ list).
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
   useEffect(() => {
-    if (!visibleKey || (!pingRunning && !waiting)) return;
+    if (!active || !visibleKey || (!pingRunning && !waiting)) return;
     const timer = setTimeout(() => void api.prioritizePings(filtered.slice(0, limit).map((s) => s.address)), 200);
     return () => clearTimeout(timer);
-  }, [visibleKey, limit, pingRunning, waiting]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active, visibleKey, limit, pingRunning, waiting]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Opened or switched to (Olli 2026-12-18): the rows on screen are measured at once, not after
+  // a sweep that runs for another game.
+  const hasList = list !== null;
+  useEffect(() => {
+    if (!active || !hasList) return;
+    const timer = setTimeout(() => {
+      const addresses = filtered.slice(0, 40).map((s) => s.address);
+      if (addresses.length) void api.pingVisible('7dtd', addresses).then(() => pullPings());
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [active, hasList]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggleSort(k: SortKey) {
     setSort((prev) => (prev.key === k ? { key: k, dir: (prev.dir * -1) as 1 | -1 } : { key: k, dir: DEFAULT_DIR[k] }));
