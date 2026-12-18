@@ -73,19 +73,14 @@ async function refresh(): Promise<void> {
   if (refreshing) return;
   refreshing = true;
   try {
-    // DayZ: Steam list + mod-list crawl
+    // Steam lists of every game first, so a fresh start serves Rust and 7 Days to Die at once
+    // instead of after DayZ's mod crawl (which can take many minutes).
+    let dayzListed = false;
     try {
       const entries = await fetchPopulatedServers(config.steamApiKey, GAMES.dayz.steamAppId);
       dayz.applySteamList(entries);
+      dayzListed = true;
       log.info(`[dayz] ${entries.length} populated servers`);
-      // MOD_CRAWL=0 where the host blocks outgoing UDP (Mittwald): every query would only time out
-      // and hold up the next list refresh. The app then reads mods when a server is opened.
-      if (process.env['MOD_CRAWL'] !== '0') await crawlRound(dayz, { concurrency: config.crawlConcurrency, ttlMs: config.modListTtlMs }, log);
-      // Download sizes for the "playable in about 12 min" hint in the app. Kept in the snapshot,
-      // so a restart asks Steam only for new mods; known sizes are re-read once a week
-      // (they change little, and only when a mod updates).
-      await updateModSizes(dayz, { ttlMs: 7 * 86_400_000 }, log).catch((err) => log.warn('[mod sizes] failed:', (err as Error).message));
-      await saveState(dayz, 'dayz');
     } catch (err) {
       log.error('[dayz] refresh failed:', (err as Error).message);
     }
@@ -98,6 +93,21 @@ async function refresh(): Promise<void> {
         await saveState(store, game);
       } catch (err) {
         log.error(`[${game}] refresh failed:`, (err as Error).message);
+      }
+    }
+    // DayZ: mod-list crawl
+    if (dayzListed) {
+      try {
+        // MOD_CRAWL=0 where the host blocks outgoing UDP (Mittwald): every query would only time out
+        // and hold up the next list refresh. The app then reads mods when a server is opened.
+        if (process.env['MOD_CRAWL'] !== '0') await crawlRound(dayz, { concurrency: config.crawlConcurrency, ttlMs: config.modListTtlMs }, log);
+        // Download sizes for the "playable in about 12 min" hint in the app. Kept in the snapshot,
+        // so a restart asks Steam only for new mods; known sizes are re-read once a week
+        // (they change little, and only when a mod updates).
+        await updateModSizes(dayz, { ttlMs: 7 * 86_400_000 }, log).catch((err) => log.warn('[mod sizes] failed:', (err as Error).message));
+        await saveState(dayz, 'dayz');
+      } catch (err) {
+        log.error('[dayz] crawl failed:', (err as Error).message);
       }
     }
     log.info('[stats]', Object.fromEntries(stores.map(([game, store]) => [game, store.stats()])));
