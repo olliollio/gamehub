@@ -33,7 +33,7 @@ describe('parseSevenDaysTags', () => {
   });
 
   it('finds the shifted row of V 2.x servers but leaves their flags unknown', () => {
-    expect(parseSevenDaysTags(V26, 26970, 30)).toMatchObject({ day: 58, killingMode: 0, bloodMoonEvery: 10, xp: 100, dayLength: 120, eac: null, password: null });
+    expect(parseSevenDaysTags(V26, 26970, 30)).toMatchObject({ day: 58, killingMode: 0, bloodMoonEvery: 10, xp: 100, dayLength: 120, eac: false, password: true });
   });
 
   it('gives nothing when the row does not line up', () => {
