@@ -46,7 +46,10 @@ mStudio has no field for environment variables, so the settings are two files in
   GAMES=dayz,rust,7dtd     # Rust and 7 Days to Die lists come from Steam's web API alone (no UDP needed)
   ```
 - `.env` with `STEAM_API_KEY=...` (a copy of the local `apps/api/.env`, never in the repository)
-  and `SEED_TOKEN=...` (key of the seed script, see section 7). The service also reads
+  and `SEED_TOKEN=...` (key of the seed script, see section 7), optionally `RUSTMAPS_API_KEY=...`
+  (free key from rustmaps.com: map pictures in the Rust details column; without it the app shows
+  only the pictures servers link themselves; `RUSTMAPS_GENERATE_PER_DAY` caps new maps RustMaps
+  renders for us, default 40). The service also reads
   `~/.config/node/.env` if that exists.
 
 `PORT` is set by Mittwald and must not be set by hand.

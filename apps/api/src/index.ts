@@ -6,6 +6,7 @@ import { lookupInvite } from './discord.js';
 import { Database } from './db.js';
 import { createHttpServer } from './http.js';
 import { ReleaseReader } from './releases.js';
+import { RustMaps } from './rust-maps.js';
 import { GeoRegions } from './geo.js';
 import { fetchPopulatedServers } from './steam-list.js';
 import { PzStore, RustStore, SevenDaysStore, ServerStore, type BaseStore } from './store.js';
@@ -123,6 +124,11 @@ await loadState();
 log.info(`[start] ${dayz.size} DayZ servers from ${db ? 'database' : 'snapshot'}${tagGames.map(([game, store]) => `, ${store.size} ${game}`).join('')}`);
 if (!config.seedToken) log.info('[start] SEED_TOKEN not set (or shorter than 24 characters): the seed script cannot send mod lists');
 
+// RustMaps.com key (secret, in .env): without it the app shows no Rust map previews.
+const rustMapsKey = process.env['RUSTMAPS_API_KEY']?.trim();
+const rustMaps = rust && rustMapsKey ? new RustMaps({ apiKey: rustMapsKey, generatePerDay: Number(process.env['RUSTMAPS_GENERATE_PER_DAY']) || 40, log }) : null;
+if (rust && !rustMaps) log.info('[start] RUSTMAPS_API_KEY not set: no Rust map previews');
+
 const reportTotals: Record<string, number> = {};
 const server = createHttpServer({ dayz, ...(rust ? { rust } : {}), ...(sevenDays ? { '7dtd': sevenDays } : {}), ...(pz ? { pz } : {}) }, {
   trustProxy: process.env['TRUST_PROXY'] === '1',
@@ -130,6 +136,7 @@ const server = createHttpServer({ dayz, ...(rust ? { rust } : {}), ...(sevenDays
   // SERVE_UPDATES=1: this process serves the update files itself (no Caddy in front, e.g. Mittwald).
   updatesDir: process.env['SERVE_UPDATES'] === '1' ? config.updatesDir : null,
   seedToken: config.seedToken,
+  rustMaps,
   onReports: (counts, trusted) => {
     // Seed runs are logged per batch; players' reports once a minute in sum, to keep the log short.
     if (trusted) return log.info('[reports] seed', counts);

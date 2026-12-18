@@ -9,6 +9,7 @@ import { SHARE_PAGE_CSP, sharePage } from './share.js';
 import type { PublicServer } from '@gamehub/dayz-core';
 import { isSeedToken, MAX_BODY_BYTES, parseReports, ReporterIds, ReportQuota } from './reports.js';
 import type { ReportOutcome } from './store.js';
+import { validMapRequest, type RustMaps } from './rust-maps.js';
 
 const RATE_LIMIT = 120; // requests per minute and client IP
 const WINDOW_MS = 60_000;
@@ -31,6 +32,8 @@ export interface HttpOptions {
   reportQuota?: ReportQuota;
   /** Called after each report batch (logging). */
   onReports?: (counts: Record<ReportOutcome | 'invalid', number>, trusted: boolean) => void;
+  /** Rust map previews from RustMaps.com (`/v1/games/rust/map`); off without a RustMaps key. */
+  rustMaps?: RustMaps | null;
 }
 
 const REPORT_PATH = /^\/v1\/(?:games\/dayz\/)?servers\/mods$/;
@@ -182,6 +185,19 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
         'Cache-Control': 'public, max-age=60',
       });
       return res.end(req.method === 'HEAD' ? undefined : html);
+    }
+
+    // Rust map preview by size + seed: picture links from RustMaps.com.
+    if (url.pathname === '/v1/games/rust/map') {
+      const size = Number(url.searchParams.get('size'));
+      const seed = Number(url.searchParams.get('seed'));
+      if (!validMapRequest(size, seed)) return send(res, 400, { error: 'size 1000-6000 and seed > 0 needed' });
+      if (!options.rustMaps) return send(res, 200, { state: 'unavailable', size, seed });
+      void options.rustMaps.preview(size, seed).then(
+        (preview) => send(res, 200, preview, { 'Cache-Control': preview.state === 'ready' ? 'public, max-age=3600' : 'no-store' }),
+        () => send(res, 500, { error: 'internal error' }),
+      );
+      return;
     }
 
     if (url.pathname === '/v1/games') {
