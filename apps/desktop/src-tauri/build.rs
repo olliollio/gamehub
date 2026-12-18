@@ -10,5 +10,7 @@ fn main() {
         }
         println!("cargo:rerun-if-changed=steam/steam_api64.dll");
     }
+    // tauri-build does not watch the icon files: without this a new icon only showed after `cargo clean`.
+    println!("cargo:rerun-if-changed=icons");
     tauri_build::build()
 }
