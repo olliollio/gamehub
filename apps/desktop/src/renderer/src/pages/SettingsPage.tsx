@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import type { EnvironmentStatus, Settings } from '../../../shared/ipc';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { EnvironmentStatus, GameId, Settings, SettingsPatch } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { Badge, Button, Card, Input, SwitchRow } from '../components/ui';
 import { ProfileField } from '../components/ProfileField';
@@ -7,23 +7,40 @@ import { ThemePicker } from '../components/ThemePicker';
 import { SetupCheck } from '../components/SetupCheck';
 import { UpdateCard } from '../components/AppUpdate';
 import { DzsaImportButton } from '../components/DzsaImport';
-import { getPinFilters, getScanLan, getStartGame, setPinFilters, setScanLan, setStartGame } from '../lib/prefs';
+import { ListTabs, type ListTab } from '../components/ListTabs';
+import {
+  WORLDS_KEEP_DAY_CHOICES,
+  getPinFilters,
+  getScanLan,
+  getStartGame,
+  getWorldsKeepDays,
+  setPinFilters,
+  setScanLan,
+  setStartGame,
+  setWorldsKeepDays,
+} from '../lib/prefs';
 import { Dropdown } from '../components/Dropdown';
 import { GAME_IDS, GAMES } from '@gamehub/games';
 import { requestCheckAllMods } from '../lib/mod-format';
 import { FileSearch, FolderOpen } from 'lucide-react';
 import { t } from '../lib/i18n';
 
-export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: Settings; onSettings: (s: Settings) => void; onOpenMods?: () => void }) {
+/**
+ * Settings tabs (Olli, 2026-12-18): "General" for what all games share, then one tab per game.
+ * The page opens on the tab of the game chosen in the top bar.
+ */
+export type SettingsTab = 'general' | GameId;
+
+type Props = {
+  settings: Settings;
+  onSettings: (s: Settings) => void;
+  tab: SettingsTab;
+  onTab: (tab: SettingsTab) => void;
+  onOpenMods?: () => void;
+};
+
+export function SettingsPage({ settings, onSettings, tab, onTab, onOpenMods }: Props) {
   const [env, setEnv] = useState<EnvironmentStatus | null>(null);
-  const [profileName, setProfileName] = useState(settings.profileName);
-  const [extraArgs, setExtraArgs] = useState(settings.extraArgs);
-  const [windowed, setWindowed] = useState(settings.windowed);
-  const [emptyWorld, setEmptyWorld] = useState(settings.emptyWorld);
-  const [saved, setSaved] = useState(false);
-  const [scanLan, setScanLanState] = useState(getScanLan);
-  const [pinFilters, setPinFiltersState] = useState(getPinFilters);
-  const [startGame, setStartGameState] = useState<string>(() => getStartGame() ?? 'ask');
 
   useEffect(() => {
     void api.getEnvironment().then(setEnv);
@@ -37,24 +54,33 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
     return () => clearInterval(timer);
   }, [steamReady]);
 
-  async function pick(field: 'steamPath' | 'dayzPath') {
-    const dir = await api.pickFolder(field === 'steamPath' ? t('Select your Steam folder') : t('Select your DayZ folder'));
-    if (dir) onSettings(await api.updateSettings({ [field]: dir }));
-  }
-
-  async function save() {
-    onSettings(await api.updateSettings({ profileName: profileName.trim(), extraArgs, windowed, emptyWorld }));
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-  }
+  const tabs: ListTab<SettingsTab>[] = [{ id: 'general', label: t('General') }, ...GAME_IDS.map((id) => ({ id, label: GAMES[id].name }))];
+  const shared = { settings, onSettings, env };
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="max-w-3xl space-y-5 p-5">
-      <h1 className="text-lg font-semibold">{t('Settings')}</h1>
+      <div className="max-w-3xl p-5">
+        <h1 className="text-lg font-semibold">{t('Settings')}</h1>
+        <ListTabs className="mt-4" tabs={tabs} value={tab} onChange={onTab} label={t('Settings')} />
+        {/* The first card closes up with the active tab while the first tab is chosen (as on Browse). */}
+        <div key={tab} className={`space-y-5 ${tab === 'general' ? '[&>*:first-child]:rounded-tl-none' : ''}`}>
+          {tab === 'general' && <GeneralTab {...shared} />}
+          {tab === 'dayz' && <DayzTab {...shared} onOpenMods={onOpenMods} />}
+          {(tab === 'rust' || tab === '7dtd') && <OtherGameTab {...shared} game={tab} />}
+        </div>
+      </div>
+    </div>
+  );
+}
 
-      <SetupCheck />
+type TabProps = { settings: Settings; onSettings: (s: Settings) => void; env: EnvironmentStatus | null };
 
+function GeneralTab({ settings, onSettings, env }: TabProps) {
+  const [pinFilters, setPinFiltersState] = useState(getPinFilters);
+  const [startGame, setStartGameState] = useState<string>(() => getStartGame() ?? 'ask');
+
+  return (
+    <>
       <Card className="space-y-4 p-5">
         <div>
           <h2 className="text-sm font-semibold">{t('Theme')}</h2>
@@ -75,7 +101,7 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
             align="right"
             value={startGame}
             onChange={(v) => {
-              setStartGame(v === 'ask' ? null : GAME_IDS.find((id) => id === v) ?? null);
+              setStartGame(v === 'ask' ? null : (GAME_IDS.find((id) => id === v) ?? null));
               setStartGameState(v);
             }}
             options={[{ value: 'ask', label: t('Ask every time') }, ...GAME_IDS.map((id) => ({ value: id, label: GAMES[id].name }))]}
@@ -84,47 +110,14 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
       </Card>
 
       <Card className="space-y-4 p-5">
-        <h2 className="text-sm font-semibold">{t('Game folders')}</h2>
-        <PathRow label="Steam" value={settings.steamPath} ok={env?.steamFound} onPick={() => pick('steamPath')} />
-        <PathRow label="DayZ" value={settings.dayzPath} ok={env?.dayzFound} onPick={() => pick('dayzPath')} />
+        <h2 className="text-sm font-semibold">Steam</h2>
+        <PathRow label={t('Folder')} value={settings.steamPath} ok={env?.steamFound} onPick={async () => {
+          const dir = await api.pickFolder(t('Select your Steam folder'));
+          if (dir) onSettings(await api.updateSettings({ steamPath: dir }));
+        }} />
         <div className="flex items-center gap-3">
           <Button onClick={async () => onSettings(await api.detectPaths())}>{t('Detect automatically')}</Button>
-          {env && (
-            <span className="text-sm text-muted">
-              {t('Steam client')} {env.steamApiReady ? <Badge tone="good">{t('connected')}</Badge> : <Badge tone="warn">{t('not running')}</Badge>}
-              {env.localBuild && <span className="ml-3">{t('DayZ build {build}', { build: env.localBuild })}</span>}
-            </span>
-          )}
-        </div>
-      </Card>
-
-      <Card className="space-y-4 p-5">
-        <h2 className="text-sm font-semibold">{t('Launch')}</h2>
-        <ProfileField value={profileName} onChange={setProfileName} />
-        <div className="space-y-2">
-          <SwitchRow
-            label={t('Windowed mode')}
-            hint={t('Starts DayZ in a window instead of fullscreen (-window).')}
-            checked={windowed}
-            onChange={setWindowed}
-          />
-          <SwitchRow
-            label={t('Faster start')}
-            hint={t('Skips loading the map behind the main menu (-world=empty).')}
-            checked={emptyWorld}
-            onChange={setEmptyWorld}
-          />
-        </div>
-        <label className="block space-y-1.5">
-          <span className="text-sm text-muted">{t('Additional launch parameters')}</span>
-          <Input value={extraArgs} onChange={(e) => setExtraArgs(e.target.value)} placeholder="-world=empty -cpuCount=4" className="font-mono" />
-          <span className="block text-xs text-muted">{t('-connect, -port, -mod and -password are set by GameHub and ignored here.')}</span>
-        </label>
-        <div className="flex items-center gap-3">
-          <Button variant="primary" onClick={save}>
-            {t('Save')}
-          </Button>
-          {saved && <span className="text-sm text-good">{t('Saved')}</span>}
+          <SteamClientState env={env} />
         </div>
       </Card>
 
@@ -145,12 +138,90 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
           checked={settings.showFriends}
           onChange={async (on) => onSettings(await api.updateSettings({ showFriends: on }))}
         />
+      </Card>
+
+      <Card className="space-y-4 p-5">
+        <h2 className="text-sm font-semibold">{t('Troubleshooting')}</h2>
+        <div className="flex flex-wrap gap-2">
+          <Button title={t("GameHub's own log files, useful for bug reports")} onClick={() => void api.openLogFolder()}>
+            <FolderOpen className="size-4" aria-hidden />
+            {t('Open log folder')}
+          </Button>
+        </div>
+      </Card>
+
+      <UpdateCard />
+      <p className="px-1 pb-2 font-ui text-[11px] text-muted">
+        {t('Server regions:')}{' '}
+        <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit('gamehubdb')}>
+          IP address data powered by IPinfo
+        </button>
+        {' · '}
+        <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit('gamehub')}>
+          IP Geolocation by DB-IP
+        </button>{' '}
+        (CC BY 4.0)
+      </p>
+    </>
+  );
+}
+
+function DayzTab({ settings, onSettings, env, onOpenMods }: TabProps & { onOpenMods?: () => void }) {
+  const [scanLan, setScanLanState] = useState(getScanLan);
+  const save = (patch: SettingsPatch) => void api.updateSettings(patch).then(onSettings);
+  // Typed text saves by itself shortly after the last key (no Save button, like every other setting).
+  const [profileName, setProfileName] = useAutoSave(settings.profileName, (v) => save({ profileName: v.trim() }));
+  const [extraArgs, setExtraArgs] = useAutoSave(settings.extraArgs, (v) => save({ extraArgs: v }));
+
+  return (
+    <>
+      <SetupCheck />
+
+      <Card className="space-y-4 p-5">
+        <h2 className="text-sm font-semibold">{t('DayZ folder')}</h2>
+        <PathRow label={t('Folder')} value={settings.dayzPath} ok={env?.dayzFound} onPick={async () => {
+          const dir = await api.pickFolder(t('Select your DayZ folder'));
+          if (dir) onSettings(await api.updateSettings({ dayzPath: dir }));
+        }} />
+        <div className="flex items-center gap-3">
+          <Button onClick={async () => onSettings(await api.detectPaths())}>{t('Detect automatically')}</Button>
+          {env?.localBuild && <span className="text-sm text-muted">{t('DayZ build {build}', { build: env.localBuild })}</span>}
+        </div>
+      </Card>
+
+      <Card className="space-y-4 p-5">
+        <h2 className="text-sm font-semibold">{t('Launch')}</h2>
+        <ProfileField value={profileName} onChange={setProfileName} />
+        <div className="space-y-2">
+          <SwitchRow
+            label={t('Windowed mode')}
+            hint={t('Starts DayZ in a window instead of fullscreen (-window).')}
+            checked={settings.windowed}
+            onChange={(on) => save({ windowed: on })}
+          />
+          <SwitchRow
+            label={t('Faster start')}
+            hint={t('Skips loading the map behind the main menu (-world=empty).')}
+            checked={settings.emptyWorld}
+            onChange={(on) => save({ emptyWorld: on })}
+          />
+        </div>
+        <ArgsField
+          value={extraArgs}
+          onChange={setExtraArgs}
+          placeholder="-world=empty -cpuCount=4"
+          hint={t('-connect, -port, -mod and -password are set by GameHub and ignored here.')}
+        />
+      </Card>
+
+      <Card className="space-y-4 p-5">
+        <h2 className="text-sm font-semibold">{t('Servers')}</h2>
         {env?.discordAvailable && (
           <SwitchRow
             label={t('Discord status')}
             hint={t('While you play, your Discord profile shows the server you joined and a Join button for friends. Set through the Discord app on your PC.')}
             checked={settings.discordStatus}
-            onChange={async (on) => onSettings(await api.updateSettings({ discordStatus: on }))}
+            onChange={(on) => save({ discordStatus: on })}
           />
         )}
         {env?.discordAvailable && settings.discordStatus && (
@@ -158,7 +229,7 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
             label={t('Show the server in Discord')}
             hint={t('Off: the status only says you are on a server, without its name or a Join button.')}
             checked={settings.discordShowServer}
-            onChange={async (on) => onSettings(await api.updateSettings({ discordShowServer: on }))}
+            onChange={(on) => save({ discordShowServer: on })}
           />
         )}
         <SwitchRow
@@ -180,9 +251,13 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
       </Card>
 
       <Card className="space-y-4 p-5">
-        <h2 className="text-sm font-semibold">{t('Troubleshooting')}</h2>
-        <div className="flex flex-wrap gap-2">
+        <h2 className="text-sm font-semibold">{t('Mods')}</h2>
+        <div className="flex items-center justify-between gap-4">
+          <p className="min-w-0 font-ui text-[11px] leading-snug text-muted">
+            {t('Mod check: opens the Mods page and checks every installed mod; broken ones can be repaired with one click.')}
+          </p>
           <Button
+            className="shrink-0"
             title={t('Compares every installed mod with its Steam Workshop version and offers to repair broken ones')}
             onClick={() => {
               requestCheckAllMods();
@@ -192,33 +267,159 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
             <FileSearch className="size-4" aria-hidden />
             {t('Check all mod files')}
           </Button>
-          <Button title={t("GameHub's own log files, useful for bug reports")} onClick={() => void api.openLogFolder()}>
-            <FolderOpen className="size-4" aria-hidden />
-            {t('Open log folder')}
-          </Button>
         </div>
-        <p className="font-ui text-[11px] leading-snug text-muted">
-          {t('Mod check: opens the Mods page and checks every installed mod; broken ones can be repaired with one click.')}
-        </p>
       </Card>
-
-      <UpdateCard />
-      <p className="px-1 pb-2 font-ui text-[11px] text-muted">
-        {t('Server regions:')}{' '}
-        <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit('gamehubdb')}>
-          IP address data powered by IPinfo
-        </button>
-        {' · '}
-        <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit('gamehub')}>
-          IP Geolocation by DB-IP
-        </button>{' '}
-        (CC BY 4.0)
-      </p>
-      </div>
-    </div>
+    </>
   );
 }
 
+/** Rust and 7 Days to Die: GameHub only hands the join to Steam, so there is little to set. */
+function OtherGameTab({ settings, onSettings, env, game }: TabProps & { game: 'rust' | '7dtd' }) {
+  const name = GAMES[game].name;
+  const [extraArgs, setExtraArgs] = useAutoSave(game === 'rust' ? settings.rustExtraArgs : settings.sevenDaysExtraArgs, (v) =>
+    void api.updateSettings(game === 'rust' ? { rustExtraArgs: v } : { sevenDaysExtraArgs: v }).then(onSettings),
+  );
+  // null while asking Steam; empty when Steam could not tell (then no badge).
+  const [installed, setInstalled] = useState<GameId[] | null>(null);
+  useEffect(() => {
+    void api.installedGames().then(setInstalled, () => setInstalled([]));
+  }, []);
+
+  return (
+    <>
+      <Card className="space-y-3 p-5">
+        <h2 className="text-sm font-semibold">{name}</h2>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
+          {installed && installed.length > 0 && (
+            <span>
+              {t('Game')}{' '}
+              {installed.includes(game) ? <Badge tone="good">{t('installed')}</Badge> : <Badge tone="warn">{t('not installed')}</Badge>}
+            </span>
+          )}
+          <SteamClientState env={env} />
+        </div>
+        {installed && installed.length > 0 && !installed.includes(game) && (
+          <p className="font-ui text-[11px] leading-snug text-muted">{t('Steam offers to install {game} when you join a server.', { game: name })}</p>
+        )}
+      </Card>
+
+      <Card className="space-y-4 p-5">
+        <h2 className="text-sm font-semibold">{t('Launch')}</h2>
+        <ArgsField
+          value={extraArgs}
+          onChange={setExtraArgs}
+          placeholder="-screen-fullscreen 0"
+          hint={
+            game === 'rust'
+              ? t('Added when GameHub starts {game} through Steam, e.g. -screen-fullscreen 0 for a window. +connect is set by GameHub and ignored here.', { game: name })
+              : t('Added when GameHub starts {game} through Steam, e.g. -screen-fullscreen 0 for a window. If the game is already running, GameHub only connects.', { game: name })
+          }
+        />
+      </Card>
+
+      {game === '7dtd' && <SevenDaysWorldsCard />}
+    </>
+  );
+}
+
+function SevenDaysWorldsCard() {
+  const [folder, setFolder] = useState<string | null | undefined>(undefined);
+  const [keepDays, setKeepDays] = useState(getWorldsKeepDays);
+  useEffect(() => {
+    void api.listSevenDaysWorlds().then((w) => setFolder(w.folder), () => setFolder(null));
+  }, []);
+
+  return (
+    <Card className="space-y-4 p-5">
+      <div>
+        <h2 className="text-sm font-semibold">{t('Worlds')}</h2>
+        <p className="mt-1 text-xs text-muted">{t('Worlds 7 Days to Die downloaded from servers. Manage them on the Worlds page (globe icon).')}</p>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="w-16 text-sm text-muted">{t('Folder')}</span>
+        <code className="min-w-0 flex-1 truncate rounded-md border border-line bg-field px-3 py-2 text-xs" title={folder ?? undefined}>
+          {folder === undefined ? '…' : (folder ?? t('Not found'))}
+        </code>
+        <Button disabled={!folder} onClick={() => void api.openSevenDaysWorldsFolder()}>
+          <FolderOpen className="size-4" aria-hidden />
+          {t('Open folder')}
+        </Button>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="text-sm text-ink">{t('Clean up keeps recent worlds')}</div>
+          <p className="mt-0.5 font-ui text-[11px] leading-snug text-muted">{t('Worlds you played on within this time stay when you clean up (if that box is ticked).')}</p>
+        </div>
+        <Dropdown
+          label={t('Clean up keeps recent worlds')}
+          className="w-36"
+          align="right"
+          value={String(keepDays)}
+          onChange={(v) => {
+            setWorldsKeepDays(Number(v));
+            setKeepDays(Number(v));
+          }}
+          options={WORLDS_KEEP_DAY_CHOICES.map((n) => ({ value: String(n), label: t('{n} days', { n }) }))}
+        />
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Text that saves by itself 600 ms after the last change, and right away when the page closes.
+ * Returns the text as typed and its setter.
+ */
+function useAutoSave(stored: string, persist: (value: string) => void): [string, (v: string) => void] {
+  const [value, setValue] = useState(stored);
+  const pending = useRef<string | null>(null);
+  const persistRef = useRef(persist);
+  persistRef.current = persist;
+
+  useEffect(() => {
+    if (pending.current === null) return;
+    const timer = setTimeout(() => {
+      if (pending.current !== null) persistRef.current(pending.current);
+      pending.current = null;
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [value]);
+
+  // Leaving the page (or the tab) within the 600 ms still saves.
+  useEffect(
+    () => () => {
+      if (pending.current !== null) persistRef.current(pending.current);
+    },
+    [],
+  );
+
+  return [
+    value,
+    (v: string) => {
+      pending.current = v === stored ? null : v;
+      setValue(v);
+    },
+  ];
+}
+
+function ArgsField({ value, onChange, placeholder, hint }: { value: string; onChange: (v: string) => void; placeholder: string; hint: ReactNode }) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-sm text-muted">{t('Additional launch parameters')}</span>
+      <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="font-mono" spellCheck={false} />
+      <span className="block text-xs text-muted">{hint}</span>
+    </label>
+  );
+}
+
+function SteamClientState({ env }: { env: EnvironmentStatus | null }) {
+  if (!env) return null;
+  return (
+    <span className="text-sm text-muted">
+      {t('Steam client')} {env.steamApiReady ? <Badge tone="good">{t('connected')}</Badge> : <Badge tone="warn">{t('not running')}</Badge>}
+    </span>
+  );
+}
 
 function PathRow({ label, value, ok, onPick }: { label: string; value: string | null; ok?: boolean; onPick: () => void }) {
   return (

@@ -39,4 +39,6 @@ export const en: Dictionary = {
   "{n} of them are needed by your favorite servers. GameHub downloads them again when you join.": { one: "{n} of them is needed by your favorite servers. GameHub downloads it again when you join.", other: "{n} of them are needed by your favorite servers. GameHub downloads them again when you join." },
   "Every {n} days": { one: "Every day", other: "Every {n} days" },
   "{n} worlds": { one: "{n} world", other: "{n} worlds" },
+  "Keep worlds used in the last {n} days": { one: "Keep worlds used in the last day", other: "Keep worlds used in the last {n} days" },
+  "{n} days": { one: "{n} day", other: "{n} days" },
 };

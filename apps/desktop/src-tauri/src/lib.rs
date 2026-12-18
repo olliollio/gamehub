@@ -999,7 +999,8 @@ fn join_rust_server(app: &tauri::AppHandle, request: &JoinRequest) -> Result<Lau
     // `steam://connect` makes Steam query the server first, and Rust servers
     // answer with an app id Steam rejects ("app id specified by server is
     // invalid"). Starting Rust with `+connect` skips that check.
-    let url = format!("steam://run/{}//+connect%20{host}:{port}", rust_game::STEAM_APP_ID);
+    let extra = steam_run_args(&state_extra_args(app, "rust"));
+    let url = format!("steam://run/{}//{extra}+connect%20{host}:{port}", rust_game::STEAM_APP_ID);
     app.opener().open_url(url, None::<&str>).map_err(|e| {
         log::warn!("[Rust] join: {e}");
         "Steam could not be started. Is Steam installed?".to_string()
@@ -1117,7 +1118,8 @@ async fn refresh_sevendays_server(state: &AppState, address: &str, query_port: u
 async fn join_sevendays_server(app: &tauri::AppHandle, request: &JoinRequest) -> Result<Launched, String> {
     let (host, port) = parse_sevendays_address(&format!("{}:{}", request.host, request.port)).ok_or("This server address cannot be joined.")?;
     let running = process::is_process_running("7DaysToDie.exe").await;
-    let url = sevendays_join_url(&host, port, running, request.password.as_deref());
+    let extra = steam_run_args(&state_extra_args(app, "7dtd"));
+    let url = sevendays_join_url(&host, port, running, request.password.as_deref(), &extra);
     app.opener().open_url(url, None::<&str>).map_err(|e| {
         log::warn!("[7DTD] join: {e}");
         "Steam could not be started. Is Steam installed?".to_string()
@@ -1127,15 +1129,48 @@ async fn join_sevendays_server(app: &tauri::AppHandle, request: &JoinRequest) ->
 }
 
 /// Steam link that joins a 7 Days to Die server; see join_sevendays_server.
-fn sevendays_join_url(host: &str, port: u16, game_running: bool, password: Option<&str>) -> String {
+/// `extra`: the player's own launch parameters, ready for the link (see steam_run_args); only used
+/// when the game starts.
+fn sevendays_join_url(host: &str, port: u16, game_running: bool, password: Option<&str>, extra: &str) -> String {
     if game_running {
         match password.map(str::trim).filter(|p| !p.is_empty()) {
             Some(pw) => format!("steam://connect/{host}:{port}/{}", percent_encode(pw)),
             None => format!("steam://connect/{host}:{port}"),
         }
     } else {
-        format!("steam://run/{}//-SessionInvite=STM{host}:{port}/", sevendays::STEAM_APP_ID)
+        format!("steam://run/{}//{extra}-SessionInvite=STM{host}:{port}/", sevendays::STEAM_APP_ID)
     }
+}
+
+/// Launch parameters the player set for Rust or 7 Days to Die (Settings → game tab).
+fn state_extra_args(app: &tauri::AppHandle, game: &str) -> String {
+    let s = app.state::<AppState>().settings().get();
+    if game == "rust" { s.rust_extra_args } else { s.seven_days_extra_args }
+}
+
+/// The player's launch parameters for a `steam://run/<app>//` link: each word encoded, each followed
+/// by `%20`, so GameHub's own connect part comes right after. Parameters GameHub sets itself
+/// (`+connect`, `-SessionInvite`) are left out, so they cannot send the game somewhere else.
+fn steam_run_args(extra: &str) -> String {
+    let mut out = String::new();
+    let mut words = extra.split_whitespace();
+    while let Some(word) = words.next() {
+        let lower = word.to_ascii_lowercase();
+        if lower == "+connect" || lower == "+password" {
+            words.next();
+            continue;
+        }
+        if lower.starts_with("+connect") || lower.starts_with("-sessioninvite") {
+            continue;
+        }
+        let encoded: String = word
+            .bytes()
+            .map(|b| if b.is_ascii_alphanumeric() || b"-._~=+:,".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
+            .collect();
+        out.push_str(&encoded);
+        out.push_str("%20");
+    }
+    out
 }
 
 /// Percent-encodes everything but unreserved URL characters.
@@ -1798,6 +1833,14 @@ fn open_profiles_folder(app: tauri::AppHandle, state: State<'_, AppState>) {
     }
 }
 
+/// Folder where 7 Days to Die keeps the worlds it downloaded from servers (Settings → 7 Days to Die).
+#[tauri::command]
+fn open_sevendays_worlds_folder(app: tauri::AppHandle) {
+    if let Some(dir) = sevendays_worlds::saves_local_dir().filter(|d| d.is_dir()) {
+        let _ = app.opener().open_path(dir.to_string_lossy().to_string(), None::<&str>);
+    }
+}
+
 /// Folder with GameHub's own log files (tauri-plugin-log writes them there).
 #[tauri::command]
 fn open_log_folder(app: tauri::AppHandle) {
@@ -2247,6 +2290,7 @@ pub fn run() {
             clone_profile,
             open_profiles_folder,
             open_log_folder,
+            open_sevendays_worlds_folder,
             discover_local_servers,
             get_setup_status,
             find_dzsa_import,
@@ -2282,10 +2326,23 @@ mod link_tests {
     }
 
     #[test]
+    fn steam_run_args_are_encoded_and_cannot_redirect() {
+        assert_eq!(steam_run_args(""), "");
+        assert_eq!(steam_run_args("  -high   -maxMem=16384 "), "-high%20-maxMem=16384%20");
+        assert_eq!(steam_run_args("-logfile \"C:/a b\""), "-logfile%20%22C:%2Fa%20b%22%20");
+        assert_eq!(steam_run_args("+connect 1.2.3.4:5 -high +password x"), "-high%20");
+        assert_eq!(steam_run_args("-SessionInvite=STM1.2.3.4:5/ +connect=1.2.3.4"), "");
+        assert_eq!(steam_run_args("a//b ?x&y"), "a%2F%2Fb%20%3Fx%26y%20");
+    }
+
+    #[test]
     fn sevendays_join_urls() {
-        assert_eq!(sevendays_join_url("5.83.132.91", 26900, false, None), "steam://run/251570//-SessionInvite=STM5.83.132.91:26900/");
-        assert_eq!(sevendays_join_url("5.83.132.91", 26900, false, Some("x")), "steam://run/251570//-SessionInvite=STM5.83.132.91:26900/");
-        assert_eq!(sevendays_join_url("5.83.132.91", 26900, true, None), "steam://connect/5.83.132.91:26900");
-        assert_eq!(sevendays_join_url("5.83.132.91", 26900, true, Some("a b/c")), "steam://connect/5.83.132.91:26900/a%20b%2Fc");
+        assert_eq!(sevendays_join_url("5.83.132.91", 26900, false, None, ""), "steam://run/251570//-SessionInvite=STM5.83.132.91:26900/");
+        assert_eq!(sevendays_join_url("5.83.132.91", 26900, false, Some("x"), ""), "steam://run/251570//-SessionInvite=STM5.83.132.91:26900/");
+        assert_eq!(sevendays_join_url("5.83.132.91", 26900, true, None, ""), "steam://connect/5.83.132.91:26900");
+        assert_eq!(sevendays_join_url("5.83.132.91", 26900, true, Some("a b/c"), ""), "steam://connect/5.83.132.91:26900/a%20b%2Fc");
+        let extra = steam_run_args("-screen-fullscreen 0");
+        assert_eq!(sevendays_join_url("5.83.132.91", 26900, false, None, &extra), "steam://run/251570//-screen-fullscreen%200%20-SessionInvite=STM5.83.132.91:26900/");
+        assert_eq!(sevendays_join_url("5.83.132.91", 26900, true, None, &extra), "steam://connect/5.83.132.91:26900");
     }
 }

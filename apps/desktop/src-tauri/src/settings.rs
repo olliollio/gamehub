@@ -64,6 +64,9 @@ pub struct Settings {
     pub discord_status: bool,
     /// The status names the server and has a "Join server" button (else: "On a server").
     pub discord_show_server: bool,
+    /// Extra launch parameters for Rust and 7 Days to Die (Settings → game tab), added to Steam's start.
+    pub rust_extra_args: String,
+    pub seven_days_extra_args: String,
 }
 
 impl Default for Settings {
@@ -85,6 +88,8 @@ impl Default for Settings {
             show_friends: false,
             discord_status: false,
             discord_show_server: true,
+            rust_extra_args: String::new(),
+            seven_days_extra_args: String::new(),
         }
     }
 }
@@ -104,6 +109,8 @@ pub struct SettingsPatch {
     pub show_friends: Option<bool>,
     pub discord_status: Option<bool>,
     pub discord_show_server: Option<bool>,
+    pub rust_extra_args: Option<String>,
+    pub seven_days_extra_args: Option<String>,
 }
 
 /// Tells "field missing" (no change) apart from "field is null" (clear it).
@@ -116,6 +123,8 @@ impl Settings {
     fn sanitise(mut self) -> Self {
         self.profile_name = self.profile_name.chars().take(64).collect();
         self.extra_args = self.extra_args.chars().take(1000).collect();
+        self.rust_extra_args = self.rust_extra_args.chars().take(1000).collect();
+        self.seven_days_extra_args = self.seven_days_extra_args.chars().take(1000).collect();
         self.favorites.retain(SavedServer::is_valid);
         self.favorites.truncate(MAX_FAVORITES);
         self.favorites = self.favorites.into_iter().map(SavedServer::clamp).collect();
@@ -183,6 +192,12 @@ impl SettingsStore {
         }
         if let Some(v) = patch.discord_show_server {
             d.discord_show_server = v;
+        }
+        if let Some(v) = patch.rust_extra_args {
+            d.rust_extra_args = v;
+        }
+        if let Some(v) = patch.seven_days_extra_args {
+            d.seven_days_extra_args = v;
         }
         self.data = std::mem::take(&mut self.data).sanitise();
         self.save();

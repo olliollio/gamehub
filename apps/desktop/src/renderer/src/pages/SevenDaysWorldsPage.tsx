@@ -6,6 +6,7 @@ import { formatAgo } from '../lib/mod-format';
 import { msg, t } from '../lib/i18n';
 import { Button, Card, Checkbox, HoldToConfirmButton, HoldToDeleteButton, Notice, Spinner } from '../components/ui';
 import { useHoverGlide } from '../components/HoverGlide';
+import { getWorldsKeepDays } from '../lib/prefs';
 
 const DAY = 86_400_000;
 
@@ -177,7 +178,8 @@ function CleanUpWorlds({
   const [keepRecent, setKeepRecent] = useState(true);
   const [showList, setShowList] = useState(false);
   const now = Date.now();
-  const recent = (w: SevenDaysWorld) => w.lastUsed !== null && now - w.lastUsed < 7 * DAY;
+  const [keepDays] = useState(getWorldsKeepDays);
+  const recent = (w: SevenDaysWorld) => w.lastUsed !== null && now - w.lastUsed < keepDays * DAY;
   const candidates = worlds.filter((w) => !(keepFavorites && isFavorite(w))).filter((w) => !(keepRecent && recent(w)));
   const size = candidates.reduce((s, w) => s + w.size, 0);
 
@@ -192,8 +194,8 @@ function CleanUpWorlds({
             {t('Keep worlds of favorite servers')} <span className="font-ui text-[12px] text-muted">{worlds.filter(isFavorite).length}</span>
           </label>
           <label className="flex cursor-pointer items-center gap-2.5">
-            <Checkbox label={t('Keep worlds used in the last 7 days')} checked={keepRecent} onChange={setKeepRecent} />
-            {t('Keep worlds used in the last 7 days')} <span className="font-ui text-[12px] text-muted">{worlds.filter(recent).length}</span>
+            <Checkbox label={t('Keep worlds used in the last {n} days', { n: keepDays })} checked={keepRecent} onChange={setKeepRecent} />
+            {t('Keep worlds used in the last {n} days', { n: keepDays })} <span className="font-ui text-[12px] text-muted">{worlds.filter(recent).length}</span>
           </label>
         </div>
         <div className="mt-4 rounded-md bg-panel-2 px-4 py-3">

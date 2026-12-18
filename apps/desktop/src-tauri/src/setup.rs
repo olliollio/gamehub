@@ -39,7 +39,7 @@ pub fn diagnose(f: &SetupFacts) -> Vec<SetupProblem> {
         problems.push(problem(
             "steam-not-found",
             "Steam was not found on this PC.",
-            "Install Steam, or pick its folder under Settings → Game folders. If Steam is on another drive, start it once and press \"Detect again\".",
+            "Install Steam, or pick its folder under Settings → General. If Steam is on another drive, start it once and press \"Detect automatically\".",
         ));
     } else if f.steamworks_disabled {
         problems.push(SetupProblem {
@@ -76,7 +76,7 @@ pub fn diagnose(f: &SetupFacts) -> Vec<SetupProblem> {
         problems.push(problem(
             "dayz-path-missing",
             "The DayZ folder is not set.",
-            "Pick the DayZ folder under Settings → Game folders, or press \"Detect again\".",
+            "Pick the DayZ folder under Settings → DayZ, or press \"Detect automatically\".",
         ));
     } else if !f.dayz_exe_found {
         problems.push(if f.dayz_installed_in_steam {

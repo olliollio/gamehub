@@ -67,6 +67,7 @@ const api: GameHubApi = {
   cloneProfile: (sourceName, newName) => invoke('clone_profile', { sourceName, newName }),
   openProfilesFolder: () => invoke('open_profiles_folder'),
   openLogFolder: () => invoke('open_log_folder'),
+  openSevenDaysWorldsFolder: () => invoke('open_sevendays_worlds_folder'),
   discoverLocalServers: (includeLan) => invoke('discover_local_servers', { includeLan }),
   getSetupStatus: () => invoke('get_setup_status'),
   findDzsaImport: () => invoke('find_dzsa_import'),
