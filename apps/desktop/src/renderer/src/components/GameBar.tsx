@@ -11,8 +11,23 @@ import { BrandLogo } from './BrandLogo';
 function GameLogo({ game }: { game: GameMeta }) {
   // text-box trims the line to cap height and baseline, so the capitals sit in the optical middle of the tile
   // (Olli, 2026-12-07). WebView2 is current Chromium (text-box since 133); older engines ignore it.
+  const lines = TWO_LINES[game.id];
+  if (lines) {
+    return (
+      <span className="flex flex-col items-center gap-1.5 font-brand text-[18px] leading-none font-bold tracking-wider uppercase">
+        {lines.map((l) => (
+          <span key={l} className="[text-box:trim-both_cap_alphabetic]">
+            {l}
+          </span>
+        ))}
+      </span>
+    );
+  }
   return <span className="font-brand text-[22px] leading-none font-bold tracking-wider uppercase [text-box:trim-both_cap_alphabetic]">{game.name}</span>;
 }
+
+/** Long names set on two smaller lines, so the tile stays about as wide as the others (Olli, 2026-12-18). */
+const TWO_LINES: Partial<Record<GameId, [string, string]>> = { '7dtd': ['7 Days', 'to Die'] };
 
 /**
  * Top bar: GameHub logo (plays its start animation once) and one logo tile per game; the active game is outlined.
