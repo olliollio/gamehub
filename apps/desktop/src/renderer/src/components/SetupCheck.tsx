@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { SetupStatus } from '../../../shared/ipc';
+import type { GameId, SetupStatus } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { Button, Card, Spinner } from './ui';
 import { t } from '../lib/i18n';
@@ -72,16 +72,21 @@ export function SetupCheck() {
   );
 }
 
-/** Small sidebar note when something blocks playing; opens the settings. */
-export function SetupHint({ onOpen, compact = false }: { onOpen: () => void; compact?: boolean }) {
+/**
+ * Small note when something blocks playing `game`; opens the settings tab that fixes it (Steam:
+ * General, DayZ folder: DayZ). DayZ problems only count while DayZ is the chosen game.
+ */
+export function SetupHint({ onOpen, game, compact = false }: { onOpen: (tab: 'general' | 'dayz') => void; game: GameId; compact?: boolean }) {
   const [status] = useSetupStatus();
-  const first = status?.problems.find((p) => p.severity === 'error');
+  const isDayzProblem = (code: string) => code.startsWith('dayz-');
+  const first = status?.problems.find((p) => p.severity === 'error' && (game === 'dayz' || !isDayzProblem(p.code)));
   if (!first) return null;
+  const open = () => onOpen(isDayzProblem(first.code) ? 'dayz' : 'general');
   if (compact) {
     return (
       <button
         type="button"
-        onClick={onOpen}
+        onClick={open}
         title={`${t(first.title)}. ${t(first.fix)}`}
         className="flex h-10 items-center rounded-md bg-bad/10 px-3 font-ui text-[11px] tracking-wider text-bad uppercase transition-colors hover:bg-bad/20"
       >
@@ -92,7 +97,7 @@ export function SetupHint({ onOpen, compact = false }: { onOpen: () => void; com
   return (
     <button
       type="button"
-      onClick={onOpen}
+      onClick={open}
       className="mb-3 w-full rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-left text-xs text-bad hover:border-bad"
       title={t(first.fix)}
     >

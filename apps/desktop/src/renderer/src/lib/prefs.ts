@@ -88,3 +88,25 @@ export function setStartGame(game: GameId | null): void {
     // Not stored: the start screen asks again next time.
   }
 }
+
+const WORLDS_KEEP_DAYS_KEY = 'gamehub.sevenDaysKeepDays';
+/** Choices for "Clean up" on 7 Days to Die → Worlds (Settings → 7 Days to Die). */
+export const WORLDS_KEEP_DAY_CHOICES = [3, 7, 14, 30] as const;
+
+/** 7 Days to Die → Worlds → Clean up keeps worlds used within this many days (default 7). */
+export function getWorldsKeepDays(): number {
+  try {
+    const v = Number(localStorage.getItem(WORLDS_KEEP_DAYS_KEY));
+    return (WORLDS_KEEP_DAY_CHOICES as readonly number[]).includes(v) ? v : 7;
+  } catch {
+    return 7;
+  }
+}
+
+export function setWorldsKeepDays(days: number): void {
+  try {
+    localStorage.setItem(WORLDS_KEEP_DAYS_KEY, String(days));
+  } catch {
+    // Not stored: Clean up keeps 7 days after a restart.
+  }
+}

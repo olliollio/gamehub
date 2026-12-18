@@ -26,7 +26,7 @@ import { RustBrowsePage } from './pages/RustBrowsePage';
 import { SevenDaysBrowsePage } from './pages/SevenDaysBrowsePage';
 import { ModsPage } from './pages/ModsPage';
 import { SevenDaysWorldsPage } from './pages/SevenDaysWorldsPage';
-import { SettingsPage } from './pages/SettingsPage';
+import { SettingsPage, type SettingsTab } from './pages/SettingsPage';
 
 type Page = 'browse' | 'mods' | 'worlds' | 'settings';
 
@@ -53,6 +53,12 @@ const NAV: Array<NavItem<Page>> = [
 
 export function App() {
   const [page, setPage] = useState<Page>('browse');
+  /** Tab Settings shows: the chosen game's when opened from the menu, else the tab that fixes a problem. */
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('dayz');
+  const openSettings = (tab: SettingsTab) => {
+    setSettingsTab(tab);
+    setPage('settings');
+  };
   const [settings, setSettings] = useState<Settings | null>(null);
   const [games, setGames] = useState<GameMeta[]>([]);
   const [game, setGameState] = useState<GameId | null>(decidedGame);
@@ -165,8 +171,8 @@ export function App() {
         }}
         right={
           <>
-            <SetupHint compact onOpen={() => setPage('settings')} />
-            <UpdateHint compact onOpen={() => setPage('settings')} />
+            <SetupHint compact game={game} onOpen={(tab) => openSettings(tab)} />
+            <UpdateHint compact onOpen={() => openSettings('general')} />
             <DownloadDock compact />
             <LanguagePicker />
           </>
@@ -179,7 +185,7 @@ export function App() {
           iconOnly
           items={NAV.filter((n) => n.id === 'browse' || n.id === 'settings' || (n.id === 'mods' && game === 'dayz') || (n.id === 'worlds' && game === '7dtd')).map((n) => ({ ...n, label: t(n.label) }))}
           active={page}
-          onSelect={setPage}
+          onSelect={(p) => (p === 'settings' ? openSettings(game) : setPage(p))}
         />
       </nav>
       <div className="min-w-0 flex-1 overflow-hidden">
@@ -199,7 +205,9 @@ export function App() {
         )}
         {page === 'mods' && game === 'dayz' && <ModsPage />}
         {page === 'worlds' && game === '7dtd' && <SevenDaysWorldsPage settings={settings} />}
-        {page === 'settings' && <SettingsPage settings={settings} onSettings={setSettings} onOpenMods={() => setPage('mods')} />}
+        {page === 'settings' && (
+          <SettingsPage settings={settings} onSettings={setSettings} tab={settingsTab} onTab={setSettingsTab} onOpenMods={() => setPage('mods')} />
+        )}
       </div>
       </div>
       {game === 'dayz' && <DzsaImport onImported={async () => setSettings(await api.getSettings())} onShowServers={() => {

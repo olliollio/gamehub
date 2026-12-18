@@ -62,9 +62,14 @@ export interface Settings {
   discordStatus: boolean;
   /** The Discord status names the server and has a "Join server" button. */
   discordShowServer: boolean;
+  /** Extra launch parameters for Rust and 7 Days to Die, added to the Steam start (GameHub's connect part always wins). */
+  rustExtraArgs: string;
+  sevenDaysExtraArgs: string;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'discordStatus' | 'discordShowServer'>>;
+export type SettingsPatch = Partial<
+  Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'discordStatus' | 'discordShowServer' | 'rustExtraArgs' | 'sevenDaysExtraArgs'>
+>;
 
 /** A Steam friend playing DayZ right now. */
 export interface FriendInGame {
@@ -419,6 +424,8 @@ export interface GameHubApi {
   openProfilesFolder(): Promise<void>;
   /** Opens the folder with GameHub's own log files (for bug reports). */
   openLogFolder(): Promise<void>;
+  /** Opens the folder where 7 Days to Die keeps worlds downloaded from servers. */
+  openSevenDaysWorldsFolder(): Promise<void>;
   /** DayZ servers on this PC, plus the home network when `includeLan` is true. */
   discoverLocalServers(includeLan: boolean): Promise<LocalServer[]>;
   /** What keeps Steam or DayZ from working, with fixes and a copyable report. */
@@ -528,6 +535,7 @@ export const API_METHODS = [
   'cloneProfile',
   'openProfilesFolder',
   'openLogFolder',
+  'openSevenDaysWorldsFolder',
   'discoverLocalServers',
   'getSetupStatus',
   'closeDayZ',
