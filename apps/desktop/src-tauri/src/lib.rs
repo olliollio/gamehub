@@ -22,6 +22,7 @@ mod profiles;
 mod rust_game;
 mod game_list;
 mod sevendays;
+mod sevendays_worlds;
 mod server_list;
 mod settings;
 mod setup;
@@ -1272,6 +1273,45 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
     Ok(Ok(server).into())
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SevenDaysWorlds {
+    /// 7 Days to Die runs: deleting waits until it is closed.
+    game_running: bool,
+    /// Where the worlds are, for the page's hint; None when %APPDATA% is unknown.
+    folder: Option<String>,
+    worlds: Vec<sevendays_worlds::LocalWorld>,
+}
+
+const SEVEN_DAYS_RUNNING: &str = "Close 7 Days to Die first. It uses its worlds while it runs.";
+
+/// Worlds 7 Days to Die downloaded from servers (see sevendays_worlds.rs).
+#[tauri::command]
+async fn list_sevendays_worlds() -> Result<SevenDaysWorlds, ()> {
+    let game_running = process::is_process_running("7DaysToDie.exe").await;
+    let dir = sevendays_worlds::saves_local_dir();
+    let worlds = match dir.clone() {
+        Some(d) => tauri::async_runtime::spawn_blocking(move || sevendays_worlds::list(&d)).await.unwrap_or_default(),
+        None => Vec::new(),
+    };
+    Ok(SevenDaysWorlds { game_running, folder: dir.map(|d| d.display().to_string()), worlds })
+}
+
+/// Deletes downloaded 7 Days to Die worlds; the game downloads one again on the next join. Bytes freed.
+#[tauri::command]
+async fn delete_sevendays_worlds(ids: Vec<String>) -> Result<ApiResult<u64>, ()> {
+    if process::is_process_running("7DaysToDie.exe").await {
+        return Ok(Err(SEVEN_DAYS_RUNNING.to_string()).into());
+    }
+    let Some(dir) = sevendays_worlds::saves_local_dir() else {
+        return Ok(Err("The folder of 7 Days to Die was not found.".to_string()).into());
+    };
+    let result = tauri::async_runtime::spawn_blocking(move || sevendays_worlds::delete(&dir, &ids))
+        .await
+        .unwrap_or_else(|_| Err("A world could not be deleted. Close 7 Days to Die and try again.".to_string()));
+    Ok(result.into())
+}
+
 /// Friends playing `game` (DayZ when None; see friends.rs). Empty and `enabled: false` until the player turns it on.
 #[tauri::command]
 fn get_friends(state: State<'_, AppState>, game: Option<String>) -> friends::FriendsView {
@@ -2200,6 +2240,8 @@ pub fn run() {
             join_server,
             check_join,
             get_friends,
+            list_sevendays_worlds,
+            delete_sevendays_worlds,
             close_dayz,
             list_profiles,
             clone_profile,
