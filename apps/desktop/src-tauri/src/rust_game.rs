@@ -3,13 +3,16 @@
 //! Rust has no client mods: the game downloads what a server needs itself. Everything GameHub
 //! shows comes from the server's Steam tags (wipe, team limit, modes, region …), either already
 //! read by the GameHub service (`/v1/games/rust/servers`) or read here over A2S. Joining hands
-//! `steam://connect/<ip>:<port>` to Steam, which starts Rust and connects.
+//! `steam://run/252490//+connect <ip>:<port>` to Steam, which starts Rust and connects.
 
 use crate::server_list::{api_base_url, is_public_ipv4, share_base_url, BrowseList, BrowseServer};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 use std::time::Duration;
+
+/// Rust's Steam app id.
+pub const STEAM_APP_ID: u32 = 252490;
 
 /// Rust's default game port; the Steam query port is usually the game port + 1 (older servers: 28016).
 pub const DEFAULT_GAME_PORT: u16 = 28015;
