@@ -5,7 +5,7 @@
 //! read by the GameHub service (`/v1/games/rust/servers`) or read here over A2S. Joining hands
 //! `steam://connect/<ip>:<port>` to Steam, which starts Rust and connects.
 
-use crate::server_list::{api_base_url, is_public_ipv4, BrowseList, BrowseServer};
+use crate::server_list::{api_base_url, is_public_ipv4, share_base_url, BrowseList, BrowseServer};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
@@ -14,6 +14,7 @@ use std::time::Duration;
 /// Rust's default game port; the Steam query port is usually the game port + 1 (older servers: 28016).
 pub const DEFAULT_GAME_PORT: u16 = 28015;
 const MAX_SERVERS: usize = 50_000;
+const LOAD_FAILED: &str = "The Rust server list could not be loaded. Check your internet connection and try again.";
 
 const MODES: [&str; 8] = ["vanilla", "pve", "hardcore", "softcore", "roleplay", "creative", "modded", "premium"];
 const CYCLES: [&str; 3] = ["weekly", "biweekly", "monthly"];
@@ -267,15 +268,29 @@ impl RustListClient {
         RustListClient { http, etag: None, cached: None }
     }
 
+    /// The GameHub service; a development build whose local service is not running (DayZ's list
+    /// comes from LauncherDB, so `npm run api` is often off) uses the public one instead.
     pub async fn fetch(&mut self) -> Result<BrowseList, String> {
         let base = api_base_url().ok_or("The Rust server list is not available in this build yet.")?;
+        let public = share_base_url();
+        match self.fetch_inner(&base).await {
+            Err((true, _)) if public != base => {
+                log::info!("[Rust] {base} did not answer, using {public}");
+                self.fetch_inner(&public).await.map_err(|(_, msg)| msg)
+            }
+            other => other.map_err(|(_, msg)| msg),
+        }
+    }
+
+    /// `Err((true, _))`: the address could not be reached at all.
+    async fn fetch_inner(&mut self, base: &str) -> Result<BrowseList, (bool, String)> {
         let mut req = self.http.get(format!("{base}/v1/games/rust/servers")).header("Accept", "application/json");
         if let (Some(etag), Some(_)) = (&self.etag, &self.cached) {
             req = req.header("If-None-Match", etag);
         }
         let res = req.send().await.map_err(|e| {
             log::warn!("[Rust] server list: {e}");
-            "The Rust server list could not be loaded. Check your internet connection and try again.".to_string()
+            (true, LOAD_FAILED.to_string())
         })?;
         if res.status() == reqwest::StatusCode::NOT_MODIFIED {
             if let Some(list) = &self.cached {
@@ -284,13 +299,13 @@ impl RustListClient {
         }
         if !res.status().is_success() {
             log::warn!("[Rust] server list answered {}", res.status());
-            return Err(format!("The Rust server list answered with an error ({}). Try again in a minute.", res.status().as_u16()));
+            return Err((false, format!("The Rust server list answered with an error ({}). Try again in a minute.", res.status().as_u16())));
         }
         let etag = res.headers().get("etag").and_then(|v| v.to_str().ok()).map(String::from);
-        let raw: Value = res.json().await.map_err(|_| "Server list has an unexpected format".to_string())?;
-        let list = parse_list(&raw)?;
+        let raw: Value = res.json().await.map_err(|_| (false, "Server list has an unexpected format".to_string()))?;
+        let list = parse_list(&raw).map_err(|e| (false, e))?;
         if list.servers.is_empty() {
-            return Err("The Rust server list came back empty.".to_string());
+            return Err((false, "The Rust server list came back empty.".to_string()));
         }
         self.etag = etag;
         self.cached = Some(list.clone());
