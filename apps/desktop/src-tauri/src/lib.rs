@@ -1231,9 +1231,14 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
     Ok(Ok(server).into())
 }
 
-/// Friends playing DayZ (see friends.rs). Empty and `enabled: false` until the player turns it on.
+/// Friends playing `game` (DayZ when None; see friends.rs). Empty and `enabled: false` until the player turns it on.
 #[tauri::command]
-fn get_friends(state: State<'_, AppState>) -> friends::FriendsView {
+fn get_friends(state: State<'_, AppState>, game: Option<String>) -> friends::FriendsView {
+    let app_id = match game.as_deref() {
+        Some("rust") => rust_game::STEAM_APP_ID,
+        Some("7dtd") => sevendays::STEAM_APP_ID,
+        _ => crate::steam::DAYZ_APP_ID.parse().unwrap_or(221_100),
+    };
     let enabled = state.settings().get().show_friends;
     if !enabled {
         return friends::FriendsView { enabled, steam_ready: false, playing: Vec::new() };
@@ -1242,14 +1247,17 @@ fn get_friends(state: State<'_, AppState>) -> friends::FriendsView {
     {
         match state.mods.workshop.client() {
             Some(client) => {
-                let playing = friends::playing_dayz(&client);
+                let playing = friends::playing(&client, app_id);
                 friends::FriendsView { enabled, steam_ready: true, playing }
             }
             None => friends::FriendsView { enabled, steam_ready: false, playing: Vec::new() },
         }
     }
     #[cfg(not(windows))]
-    friends::FriendsView { enabled, steam_ready: false, playing: Vec::new() }
+    {
+        let _ = app_id;
+        friends::FriendsView { enabled, steam_ready: false, playing: Vec::new() }
+    }
 }
 
 #[derive(Serialize)]

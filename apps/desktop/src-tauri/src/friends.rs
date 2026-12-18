@@ -1,4 +1,4 @@
-//! Steam friends who play DayZ, and on which server, read from the Steam client on this PC.
+//! Steam friends who play a game (DayZ, Rust, 7 Days to Die), and on which server, read from the Steam client on this PC.
 //! Only shown after the player turned it on (Settings → Friends); nothing of it leaves the PC.
 
 use serde::Serialize;
@@ -18,7 +18,7 @@ pub struct FriendsView {
     pub enabled: bool,
     /// Steam runs, so the list could be read.
     pub steam_ready: bool,
-    /// Friends playing DayZ right now, by name.
+    /// Friends playing the game right now, by name.
     pub playing: Vec<FriendInGame>,
 }
 
@@ -33,16 +33,16 @@ pub fn address_in(text: &str) -> Option<String> {
     None
 }
 
+/// Friends running the Steam app `app_id` right now.
 #[cfg(windows)]
-pub fn playing_dayz(client: &steamworks::Client) -> Vec<FriendInGame> {
-    let dayz: u32 = crate::steam::DAYZ_APP_ID.parse().unwrap_or(221_100);
+pub fn playing(client: &steamworks::Client, app_id: u32) -> Vec<FriendInGame> {
     let mut out: Vec<FriendInGame> = client
         .friends()
         .get_friends(steamworks::FriendFlags::IMMEDIATE)
         .into_iter()
         .filter_map(|f| {
             let game = f.game_played()?;
-            if game.game.app_id().0 != dayz {
+            if game.game.app_id().0 != app_id {
                 return None;
             }
             let ip = game.game_address;
@@ -56,7 +56,7 @@ pub fn playing_dayz(client: &steamworks::Client) -> Vec<FriendInGame> {
 }
 
 #[cfg(not(windows))]
-pub fn playing_dayz(_client: &()) -> Vec<FriendInGame> {
+pub fn playing(_client: &(), _app_id: u32) -> Vec<FriendInGame> {
     Vec::new()
 }
 

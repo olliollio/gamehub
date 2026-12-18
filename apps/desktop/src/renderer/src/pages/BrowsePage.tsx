@@ -25,6 +25,7 @@ import { useHoverGlide } from '../components/HoverGlide';
 import { DirectConnect } from '../components/DirectConnect';
 import { OfflinePanel } from '../components/OfflinePanel';
 import { ListTabs, type ListTab } from '../components/ListTabs';
+import { useSteamFriends } from '../lib/friends';
 
 type Scope = 'all' | 'favorites' | 'played' | 'friends' | 'direct';
 /** Window event that switches Browse to the Favorites tab, e.g. after the DZSA import. */
@@ -197,24 +198,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
   /** Overall progress per downloading server, in percent. */
   const [downloadShare, setDownloadShare] = useState<Record<string, number>>({});
   /** Steam friends playing DayZ (once turned on in Settings), refreshed every half minute. */
-  const [friends, setFriends] = useState<FriendsView | null>(null);
-  useEffect(() => {
-    let live = true;
-    const pull = () => void api.getFriends().then((f) => live && setFriends(f), () => undefined);
-    pull();
-    if (!settings.showFriends) return () => void (live = false);
-    const timer = setInterval(pull, 30_000);
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, [settings.showFriends]);
-  /** Server address → names of the friends on it. */
-  const friendsOn = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const f of friends?.playing ?? []) if (f.server) map.set(f.server, [...(map.get(f.server) ?? []), f.name]);
-    return map;
-  }, [friends]);
+  const { friends, friendsOn } = useSteamFriends('dayz', settings.showFriends);
 
   /** Fetches the ping values that changed since the last call and merges them in. */
   const pullPings = useCallback(async () => {
@@ -905,7 +889,7 @@ export function BrowsePage({ settings, onSettings }: { settings: Settings; onSet
                 <span />
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-              {scope === 'friends' && <FriendsNote view={friends} elsewhere={friendsElsewhere} onEnable={async () => onSettings(await api.updateSettings({ showFriends: true }))} />}
+              {scope === 'friends' && <FriendsNote game="DayZ" view={friends} elsewhere={friendsElsewhere} onEnable={async () => onSettings(await api.updateSettings({ showFriends: true }))} />}
               {!list ? (
                 <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> {t('Loading servers…')}</> : t('No server list.')}</div>
               ) : scope === 'friends' && filtered.length === 0 ? null : filtered.length === 0 && unlistedHere.length === 0 && hiddenSaved === 0 ? (
@@ -1464,14 +1448,14 @@ export function FriendsMark({ names }: { names: string[] }) {
   );
 }
 
-/** Top of the Friends tab: the switch to turn friends on, or who plays where the list cannot show. */
-function FriendsNote({ view, elsewhere, onEnable }: { view: FriendsView | null; elsewhere: Array<{ name: string; server: string | null }>; onEnable: () => void }) {
+/** Top of the Friends tab (every game): the switch to turn friends on, or who plays where the list cannot show. */
+export function FriendsNote({ game, view, elsewhere, onEnable }: { game: string; view: FriendsView | null; elsewhere: Array<{ name: string; server: string | null }>; onEnable: () => void }) {
   if (!view) return null;
   if (!view.enabled) {
     return (
       <div className="flex flex-col items-center gap-3 px-5 py-14 text-center">
         <Users className="size-8 text-muted/60" aria-hidden />
-        <div className="max-w-md text-ink">{t('See which of your Steam friends play DayZ, and join them on their server.')}</div>
+        <div className="max-w-md text-ink">{t('See which of your Steam friends play {game}, and join them on their server.', { game })}</div>
         <p className="max-w-md text-sm text-muted">{t('GameHub reads your friends list from Steam on this PC. Nothing is sent to GameHub or anyone else. You can turn it off again in Settings.')}</p>
         <Button variant="primary" onClick={onEnable}>
           {t('Show my friends')}
@@ -1480,11 +1464,11 @@ function FriendsNote({ view, elsewhere, onEnable }: { view: FriendsView | null; 
     );
   }
   if (!view.steamReady) return <div className="border-b border-line/60 px-5 py-4 text-sm text-muted">{t('Start Steam to see your friends.')}</div>;
-  if (view.playing.length === 0) return <div className="border-b border-line/60 px-5 py-4 text-sm text-muted">{t('None of your Steam friends is playing DayZ right now.')}</div>;
+  if (view.playing.length === 0) return <div className="border-b border-line/60 px-5 py-4 text-sm text-muted">{t('None of your Steam friends is playing {game} right now.', { game })}</div>;
   if (elsewhere.length === 0) return null;
   return (
     <div className="border-b border-line/60 px-5 py-3 text-sm text-muted">
-      {t('Also in DayZ: {names}', { names: elsewhere.map((f) => (f.server ? t('{name} ({server}, not in this list)', { name: f.name, server: f.server }) : t('{name} (menu or server unknown)', { name: f.name }))).join(', ') })}
+      {t('Also in {game}: {names}', { game, names: elsewhere.map((f) => (f.server ? t('{name} ({server}, not in this list)', { name: f.name, server: f.server }) : t('{name} (menu or server unknown)', { name: f.name }))).join(', ') })}
     </div>
   );
 }

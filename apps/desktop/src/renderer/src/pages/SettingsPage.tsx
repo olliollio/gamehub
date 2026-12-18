@@ -118,7 +118,7 @@ export function SettingsPage({ settings, onSettings, onOpenMods }: { settings: S
         />
         <SwitchRow
           label={t('Show Steam friends')}
-          hint={t('Shows which of your Steam friends play DayZ and on which server (Browse → Friends, and a mark in the list). GameHub reads this from Steam on your PC; nothing is sent anywhere.')}
+          hint={t('Shows which of your Steam friends play DayZ, Rust or 7 Days to Die and on which server (Browse → Friends, and a mark in the list). GameHub reads this from Steam on your PC; nothing is sent anywhere.')}
           checked={settings.showFriends}
           onChange={async (on) => onSettings(await api.updateSettings({ showFriends: on }))}
         />

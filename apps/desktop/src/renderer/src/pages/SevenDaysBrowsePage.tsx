@@ -13,6 +13,8 @@ import { SortArrows } from '../components/SortHeader';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 import { useHoverGlide } from '../components/HoverGlide';
 import { ListTabs, type ListTab } from '../components/ListTabs';
+import { useSteamFriends } from '../lib/friends';
+import { FriendsMark, FriendsNote } from './BrowsePage';
 import { showContextMenu } from '../components/ContextMenu';
 import { CopyAddress, NoteField, TOOL_BUTTON } from '../components/ServerPanel';
 import { OfflinePanel } from '../components/OfflinePanel';
@@ -25,7 +27,7 @@ import { OfflinePanel } from '../components/OfflinePanel';
  * The game needs nothing from GameHub: Join hands the server to Steam.
  */
 
-type Scope = 'all' | 'favorites' | 'played';
+type Scope = 'all' | 'favorites' | 'played' | 'friends';
 type SortKey = 'fav' | 'name' | 'day' | 'mode' | 'xp' | 'loot' | 'ping' | 'players';
 type Sort = { key: SortKey; dir: 1 | -1 };
 
@@ -159,6 +161,8 @@ export function SevenDaysBrowsePage({ settings, onSettings }: { settings: Settin
   const [hideFull, setHideFull] = useState(false);
   const [noPassword, setNoPassword] = useState(false);
   const [scope, setScope] = useState<Scope>('all');
+  /** Steam friends playing 7 Days to Die (once turned on in Settings), refreshed every half minute. */
+  const { friends, friendsOn } = useSteamFriends('7dtd', settings.showFriends);
   const [sort, setSort] = useState<Sort>({ key: 'players', dir: -1 });
   const [limit, setLimit] = useState(PAGE);
   const [pinFilters, setPinFiltersState] = useState(getPinFilters);
@@ -306,8 +310,13 @@ export function SevenDaysBrowsePage({ settings, onSettings }: { settings: Settin
   }, [list, search, filter, hideFull, noPassword, minPlayers, maxPing, filterPings, sort, favoriteSet, silent]);
 
   const filtered = useMemo(
-    () => (scope === 'all' ? matching : matching.filter((s) => (scope === 'favorites' ? favoriteSet : recentSet).has(s.address))),
-    [matching, scope, favoriteSet, recentSet],
+    () =>
+      scope === 'all'
+        ? matching
+        : scope === 'friends'
+          ? matching.filter((s) => friendsOn.has(s.address))
+          : matching.filter((s) => (scope === 'favorites' ? favoriteSet : recentSet).has(s.address)),
+    [matching, scope, favoriteSet, recentSet, friendsOn],
   );
   // Saved servers missing from the list (offline, wiping): greyed out at the end of their tab.
   const unlisted = useMemo(() => {
@@ -322,9 +331,15 @@ export function SevenDaysBrowsePage({ settings, onSettings }: { settings: Settin
     () => ({
       favorites: matching.filter((s) => favoriteSet.has(s.address)).length + unlisted.favorites.length,
       played: matching.filter((s) => recentSet.has(s.address)).length + unlisted.played.length,
+      friends: friends?.enabled ? friends.playing.length : undefined,
     }),
-    [matching, favoriteSet, recentSet, unlisted],
+    [matching, favoriteSet, recentSet, unlisted, friends],
   );
+  /** Friends in 7 Days to Die whose server is not in the list (main menu, private server, filtered out, or Steam does not say). */
+  const friendsElsewhere = useMemo(() => {
+    const listed = new Set(filtered.map((s) => s.address));
+    return (friends?.playing ?? []).filter((f) => !f.server || !listed.has(f.server));
+  }, [friends, filtered]);
 
   useEffect(() => setLimit(PAGE), [search, filter, hideFull, noPassword, minPlayers, maxPing, scope, sort]);
 
@@ -539,6 +554,7 @@ export function SevenDaysBrowsePage({ settings, onSettings }: { settings: Settin
     { id: 'all', label: t('All servers'), title: t('Every server') },
     { id: 'favorites', label: t('Favorites'), count: scopeCounts.favorites, title: t('Only your favorite servers') },
     { id: 'played', label: t('Played'), count: scopeCounts.played, title: t('Servers you joined before') },
+    { id: 'friends', label: t('Friends'), count: scopeCounts.friends, title: t('Servers your Steam friends play on right now') },
   ];
   const listedRow = selected ? list?.servers.find((s) => s.address === key(selected)) : undefined;
 
@@ -607,9 +623,10 @@ export function SevenDaysBrowsePage({ settings, onSettings }: { settings: Settin
                 <span />
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+                {scope === 'friends' && <FriendsNote game="7 Days to Die" view={friends} elsewhere={friendsElsewhere} onEnable={async () => onSettings(await api.updateSettings({ showFriends: true }))} />}
                 {!list ? (
                   <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> {t('Loading servers…')}</> : t('No server list.')}</div>
-                ) : filtered.length === 0 && unlistedHere.length === 0 ? (
+                ) : scope === 'friends' && filtered.length === 0 ? null : filtered.length === 0 && unlistedHere.length === 0 ? (
                   <div className="flex flex-col items-center gap-3 px-5 py-16 text-center">
                     <SearchX className="size-8 text-muted/60" aria-hidden />
                     <div className="text-ink">
@@ -647,6 +664,7 @@ export function SevenDaysBrowsePage({ settings, onSettings }: { settings: Settin
                           opening={opening === s.address}
                           refreshing={refreshing.has(s.address)}
                           note={settings.notes[s.address]}
+                          friends={friendsOn.get(s.address)}
                           unreachable={unreachable[s.address] ?? (pings[s.address] === null ? NO_PING_ANSWER : undefined)}
                           flash={flash === s.address}
                           actions={rowActions}
@@ -703,6 +721,7 @@ export function SevenDaysBrowsePage({ settings, onSettings }: { settings: Settin
                     onJoined={async () => onSettings(await api.getSettings())}
                     note={settings.notes[key(selected)] ?? ''}
                     onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
+                    friends={friendsOn.get(key(selected))}
                     region={listedRow?.region}
                     onClose={() => {
                       setEnterFrom(undefined);
@@ -756,6 +775,7 @@ const SevenDaysRow = memo(function SevenDaysRow({
   opening,
   refreshing,
   note,
+  friends,
   unreachable,
   flash,
   actions,
@@ -767,6 +787,8 @@ const SevenDaysRow = memo(function SevenDaysRow({
   opening: boolean;
   refreshing: boolean;
   note: string | undefined;
+  /** Names of Steam friends on this server. */
+  friends: string[] | undefined;
   unreachable: string | undefined;
   flash: boolean;
   actions: RowActions;
@@ -829,6 +851,7 @@ const SevenDaysRow = memo(function SevenDaysRow({
                 ✎
               </span>
             )}
+            {friends && <FriendsMark names={friends} />}
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
             <span className="font-mono">{s.address}</span>
@@ -944,6 +967,7 @@ function SevenDaysPanel({
   onJoined,
   note,
   onSaveNote,
+  friends,
   onClose,
   region,
 }: {
@@ -959,6 +983,8 @@ function SevenDaysPanel({
   onJoined: () => void;
   note: string;
   onSaveNote: (text: string) => void;
+  /** Names of Steam friends on this server. */
+  friends: string[] | undefined;
   onClose: () => void;
 }) {
   const r = server.sevenDays;
@@ -1044,6 +1070,12 @@ function SevenDaysPanel({
                 {server.queue ? ` · ${t('{n} in queue', { n: server.queue })}` : ''}
               </Badge>
               <Badge>{server.pingMs > 0 || !server.preview ? server.pingMs : '…'} ms</Badge>
+              {friends?.length ? (
+                <Badge tone="accent" title={t('Friends here: {names}', { names: friends.join(', ') })}>
+                  <Users className="mr-1 size-3" aria-hidden />
+                  {friends.length === 1 ? friends[0] : t('{n} friends', { n: friends.length })}
+                </Badge>
+              ) : null}
               {region && <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit('gamehub')}`}>{regionLabel(region)}</Badge>}
               {r?.killingMode != null && <Badge tone={r.killingMode === 0 ? 'good' : 'warn'}>{modeShort(r)}</Badge>}
               {r?.day != null && r.day <= FRESH_DAYS && <Badge tone="accent">{t('Fresh world')}</Badge>}
