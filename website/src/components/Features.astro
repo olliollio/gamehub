@@ -1,19 +1,21 @@
 ---
 import { Image } from 'astro:assets';
-import detail from '../assets/shots/detail-1600.png';
-import mods from '../assets/shots/mods-after-downloads.png';
-import launch from '../assets/shots/launch-overlay.png';
-import dzsa from '../assets/shots/dzsa-welcome.png';
-import light from '../assets/shots/light-favorites.png';
-import eta from '../assets/shots/time-to-join.png';
-import friends from '../assets/shots/friends.png';
+// All screenshots here have the same shape (64:41), so the panels line up.
+import start from '../assets/shots/start-picker.webp';
+import rustFilters from '../assets/shots/games/rust-filters.webp';
+import sevenDays from '../assets/shots/games/7dtd.webp';
+import mods from '../assets/shots/mods-download.webp';
+import pz from '../assets/shots/games/pz.webp';
+import friends from '../assets/shots/friends.webp';
+import light from '../assets/shots/light-scum.webp';
 
 import Rich from './Rich.astro';
 import { textOf } from '../i18n';
 
 const t = textOf(Astro.url).features;
 // Screenshots in the order of the text items (features.items).
-const images = [detail, mods, eta, launch, friends, dzsa, light];
+// Spread over the games: all, Rust, 7 Days to Die, DayZ, Project Zomboid, DayZ, SCUM.
+const images = [start, rustFilters, sevenDays, mods, pz, friends, light];
 const features = t.items.map((item, i) => ({ ...item, img: images[i]! }));
 ---
 

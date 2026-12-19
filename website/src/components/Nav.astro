@@ -1,10 +1,13 @@
 ---
 import Lockup from './Lockup.astro';
-import { LANGUAGES, langOf, pathOf, textOf } from '../i18n';
+import { LANGUAGES, langOf, pageOf, pathOf, textOf } from '../i18n';
 
 const t = textOf(Astro.url).nav;
 const lang = langOf(Astro.url);
 const current = LANGUAGES.find((l) => l.code === lang)!;
+// On a game's page the section links lead back to the start page.
+const page = pageOf(Astro.url);
+const home = page ? pathOf(lang) : '';
 const links = [
   { href: '#features', label: t.features },
   { href: '#compare', label: t.compare },
@@ -17,13 +20,13 @@ const links = [
 
 <header class="nav" data-nav>
   <div class="nav-inner">
-    <a class="logo" href="#top" aria-label={t.backToTop}><Lockup height={44} /></a>
+    <a class="logo" href={home || '#top'} aria-label={t.backToTop}><Lockup height={44} /></a>
     <nav aria-label={t.sections}>
       <ul>
         {
           links.map((l) => (
             <li>
-              <a href={l.href} data-nav-link>
+              <a href={home + l.href} data-nav-link>
                 {l.label}
               </a>
             </li>
@@ -47,7 +50,7 @@ const links = [
         {
           LANGUAGES.map((l) => (
             <li>
-              <a href={pathOf(l.code)} hreflang={l.code} lang={l.code} data-lang-pick={l.code} aria-current={l.code === lang ? 'true' : undefined}>
+              <a href={pathOf(l.code, page)} hreflang={l.code} lang={l.code} data-lang-pick={l.code} aria-current={l.code === lang ? 'true' : undefined}>
                 <span class="short">{l.short}</span>
                 {l.name}
               </a>
