@@ -770,7 +770,6 @@ export const ptBR: Dictionary = {
   "PvE or PvP": "PvE ou PvP",
   "Official server, run by the makers of ARK": "Servidor oficial, mantido pelos criadores de ARK",
   "The command could not be copied. Copy it with the button next to it.": "Não foi possível copiar o comando. Copie com o botão ao lado.",
-  "Days passed in the game world": "Dias passados no mundo do jogo",
   "None": "Nenhum",
   "ARK downloads them itself when you join (CurseForge)": "O ARK baixa sozinho ao entrar (CurseForge)",
   "Platforms": "Plataformas",
@@ -786,4 +785,6 @@ export const ptBR: Dictionary = {
   "PC (Xbox app)": "PC (app Xbox)",
   "Xbox": "Xbox",
   "PlayStation": "PlayStation",
+  "Days passed in the game world. Below day 30 the world is new (fresh wipe).": "Dias passados no mundo do jogo. Antes do dia 30 o mundo é novo (wipe recente).",
+  "New world (in-game day below 30), or wiped within the last 7 days going by the server name": "Mundo novo (dia no jogo abaixo de 30) ou wipe nos últimos 7 dias pelo nome do servidor",
 };
