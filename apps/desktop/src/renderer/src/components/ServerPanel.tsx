@@ -17,6 +17,7 @@ import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
 import { locale, msg, t } from '../lib/i18n';
+import { linksIn } from '../lib/links';
 
 /** DayZ often needs 1–2 minutes until its window shows; only after 3 the overlay calls it slow. */
 const SLOW_AFTER_MS = 180_000;
@@ -1008,6 +1009,58 @@ function ShareButton({ address }: { address: string }) {
 }
 
 /** Server address that copies itself on click (and can still be selected by hand). */
+/**
+ * A server's own description (Project Zomboid, 7 Days to Die): selectable text, full height (the
+ * details column scrolls), and every link in it, plus the server's website, on a row with a copy button.
+ */
+export function ServerDescription({ text, website }: { text?: string | null; website?: string | null }) {
+  const links = [...new Set([...(website ? [website] : []), ...linksIn(text)])];
+  if (!text && links.length === 0) return null;
+  return (
+    <div className="space-y-2 border-t border-line px-5 py-4 text-sm">
+      {text && <p className="whitespace-pre-line break-words text-muted select-text">{text}</p>}
+      {links.map((url) => (
+        <CopyLink key={url} url={url} />
+      ))}
+    </div>
+  );
+}
+
+function CopyLink({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <p className="flex items-center gap-2 text-xs text-muted">
+      <span className="min-w-0 truncate font-mono select-text" title={url}>
+        {url}
+      </span>
+      <button
+        type="button"
+        className="flex shrink-0 items-center gap-1 hover:text-accent"
+        title={t('Copy link')}
+        aria-label={t('Copy link')}
+        onClick={async () => {
+          await navigator.clipboard.writeText(url);
+          setCopied(true);
+        }}
+      >
+        {copied ? (
+          <span className="flex items-center gap-1 font-ui text-[11px] text-accent">
+            <Check className="size-3" aria-hidden />
+            {t('Copied')}
+          </span>
+        ) : (
+          <Copy className="size-3.5" aria-hidden />
+        )}
+      </button>
+    </p>
+  );
+}
+
 export function CopyAddress({ address }: { address: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {

@@ -16,7 +16,7 @@ import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
 import { FriendsMark, FriendsNote } from './BrowsePage';
 import { showContextMenu } from '../components/ContextMenu';
-import { CopyAddress, NoteField, TOOL_BUTTON } from '../components/ServerPanel';
+import { CopyAddress, NoteField, ServerDescription, TOOL_BUTTON } from '../components/ServerPanel';
 import { OfflinePanel } from '../components/OfflinePanel';
 
 /**
@@ -1105,21 +1105,7 @@ function SevenDaysPanel({
             </div>
           ))}
         </dl>
-        {(r?.description || r?.website) && (
-          <div className="space-y-2 border-t border-line px-5 py-4 text-sm">
-            {r?.description && <p className="max-h-48 overflow-y-auto whitespace-pre-line break-words text-muted">{r.description}</p>}
-            {r?.website && (
-              <p className="flex items-center gap-2 text-xs text-muted">
-                <span className="min-w-0 truncate font-mono" title={r.website}>
-                  {r.website}
-                </span>
-                <button type="button" className="shrink-0 hover:text-accent" title={t('Copy address')} aria-label={t('Copy address')} onClick={() => void navigator.clipboard.writeText(r.website!)}>
-                  <Copy className="size-3.5" aria-hidden />
-                </button>
-              </p>
-            )}
-          </div>
-        )}
+        <ServerDescription text={r?.description} website={r?.website} />
         <div className="border-t border-line px-5 py-4">
           <NoteField note={note} onSave={onSaveNote} collapsible />
         </div>

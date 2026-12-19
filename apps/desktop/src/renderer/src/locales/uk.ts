@@ -250,6 +250,7 @@ export const uk: Dictionary = {
   "This server cannot be shared": "Цим сервером не можна поділитися",
   "Copy share link": "Копіювати посилання",
   "Copy address": "Копіювати адресу",
+  "Copy link": "Копіювати посилання",
   "Copied": "Скопійовано",
   "Setup check": "Перевірка системи",
   "Check again": "Перевірити знову",

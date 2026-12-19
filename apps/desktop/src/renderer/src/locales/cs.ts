@@ -250,6 +250,7 @@ export const cs: Dictionary = {
   "This server cannot be shared": "Tento server nelze sdílet",
   "Copy share link": "Kopírovat odkaz",
   "Copy address": "Kopírovat adresu",
+  "Copy link": "Kopírovat odkaz",
   "Copied": "Zkopírováno",
   "Setup check": "Kontrola",
   "Check again": "Zkontrolovat znovu",

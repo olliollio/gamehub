@@ -16,7 +16,7 @@ import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
 import { FriendsMark, FriendsNote } from './BrowsePage';
 import { showContextMenu } from '../components/ContextMenu';
-import { CopyAddress, NoteField, TOOL_BUTTON } from '../components/ServerPanel';
+import { CopyAddress, NoteField, ServerDescription, TOOL_BUTTON } from '../components/ServerPanel';
 import { OfflinePanel } from '../components/OfflinePanel';
 import { daysSince, isFreshWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
 import { DiscordLogo } from '../components/icons';
@@ -1102,11 +1102,7 @@ function PzPanel({
             </div>
           ))}
         </dl>
-        {r?.description && (
-          <div className="border-t border-line px-5 py-4 text-sm">
-            <p className="max-h-48 overflow-y-auto whitespace-pre-line break-words text-muted">{r.description}</p>
-          </div>
-        )}
+        <ServerDescription text={r?.description} />
         {mods.length > 0 && (
           <div className="border-t border-line px-5 py-4 text-sm">
             <button type="button" className="flex w-full items-center justify-between text-left hover:text-accent" aria-expanded={showMods} onClick={() => setShowMods((v) => !v)}>

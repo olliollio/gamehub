@@ -250,6 +250,7 @@ export const ptBR: Dictionary = {
   "This server cannot be shared": "Este servidor não pode ser compartilhado",
   "Copy share link": "Copiar link",
   "Copy address": "Copiar endereço",
+  "Copy link": "Copiar link",
   "Copied": "Copiado",
   "Setup check": "Verificação",
   "Check again": "Verificar de novo",
