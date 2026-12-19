@@ -29,7 +29,7 @@ export function GameLogo({ game, big = false }: { game: GameMeta; big?: boolean 
 }
 
 /** Long names set on two smaller lines, so the tile stays about as wide as the others (Olli, 2026-12-18). */
-const TWO_LINES: Partial<Record<GameId, [string, string]>> = { '7dtd': ['7 Days', 'to Die'], pz: ['Project', 'Zomboid'] };
+const TWO_LINES: Partial<Record<GameId, [string, string]>> = { '7dtd': ['7 Days', 'to Die'], pz: ['Project', 'Zomboid'], asa: ['ARK', 'Ascended'] };
 
 /** How often the player counts under the game names are fetched again (LauncherDB counts every few minutes). */
 const PLAYERS_EVERY_MS = 5 * 60_000;

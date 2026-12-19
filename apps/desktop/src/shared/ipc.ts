@@ -1,4 +1,4 @@
-import type { GameId, GameMeta, PzServerInfo, RustMapPreview, RustServerInfo, ScumServerInfo, SevenDaysServerInfo } from '@gamehub/games';
+import type { ArkServerInfo, GameId, GameMeta, PzServerInfo, RustMapPreview, RustServerInfo, ScumServerInfo, SevenDaysServerInfo } from '@gamehub/games';
 
 export type { GameId, GameMeta } from '@gamehub/games';
 
@@ -67,6 +67,9 @@ export interface Settings {
   /** Project Zomboid's favourites and played servers. */
   pzFavorites: SavedServer[];
   pzRecent: SavedServer[];
+  /** ARK: Survival Ascended's favourites and played servers. */
+  asaFavorites: SavedServer[];
+  asaRecent: SavedServer[];
   /** Personal notes per server, keyed by `host:port`. */
   notes: Record<string, string>;
   /** Show which Steam friends play DayZ and where (read from Steam on this PC). Off until turned on. */
@@ -75,15 +78,16 @@ export interface Settings {
   discordStatus: boolean;
   /** The Discord status names the server and has a "Join server" button. */
   discordShowServer: boolean;
-  /** Extra launch parameters for Rust, 7 Days to Die and SCUM, added to the Steam start (GameHub's connect part always wins). */
+  /** Extra launch parameters for Rust, 7 Days to Die, SCUM, Project Zomboid and ARK, added to the Steam start (GameHub's connect part always wins). */
   rustExtraArgs: string;
   sevenDaysExtraArgs: string;
   scumExtraArgs: string;
   pzExtraArgs: string;
+  asaExtraArgs: string;
 }
 
 export type SettingsPatch = Partial<
-  Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'discordStatus' | 'discordShowServer' | 'rustExtraArgs' | 'sevenDaysExtraArgs' | 'scumExtraArgs' | 'pzExtraArgs'>
+  Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'discordStatus' | 'discordShowServer' | 'rustExtraArgs' | 'sevenDaysExtraArgs' | 'scumExtraArgs' | 'pzExtraArgs' | 'asaExtraArgs'>
 >;
 
 /** A Steam friend playing DayZ right now. */
@@ -178,6 +182,8 @@ export interface ServerDetails {
   scum?: ScumServerInfo | null;
   /** Project Zomboid servers only: flags, plus description and mod names from the live query. */
   pz?: PzDetails | null;
+  /** ARK: Survival Ascended servers only: PvE, official, platforms, mods, day (from the list). */
+  ark?: ArkServerInfo | null;
   /** The server's Discord (from the server list), when known. */
   discord?: ServerDiscord | null;
   /** Why this may be a fake server (bots, copied name, test server); empty when nothing stands out. */
@@ -306,6 +312,8 @@ export interface BrowseServer {
   scum?: ScumServerInfo | null;
   /** Project Zomboid servers: PvP, mods, whitelist, password; null when the list has none. */
   pz?: PzServerInfo | null;
+  /** ARK: Survival Ascended servers: PvE, official, platforms, mods, day; null when the list has none. */
+  ark?: ArkServerInfo | null;
   /** Why this may be a fake server; empty when nothing stands out. */
   suspect?: string[];
   /** Where the server stands; null when the server list does not know (older service, no IP data). */

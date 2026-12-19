@@ -1,5 +1,5 @@
 //! Server lists of the other games: from the GameHub service (`/v1/games/<game>/servers`: Rust,
-//! 7 Days to Die) or from LauncherDB's public feed (`/v1/servers?game=<game>`: SCUM, Project Zomboid), with the
+//! 7 Days to Die) or from LauncherDB's public feed (`/v1/servers?game=<game>`: SCUM, Project Zomboid, ARK), with the
 //! GameHub service as the fallback. Fetched with ETag revalidation.
 
 use crate::server_list::{api_base_url, list_primary_url, share_base_url, BrowseList};

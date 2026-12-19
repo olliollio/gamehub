@@ -23,6 +23,7 @@ mod rust_game;
 mod game_list;
 mod pz;
 mod scum;
+mod ark;
 mod sevendays;
 mod sevendays_worlds;
 mod server_list;
@@ -101,6 +102,9 @@ struct AppState {
     /// Project Zomboid's list, likewise apart.
     pz_list: tokio::sync::Mutex<game_list::GameListClient>,
     pz_browse: Mutex<Option<BrowseList>>,
+    /// ARK: Survival Ascended's list, likewise apart.
+    asa_list: tokio::sync::Mutex<game_list::GameListClient>,
+    asa_browse: Mutex<Option<BrowseList>>,
     pings: PingSweeper,
     /// Mod lists read on this PC, shown at once and shared with the service (see mod_reports.rs).
     reports: mod_reports::ModReports,
@@ -305,6 +309,7 @@ fn list_games() -> Vec<GameMeta> {
         GameMeta { id: "7dtd", name: "7 Days to Die", steam_app_id: sevendays::STEAM_APP_ID, client_mods: false },
         GameMeta { id: "scum", name: "SCUM", steam_app_id: scum::STEAM_APP_ID, client_mods: false },
         GameMeta { id: "pz", name: "Project Zomboid", steam_app_id: pz::STEAM_APP_ID, client_mods: false },
+        GameMeta { id: "asa", name: "ARK: Survival Ascended", steam_app_id: ark::STEAM_APP_ID, client_mods: false },
     ]
     .into()
 }
@@ -353,7 +358,7 @@ async fn get_players_online(state: State<'_, AppState>) -> Result<std::collectio
     Ok(out)
 }
 
-const UNKNOWN_GAME: &str = "GameHub supports DayZ, Rust, 7 Days to Die, SCUM and Project Zomboid.";
+const UNKNOWN_GAME: &str = "GameHub supports DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid and ARK: Survival Ascended.";
 
 /// The browse list kept for a game (DayZ's for anything else).
 fn browse_of<'a>(state: &'a AppState, game: Option<&str>) -> &'a Mutex<Option<BrowseList>> {
@@ -362,17 +367,19 @@ fn browse_of<'a>(state: &'a AppState, game: Option<&str>) -> &'a Mutex<Option<Br
         Some("7dtd") => &state.sevendays_browse,
         Some("scum") => &state.scum_browse,
         Some("pz") => &state.pz_browse,
+        Some("asa") => &state.asa_browse,
         _ => &state.last_browse,
     }
 }
 
 #[tauri::command]
 async fn list_servers(app: tauri::AppHandle, state: State<'_, AppState>, game: String) -> Result<ApiResult<BrowseList>, ()> {
-    if game == "rust" || game == "7dtd" || game == "scum" || game == "pz" {
+    if game == "rust" || game == "7dtd" || game == "scum" || game == "pz" || game == "asa" {
         let result = match game.as_str() {
             "rust" => state.rust_list.lock().await.fetch().await,
             "7dtd" => state.sevendays_list.lock().await.fetch().await,
             "pz" => state.pz_list.lock().await.fetch().await,
+            "asa" => state.asa_list.lock().await.fetch().await,
             _ => state.scum_list.lock().await.fetch().await,
         };
         if let Ok(list) = &result {
@@ -516,11 +523,16 @@ fn send_mod_reports(app: tauri::AppHandle) {
     });
 }
 
+/// Games whose servers do not answer A2S: SCUM (own master server) and ARK (Epic Online Services).
+fn icmp_only(game: Option<&str>) -> bool {
+    matches!(game, Some("scum" | "asa"))
+}
+
 #[tauri::command]
 fn start_ping_sweep(state: State<'_, AppState>, game: Option<String>) {
     if let Some(list) = browse_of(&state, game.as_deref()).lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-        // SCUM servers do not answer A2S (tested Dec 2026): ICMP alone.
-        if game.as_deref() == Some("scum") {
+        // SCUM and ARK servers do not answer A2S (tested Dec 2026): ICMP alone.
+        if icmp_only(game.as_deref()) {
             state.pings.start_icmp(&list.servers);
         } else {
             state.pings.start(&list.servers);
@@ -548,7 +560,7 @@ async fn ping_visible(state: State<'_, AppState>, game: Option<String>, addresse
         let by_address: HashMap<&str, &server_list::BrowseServer> = list.servers.iter().map(|s| (s.address.as_str(), s)).collect();
         addresses.iter().take(80).filter_map(|a| by_address.get(a.as_str()).map(|s| (*s).clone())).collect()
     };
-    state.pings.ping_now(&servers, game.as_deref() == Some("scum")).await;
+    state.pings.ping_now(&servers, icmp_only(game.as_deref())).await;
     Ok(())
 }
 
@@ -787,6 +799,9 @@ struct ServerDetails {
     /// Project Zomboid servers only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pz: Option<pz::PzInfo>,
+    /// ARK: Survival Ascended servers only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ark: Option<ark::ArkInfo>,
 }
 
 /// Status of each server mod on this PC: missing, outdated (known from the last update check) or installed.
@@ -875,6 +890,7 @@ async fn preview_server(state: State<'_, AppState>, address: String) -> Result<O
         seven_days: None,
         scum: None,
         pz: None,
+        ark: None,
     }))
 }
 
@@ -915,6 +931,9 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
     }
     if game.as_deref() == Some("pz") {
         return Ok(query_pz_server(&state, &address, query_port).await.into());
+    }
+    if game.as_deref() == Some("asa") {
+        return Ok(query_asa_server(&state, &address).await.into());
     }
     if game.as_deref().is_some_and(|g| g != "dayz") {
         return Ok(Err(UNKNOWN_GAME.to_string()).into());
@@ -1026,6 +1045,7 @@ async fn query_server(state: State<'_, AppState>, address: String, query_port: O
         seven_days: None,
         scum: None,
         pz: None,
+        ark: None,
     })
     .into())
 }
@@ -1088,6 +1108,7 @@ async fn query_rust_server(state: &AppState, address: &str, query_port: Option<u
         seven_days: None,
         scum: None,
         pz: None,
+        ark: None,
     })
 }
 
@@ -1126,6 +1147,7 @@ async fn refresh_rust_server(state: &AppState, address: &str, query_port: u16) -
         seven_days: None,
         scum: None,
         pz: None,
+        ark: None,
     };
     if let Some(b) = state.rust_browse.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -1205,6 +1227,7 @@ async fn query_sevendays_server(state: &AppState, address: &str, query_port: Opt
         seven_days: settings,
         scum: None,
         pz: None,
+        ark: None,
     })
 }
 
@@ -1247,6 +1270,7 @@ async fn refresh_sevendays_server(state: &AppState, address: &str, query_port: u
         seven_days: settings,
         scum: None,
         pz: None,
+        ark: None,
     };
     if let Some(b) = browse.as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -1289,13 +1313,14 @@ fn sevendays_join_url(host: &str, port: u16, game_running: bool, password: Optio
     }
 }
 
-/// Launch parameters the player set for Rust, 7 Days to Die, SCUM or Project Zomboid (Settings → game tab).
+/// Launch parameters the player set for Rust, 7 Days to Die, SCUM, Project Zomboid or ARK (Settings → game tab).
 fn state_extra_args(app: &tauri::AppHandle, game: &str) -> String {
     let s = app.state::<AppState>().settings().get();
     match game {
         "rust" => s.rust_extra_args,
         "scum" => s.scum_extra_args,
         "pz" => s.pz_extra_args,
+        "asa" => s.asa_extra_args,
         _ => s.seven_days_extra_args,
     }
 }
@@ -1341,6 +1366,7 @@ async fn query_scum_server(state: &AppState, address: &str) -> Result<ServerDeta
         seven_days: None,
         scum: listed.scum,
         pz: None,
+        ark: None,
     })
 }
 
@@ -1369,6 +1395,79 @@ async fn join_scum_server(app: &tauri::AppHandle, request: &JoinRequest) -> Resu
         })?;
     }
     log::info!("[SCUM] join {host}:{port} (address copied, player pastes it in the game)");
+    Ok(Launched { launched_mods: 0 })
+}
+
+/// Details of an ARK server: what the list knows (ASA servers cannot be asked by address) and a fresh ping.
+async fn query_asa_server(state: &AppState, address: &str) -> Result<ServerDetails, String> {
+    let (host, port) = ark::parse_address(address).ok_or("Enter a server address like 1.2.3.4:7777.")?;
+    let key = format!("{host}:{port}");
+    let listed = state
+        .asa_browse
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|b| b.servers.iter().find(|s| s.address == key).cloned())
+        .ok_or("This server is not in the ARK list right now. It may be offline.")?;
+    let ping = state.pings.ping_one(&key, &host, listed.query_port).await;
+    Ok(ServerDetails {
+        host,
+        port,
+        query_port: listed.query_port,
+        name: listed.name,
+        map: listed.map,
+        players: listed.players,
+        max_players: listed.max_players,
+        queue: None,
+        version: listed.version,
+        client_version: None,
+        version_mismatch: false,
+        password_protected: listed.password_protected.unwrap_or(false),
+        battl_eye: listed.ark.as_ref().and_then(|a| a.battleye).unwrap_or(false),
+        perspective: None,
+        game_time: None,
+        mods: Vec::new(),
+        mod_list_incomplete: false,
+        mod_list_unavailable: false,
+        ping_ms: ping.map(u64::from).unwrap_or(0),
+        discord: listed.discord,
+        suspect: Vec::new(),
+        dlcs: Vec::new(),
+        server_outdated_mods: Vec::new(),
+        preview: false,
+        rust: None,
+        seven_days: None,
+        scum: None,
+        pz: None,
+        ark: listed.ark,
+    })
+}
+
+/// An ARK row as the newest list has it (the list is asked again; it answers from cache when unchanged).
+async fn refresh_asa_server(state: &AppState, address: &str) -> Result<server_list::BrowseServer, String> {
+    let (host, port) = ark::parse_address(address).ok_or("Invalid server address.")?;
+    let key = format!("{host}:{port}");
+    if let Ok(list) = state.asa_list.lock().await.fetch().await {
+        *state.asa_browse.lock().unwrap_or_else(|e| e.into_inner()) = Some(list);
+    }
+    let row = state.asa_browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).cloned());
+    let row = row.ok_or("This server is not in the ARK list right now. It may be offline.")?;
+    state.pings.ping_one(&key, &host, row.query_port).await;
+    Ok(row)
+}
+
+/// ARK: Survival Ascended has no Steam connect link or launch parameter for a server: Steam starts
+/// the game (unless it runs already) and the interface copies `open ip:port` for its console.
+async fn join_asa_server(app: &tauri::AppHandle, request: &JoinRequest) -> Result<Launched, String> {
+    let (host, port) = ark::parse_address(&format!("{}:{}", request.host, request.port)).ok_or("This server address cannot be joined.")?;
+    if !process::is_process_running(ark::GAME_EXE).await {
+        let url = ark::start_url(&steam_run_args(&state_extra_args(app, "asa")));
+        app.opener().open_url(url, None::<&str>).map_err(|e| {
+            log::warn!("[ARK] start: {e}");
+            "Steam could not be started. Is Steam installed?".to_string()
+        })?;
+    }
+    log::info!("[ARK] join {host}:{port} (console command copied, player pastes it in the game)");
     Ok(Launched { launched_mods: 0 })
 }
 
@@ -1419,6 +1518,7 @@ async fn query_pz_server(state: &AppState, address: &str, query_port: Option<u16
         seven_days: None,
         scum: None,
         pz: Some(info),
+        ark: None,
     })
 }
 
@@ -1461,6 +1561,7 @@ async fn refresh_pz_server(state: &AppState, address: &str, query_port: u16) -> 
         seven_days: None,
         scum: None,
         pz: Some(info),
+        ark: None,
     };
     if let Some(b) = browse.as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -1588,6 +1689,9 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
     if game.as_deref() == Some("pz") {
         return Ok(refresh_pz_server(&state, &address, query_port).await.into());
     }
+    if game.as_deref() == Some("asa") {
+        return Ok(refresh_asa_server(&state, &address).await.into());
+    }
     if game.as_deref().is_some_and(|g| g != "dayz") {
         return Ok(Err(UNKNOWN_GAME.to_string()).into());
     }
@@ -1644,6 +1748,7 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         seven_days: None,
         scum: None,
         pz: None,
+        ark: None,
     };
     if let Some(b) = browse.as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
@@ -1700,6 +1805,7 @@ fn get_friends(state: State<'_, AppState>, game: Option<String>) -> friends::Fri
         Some("7dtd") => sevendays::STEAM_APP_ID,
         Some("scum") => scum::STEAM_APP_ID,
         Some("pz") => pz::STEAM_APP_ID,
+        Some("asa") => ark::STEAM_APP_ID,
         _ => crate::steam::DAYZ_APP_ID.parse().unwrap_or(221_100),
     };
     let enabled = state.settings().get().show_friends;
@@ -2042,11 +2148,12 @@ const STEAM_NOT_RUNNING_FOR_JOIN: &str = "Steam is not running. Start Steam and 
 
 #[tauri::command]
 async fn join_server(app: tauri::AppHandle, state: State<'_, AppState>, request: JoinRequest, game: Option<String>) -> Result<ApiResult<Launched>, ()> {
-    if let Some(other @ ("rust" | "7dtd" | "scum" | "pz")) = game.as_deref() {
+    if let Some(other @ ("rust" | "7dtd" | "scum" | "pz" | "asa")) = game.as_deref() {
         let result = match other {
             "rust" => join_rust_server(&app, &request),
             "7dtd" => join_sevendays_server(&app, &request).await,
             "pz" => join_pz_server(&app, &request).await,
+            "asa" => join_asa_server(&app, &request).await,
             _ => join_scum_server(&app, &request).await,
         };
         if result.is_ok() {
@@ -2528,6 +2635,8 @@ pub fn run() {
                 scum_browse: Mutex::new(None),
                 pz_list: tokio::sync::Mutex::new(game_list::GameListClient::new("pz", "Project Zomboid", pz::parse_list).from_launcherdb()),
                 pz_browse: Mutex::new(None),
+                asa_list: tokio::sync::Mutex::new(game_list::GameListClient::new("asa", "ARK", ark::parse_list).from_launcherdb()),
+                asa_browse: Mutex::new(None),
                 pings: PingSweeper::default(),
                 reports: mod_reports::ModReports::default(),
                 http: reqwest::Client::builder().user_agent(concat!("GameHub/", env!("CARGO_PKG_VERSION"))).build().expect("http client"),
