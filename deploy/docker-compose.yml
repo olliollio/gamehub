@@ -34,6 +34,8 @@ services:
       GAMES: ${GAMES:-dayz,rust,7dtd}
       # Optional: rustmaps.com key for Rust map pictures in the app.
       RUSTMAPS_API_KEY: ${RUSTMAPS_API_KEY:-}
+      # Optional: private download counter at /v1/stats?key=<STATS_KEY> (24+ characters).
+      STATS_KEY: ${STATS_KEY:-}
       # Caddy in front sets X-Forwarded-For; the rate limit uses it.
       TRUST_PROXY: '1'
       UPDATES_DIR: /srv/updates

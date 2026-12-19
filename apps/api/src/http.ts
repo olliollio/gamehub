@@ -10,6 +10,7 @@ import type { PublicServer } from '@gamehub/dayz-core';
 import { isSeedToken, MAX_BODY_BYTES, parseReports, ReporterIds, ReportQuota } from './reports.js';
 import type { ReportOutcome } from './store.js';
 import { validMapRequest, type RustMaps } from './rust-maps.js';
+import { isStatsKey, usagePage, type UsageStats } from './usage.js';
 
 const RATE_LIMIT = 120; // requests per minute and client IP
 const WINDOW_MS = 60_000;
@@ -34,6 +35,9 @@ export interface HttpOptions {
   onReports?: (counts: Record<ReportOutcome | 'invalid', number>, trusted: boolean) => void;
   /** Rust map previews from RustMaps.com (`/v1/games/rust/map`); off without a RustMaps key. */
   rustMaps?: RustMaps | null;
+  /** Download and usage counts; read at `/v1/stats?key=<statsKey>` (off without a key). */
+  usage?: UsageStats | null;
+  statsKey?: string | null;
 }
 
 const REPORT_PATH = /^\/v1\/(?:games\/dayz\/)?servers\/mods$/;
@@ -135,6 +139,14 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
       return send(res, 200, { ok: true, ...stores.dayz.stats(), games });
     }
 
+    if (url.pathname === '/v1/stats') {
+      if (!options.usage || !isStatsKey(url.searchParams.get('key'), options.statsKey ?? null)) return send(res, 404, { error: 'not found' });
+      const summary = options.usage.summary();
+      if (url.searchParams.get('format') === 'json') return send(res, 200, summary);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' });
+      return res.end(req.method === 'HEAD' ? undefined : usagePage(summary));
+    }
+
     if (url.pathname === '/v1/app/latest' || url.pathname === '/download/windows') {
       // The download page may live on another domain (ollio.de/gamehub) and asks for the version.
       if (url.pathname === '/v1/app/latest') res.setHeader('Access-Control-Allow-Origin', '*');
@@ -142,6 +154,7 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
         (release) => {
           if (!release) return send(res, 404, { error: 'no release yet' });
           if (url.pathname === '/v1/app/latest') return send(res, 200, release, { 'Cache-Control': 'public, max-age=60' });
+          if (req.method === 'GET') options.usage?.record('download', clientIp(req));
           res.writeHead(302, { Location: release.url, 'Cache-Control': 'no-store' });
           res.end();
         },
@@ -164,6 +177,7 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
             'Cache-Control': json ? 'no-cache' : 'public, max-age=604800',
           });
           if (req.method === 'HEAD') return res.end();
+          options.usage?.record(json ? 'updateCheck' : 'installer', clientIp(req));
           createReadStream(file)
             .on('error', () => res.destroy())
             .pipe(res);
