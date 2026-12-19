@@ -148,6 +148,8 @@ export const cs: Text = {
     talksTitle: 'S kým GameHub komunikuje',
     hosts: [
       { who: 'Server GameHub', what: 'Seznam serverů a aktualizace aplikace. GameHub také sdílí seznamy modů, které přečte ze serverů, aby je viděli všichni: jen adresu serveru a jeho mody, nic o tobě.' },
+      { who: 'LauncherDB (gamehubdb.io)', what: 'Seznamy serverů DayZ, SCUM a Project Zomboid. Když není dostupná, převezme to server GameHub.' },
+      { who: 'Facepunch a RustMaps', what: 'Obrázek mapy serveru Rust, jen když ho otevřeš.' },
       { who: 'Steam', what: 'Mody DayZ z Workshopu, jejich detaily a náhledové obrázky.' },
       { who: 'Herní servery', what: 'Ping, počet hráčů a detaily serveru, zjišťované přímo, stejně jako to dělají hry.' },
       { who: 'Cloudflare', what: 'Jeden krátký test rychlosti pro odhad „času do hry“, jen dokud se nezměří skutečné stahování modu.' },
