@@ -1,11 +1,13 @@
 ---
 import { Image } from 'astro:assets';
-import browse from '../assets/shots/ohne-rahmen-browse.png';
+import browse from '../assets/shots/hero-browse.webp';
 import DownloadButton from './DownloadButton.astro';
 import { textOf } from '../i18n';
 
 const t = textOf(Astro.url).hero;
 const lines = t.lines;
+// Longest line, so the title can shrink on phones until it fits (some languages have long words).
+const chars = Math.max(...lines.map((l) => [...l].length));
 ---
 
 <section class="hero" id="top">
@@ -24,7 +26,7 @@ const lines = t.lines;
         <span><b>{t.players.n}</b> {t.players.label}</span>
       </p>
     </div>
-    <h1 class="display hero-title" data-hero-title>
+    <h1 class="display hero-title" data-hero-title style={`--chars: ${chars}`}>
       {
         lines.map((l, i) => (
           <span class:list={['line', { accent: i === lines.length - 1 }]}>
@@ -140,7 +142,8 @@ const lines = t.lines;
   }
   @media (max-width: 600px) {
     .hero-title {
-      font-size: 20vw;
+      /* about 0.6 em per capital in the display font, a bit more for Cyrillic (Inter) */
+      font-size: min(20vw, calc((100vw - 2 * var(--gutter)) / (var(--chars) * 0.66)));
     }
   }
   .line {

@@ -2,12 +2,12 @@
 /*
  * GameHub next to the official DayZ Launcher and DZSA Launcher.
  * Only write what is true and checked: comparisons with other products have to be fair.
- * Cell values: 'yes', 'no', 'partial', 'soon', or any short text that is shown as it is.
+ * Cell values: 'yes', 'no', 'partial', 'games' (how many games), 'na', or any short text that is shown as it is.
  */
 import Rich from './Rich.astro';
 import { textOf } from '../i18n';
 
-type Cell = 'yes' | 'no' | 'partial' | 'soon' | 'na' | string;
+type Cell = 'yes' | 'no' | 'partial' | 'games' | 'na' | string;
 const t = textOf(Astro.url).compare;
 
 const columns = [
@@ -27,7 +27,7 @@ const cells: [Cell, Cell, Cell][] = [
   ['yes', '?', 'no'],
   ['yes', 'no', 'no'],
   ['yes', 'na', 'no'],
-  ['soon', 'no', 'no'],
+  ['games', 'no', 'no'],
   ['yes', 'yes', 'yes'],
 ];
 const rows = cells.map((c, i) => ({ label: t.rows[i]!, cells: c }));
@@ -201,7 +201,7 @@ const words: Record<string, string> = t.words;
     stroke: var(--line);
   }
   .v-partial,
-  .v-soon,
+  .v-games,
   .v-na,
   .v-text {
     font: 500 12px/1 var(--font-ui);
@@ -209,7 +209,7 @@ const words: Record<string, string> = t.words;
     text-transform: uppercase;
     color: var(--muted);
   }
-  .v-soon {
+  .v-games {
     color: var(--accent);
   }
 
@@ -248,7 +248,7 @@ const words: Record<string, string> = t.words;
       height: 22px;
     }
     .v-partial,
-    .v-soon,
+    .v-games,
     .v-na,
     .v-text {
       font-size: 10px;

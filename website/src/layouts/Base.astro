@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { LANGUAGES, DEFAULT_LANG, langOf, pathOf } from '../i18n';
+import { LANGUAGES, DEFAULT_LANG, langOf, pageOf, pathOf } from '../i18n';
 
 interface Props {
   title: string;
@@ -10,9 +10,10 @@ const { title, description } = Astro.props;
 // The site may live in a folder (ollio.de/gamehub), so files are addressed from the base path.
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const lang = langOf(Astro.url);
+const page = pageOf(Astro.url);
 // Where each language lives, for search engines (hreflang) and the first-visit redirect below.
 const origin = Astro.site ?? Astro.url;
-const alternates = LANGUAGES.map((l) => ({ code: l.code, href: new URL(pathOf(l.code), origin).href, path: pathOf(l.code) }));
+const alternates = LANGUAGES.map((l) => ({ code: l.code, href: new URL(pathOf(l.code, page), origin).href, path: pathOf(l.code, page) }));
 const paths = Object.fromEntries(alternates.map((a) => [a.code, a.path]));
 ---
 
@@ -28,9 +29,9 @@ const paths = Object.fromEntries(alternates.map((a) => [a.code, a.path]));
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <link rel="canonical" href={new URL(pathOf(lang), origin).href} />
+    <link rel="canonical" href={new URL(pathOf(lang, page), origin).href} />
     {alternates.map((a) => <link rel="alternate" hreflang={a.code} href={a.href} />)}
-    <link rel="alternate" hreflang="x-default" href={new URL(pathOf(DEFAULT_LANG), origin).href} />
+    <link rel="alternate" hreflang="x-default" href={new URL(pathOf(DEFAULT_LANG, page), origin).href} />
     <!--
       First visit only: open the page in the browser's language, if the site has it. The choice is
       remembered, so the language menu (Nav.astro) and later visits are never overruled.

@@ -3,8 +3,8 @@ import type { Text } from './en';
 /** Brazilian Portuguese (você, like the app). Same shape as en.ts; button names as in the app. */
 export const ptBR: Text = {
   meta: {
-    title: 'GameHub – navegador de servidores de DayZ e launcher de mods',
-    description: 'Encontre servidores de DayZ, baixe os mods deles e entre com um clique. Grátis para Windows.',
+    title: 'GameHub – navegador de servidores para DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid',
+    description: 'Encontre servidores de DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid, veja do que eles precisam e entre com um clique. Grátis para Windows.',
   },
   nav: {
     features: 'Recursos',
@@ -19,13 +19,13 @@ export const ptBR: Text = {
     language: 'Idioma',
   },
   hero: {
-    eyebrow: 'Navegador de servidores de DayZ e launcher de mods',
-    servers: { n: '3.564', label: 'servidores' },
-    players: { n: '16.308', label: 'jogadores online' },
+    eyebrow: 'Navegador de servidores para 5 jogos de sobrevivência',
+    servers: { n: '8.809', label: 'servidores' },
+    players: { n: '111.155', label: 'jogadores online' },
     lines: ['Encontre.', 'Baixe.', 'Jogue.'],
-    lead: 'Todos os servidores de DayZ com jogadores em uma só lista. O GameHub mostra quais mods um servidor precisa e quanto falta para você entrar, baixa tudo pela Steam e coloca você no jogo com um clique.',
+    lead: 'Todos os servidores com jogadores de DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid em um só app. O GameHub mostra do que um servidor precisa e quanto falta para você entrar, baixa os mods de DayZ pela Steam e coloca você no jogo com um clique.',
     seeHow: 'Veja como funciona',
-    alt: 'Navegador de servidores do GameHub: barra de busca, abas Todos os servidores, Favoritos, Jogados, Amigos e Conexão direta, a lista de servidores e os detalhes do servidor escolhido com seus mods.',
+    alt: 'Navegador de servidores do GameHub: no topo os cinco jogos com seus jogadores online, barra de busca, abas Todos os servidores, Favoritos, Jogados, Amigos e Conexão direta, a lista de servidores de DayZ e os detalhes do servidor escolhido com seus mods.',
   },
   downloadButton: {
     label: 'Baixar para Windows',
@@ -45,34 +45,40 @@ export const ptBR: Text = {
     scroll: 'Role',
     items: [
       {
+        title: 'Cinco jogos. Um app.',
+        text: 'DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid. Escolha seu jogo quando o GameHub abrir, ou deixe ele abrir seu jogo direto. A barra superior mostra quanta gente está jogando cada jogo agora, e um clique troca.',
+        tags: ['5 jogos', 'Jogadores por jogo', 'Lembrar minha escolha'],
+        alt: 'Tela inicial perguntando “Qual jogo você vai jogar hoje?” com DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid.',
+      },
+      {
         title: 'Todos os servidores. Filtrados.',
-        text: 'Milhares de servidores, ordenados por jogadores, com o ping de cada um. Busque, escolha um mapa, uma região, 1PP ou 3PP, ou servidores que precisam de um mod específico. Servidores falsos, fazendas de bots e cópias ficam ocultos, e passando o mouse você vê o motivo.',
-        tags: ['Mapa', 'Região', '1PP / 3PP', 'Precisa de mod', 'Sem servidores falsos'],
-        alt: 'Lista de servidores filtrada por Livonia e servidores não cheios, com o menu de regiões aberto: EU, EUA Leste, EUA Oeste, RU/CEI, Ásia, Austrália, América do Sul e África, cada uma com seu número de servidores.',
+        text: 'Milhares de servidores, ordenados por jogadores, com o ping de cada um. Cada jogo ganha seus próprios filtros: mapa e 1PP ou 3PP no DayZ, wipe e tamanho do time no Rust, XP e lua de sangue no 7 Days to Die. Servidores falsos de DayZ, fazendas de bots e cópias ficam ocultos, e passando o mouse você vê o motivo.',
+        tags: ['Mapa', 'Região', 'Wipe', 'Ping', 'Sem servidores falsos'],
+        alt: 'Lista de servidores de DayZ filtrada por Livonia e servidores não cheios, com o menu de regiões aberto: EU, EUA Leste, EUA Oeste, RU/CEI, Ásia, Austrália, América do Sul e África, cada uma com seu número de servidores.',
       },
       {
         title: 'Mods, resolvidos.',
-        text: 'O GameHub sabe quais mods um servidor precisa e quais você já tem. Os que faltam ou estão desatualizados são baixados pela Steam, com progresso e tempo restante. Corrigir tudo deixa tudo em dia, Limpar libera espaço, e depois que você joga o GameHub verifica os mods usados e oferece um reparo se algum estiver quebrado.',
+        text: 'No DayZ, o GameHub sabe quais mods um servidor precisa e quais você já tem. Os que faltam ou estão desatualizados são baixados pela Steam, com progresso e tempo restante. Corrigir tudo deixa tudo em dia, Limpar libera espaço, e depois que você joga o GameHub verifica os mods usados e oferece um reparo se algum estiver quebrado.',
         tags: ['Steam Workshop', 'Corrigir tudo', 'Limpar', 'Reparar'],
-        alt: 'Página de mods: mods instalados com ícones de status, tamanho, último uso e os servidores em que são usados. Dois mods precisam de atualização; um download está em 33 % na barra superior.',
+        alt: 'Página de mods: mods de DayZ instalados com status, tamanho, último uso e os servidores em que são usados. Dois precisam de atualização, e um download está em 32 % na barra superior.',
       },
       {
         title: 'Saiba quando você entra.',
         text: 'Cada servidor da lista mostra quanto falta para você jogar: agora, ou os minutos que os mods que faltam precisam. Abra um e veja quais mods, o tamanho e mais ou menos quanto tempo, medido na sua própria conexão.',
         tags: ['Tempo para entrar', 'Mods que faltam', 'Sua velocidade'],
-        alt: 'Lista de servidores em que cada servidor mostra quanto falta para entrar, de “agora” até alguns minutos. O servidor escolhido precisa de 3 mods, 1,2 GB, cerca de 3 minutos.',
+        alt: 'Lista de servidores de DayZ em que cada servidor mostra quanto falta para entrar, de “agora” até alguns minutos. O servidor escolhido precisa de 4 mods, 5,5 GB, cerca de 4 minutos.',
       },
       {
         title: 'Um clique para entrar.',
-        text: 'Clique em Entrar e o DayZ abre com exatamente os mods certos, direto no servidor. Logo antes, o GameHub consulta o servidor de novo: os mods mudaram, ele pede senha, você tem a DLC necessária? Faltam mods? Baixar e entrar baixa tudo primeiro e abre o jogo assim que estiver pronto.',
+        text: 'Clique em Entrar e o DayZ abre com exatamente os mods certos, direto no servidor. Logo antes, o GameHub consulta o servidor de novo: os mods mudaram, ele pede senha, você tem a DLC necessária? Faltam mods? Baixar e entrar baixa tudo primeiro e abre o jogo assim que estiver pronto. Nos outros jogos, Entrar passa o servidor para a Steam.',
         tags: ['Baixar e entrar', 'Checagem de mods ao vivo', 'Checagem de DLC', 'Senha'],
-        alt: 'Tela “DayZ está carregando” enquanto o DayZ abre e se conecta ao servidor escolhido.',
+        alt: 'Tela “O jogo está iniciando” enquanto a Steam abre o DayZ com os mods do servidor escolhido.',
       },
       {
         title: 'Jogue com amigos.',
-        text: 'Ative e a aba Amigos mostra quais dos seus amigos da Steam estão jogando DayZ agora, e em qual servidor. Escolha o servidor deles e você entra com os mods certos. Quer que alguém entre com você? Compartilhe um link que aparece como cartão de servidor no Discord.',
+        text: 'Ative e a aba Amigos mostra quais dos seus amigos da Steam estão jogando agora, e em qual servidor, em todos os jogos. Escolha o servidor deles e entre com eles. Quer que alguém entre com você no DayZ? Compartilhe um link que aparece como cartão de servidor no Discord.',
         tags: ['Aba Amigos', 'Link para compartilhar', 'Opcional'],
-        alt: 'Aba Amigos: os servidores em que seus amigos da Steam estão jogando agora, com o número de amigos em cada um. O servidor escolhido mostra “2 amigos” e os mods que ainda faltam baixar antes de entrar.',
+        alt: 'Aba Amigos: os servidores de DayZ em que seus amigos da Steam estão jogando agora, com o número de amigos em cada um. O servidor escolhido mostra “2 amigos” e os mods que ainda faltam baixar antes de entrar.',
       },
       {
         title: 'Traga seus servidores.',
@@ -89,7 +95,7 @@ export const ptBR: Text = {
     ],
   },
   stats: {
-    labels: ['Servidores de DayZ na lista', 'Jogadores online à noite', 'Grátis. Sem conta, sem assinatura'],
+    labels: ['Servidores com jogadores, em 5 jogos', 'Jogadores online ao mesmo tempo', 'Grátis. Sem conta, sem assinatura'],
   },
   compare: {
     eyebrow: 'Comparação',
@@ -110,7 +116,7 @@ export const ptBR: Text = {
       'Mais jogos além de DayZ',
       'Grátis, sem conta',
     ],
-    words: { yes: 'Sim', no: 'Não', partial: 'Em parte', soon: 'Rust em breve', na: 'n/a' },
+    words: { yes: 'Sim', no: 'Não', partial: 'Em parte', games: '5 jogos', na: 'n/a' },
     fine: 'Dezembro de 2026. “Em parte” quer dizer que funciona, mas não em todos os servidores ou não sempre. “?” quer dizer que não conseguimos verificar com certeza.',
   },
   trust: {
@@ -139,7 +145,7 @@ export const ptBR: Text = {
     whyPoints: [
       { b: 'Novo e ainda sem assinatura.', t: 'O instalador não tem assinatura de código nem histórico, então não tem reputação. Arquivos assinados por um editor conhecido recebem muito mais confiança.' },
       { b: 'Um tipo de instalador comum.', t: 'O GameHub usa o NSIS, um instalador gratuito que malwares também usam, então alguns modelos desconfiam de todo instalador NSIS.' },
-      { b: 'Comportamento de launcher.', t: 'O GameHub abre outros programas (Steam, DayZ), baixa arquivos (mods, atualizações), consulta muitos servidores e se atualiza sozinho. Para um modelo, isso parece um “dropper”.' },
+      { b: 'Comportamento de launcher.', t: 'O GameHub abre outros programas (Steam e seus jogos), baixa arquivos (mods, atualizações), consulta muitos servidores e se atualiza sozinho. Para um modelo, isso parece um “dropper”.' },
     ],
     whyEnd: 'Os nomes entregam: “susgen” e “low.ml.score” significam “suspeito, genérico” e “pontuação baixa de aprendizado de máquina”, não um vírus encontrado. O Microsoft Defender, que vem no Windows, e os outros grandes não encontram nada. Para ter certeza de que você tem o arquivo verdadeiro, compare o checksum abaixo.',
     whySign: { b: 'Então por que não assinar?', t: 'O GameHub é um projeto gratuito feito por hobby, numa fase inicial de testes, um balão de ensaio. Assinar custa uns 10 € por mês, e com o servidor e um domínio próprio são pelo menos 20 € por mês por algo que ninguém paga. Assim que ficar claro que o GameHub vai continuar, o instalador será assinado.' },
@@ -148,24 +154,47 @@ export const ptBR: Text = {
     talksTitle: 'Com quem o GameHub conversa',
     hosts: [
       { who: 'Servidor do GameHub', what: 'A lista de servidores e as atualizações do app. O GameHub também compartilha as listas de mods que lê dos servidores, para que todos vejam: só o endereço do servidor e seus mods, nada sobre você.' },
-      { who: 'Steam', what: 'Mods do Workshop, seus detalhes e imagens de prévia.' },
-      { who: 'Servidores de DayZ', what: 'Ping e número de jogadores, consultados direto como o jogo faz.' },
+      { who: 'Steam', what: 'Mods de DayZ do Workshop, seus detalhes e imagens de prévia.' },
+      { who: 'Servidores de jogo', what: 'Ping, número de jogadores e detalhes do servidor, consultados direto como os jogos fazem.' },
       { who: 'Cloudflare', what: 'Um teste rápido de velocidade para estimar o “tempo para entrar”, só até um download de mod real ter sido medido.' },
     ],
     talksEnd: 'É só isso. Páginas do Discord ou da Steam só abrem quando você clica nelas.',
     facts: [
       { title: 'Sem conta, sem rastreamento', text: 'Nada sobre você ou seu PC é enviado para lugar nenhum. Sem análises, sem anúncios.' },
       { title: 'Ainda sem assinatura', text: 'O instalador ainda não tem assinatura de código, então o Windows SmartScreen pergunta uma vez (“Mais informações”, depois “Executar assim mesmo”). Isso vem quando o GameHub sair da fase de testes.' },
-      { title: 'Fácil de remover', text: 'Desinstale como qualquer outro app do Windows. Seu DayZ e seus mods ficam como estão.' },
+      { title: 'Fácil de remover', text: 'Desinstale como qualquer outro app do Windows. Seus jogos e seus mods ficam como estão.' },
     ],
   },
   games: {
-    eyebrow: 'Mais que um jogo',
-    title: 'Um hub.|*Vários* mundos.',
-    intro: 'O GameHub começa com DayZ, mas é feito para todo jogo que vive em servidores da comunidade. Cada jogo ganha seus próprios filtros, como dia de wipe e tamanho de time no Rust.',
-    states: { available: 'Disponível', dev: 'Em desenvolvimento', planned: 'Planejado' },
-    alt: 'Prévia da lista de servidores de Rust no GameHub com filtros de wipe, tamanho de time, rate e região.',
-    caption: 'Rust no GameHub, primeira prévia',
+    eyebrow: 'Cinco jogos, um app',
+    title: 'Um hub.|*Cinco* mundos.',
+    intro: 'Cada jogo ganha seus próprios filtros e seu próprio jeito de entrar. Escolha um jogo para ver o que o GameHub faz por ele.',
+    states: { available: 'Disponível', planned: 'Planejado' },
+    // {game} is the game's name
+    more: 'Tudo sobre o GameHub para {game}',
+    items: {
+      dayz: {
+        pitch: 'O pacote completo: todos os servidores, os mods de que eles precisam e entrar com um clique.',
+        points: ['Mods pela Steam', 'Tempo para entrar', 'Checagem de DLC', 'Importar do DZSA'],
+      },
+      rust: {
+        pitch: 'Último wipe, ciclo de wipe, tamanho do time, taxa de coleta e o mapa, antes de você entrar.',
+        points: ['Último wipe', 'Ciclo de wipe', 'Tamanho do time', 'Prévia do mapa'],
+      },
+      '7dtd': {
+        pitch: 'PvE ou PvP, o dia em que o mundo está, XP, loot e a próxima lua de sangue.',
+        points: ['Dia do mundo', 'Lua de sangue', 'XP e loot', 'Limpeza de mundos'],
+      },
+      scum: {
+        pitch: 'Oficial ou da comunidade, estilo de jogo, wipes recentes e a hora do dia no servidor.',
+        points: ['Estilo de jogo', 'Servidores oficiais', 'Wipe recente', 'Hora no jogo'],
+      },
+      pz: {
+        pitch: 'PvE ou PvP, quantos mods, whitelist ou aberto, build e último wipe.',
+        points: ['PvE / PvP', 'Número de mods', 'Whitelist', 'Build'],
+      },
+    },
+    plannedNote: 'Próximos planejados: Arma 3 e ARK.',
   },
   faq: {
     eyebrow: 'FAQ',
@@ -175,21 +204,106 @@ export const ptBR: Text = {
       { q: 'Eu uso o DZSA Launcher. Posso trocar?', a: 'Sim. Na primeira vez que abre, o GameHub encontra o DZSA Launcher e oferece importar seus servidores favoritos e jogados recentemente. O DZSA Launcher continua instalado e sem mudanças, então você pode usar os dois.' },
       { q: 'De onde vêm os mods?', a: 'Do Steam Workshop, pela sua própria Steam. O GameHub diz à Steam quais mods um servidor precisa e espera até estarem prontos. Nada é baixado de outro lugar.' },
       { q: 'O Windows mostra um aviso na instalação. É seguro?', a: 'O instalador ainda não tem assinatura de código, então o Windows SmartScreen pergunta uma vez antes da primeira instalação (“Mais informações”, depois “Executar assim mesmo”). Depois disso, as atualizações instalam sem perguntar. A assinatura está nos planos. Em “É seguro?” você encontra a verificação de vírus, o checksum e tudo com que o GameHub conversa.' },
-      { q: 'Do que eu preciso?', a: 'Windows 10 ou 11, Steam e DayZ. O GameHub usa a instalação que você já tem.' },
-      { q: 'Posso entrar num servidor por IP, ou num servidor no meu próprio PC?', a: 'Sim. A aba Conexão direta aceita qualquer endereço e encontra servidores de DayZ rodando no seu PC. Se você permitir, ela também procura na sua rede local.' },
-      { q: 'Posso ver onde meus amigos jogam?', a: 'Sim, depois de ativar nas Configurações. O GameHub lê seus amigos da Steam pelo cliente Steam do seu PC e mostra quem joga DayZ e em qual servidor. Nada sobre seus amigos sai do seu PC.' },
+      { q: 'Do que eu preciso?', a: 'Windows 10 ou 11, Steam e pelo menos um dos cinco jogos. O GameHub usa a instalação que você já tem.' },
+      { q: 'O GameHub baixa mods para todos os jogos?', a: 'Só o DayZ precisa disso: o GameHub baixa os mods de um servidor de DayZ pela Steam. Rust, 7 Days to Die, SCUM e Project Zomboid baixam sozinhos o que um servidor precisa, então nesses o GameHub encontra o servidor e abre o jogo.' },
+      { q: 'Posso entrar num servidor por IP, ou num servidor no meu próprio PC?', a: 'No DayZ, sim. A aba Conexão direta aceita qualquer endereço e encontra servidores de DayZ rodando no seu PC. Se você permitir, ela também procura na sua rede local.' },
+      { q: 'Posso ver onde meus amigos jogam?', a: 'Sim, depois de ativar nas Configurações. O GameHub lê seus amigos da Steam pelo cliente Steam do seu PC e mostra quem joga qual jogo e em qual servidor. Nada sobre seus amigos sai do seu PC.' },
       { q: 'Quais idiomas o GameHub fala?', a: 'Inglês, alemão, francês, espanhol, português (Brasil), polonês, tcheco, russo e ucraniano. Ele segue o idioma do Windows, e o globo no canto superior direito muda o idioma.' },
-      { q: 'Tenho um servidor. Como apareço na lista?', a: 'Você não precisa fazer nada. Todo servidor público de DayZ que a Steam conhece aparece automaticamente no GameHub.' },
-      { q: 'Quais são os próximos jogos?', a: 'Rust está em desenvolvimento. Arma 3, Project Zomboid e ARK estão planejados.' },
+      { q: 'Tenho um servidor. Como apareço na lista?', a: 'Você não precisa fazer nada. Todo servidor público desses cinco jogos que a Steam conhece aparece automaticamente no GameHub.' },
+      { q: 'Quais são os próximos jogos?', a: 'DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid já estão no GameHub. Arma 3 e ARK estão planejados.' },
     ],
+  },
+  // The page of each game (gamehubdb.io/rust/ and so on). {game} is the game's name.
+  gamePage: {
+    eyebrow: 'Navegador de servidores de {game}',
+    allGames: 'Todos os jogos',
+    featuresTitle: 'O que o GameHub oferece para {game}',
+    joinTitle: 'Como entrar',
+    othersTitle: 'Mais jogos no GameHub',
+  },
+  gamePages: {
+    dayz: {
+      title: 'GameHub para DayZ – navegador de servidores e launcher de mods',
+      description: 'Encontre servidores de DayZ, baixe os mods deles pela Steam e entre com um clique. Grátis para Windows.',
+      lead: 'Todos os servidores de DayZ com jogadores em uma só lista. O GameHub sabe quais mods um servidor precisa, baixa eles pela Steam e abre o DayZ com exatamente esses mods.',
+      features: [
+        { title: 'Filtros que entendem de DayZ', text: 'Mapa, 1PP ou 3PP, com mods ou vanilla, ping, região e servidores que precisam de um mod específico. Servidores falsos, fazendas de bots e cópias ficam ocultos, e passando o mouse você vê o motivo.' },
+        { title: 'Mods, resolvidos', text: 'Mods que faltam ou estão desatualizados são baixados pela Steam, com progresso e tempo restante. A página de mods mostra tamanho e último uso, corrige tudo de uma vez e limpa o que você não joga mais.' },
+        { title: 'Tempo para entrar', text: 'Cada servidor mostra quanto falta para você jogar: agora, ou os minutos que os mods que faltam precisam na sua própria conexão.' },
+        { title: 'Traga seus servidores', text: 'Vem do DZSA Launcher? O GameHub importa seus servidores favoritos e jogados recentemente. A Conexão direta aceita qualquer endereço e encontra servidores no seu próprio PC.' },
+      ],
+      join: 'Clique em Entrar e o GameHub consulta o servidor mais uma vez: os mods mudaram, ele pede senha, você tem a DLC necessária? Aí o DayZ abre com exatamente os mods certos, direto no servidor. Faltam mods? Baixar e entrar baixa tudo primeiro.',
+      alts: [
+        'Lista de servidores de DayZ no GameHub com os filtros abertos e os detalhes de um servidor que precisa de 4 mods, 5,5 GB, cerca de 4 minutos.',
+        'Lista de servidores de DayZ filtrada por Livonia e servidores não cheios, com o menu de regiões aberto.',
+      ],
+    },
+    rust: {
+      title: 'GameHub para Rust – navegador de servidores com filtros de wipe',
+      description: 'Encontre servidores de Rust por wipe, tamanho do time, taxa de coleta e região, veja o mapa e entre com um clique. Grátis para Windows.',
+      lead: 'Milhares de servidores de Rust, ordenados por jogadores, com os filtros que importam para quem joga Rust: quando o servidor deu wipe, de quanto em quanto tempo ele dá wipe, tamanho do time e taxa de coleta.',
+      features: [
+        { title: 'Wipe em primeiro lugar', text: 'Veja quando cada servidor deu o último wipe e de quanto em quanto tempo ele dá wipe: toda semana, a cada duas semanas ou todo mês. Wipes recentes estão a um filtro de distância.' },
+        { title: 'Seu time, sua taxa', text: 'Solo, duo, trio ou sem limite, 1x ou 10x. Filtre por tamanho do time, taxa de coleta, vanilla ou com mods, região e ping.' },
+        { title: 'Veja o mapa', text: 'Abra um servidor e o GameHub mostra o mapa dele com seed e tamanho, para você ver a ilha antes de entrar.' },
+        { title: 'Filas de relance', text: 'Servidores cheios mostram a fila direto na lista. Esconda servidores cheios ou com fila com um clique.' },
+      ],
+      join: 'O Rust baixa sozinho o que um servidor precisa. Clique em Entrar e o GameHub passa o endereço para a Steam, que abre o Rust e conecta você.',
+      alts: [
+        'Lista de servidores de Rust no GameHub com último wipe, tamanho do time e taxa de coleta, e os detalhes de um servidor com seu mapa.',
+        'Filtros de Rust no GameHub: modo, wipe, ciclo de wipe, tamanho do time, taxa de coleta, região, ping e jogadores, ao lado dos detalhes de um servidor.',
+      ],
+    },
+    '7dtd': {
+      title: 'GameHub para 7 Days to Die – navegador de servidores',
+      description: 'Encontre servidores de 7 Days to Die por modo, idade do mundo, XP, loot e lua de sangue, e entre com um clique. Grátis para Windows.',
+      lead: 'Todos os servidores de 7 Days to Die com jogadores, com as configurações que definem uma partida: PvE ou PvP, o dia em que o mundo está, XP e loot, e quando vem a próxima lua de sangue.',
+      features: [
+        { title: 'Conheça o mundo antes', text: 'Dia, duração do dia, lua de sangue e a próxima, XP, loot, zumbis máximos e blocos de terreno, direto do servidor.' },
+        { title: 'Sua partida, seu jeito', text: 'PvE ou PvP, mundo novo, XP e loot, versão, região, ping e jogadores. Sem senha e não lotado, um clique cada.' },
+        { title: 'Limpe mundos antigos', text: 'Cada servidor em que você entra deixa o mundo dele no seu disco, e o jogo nunca apaga nenhum. O GameHub lista todos com tamanho e último uso e libera o espaço que você escolher.' },
+        { title: 'Amigos e favoritos', text: 'Veja em quais servidores seus amigos da Steam estão jogando agora, guarde favoritos e encontre os servidores em que você já jogou.' },
+      ],
+      join: 'O 7 Days to Die não precisa de nada do GameHub para entrar. Clique em Entrar e o GameHub passa o endereço para a Steam, que abre o jogo e conecta você.',
+      alts: [
+        'Lista de servidores de 7 Days to Die no GameHub com dia, modo, XP e loot, e os detalhes de um servidor com sua lua de sangue.',
+        'Página Mundos no GameHub: os mundos de 7 Days to Die neste PC com servidor, versão, tamanho e último uso.',
+      ],
+    },
+    scum: {
+      title: 'GameHub para SCUM – navegador de servidores',
+      description: 'Encontre servidores de SCUM por estilo de jogo, oficiais ou da comunidade, wipe e região. Grátis para Windows.',
+      lead: 'Servidores oficiais e da comunidade de SCUM em uma só lista, com estilo de jogo, a hora do dia no servidor, wipe e região de relance.',
+      features: [
+        { title: 'PvE, PvP ou os dois', text: 'Filtre pelo estilo de jogo que o servidor define: PvE, PvP ou PvPvE. Servidores oficiais dos criadores do SCUM vêm marcados.' },
+        { title: 'Wipes recentes e loot', text: 'Encontre servidores que deram wipe nos últimos dias, e veja o loot que um servidor promete no nome.' },
+        { title: 'Dia ou noite', text: 'Cada servidor mostra a hora do dia, então você sabe antes de entrar se vai começar no escuro.' },
+        { title: 'Amigos e favoritos', text: 'Veja em quais servidores seus amigos da Steam estão jogando agora, guarde favoritos e encontre os servidores em que você já jogou.' },
+      ],
+      join: 'O SCUM não permite entrar num servidor de fora do jogo. Clique em Entrar e o GameHub abre o SCUM e copia o endereço. No jogo, abra Multiplay, cole no campo de IP e aperte Enter.',
+      alts: ['Lista de servidores de SCUM no GameHub com estilo de jogo e hora do dia, e os detalhes de um servidor PvE.'],
+    },
+    pz: {
+      title: 'GameHub para Project Zomboid – navegador de servidores',
+      description: 'Encontre servidores de Project Zomboid por PvE ou PvP, mods, whitelist, build e wipe, e entre com um clique. Grátis para Windows.',
+      lead: 'Servidores de Project Zomboid com o que importa antes de começar uma nova vida: PvE ou PvP, quantos mods, aberto ou com whitelist, build e último wipe.',
+      features: [
+        { title: 'Aberto ou whitelist', text: 'Em servidores com whitelist, você precisa primeiro de uma conta da equipe do servidor. O GameHub marca esses servidores, e um filtro os esconde.' },
+        { title: 'Vanilla ou com mods', text: 'Veja quantos mods do Workshop um servidor usa. O jogo baixa tudo sozinho quando você entra.' },
+        { title: 'O build certo', text: 'O Project Zomboid só entra em servidores do mesmo build dele. Filtre por build, e o GameHub mostra onde trocar na Steam.' },
+        { title: 'Amigos e favoritos', text: 'Veja em quais servidores seus amigos da Steam estão jogando agora, guarde favoritos e encontre os servidores em que você já jogou.' },
+      ],
+      join: 'Clique em Entrar e o GameHub passa o endereço para a Steam, que abre o Project Zomboid e conecta você. O jogo baixa sozinho os mods do servidor.',
+      alts: ['Lista de servidores de Project Zomboid no GameHub com modo, mods e último wipe, e os detalhes de um servidor PvP.'],
+    },
   },
   download: {
     eyebrow: 'Grátis para Windows',
     titleA: 'Pronto',
     titleB: 'para jogar?',
-    facts: ['Download pequeno', 'Sem conta', 'Atualiza sozinho em segundo plano', 'Em 9 idiomas', 'Precisa de Steam e DayZ'],
+    facts: ['Download pequeno', 'Sem conta', 'Atualiza sozinho em segundo plano', 'Em 9 idiomas', 'Precisa de Steam e um dos cinco jogos'],
   },
   footer: {
-    disclaimer: 'O GameHub não tem ligação com a Bohemia Interactive, a Facepunch ou a Valve.',
+    disclaimer: 'O GameHub não tem ligação com a Bohemia Interactive, a Facepunch, a The Fun Pimps, a Gamepires, a Jagex, a The Indie Stone ou a Valve.',
   },
 };

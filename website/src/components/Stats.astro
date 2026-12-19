@@ -1,12 +1,12 @@
 ---
-// Numbers count up when they scroll into view. Placeholder values from the launcher's own
-// server list (end of November 2026); later they can come live from the server API.
+// Numbers count up when they scroll into view. Values from the server lists of all five games
+// (19 December 2026, afternoon); later they can come live from the server API.
 // Short values (3.5K instead of 3,500) so all three numbers have about the same width.
 import { textOf } from '../i18n';
 const labels = textOf(Astro.url).stats.labels;
 const stats = [
-  { value: 3.5, decimals: 1, prefix: '', suffix: 'K+', label: labels[0] },
-  { value: 16, decimals: 0, prefix: '', suffix: 'K+', label: labels[1] },
+  { value: 8.8, decimals: 1, prefix: '', suffix: 'K+', label: labels[0] },
+  { value: 110, decimals: 0, prefix: '', suffix: 'K+', label: labels[1] },
   { value: 0, decimals: 0, prefix: '', suffix: '€', label: labels[2] },
 ];
 ---
