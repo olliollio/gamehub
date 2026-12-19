@@ -1112,7 +1112,7 @@ function PzPanel({
               <span className="text-xs text-muted">{showMods ? t('Hide') : t('Show')}</span>
             </button>
             {showMods && (
-              <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto font-mono text-[13px] text-muted">
+              <ul className="mt-2 space-y-1 font-mono text-[13px] text-muted select-text">
                 {mods.map((m, i) => (
                   <li key={`${m}-${i}`} className="truncate" title={m}>
                     {m}
