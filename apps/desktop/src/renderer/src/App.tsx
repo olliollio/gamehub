@@ -26,6 +26,7 @@ import { RustBrowsePage } from './pages/RustBrowsePage';
 import { SevenDaysBrowsePage } from './pages/SevenDaysBrowsePage';
 import { ScumBrowsePage } from './pages/ScumBrowsePage';
 import { PzBrowsePage } from './pages/PzBrowsePage';
+import { ArkBrowsePage } from './pages/ArkBrowsePage';
 import { ModsPage } from './pages/ModsPage';
 import { SevenDaysWorldsPage } from './pages/SevenDaysWorldsPage';
 import { SettingsPage, type SettingsTab } from './pages/SettingsPage';
@@ -75,11 +76,13 @@ export function App() {
   const [sevenDaysOpened, setSevenDaysOpened] = useState(false);
   const [scumOpened, setScumOpened] = useState(false);
   const [pzOpened, setPzOpened] = useState(false);
+  const [arkOpened, setArkOpened] = useState(false);
   useEffect(() => {
     if (game === 'rust') setRustOpened(true);
     if (game === '7dtd') setSevenDaysOpened(true);
     if (game === 'scum') setScumOpened(true);
     if (game === 'pz') setPzOpened(true);
+    if (game === 'asa') setArkOpened(true);
   }, [game]);
 
   useEffect(() => {
@@ -217,6 +220,11 @@ export function App() {
         {pzOpened && (
           <div className={page === 'browse' && game === 'pz' ? 'h-full' : 'hidden'}>
             <PzBrowsePage settings={settings} onSettings={setSettings} active={page === 'browse' && game === 'pz'} />
+          </div>
+        )}
+        {arkOpened && (
+          <div className={page === 'browse' && game === 'asa' ? 'h-full' : 'hidden'}>
+            <ArkBrowsePage settings={settings} onSettings={setSettings} active={page === 'browse' && game === 'asa'} />
           </div>
         )}
         {page === 'mods' && game === 'dayz' && <ModsPage />}

@@ -111,6 +111,9 @@ pub struct BrowseServer {
     /// Project Zomboid servers only: PvP, mods, whitelist, password.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pz: Option<crate::pz::PzInfo>,
+    /// ARK: Survival Ascended servers only: PvE, official, platforms, cluster, day, mods.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ark: Option<crate::ark::ArkInfo>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -324,6 +327,7 @@ impl ServerList {
                     seven_days: None,
                     scum: None,
                     pz: None,
+                    ark: None,
                 })
             })
             .collect();

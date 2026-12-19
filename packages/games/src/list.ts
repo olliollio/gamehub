@@ -3,6 +3,7 @@ import type { RustServerInfo } from './rust.js';
 import type { SevenDaysServerInfo } from './sevendays.js';
 import type { ScumServerInfo } from './scum.js';
 import type { PzServerInfo } from './pz.js';
+import type { ArkServerInfo } from './ark.js';
 
 /**
  * Server list entry for games without client-side mods. DayZ uses its own richer
@@ -26,6 +27,8 @@ export interface GameServer {
   scum?: ScumServerInfo | null;
   /** Project Zomboid: PvP, mods, whitelist, password; null when the source has none. */
   pz?: PzServerInfo | null;
+  /** ARK: Survival Ascended: PvE, official, platforms, mods, day; null when the source has none. */
+  ark?: ArkServerInfo | null;
   /** Where the server stands, from its IP (same regions as DayZ's list). */
   region?: string;
 }
