@@ -1009,6 +1009,21 @@ function ShareButton({ address }: { address: string }) {
 }
 
 /** Server address that copies itself on click (and can still be selected by hand). */
+/** The server's Discord as a button right of Join; opens the invite in the browser. */
+export function DiscordButton({ code, name }: { code: string; name?: string | null }) {
+  return (
+    <button
+      type="button"
+      onClick={() => api.openDiscordInvite(code)}
+      title={`Discord${name ? `: ${name}` : ''} (discord.gg/${code})`}
+      aria-label={name ? t("Open the server's Discord, {name}", { name }) : t("Open the server's Discord")}
+      className="flex size-9 shrink-0 items-center justify-center rounded-md bg-discord text-discord-ink transition hover:brightness-110"
+    >
+      <DiscordLogo className="size-5" aria-hidden />
+    </button>
+  );
+}
+
 /**
  * A server's own description (Project Zomboid, 7 Days to Die): selectable text, full height (the
  * details column scrolls), and every link in it, plus the server's website, on a row with a copy button.

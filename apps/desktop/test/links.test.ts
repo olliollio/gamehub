@@ -11,3 +11,13 @@ describe('linksIn', () => {
     expect(linksIn('No links here.')).toEqual([]);
   });
 });
+
+import { discordInviteIn } from '../src/renderer/src/lib/links';
+
+describe('discordInviteIn', () => {
+  it('takes the first invite code from any of the texts', () => {
+    expect(discordInviteIn('Loot Respawn - Discord: https://discord.gg/dawnpz')).toBe('dawnpz');
+    expect(discordInviteIn(null, 'https://www.discord.com/invite/Ab-12')).toBe('Ab-12');
+    expect(discordInviteIn('see https://7dtd.pobx.eu/landing/')).toBeNull();
+  });
+});

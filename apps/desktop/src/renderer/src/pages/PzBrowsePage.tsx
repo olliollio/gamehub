@@ -16,10 +16,10 @@ import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
 import { FriendsMark, FriendsNote } from './BrowsePage';
 import { showContextMenu } from '../components/ContextMenu';
-import { CopyAddress, NoteField, ServerDescription, TOOL_BUTTON } from '../components/ServerPanel';
+import { CopyAddress, DiscordButton, NoteField, ServerDescription, TOOL_BUTTON } from '../components/ServerPanel';
+import { discordInviteIn } from '../lib/links';
 import { OfflinePanel } from '../components/OfflinePanel';
 import { daysSince, isFreshWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
-import { DiscordLogo } from '../components/icons';
 
 /**
  * Project Zomboid server browser, built like the other games' (Olli, 2026-12-18): search with a
@@ -998,6 +998,8 @@ function PzPanel({
   onClose: () => void;
 }) {
   const r = server.pz;
+  const fromText = discordInviteIn(r?.description);
+  const discord = server.discord ?? (fromText ? { code: fromText, name: null } : null);
   const address = key(server);
   const [joining, setJoining] = useState(false);
   const [password, setPassword] = useState('');
@@ -1140,18 +1142,8 @@ function PzPanel({
             {joining ? <Spinner /> : <Play className="size-4" aria-hidden />}
             {t('Join server')}
           </Button>
-          {/* The server's Discord, right of Join, as for DayZ. */}
-          {server.discord && (
-            <button
-              type="button"
-              onClick={() => api.openDiscordInvite(server.discord!.code)}
-              title={`Discord${server.discord.name ? `: ${server.discord.name}` : ''} (discord.gg/${server.discord.code})`}
-              aria-label={server.discord.name ? t("Open the server's Discord, {name}", { name: server.discord.name }) : t("Open the server's Discord")}
-              className="flex size-9 shrink-0 items-center justify-center rounded-md bg-discord text-discord-ink transition hover:brightness-110"
-            >
-              <DiscordLogo className="size-5" aria-hidden />
-            </button>
-          )}
+          {/* The server's Discord, right of Join, as for DayZ; else the first invite in its description (Olli, 2026-12-19). */}
+          {discord && <DiscordButton code={discord.code} name={discord.name} />}
         </div>
       </footer>
     </Card>

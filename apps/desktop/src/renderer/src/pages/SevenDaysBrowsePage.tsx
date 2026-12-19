@@ -16,7 +16,8 @@ import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
 import { FriendsMark, FriendsNote } from './BrowsePage';
 import { showContextMenu } from '../components/ContextMenu';
-import { CopyAddress, NoteField, ServerDescription, TOOL_BUTTON } from '../components/ServerPanel';
+import { CopyAddress, DiscordButton, NoteField, ServerDescription, TOOL_BUTTON } from '../components/ServerPanel';
+import { discordInviteIn } from '../lib/links';
 import { OfflinePanel } from '../components/OfflinePanel';
 
 /**
@@ -1000,6 +1001,8 @@ function SevenDaysPanel({
   onClose: () => void;
 }) {
   const r = server.sevenDays;
+  const fromText = discordInviteIn(r?.description, r?.website);
+  const discord = server.discord ?? (fromText ? { code: fromText, name: null } : null);
   const address = key(server);
   const [joining, setJoining] = useState(false);
   const [message, setMessage] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
@@ -1120,10 +1123,14 @@ function SevenDaysPanel({
         )}
         {unreachable && !updating && <Notice tone="warn">{t(unreachable)} {t('These details may be out of date, and joining may fail. Refresh to try again.')}</Notice>}
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
-        <Button variant="primary" className="w-full whitespace-nowrap" disabled={joining} onClick={() => void join()}>
-          {joining ? <Spinner /> : <Play className="size-4" aria-hidden />}
-          {t('Join server')}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="primary" className="flex-1 whitespace-nowrap" disabled={joining} onClick={() => void join()}>
+            {joining ? <Spinner /> : <Play className="size-4" aria-hidden />}
+            {t('Join server')}
+          </Button>
+          {/* The server's Discord, right of Join, as for DayZ; else the first invite in its description or website. */}
+          {discord && <DiscordButton code={discord.code} name={discord.name} />}
+        </div>
       </footer>
     </Card>
   );
