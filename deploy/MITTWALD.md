@@ -49,7 +49,9 @@ mStudio has no field for environment variables, so the settings are two files in
   and `SEED_TOKEN=...` (key of the seed script, see section 7), optionally `RUSTMAPS_API_KEY=...`
   (free key from rustmaps.com: map pictures in the Rust details column; without it the app shows
   only the pictures servers link themselves; `RUSTMAPS_GENERATE_PER_DAY` caps new maps RustMaps
-  renders for us, default 40). The service also reads
+  renders for us, default 40), optionally `STATS_KEY=...` (at least 24 random characters: turns on
+  the private download counter at `https://<api address>/v1/stats?key=<STATS_KEY>`; only numbers
+  are stored, no IP addresses). The service also reads
   `~/.config/node/.env` if that exists.
 
 `PORT` is set by Mittwald and must not be set by hand.

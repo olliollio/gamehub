@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { Logger } from '@gamehub/dayz-core';
 import { GAMES } from '@gamehub/games';
 import { loadConfig } from './config.js';
@@ -9,6 +10,7 @@ import { ReleaseReader } from './releases.js';
 import { RustMaps } from './rust-maps.js';
 import { GeoRegions } from './geo.js';
 import { fetchPopulatedServers } from './steam-list.js';
+import { UsageStats } from './usage.js';
 import { PzStore, RustStore, SevenDaysStore, ServerStore, type BaseStore } from './store.js';
 
 const log: Logger = {
@@ -129,6 +131,14 @@ const rustMapsKey = process.env['RUSTMAPS_API_KEY']?.trim();
 const rustMaps = rust && rustMapsKey ? new RustMaps({ apiKey: rustMapsKey, generatePerDay: Number(process.env['RUSTMAPS_GENERATE_PER_DAY']) || 40, log }) : null;
 if (rust && !rustMaps) log.info('[start] RUSTMAPS_API_KEY not set: no Rust map previews');
 
+// Download and usage counts (numbers only, no IPs), readable at /v1/stats?key=<STATS_KEY>.
+// Without STATS_KEY (secret, in .env, at least 24 characters) nothing is counted.
+const statsKey = process.env['STATS_KEY']?.trim();
+const usage = statsKey && statsKey.length >= 24 ? new UsageStats(path.join(config.dataDir, 'usage.json')) : null;
+usage?.load();
+const usageSaver = usage ? setInterval(() => usage.save(), 60_000) : null;
+if (!usage) log.info('[start] STATS_KEY not set: no download counts');
+
 const reportTotals: Record<string, number> = {};
 const server = createHttpServer({ dayz, ...(rust ? { rust } : {}), ...(sevenDays ? { '7dtd': sevenDays } : {}), ...(pz ? { pz } : {}) }, {
   trustProxy: process.env['TRUST_PROXY'] === '1',
@@ -137,6 +147,8 @@ const server = createHttpServer({ dayz, ...(rust ? { rust } : {}), ...(sevenDays
   updatesDir: process.env['SERVE_UPDATES'] === '1' ? config.updatesDir : null,
   seedToken: config.seedToken,
   rustMaps,
+  usage,
+  statsKey: usage ? statsKey : null,
   onReports: (counts, trusted) => {
     // Seed runs are logged per batch; players' reports once a minute in sum, to keep the log short.
     if (trusted) return log.info('[reports] seed', counts);
@@ -196,7 +208,13 @@ async function shutdown(): Promise<void> {
   clearInterval(inviteTimer);
   clearInterval(reportLog);
   if (pruner) clearInterval(pruner);
+  if (usageSaver) clearInterval(usageSaver);
   server.close();
+  try {
+    usage?.save();
+  } catch (err) {
+    log.error('[shutdown] could not save usage counts:', (err as Error).message);
+  }
   for (const [game, store] of stores) {
     try {
       await saveState(store, game);
