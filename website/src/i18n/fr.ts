@@ -148,6 +148,8 @@ export const fr: Text = {
     talksTitle: 'Avec qui GameHub communique',
     hosts: [
       { who: 'Serveur GameHub', what: 'La liste des serveurs et les mises à jour de l’application. GameHub partage aussi les listes de mods qu’il lit sur les serveurs, pour que tout le monde les voie : seulement l’adresse du serveur et ses mods, rien sur vous.' },
+      { who: 'LauncherDB (gamehubdb.io)', what: 'Les listes de serveurs de DayZ, SCUM et Project Zomboid. Si elle est injoignable, le serveur GameHub prend le relais.' },
+      { who: 'Facepunch et RustMaps', what: 'L’image de la carte d’un serveur Rust, seulement quand vous l’ouvrez.' },
       { who: 'Steam', what: 'Les mods DayZ du Workshop, leurs détails et leurs images d’aperçu.' },
       { who: 'Serveurs de jeu', what: 'Ping, nombre de joueurs et détails du serveur, demandés directement comme le font les jeux.' },
       { who: 'Cloudflare', what: 'Un court test de débit pour l’estimation « temps avant de jouer », seulement jusqu’à ce qu’un vrai téléchargement de mod ait été mesuré.' },
