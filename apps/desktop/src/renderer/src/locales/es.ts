@@ -770,7 +770,6 @@ export const es: Dictionary = {
   "PvE or PvP": "PvE o PvP",
   "Official server, run by the makers of ARK": "Servidor oficial, gestionado por los creadores de ARK",
   "The command could not be copied. Copy it with the button next to it.": "No se pudo copiar el comando. Cópialo con el botón de al lado.",
-  "Days passed in the game world": "Días transcurridos en el mundo del juego",
   "None": "Ninguno",
   "ARK downloads them itself when you join (CurseForge)": "ARK los descarga solo al unirte (CurseForge)",
   "Platforms": "Plataformas",
@@ -786,4 +785,6 @@ export const es: Dictionary = {
   "PC (Xbox app)": "PC (app de Xbox)",
   "Xbox": "Xbox",
   "PlayStation": "PlayStation",
+  "Days passed in the game world. Below day 30 the world is new (fresh wipe).": "Días transcurridos en el mundo del juego. Antes del día 30 el mundo es nuevo (wipe reciente).",
+  "New world (in-game day below 30), or wiped within the last 7 days going by the server name": "Mundo nuevo (día en el juego menor que 30) o wipe en los últimos 7 días según el nombre del servidor",
 };

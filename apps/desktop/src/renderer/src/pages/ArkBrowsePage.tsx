@@ -31,7 +31,7 @@ import { DiscordLogo } from '../components/icons';
  */
 
 type Scope = 'all' | 'favorites' | 'played' | 'friends';
-type SortKey = 'fav' | 'name' | 'map' | 'mode' | 'ping' | 'players';
+type SortKey = 'fav' | 'name' | 'map' | 'mode' | 'day' | 'ping' | 'players';
 type Sort = { key: SortKey; dir: 1 | -1 };
 
 const PAGE = 150;
@@ -39,12 +39,12 @@ const DETAILS_FRESH_MS = 15_000;
 const DETAILS_KEEP_MS = 5 * 60_000;
 const FLASH_MS = 5_000;
 
-/** Narrow: name, ping, players. Medium: + map. Wide: + PvE/PvP. */
+/** Narrow: name, ping, players. Medium: + map. Wide: + PvE/PvP and in-game day. */
 const GRID =
-  'grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_120px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_140px_56px_64px_96px_32px] @3xl:gap-3';
+  'grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_120px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_140px_56px_64px_64px_96px_32px] @3xl:gap-3';
 const MEDIUM_UP = 'hidden @lg:block';
 const WIDE_ONLY = 'hidden @3xl:block';
-const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, map: 1, mode: 1, ping: 1, players: -1 };
+const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, map: 1, mode: 1, day: 1, ping: 1, players: -1 };
 
 const MODES: Array<[ArkFilter['mode'], string]> = [
   ['any', msg('PvE + PvP')],
@@ -84,6 +84,17 @@ const MODE_HELP = { pve: msg('Players cannot kill each other'), pvp: msg('Player
 const NO_PING = msg('No answer to the ping. The server may be offline, or it does not answer pings.');
 const CROSSPLAY_HELP = msg('Players on consoles or the Xbox app can join too');
 const PLATFORM_LABELS: Record<ArkPlatform, string> = { PC: msg('PC (Steam)'), WINGDK: msg('PC (Xbox app)'), XSX: msg('Xbox'), PS5: msg('PlayStation') };
+
+/**
+ * A world below this in-game day counts as fresh (Olli, 2026-12-19): ASA's day counter starts at 1
+ * with a new save, so a low day means a new world or a wipe. At the default speed a day takes
+ * about an hour, so day 30 is roughly the first day or two.
+ */
+const FRESH_DAYS = 30;
+const DAY_HELP = msg('Days passed in the game world. Below day 30 the world is new (fresh wipe).');
+const isNewWorld = (a: ArkServerInfo | null | undefined) => a?.day != null && a.day < FRESH_DAYS;
+/** New world going by the in-game day, or a wipe within 7 days going by the server name. */
+const isFresh = (a: ArkServerInfo | null | undefined, wipe: WipeInfo | null | undefined) => isNewWorld(a) || isFreshWipe(wipe ?? null);
 
 const modeShort = (a: ArkServerInfo | null | undefined) => (a?.pve == null ? null : a.pve ? t('PvE') : t('PvP'));
 const modeHelp = (a: ArkServerInfo | null | undefined) => (a?.pve == null ? undefined : t(a.pve ? MODE_HELP.pve : MODE_HELP.pvp));
@@ -262,7 +273,7 @@ export function ArkBrowsePage({ settings, onSettings, active = true }: { setting
       if (q && !s.name.toLowerCase().includes(q) && !s.address.includes(q) && !s.map.toLowerCase().includes(q)) return false;
       if (hideFull && s.players >= s.maxPlayers) return false;
       if (noPassword && s.passwordProtected) return false;
-      if (freshWipe && !isFreshWipe(wipes.get(s.address) ?? null)) return false;
+      if (freshWipe && !isFresh(s.ark, wipes.get(s.address))) return false;
       if (minPlayers > 0 && s.players < minPlayers) return false;
       if (maxPing > 0) {
         const ms = filterPings?.[s.address];
@@ -280,6 +291,8 @@ export function ArkBrowsePage({ settings, onSettings, active = true }: { setting
           return s.map ? s.map.toLowerCase() : null;
         case 'mode':
           return s.ark?.pve == null ? null : s.ark.pve ? 'pve' : 'pvp';
+        case 'day':
+          return s.ark?.day ?? null;
         case 'ping':
           return filterPings?.[s.address] ?? null;
         default:
@@ -545,7 +558,7 @@ export function ArkBrowsePage({ settings, onSettings, active = true }: { setting
         <Chip label={t('PvP')} title={t(MODE_HELP.pvp)} checked={filter.mode === 'pvp'} onChange={(on) => set('mode')(on ? 'pvp' : 'any')} />
         <Chip label={t('Official')} title={t('Servers run by the makers of ARK')} checked={filter.kind === 'official'} onChange={(on) => set('kind')(on ? 'official' : 'any')} />
         <Chip label={t('Vanilla')} title={t('Servers without mods')} checked={filter.mods === 'vanilla'} onChange={(on) => set('mods')(on ? 'vanilla' : 'any')} />
-        <Chip label={t('Fresh wipe')} title={t('Wiped within the last 7 days, going by the server name')} checked={freshWipe} onChange={setFreshWipe} />
+        <Chip label={t('Fresh wipe')} title={t('New world (in-game day below 30), or wiped within the last 7 days going by the server name')} checked={freshWipe} onChange={setFreshWipe} />
         <Chip label={t('Not full')} title={t('Hide servers with no free slot')} checked={hideFull} onChange={setHideFull} />
         <Chip label={t('No password')} title={t('Hide servers that need a password')} checked={noPassword} onChange={setNoPassword} />
         {filtersActive && (
@@ -620,6 +633,9 @@ export function ArkBrowsePage({ settings, onSettings, active = true }: { setting
                 </span>
                 <span className="hidden justify-end @3xl:flex">
                   <SortHeader label={t('Mode')} title={t('PvE or PvP')} k="mode" sort={sort} onSort={toggleSort} align="right" />
+                </span>
+                <span className="hidden justify-end @3xl:flex">
+                  <SortHeader label={t('Day')} title={t(DAY_HELP)} k="day" sort={sort} onSort={toggleSort} align="right" />
                 </span>
                 <SortHeader label={t('Ping')} k="ping" sort={sort} onSort={toggleSort} align="right" />
                 <SortHeader label={t('Players')} k="players" sort={sort} onSort={toggleSort} align="right" />
@@ -804,6 +820,7 @@ const ArkRow = memo(function ArkRow({
   const reduceMotion = useReducedMotion();
   const r = s.ark;
   const fresh = isFreshWipe(wipe ?? null);
+  const newWorld = isNewWorld(r);
   const mode = modeShort(r);
   return (
     <li>
@@ -875,8 +892,9 @@ const ArkRow = memo(function ArkRow({
             {s.version ? ` · V ${s.version}` : ''}
             {r?.modCount ? ` · ${t('{n} mods', { n: r.modCount })}` : ''}
             {wipe && <span className={fresh ? 'text-good' : ''}> · {wipeLabel(wipe)}</span>}
-            {/* Without the mode column: it stays in this line. */}
+            {/* Without the mode and day columns: they stay in this line (the day only when the world is new). */}
             {mode ? <span className="@3xl:hidden"> · {mode}</span> : null}
+            {newWorld && r?.day != null ? <span className="text-good @3xl:hidden"> · {t('Day {n}', { n: r.day })}</span> : null}
           </span>
         </span>
         <span className={`truncate text-[13px] ${MEDIUM_UP}`} title={s.map || undefined}>
@@ -884,6 +902,9 @@ const ArkRow = memo(function ArkRow({
         </span>
         <span className={`text-right font-mono text-[13px] ${WIDE_ONLY} ${r?.pve === false ? 'text-warn' : ''}`} title={modeHelp(r)}>
           {mode ?? '–'}
+        </span>
+        <span className={`text-right font-mono text-[13px] tabular-nums ${WIDE_ONLY} ${newWorld ? 'text-good' : 'text-muted'}`} title={t(DAY_HELP)}>
+          {r?.day != null ? r.day.toLocaleString(locale()) : '–'}
         </span>
         <span className="text-right" title={ping === null ? t(NO_PING) : undefined}>
           <PingValue ms={ping} />
@@ -958,6 +979,7 @@ function UnlistedRow({ server: s, active, busy, favorite, onToggleFavorite, onOp
         <span className={MEDIUM_UP}>
           <Badge>{t('Not listed')}</Badge>
         </span>
+        <span className={`text-right text-muted/50 ${WIDE_ONLY}`}>–</span>
         <span className={`text-right text-muted/50 ${WIDE_ONLY}`}>–</span>
         <span className="text-right text-muted/50">–</span>
         <span className="text-right font-mono text-[13px] text-muted/50">–</span>
@@ -1046,7 +1068,9 @@ function ArkPanel({
     [t('Map'), server.map || unknown],
     [t('Mode'), modeShort(r) ?? unknown, modeHelp(r)],
     [t('Server type'), r?.official == null ? unknown : r.official ? t('Official server') : t('Community server')],
-    ...(r?.day != null ? [[t('Day'), r.day.toLocaleString(locale()), t('Days passed in the game world')] as [string, ReactNode, string]] : []),
+    ...(r?.day != null
+      ? [[t('Day'), <span className={isNewWorld(r) ? 'text-good' : undefined}>{r.day.toLocaleString(locale())}</span>, t(DAY_HELP)] as [string, ReactNode, string]]
+      : []),
     [t('Mods'), r?.modCount ? t('{n} mods', { n: r.modCount }) : t('None'), r?.modCount ? t('ARK downloads them itself when you join (CurseForge)') : undefined],
     [t('Platforms'), r?.platforms.length ? r.platforms.map((p) => t(PLATFORM_LABELS[p])).join(', ') : unknown],
     [t('Cluster'), r ? yesNo(r.cluster) : unknown, t('Characters and dinos can travel between the servers of a cluster')],
@@ -1102,7 +1126,7 @@ function ArkPanel({
               {r?.pve != null && <Badge tone={r.pve ? 'good' : 'warn'}>{modeShort(r)}</Badge>}
               {r && arkCrossplay(r.platforms) && <Badge title={t(CROSSPLAY_HELP)}>{t('Crossplay')}</Badge>}
               {r && (r.modCount > 0 ? <Badge>{t('Modded')}</Badge> : <Badge>{t('Vanilla')}</Badge>)}
-              {isFreshWipe(wipe ?? null) && <Badge tone="accent">{t('Fresh wipe')}</Badge>}
+              {isFresh(r, wipe) && <Badge tone="accent">{t('Fresh wipe')}</Badge>}
               {server.passwordProtected && <Badge tone="warn">{t('Password')}</Badge>}
             </div>
           </div>
