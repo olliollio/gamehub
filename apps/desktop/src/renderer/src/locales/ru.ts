@@ -250,6 +250,7 @@ export const ru: Dictionary = {
   "This server cannot be shared": "Этим сервером нельзя поделиться",
   "Copy share link": "Копировать ссылку",
   "Copy address": "Копировать адрес",
+  "Copy link": "Копировать ссылку",
   "Copied": "Скопировано",
   "Setup check": "Проверка системы",
   "Check again": "Проверить снова",

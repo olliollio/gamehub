@@ -250,6 +250,7 @@ export const de: Dictionary = {
   "This server cannot be shared": "Dieser Server kann nicht geteilt werden",
   "Copy share link": "Link zum Teilen kopieren",
   "Copy address": "Adresse kopieren",
+  "Copy link": "Link kopieren",
   "Copied": "Kopiert",
   "Setup check": "Einrichtung prüfen",
   "Check again": "Erneut prüfen",
