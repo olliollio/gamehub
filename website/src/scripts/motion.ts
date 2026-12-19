@@ -87,7 +87,9 @@ function setupJumpLinks(lenis: Lenis | null) {
 function setupActiveLink() {
   const links = $$<HTMLAnchorElement>('[data-nav-link]');
   links.forEach((link) => {
-    const section = $(link.getAttribute('href')!);
+    const href = link.getAttribute('href')!;
+    if (!href.startsWith('#')) return; // a game's page links back to the start page
+    const section = $(href);
     if (!section) return;
     ScrollTrigger.create({
       trigger: section,
@@ -277,14 +279,6 @@ function gamesList() {
     stagger: 0.08,
     scrollTrigger: { trigger: rows[0].parentElement, start: 'top 80%' },
   });
-  const frame = $('#games [data-parallax]');
-  if (frame) {
-    gsap.fromTo(
-      frame,
-      { y: 80, rotate: 2 },
-      { y: -40, rotate: 0, ease: 'none', scrollTrigger: { trigger: frame, start: 'top bottom', end: 'bottom top', scrub: true } },
-    );
-  }
 }
 
 function downloadFinale() {

@@ -1,8 +1,10 @@
 ---
 import Logo from './Logo.astro';
-import { textOf } from '../i18n';
+import { langOf, pathOf, textOf } from '../i18n';
+import { GAMES } from '../games';
 
 const t = textOf(Astro.url);
+const lang = langOf(Astro.url);
 
 const year = new Date().getFullYear();
 ---
@@ -10,12 +12,30 @@ const year = new Date().getFullYear();
 <footer class="footer">
   <div class="wrap inner">
     <a class="logo" href="#top" aria-label={t.nav.backToTop}><Logo size={26} /><span class="word">GAME<span>HUB</span></span></a>
+    <ul class="gamelinks meta" aria-label={t.nav.games}>
+      {GAMES.map((g) => <li><a href={pathOf(lang, `${g.slug}/`)}>{g.name}</a></li>)}
+    </ul>
     <p class="meta">{t.footer.disclaimer}</p>
     <p class="meta">© {year} GameHub</p>
   </div>
 </footer>
 
 <style>
+  .gamelinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gamelinks a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .gamelinks a:hover {
+    color: var(--accent);
+  }
   .footer {
     padding: 40px 0;
     border-top: 1px solid var(--line);
