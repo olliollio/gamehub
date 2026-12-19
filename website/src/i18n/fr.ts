@@ -3,8 +3,8 @@ import type { Text } from './en';
 /** French (vous, like the app). Same shape as en.ts; button names as in the app's French. */
 export const fr: Text = {
   meta: {
-    title: 'GameHub – navigateur de serveurs DayZ et lanceur de mods',
-    description: 'Trouvez des serveurs DayZ, récupérez leurs mods et rejoignez-les en un clic. Gratuit pour Windows.',
+    title: 'GameHub – navigateur de serveurs pour DayZ, Rust, 7 Days to Die, SCUM et Project Zomboid',
+    description: 'Trouvez des serveurs pour DayZ, Rust, 7 Days to Die, SCUM et Project Zomboid, voyez ce qu’il leur faut et rejoignez-les en un clic. Gratuit pour Windows.',
   },
   nav: {
     features: 'Fonctions',
@@ -19,13 +19,13 @@ export const fr: Text = {
     language: 'Langue',
   },
   hero: {
-    eyebrow: 'Navigateur de serveurs DayZ et lanceur de mods',
-    servers: { n: '3 564', label: 'serveurs' },
-    players: { n: '16 308', label: 'joueurs en ligne' },
+    eyebrow: 'Navigateur de serveurs pour 5 jeux de survie',
+    servers: { n: '8 809', label: 'serveurs' },
+    players: { n: '111 155', label: 'joueurs en ligne' },
     lines: ['Trouvez.', 'Chargez.', 'Jouez.'],
-    lead: 'Tous les serveurs DayZ peuplés dans une seule liste. GameHub montre les mods dont un serveur a besoin et combien de temps il faut avant de pouvoir le rejoindre, les récupère via Steam et vous met en jeu en un clic.',
+    lead: 'Tous les serveurs peuplés de DayZ, Rust, 7 Days to Die, SCUM et Project Zomboid dans une seule application. GameHub montre ce qu’il faut à un serveur et combien de temps il faut avant de pouvoir le rejoindre, récupère les mods DayZ via Steam et vous met en jeu en un clic.',
     seeHow: 'Voir comment ça marche',
-    alt: 'Navigateur de serveurs GameHub : barre de recherche, onglets Tous les serveurs, Favoris, Joués, Amis et Connexion directe, la liste des serveurs et les détails du serveur choisi avec ses mods.',
+    alt: 'Navigateur de serveurs GameHub : en haut les cinq jeux avec leurs joueurs en ligne, une barre de recherche, les onglets Tous les serveurs, Favoris, Joués, Amis et Connexion directe, la liste des serveurs DayZ et les détails du serveur choisi avec ses mods.',
   },
   downloadButton: {
     label: 'Télécharger pour Windows',
@@ -45,34 +45,40 @@ export const fr: Text = {
     scroll: 'Défiler',
     items: [
       {
+        title: 'Cinq jeux. Une appli.',
+        text: 'DayZ, Rust, 7 Days to Die, SCUM et Project Zomboid. Choisissez votre jeu au démarrage de GameHub, ou laissez-le ouvrir directement votre jeu. La barre du haut montre combien de joueurs sont sur chaque jeu en ce moment, et un clic suffit pour changer.',
+        tags: ['5 jeux', 'Joueurs par jeu', 'Mémoriser mon choix'],
+        alt: 'Écran de démarrage qui demande « À quel jeu jouez-vous aujourd’hui ? » avec DayZ, Rust, 7 Days to Die, SCUM et Project Zomboid.',
+      },
+      {
         title: 'Tous les serveurs. Filtrés.',
-        text: 'Des milliers de serveurs, triés par joueurs, avec le ping de chacun. Cherchez, choisissez une carte, une région, 1PP ou 3PP, ou les serveurs qui demandent un certain mod. Les faux serveurs, fermes de bots et copies sont masqués, et un survol vous dit pourquoi.',
-        tags: ['Carte', 'Région', '1PP / 3PP', 'Mod requis', 'Sans faux serveurs'],
-        alt: 'Liste des serveurs filtrée sur Livonia et les serveurs non pleins, avec le menu des régions ouvert : EU, US Est, US Ouest, RU/CEI, Asie, Australie, Amérique du Sud et Afrique, chacune avec son nombre de serveurs.',
+        text: 'Des milliers de serveurs, triés par joueurs, avec le ping de chacun. Chaque jeu a ses propres filtres : carte et 1PP ou 3PP dans DayZ, wipe et taille d’équipe dans Rust, XP et lune de sang dans 7 Days to Die. Les faux serveurs DayZ, fermes de bots et copies sont masqués, et un survol vous dit pourquoi.',
+        tags: ['Carte', 'Région', 'Wipe', 'Ping', 'Sans faux serveurs'],
+        alt: 'Liste des serveurs DayZ filtrée sur Livonia et les serveurs non pleins, avec le menu des régions ouvert : EU, US Est, US Ouest, RU/CEI, Asie, Australie, Amérique du Sud et Afrique, chacune avec son nombre de serveurs.',
       },
       {
         title: 'Les mods, réglés.',
-        text: 'GameHub sait quels mods un serveur demande et lesquels vous avez déjà. Ceux qui manquent ou sont périmés se téléchargent via Steam, avec la progression et le temps restant. Tout corriger met tout à jour, Nettoyer libère de la place, et après la partie GameHub vérifie les mods utilisés et propose une réparation si l’un d’eux est cassé.',
+        text: 'Dans DayZ, GameHub sait quels mods un serveur demande et lesquels vous avez déjà. Ceux qui manquent ou sont périmés se téléchargent via Steam, avec la progression et le temps restant. Tout corriger met tout à jour, Nettoyer libère de la place, et après la partie GameHub vérifie les mods utilisés et propose une réparation si l’un d’eux est cassé.',
         tags: ['Steam Workshop', 'Tout corriger', 'Nettoyer', 'Réparer'],
-        alt: 'Page des mods : mods installés avec icônes d’état, taille, dernière utilisation et serveurs qui les utilisent. Deux mods ont besoin d’une mise à jour ; un téléchargement est à 33 % dans la barre du haut.',
+        alt: 'Page des mods : mods DayZ installés avec leur état, taille, dernière utilisation et serveurs qui les utilisent. Deux ont besoin d’une mise à jour, et un téléchargement est à 32 % dans la barre du haut.',
       },
       {
         title: 'Sachez quand vous y êtes.',
         text: 'Chaque serveur de la liste indique dans combien de temps vous pouvez jouer : tout de suite, ou les minutes qu’il faut pour ses mods manquants. Ouvrez-en un et vous voyez quels mods, leur taille et à peu près combien de temps, mesuré sur votre propre connexion.',
         tags: ['Temps avant de jouer', 'Mods manquants', 'Votre débit'],
-        alt: 'Liste des serveurs où chaque serveur indique le temps avant de pouvoir le rejoindre, de « maintenant » à quelques minutes. Le serveur choisi demande 3 mods, 1,2 Go, environ 3 minutes.',
+        alt: 'Liste des serveurs DayZ où chaque serveur indique le temps avant de pouvoir le rejoindre, de « maintenant » à quelques minutes. Le serveur choisi demande 4 mods, 5,5 Go, environ 4 minutes.',
       },
       {
         title: 'Un clic pour rejoindre.',
-        text: 'Appuyez sur Rejoindre et DayZ démarre avec exactement les bons mods, directement sur le serveur. Juste avant, GameHub interroge à nouveau le serveur : ses mods ont-ils changé, demande-t-il un mot de passe, possédez-vous le DLC requis ? Des mods manquent ? Télécharger et rejoindre les récupère d’abord et lance le jeu dès qu’ils sont prêts.',
+        text: 'Appuyez sur Rejoindre et DayZ démarre avec exactement les bons mods, directement sur le serveur. Juste avant, GameHub interroge à nouveau le serveur : ses mods ont-ils changé, demande-t-il un mot de passe, possédez-vous le DLC requis ? Des mods manquent ? Télécharger et rejoindre les récupère d’abord et lance le jeu dès qu’ils sont prêts. Dans les autres jeux, Rejoindre transmet le serveur à Steam.',
         tags: ['Télécharger et rejoindre', 'Vérif. des mods en direct', 'Vérif. DLC', 'Mot de passe'],
-        alt: 'Écran « DayZ se charge » pendant que DayZ démarre et se connecte au serveur choisi.',
+        alt: 'Écran « Le jeu démarre » pendant que Steam lance DayZ avec les mods du serveur choisi.',
       },
       {
         title: 'Jouez avec vos amis.',
-        text: 'Activez-le et l’onglet Amis montre lesquels de vos amis Steam jouent à DayZ en ce moment, et sur quel serveur. Choisissez leur serveur et vous les rejoignez avec les bons mods. Vous voulez qu’on vous rejoigne ? Partagez un lien qui s’affiche comme une carte de serveur dans Discord.',
+        text: 'Activez-le et l’onglet Amis montre lesquels de vos amis Steam jouent en ce moment, et sur quel serveur, dans chaque jeu. Choisissez leur serveur et rejoignez-les. Vous voulez qu’on vous rejoigne sur DayZ ? Partagez un lien qui s’affiche comme une carte de serveur dans Discord.',
         tags: ['Onglet Amis', 'Lien de partage', 'Sur demande'],
-        alt: 'Onglet Amis : les serveurs où vos amis Steam jouent en ce moment, avec le nombre d’amis sur chacun. Le serveur choisi indique « 2 amis » et les mods à télécharger avant de les rejoindre.',
+        alt: 'Onglet Amis : les serveurs DayZ où vos amis Steam jouent en ce moment, avec le nombre d’amis sur chacun. Le serveur choisi indique « 2 amis » et les mods à télécharger avant de les rejoindre.',
       },
       {
         title: 'Apportez vos serveurs.',
@@ -89,7 +95,7 @@ export const fr: Text = {
     ],
   },
   stats: {
-    labels: ['Serveurs DayZ dans la liste', 'Joueurs en ligne le soir', 'Gratuit. Sans compte, sans abonnement'],
+    labels: ['Serveurs avec joueurs, sur 5 jeux', 'Joueurs en ligne en même temps', 'Gratuit. Sans compte, sans abonnement'],
   },
   compare: {
     eyebrow: 'Comparatif',
@@ -110,7 +116,7 @@ export const fr: Text = {
       'D’autres jeux que DayZ',
       'Gratuit, sans compte',
     ],
-    words: { yes: 'Oui', no: 'Non', partial: 'En partie', soon: 'Bientôt Rust', na: 'n/a' },
+    words: { yes: 'Oui', no: 'Non', partial: 'En partie', games: '5 jeux', na: 'n/a' },
     fine: 'Décembre 2026. « En partie » veut dire que ça marche, mais pas sur tous les serveurs ou pas à chaque fois. « ? » veut dire que nous n’avons pas pu le vérifier avec certitude.',
   },
   trust: {
@@ -139,7 +145,7 @@ export const fr: Text = {
     whyPoints: [
       { b: 'Nouveau et pas encore signé.', t: 'L’installateur n’a ni signature de code ni historique, donc aucune réputation. Les fichiers signés par un éditeur connu inspirent bien plus confiance.' },
       { b: 'Un type d’installateur courant.', t: 'GameHub utilise NSIS, un installateur gratuit que les logiciels malveillants utilisent aussi, alors certains modèles se méfient de tout installateur NSIS.' },
-      { b: 'Un comportement de lanceur.', t: 'GameHub lance d’autres programmes (Steam, DayZ), télécharge des fichiers (mods, mises à jour), interroge de nombreux serveurs et se met à jour lui-même. Pour un modèle, cela ressemble à un « dropper ».' },
+      { b: 'Un comportement de lanceur.', t: 'GameHub lance d’autres programmes (Steam et vos jeux), télécharge des fichiers (mods, mises à jour), interroge de nombreux serveurs et se met à jour lui-même. Pour un modèle, cela ressemble à un « dropper ».' },
     ],
     whyEnd: 'Les noms le trahissent : « susgen » et « low.ml.score » signifient « suspect, générique » et « faible score d’apprentissage automatique », pas un virus trouvé. Microsoft Defender, intégré à Windows, et les autres grands noms ne trouvent rien. Pour être sûr d’avoir le bon fichier, comparez la somme de contrôle ci-dessous.',
     whySign: { b: 'Alors pourquoi ne pas le signer ?', t: 'GameHub est un projet de loisir gratuit en phase de test, un ballon d’essai. La signature coûte environ 10 € par mois, et avec le serveur et un domaine à lui, cela fait au moins 20 € par mois pour quelque chose que personne ne paie. Dès qu’il sera clair que GameHub continue, l’installateur sera signé.' },
@@ -148,24 +154,47 @@ export const fr: Text = {
     talksTitle: 'Avec qui GameHub communique',
     hosts: [
       { who: 'Serveur GameHub', what: 'La liste des serveurs et les mises à jour de l’application. GameHub partage aussi les listes de mods qu’il lit sur les serveurs, pour que tout le monde les voie : seulement l’adresse du serveur et ses mods, rien sur vous.' },
-      { who: 'Steam', what: 'Les mods du Workshop, leurs détails et leurs images d’aperçu.' },
-      { who: 'Serveurs DayZ', what: 'Ping et nombre de joueurs, demandés directement comme le fait le jeu.' },
+      { who: 'Steam', what: 'Les mods DayZ du Workshop, leurs détails et leurs images d’aperçu.' },
+      { who: 'Serveurs de jeu', what: 'Ping, nombre de joueurs et détails du serveur, demandés directement comme le font les jeux.' },
       { who: 'Cloudflare', what: 'Un court test de débit pour l’estimation « temps avant de jouer », seulement jusqu’à ce qu’un vrai téléchargement de mod ait été mesuré.' },
     ],
     talksEnd: 'C’est tout. Les pages Discord ou Steam ne s’ouvrent que si vous cliquez dessus.',
     facts: [
       { title: 'Sans compte, sans pistage', text: 'Rien sur vous ou votre PC n’est envoyé nulle part. Pas de statistiques, pas de publicité.' },
       { title: 'Pas encore signé', text: 'L’installateur n’a pas encore de signature de code, alors Windows SmartScreen demande une fois (« Informations complémentaires », puis « Exécuter quand même »). Ce sera fait quand GameHub sortira de la phase de test.' },
-      { title: 'Facile à désinstaller', text: 'Désinstallez-le comme toute autre application Windows. Votre DayZ et vos mods restent tels quels.' },
+      { title: 'Facile à désinstaller', text: 'Désinstallez-le comme toute autre application Windows. Vos jeux et vos mods restent tels quels.' },
     ],
   },
   games: {
-    eyebrow: 'Plus qu’un jeu',
-    title: 'Un hub.|*Des* mondes.',
-    intro: 'GameHub commence par DayZ, mais il est fait pour tous les jeux qui vivent sur des serveurs communautaires. Chaque jeu a ses propres filtres, comme le jour de wipe et la taille d’équipe pour Rust.',
-    states: { available: 'Disponible', dev: 'En développement', planned: 'Prévu' },
-    alt: 'Aperçu de la liste des serveurs Rust dans GameHub avec des filtres pour le wipe, la taille d’équipe, le taux et la région.',
-    caption: 'Rust dans GameHub, premier aperçu',
+    eyebrow: 'Cinq jeux, une appli',
+    title: 'Un hub.|*Cinq* mondes.',
+    intro: 'Chaque jeu a ses propres filtres et sa propre façon de rejoindre un serveur. Choisissez un jeu pour voir ce que GameHub fait pour lui.',
+    states: { available: 'Disponible', planned: 'Prévu' },
+    // {game} is the game's name
+    more: 'Tout sur GameHub pour {game}',
+    items: {
+      dayz: {
+        pitch: 'Le pack complet : tous les serveurs, les mods qu’il leur faut et la connexion en un clic.',
+        points: ['Mods via Steam', 'Temps avant de jouer', 'Vérif. DLC', 'Import DZSA'],
+      },
+      rust: {
+        pitch: 'Dernier wipe, cycle de wipe, taille d’équipe, taux de récolte et la carte, avant de rejoindre.',
+        points: ['Dernier wipe', 'Cycle de wipe', 'Taille d’équipe', 'Aperçu de carte'],
+      },
+      '7dtd': {
+        pitch: 'PvE ou PvP, le jour où en est le monde, XP, butin et la prochaine lune de sang.',
+        points: ['Jour du monde', 'Lune de sang', 'XP et butin', 'Nettoyage des mondes'],
+      },
+      scum: {
+        pitch: 'Officiel ou communautaire, style de jeu, wipes récents et l’heure qu’il est sur le serveur.',
+        points: ['Style de jeu', 'Serveurs officiels', 'Wipe récent', 'Heure en jeu'],
+      },
+      pz: {
+        pitch: 'PvE ou PvP, nombre de mods, whitelist ou ouvert, build et dernier wipe.',
+        points: ['PvE / PvP', 'Nombre de mods', 'Whitelist', 'Build'],
+      },
+    },
+    plannedNote: 'Prévus ensuite : Arma 3 et ARK.',
   },
   faq: {
     eyebrow: 'FAQ',
@@ -175,21 +204,106 @@ export const fr: Text = {
       { q: 'J’utilise DZSA Launcher. Puis-je changer ?', a: 'Oui. Au premier démarrage, GameHub trouve DZSA Launcher et propose d’importer vos serveurs favoris et récemment joués. DZSA Launcher reste installé et inchangé, vous pouvez donc utiliser les deux.' },
       { q: 'D’où viennent les mods ?', a: 'Du Steam Workshop, via votre propre Steam. GameHub dit à Steam quels mods un serveur demande et attend qu’ils soient prêts. Rien n’est téléchargé d’ailleurs.' },
       { q: 'Windows affiche un avertissement à l’installation. Est-ce sûr ?', a: 'L’installateur n’a pas encore de signature de code, alors Windows SmartScreen demande une fois avant la première installation (« Informations complémentaires », puis « Exécuter quand même »). Les mises à jour s’installent ensuite sans question. La signature est prévue. Sous « Est-ce sûr ? », vous trouvez l’analyse antivirus, la somme de contrôle et tout ce avec quoi GameHub communique.' },
-      { q: 'De quoi ai-je besoin ?', a: 'Windows 10 ou 11, Steam et DayZ. GameHub utilise votre installation existante.' },
-      { q: 'Puis-je rejoindre un serveur par IP, ou un serveur sur mon propre PC ?', a: 'Oui. L’onglet Connexion directe accepte n’importe quelle adresse et trouve les serveurs DayZ qui tournent sur votre PC. Si vous l’autorisez, il cherche aussi dans votre réseau local.' },
-      { q: 'Puis-je voir où jouent mes amis ?', a: 'Oui, une fois activé dans les Paramètres. GameHub lit vos amis Steam depuis le client Steam de votre PC et montre qui joue à DayZ et sur quel serveur. Rien sur vos amis ne quitte votre PC.' },
+      { q: 'De quoi ai-je besoin ?', a: 'Windows 10 ou 11, Steam et au moins un des cinq jeux. GameHub utilise votre installation existante.' },
+      { q: 'GameHub télécharge-t-il des mods pour tous les jeux ?', a: 'Seul DayZ en a besoin : GameHub récupère les mods d’un serveur DayZ via Steam. Rust, 7 Days to Die, SCUM et Project Zomboid récupèrent eux-mêmes ce qu’il faut à un serveur, donc là, GameHub trouve le serveur et lance le jeu.' },
+      { q: 'Puis-je rejoindre un serveur par IP, ou un serveur sur mon propre PC ?', a: 'Dans DayZ, oui. L’onglet Connexion directe accepte n’importe quelle adresse et trouve les serveurs DayZ qui tournent sur votre PC. Si vous l’autorisez, il cherche aussi dans votre réseau local.' },
+      { q: 'Puis-je voir où jouent mes amis ?', a: 'Oui, une fois activé dans les Paramètres. GameHub lit vos amis Steam depuis le client Steam de votre PC et montre qui joue à quel jeu et sur quel serveur. Rien sur vos amis ne quitte votre PC.' },
       { q: 'Quelles langues parle GameHub ?', a: 'Anglais, allemand, français, espagnol, portugais (Brésil), polonais, tchèque, russe et ukrainien. Il suit la langue de Windows, et le globe en haut à droite permet de la changer.' },
-      { q: 'J’ai un serveur. Comment apparaître dans la liste ?', a: 'Vous n’avez rien à faire. Chaque serveur DayZ public connu de Steam apparaît automatiquement dans GameHub.' },
-      { q: 'Quels sont les prochains jeux ?', a: 'Rust est en développement. Arma 3, Project Zomboid et ARK sont prévus.' },
+      { q: 'J’ai un serveur. Comment apparaître dans la liste ?', a: 'Vous n’avez rien à faire. Chaque serveur public de ces cinq jeux connu de Steam apparaît automatiquement dans GameHub.' },
+      { q: 'Quels sont les prochains jeux ?', a: 'DayZ, Rust, 7 Days to Die, SCUM et Project Zomboid sont déjà dans GameHub. Arma 3 et ARK sont prévus.' },
     ],
+  },
+  // The page of each game (gamehubdb.io/rust/ and so on). {game} is the game's name.
+  gamePage: {
+    eyebrow: 'Navigateur de serveurs pour {game}',
+    allGames: 'Tous les jeux',
+    featuresTitle: 'Ce que GameHub fait pour {game}',
+    joinTitle: 'Comment rejoindre',
+    othersTitle: 'Plus de jeux dans GameHub',
+  },
+  gamePages: {
+    dayz: {
+      title: 'GameHub pour DayZ – navigateur de serveurs et lanceur de mods',
+      description: 'Trouvez des serveurs DayZ, récupérez leurs mods via Steam et rejoignez-les en un clic. Gratuit pour Windows.',
+      lead: 'Tous les serveurs DayZ peuplés dans une seule liste. GameHub sait quels mods un serveur demande, les récupère via Steam et lance DayZ avec exactement ces mods.',
+      features: [
+        { title: 'Des filtres qui connaissent DayZ', text: 'Carte, 1PP ou 3PP, moddé ou vanilla, ping, région et serveurs qui demandent un certain mod. Les faux serveurs, fermes de bots et copies sont masqués, et un survol vous dit pourquoi.' },
+        { title: 'Les mods, réglés', text: 'Les mods manquants ou périmés se téléchargent via Steam, avec la progression et le temps restant. La page des mods montre la taille et la dernière utilisation, corrige tout d’un coup et fait le ménage dans ce que vous ne jouez plus.' },
+        { title: 'Temps avant de jouer', text: 'Chaque serveur indique dans combien de temps vous pouvez jouer : tout de suite, ou les minutes qu’il faut pour ses mods manquants sur votre propre connexion.' },
+        { title: 'Apportez vos serveurs', text: 'Vous venez de DZSA Launcher ? GameHub importe vos serveurs favoris et récemment joués. Connexion directe accepte n’importe quelle adresse et trouve les serveurs sur votre propre PC.' },
+      ],
+      join: 'Appuyez sur Rejoindre et GameHub interroge le serveur une dernière fois : ses mods ont-ils changé, demande-t-il un mot de passe, possédez-vous le DLC requis ? Puis DayZ démarre avec exactement les bons mods, directement sur le serveur. Des mods manquent ? Télécharger et rejoindre les récupère d’abord.',
+      alts: [
+        'Liste des serveurs DayZ dans GameHub avec les filtres ouverts et les détails d’un serveur qui demande 4 mods, 5,5 Go, environ 4 minutes.',
+        'Liste des serveurs DayZ filtrée sur Livonia et les serveurs non pleins, avec le menu des régions ouvert.',
+      ],
+    },
+    rust: {
+      title: 'GameHub pour Rust – navigateur de serveurs avec filtres de wipe',
+      description: 'Trouvez des serveurs Rust par wipe, taille d’équipe, taux de récolte et région, voyez la carte et rejoignez en un clic. Gratuit pour Windows.',
+      lead: 'Des milliers de serveurs Rust, triés par joueurs, avec les filtres qui comptent pour les joueurs de Rust : quand un serveur a wipe, à quel rythme il wipe, la taille d’équipe et le taux de récolte.',
+      features: [
+        { title: 'Le wipe d’abord', text: 'Voyez quand chaque serveur a wipe pour la dernière fois et à quel rythme il wipe : chaque semaine, toutes les deux semaines ou chaque mois. Les wipes récents sont à un filtre près.' },
+        { title: 'Votre équipe, votre taux', text: 'Solo, duo, trio ou sans limite, 1x ou 10x. Filtrez par taille d’équipe, taux de récolte, vanilla ou moddé, région et ping.' },
+        { title: 'Voyez la carte', text: 'Ouvrez un serveur et GameHub montre sa carte avec la seed et la taille, pour voir l’île avant de vous connecter.' },
+        { title: 'Les files en un coup d’œil', text: 'Les serveurs pleins affichent leur file d’attente directement dans la liste. Masquez les serveurs pleins ou avec file d’attente en un clic.' },
+      ],
+      join: 'Rust récupère lui-même ce qu’il faut à un serveur. Appuyez sur Rejoindre et GameHub transmet l’adresse à Steam, qui lance Rust et vous connecte.',
+      alts: [
+        'Liste des serveurs Rust dans GameHub avec dernier wipe, taille d’équipe et taux de récolte, et les détails d’un serveur avec sa carte.',
+        'Filtres Rust dans GameHub : mode, wipe, cycle de wipe, taille d’équipe, taux de récolte, région, ping et joueurs, à côté des détails d’un serveur.',
+      ],
+    },
+    '7dtd': {
+      title: 'GameHub pour 7 Days to Die – navigateur de serveurs',
+      description: 'Trouvez des serveurs 7 Days to Die par mode, âge du monde, XP, butin et lune de sang, et rejoignez en un clic. Gratuit pour Windows.',
+      lead: 'Tous les serveurs 7 Days to Die peuplés, avec les réglages qui font une partie : PvE ou PvP, le jour où en est le monde, XP et butin, et quand arrive la prochaine lune de sang.',
+      features: [
+        { title: 'Connaître le monde avant', text: 'Jour, durée du jour, lune de sang et la prochaine, XP, butin, zombies max. et blocs de territoire, directement depuis le serveur.' },
+        { title: 'Votre style de partie', text: 'PvE ou PvP, monde neuf, XP et butin, version, région, ping et joueurs. Sans mot de passe et pas plein, c’est un clic chacun.' },
+        { title: 'Nettoyer les vieux mondes', text: 'Chaque serveur que vous rejoignez laisse son monde sur votre disque, et le jeu n’en supprime jamais aucun. GameHub les liste avec leur taille et leur dernière utilisation et libère la place que vous choisissez.' },
+        { title: 'Amis et favoris', text: 'Voyez sur quels serveurs vos amis Steam jouent en ce moment, gardez des favoris et retrouvez les serveurs où vous avez déjà joué.' },
+      ],
+      join: '7 Days to Die n’a besoin de rien de la part de GameHub pour rejoindre. Appuyez sur Rejoindre et GameHub transmet l’adresse à Steam, qui lance le jeu et vous connecte.',
+      alts: [
+        'Liste des serveurs 7 Days to Die dans GameHub avec jour, mode, XP et butin, et les détails d’un serveur avec sa lune de sang.',
+        'Page Mondes dans GameHub : les mondes 7 Days to Die sur ce PC avec serveur, version, taille et dernière utilisation.',
+      ],
+    },
+    scum: {
+      title: 'GameHub pour SCUM – navigateur de serveurs',
+      description: 'Trouvez des serveurs SCUM par style de jeu, officiels ou communautaires, wipe et région. Gratuit pour Windows.',
+      lead: 'Les serveurs SCUM officiels et communautaires dans une seule liste, avec le style de jeu, l’heure qu’il est sur le serveur, le wipe et la région en un coup d’œil.',
+      features: [
+        { title: 'PvE, PvP ou les deux', text: 'Filtrez selon le style de jeu choisi par le serveur : PvE, PvP ou PvPvE. Les serveurs officiels des créateurs de SCUM sont signalés.' },
+        { title: 'Wipes récents et butin', text: 'Trouvez les serveurs qui ont wipe ces derniers jours, et voyez le butin qu’un serveur promet dans son nom.' },
+        { title: 'Jour ou nuit', text: 'Chaque serveur affiche l’heure qu’il est en jeu, pour savoir avant de rejoindre si vous commencez dans le noir.' },
+        { title: 'Amis et favoris', text: 'Voyez sur quels serveurs vos amis Steam jouent en ce moment, gardez des favoris et retrouvez les serveurs où vous avez déjà joué.' },
+      ],
+      join: 'SCUM ne peut pas rejoindre un serveur depuis l’extérieur du jeu. Appuyez sur Rejoindre et GameHub lance SCUM et copie l’adresse. Dans le jeu, ouvrez Multiplay, collez-la dans le champ IP et appuyez sur Entrée.',
+      alts: ['Liste des serveurs SCUM dans GameHub avec style de jeu et heure en jeu, et les détails d’un serveur PvE.'],
+    },
+    pz: {
+      title: 'GameHub pour Project Zomboid – navigateur de serveurs',
+      description: 'Trouvez des serveurs Project Zomboid par PvE ou PvP, mods, whitelist, build et wipe, et rejoignez en un clic. Gratuit pour Windows.',
+      lead: 'Les serveurs Project Zomboid avec ce qui compte avant de commencer une nouvelle vie : PvE ou PvP, nombre de mods, ouvert ou whitelist, build et dernier wipe.',
+      features: [
+        { title: 'Ouvert ou whitelist', text: 'Sur les serveurs à whitelist, il vous faut d’abord un compte donné par l’équipe du serveur. GameHub les signale, et un filtre les masque.' },
+        { title: 'Vanilla ou moddé', text: 'Voyez combien de mods du Workshop un serveur fait tourner. Le jeu les télécharge tout seul quand vous rejoignez.' },
+        { title: 'Le bon build', text: 'Project Zomboid ne rejoint que les serveurs de son propre build. Filtrez par build, et GameHub vous dit où le changer dans Steam.' },
+        { title: 'Amis et favoris', text: 'Voyez sur quels serveurs vos amis Steam jouent en ce moment, gardez des favoris et retrouvez les serveurs où vous avez déjà joué.' },
+      ],
+      join: 'Appuyez sur Rejoindre et GameHub transmet l’adresse à Steam, qui lance Project Zomboid et vous connecte. Le jeu télécharge tout seul les mods du serveur.',
+      alts: ['Liste des serveurs Project Zomboid dans GameHub avec mode, mods et dernier wipe, et les détails d’un serveur PvP.'],
+    },
   },
   download: {
     eyebrow: 'Gratuit pour Windows',
     titleA: 'Prêt',
     titleB: 'à jouer ?',
-    facts: ['Petit téléchargement', 'Sans compte', 'Se met à jour en arrière-plan', 'En 9 langues', 'Steam et DayZ requis'],
+    facts: ['Petit téléchargement', 'Sans compte', 'Se met à jour en arrière-plan', 'En 9 langues', 'Steam et un des cinq jeux requis'],
   },
   footer: {
-    disclaimer: 'GameHub n’est pas affilié à Bohemia Interactive, Facepunch ou Valve.',
+    disclaimer: 'GameHub n’est pas affilié à Bohemia Interactive, Facepunch, The Fun Pimps, Gamepires, Jagex, The Indie Stone ou Valve.',
   },
 };

@@ -1,0 +1,23 @@
+---
+/*
+ * Every page of the site, in every language: the start page (/, /de/ …) and the page of each game
+ * (/rust/, /de/rust/ …). Languages: src/i18n/index.ts, games: src/games.ts.
+ */
+import Page from '../components/Page.astro';
+import GamePage from '../components/GamePage.astro';
+import { LANGUAGES, DEFAULT_LANG } from '../i18n';
+import { GAMES } from '../games';
+
+export function getStaticPaths() {
+  return LANGUAGES.flatMap((l) => {
+    const prefix = l.code === DEFAULT_LANG ? '' : `${l.code}/`;
+    return [
+      ...(l.code === DEFAULT_LANG ? [] : [{ params: { path: l.code }, props: { game: null } }]),
+      ...GAMES.map((g) => ({ params: { path: `${prefix}${g.slug}` }, props: { game: g.key } })),
+    ];
+  });
+}
+const { game } = Astro.props;
+---
+
+{game ? <GamePage game={game} /> : <Page />}

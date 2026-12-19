@@ -1,0 +1,348 @@
+---
+/*
+ * The page of one game (gamehubdb.io/rust/, /de/rust/ …): what GameHub does for it, how joining
+ * works, pictures, and the way to the other games and the download. Texts: gamePages in the
+ * language files; games: src/games.ts.
+ */
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Nav from './Nav.astro';
+import DownloadButton from './DownloadButton.astro';
+import Download from './Download.astro';
+import Footer from './Footer.astro';
+import { fill, langOf, pathOf, textOf } from '../i18n';
+import { GAMES, type GameKey } from '../games';
+
+interface Props {
+  game: GameKey;
+}
+const t = textOf(Astro.url);
+const lang = langOf(Astro.url);
+const game = GAMES.find((g) => g.key === Astro.props.game)!;
+const p = t.gamePages[game.key];
+const c = t.gamePage;
+const others = GAMES.filter((g) => g.key !== game.key);
+const [shot, second] = game.shots;
+---
+
+<Base title={p.title} description={p.description}>
+  <Nav />
+  <main>
+    <section class="hero" id="top">
+      <div class="hero-bg" aria-hidden="true"><div class="grid"></div><div class="glow"></div></div>
+      <div class="wrap">
+        <p class="eyebrow" data-hero-fade>
+          <a class="back" href={`${pathOf(lang)}#games`}>← {c.allGames}</a>
+          <span>{fill(c.eyebrow, { game: game.name })}</span>
+        </p>
+        <h1 class="display title" data-hero-title>
+          {
+            game.lines.map((l, i) => (
+              <span class:list={['line', { accent: i === game.lines.length - 1 && game.lines.length > 1 }]}>
+                <span data-hero-line>{l}</span>
+              </span>
+            ))
+          }
+        </h1>
+        <div class="bottom">
+          <p class="lead" data-hero-fade>{p.lead}</p>
+          <div class="cta" data-hero-fade>
+            <DownloadButton />
+          </div>
+        </div>
+      </div>
+      <div class="wrap shot-wrap" data-hero-shot-wrap>
+        <div class="shot" data-hero-shot>
+          <Image src={shot!} alt={p.alts[0]!} widths={[800, 1280, 1600]} sizes="(max-width: 1680px) 100vw, 1680px" loading="eager" fetchpriority="high" />
+        </div>
+      </div>
+    </section>
+
+    <section class="what">
+      <div class="wrap">
+        <h2 class="display h2" data-reveal>{fill(c.featuresTitle, { game: game.name })}</h2>
+        <ol class="cards">
+          {
+            p.features.map((f, i) => (
+              <li class="card" data-reveal>
+                <span class="num meta">{String(i + 1).padStart(2, '0')}</span>
+                <h3 class="ctitle">{f.title}</h3>
+                <p>{f.text}</p>
+              </li>
+            ))
+          }
+        </ol>
+        {
+          second && (
+            <div class="frame second" data-reveal>
+              <Image src={second} alt={p.alts[1] ?? ''} widths={[640, 1024, 1400]} sizes="(min-width: 1200px) 1100px, 100vw" />
+            </div>
+          )
+        }
+      </div>
+    </section>
+
+    <section class="join">
+      <div class="wrap join-inner" data-reveal>
+        <h2 class="display h2">{c.joinTitle}</h2>
+        <p>{p.join}</p>
+      </div>
+    </section>
+
+    <section class="others">
+      <div class="wrap">
+        <h2 class="eyebrow" data-reveal>{c.othersTitle}</h2>
+        <ul class="olist">
+          {
+            others.map((g) => (
+              <li data-reveal>
+                <a href={pathOf(lang, `${g.slug}/`)}>
+                  <span class="oname">{g.name}</span>
+                  <span class="opitch">{t.games.items[g.key].pitch}</span>
+                  <span class="arrow" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <Download />
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import { initMotion } from '../scripts/motion';
+  initMotion();
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    padding: calc(var(--nav-h) + clamp(40px, 8vh, 96px)) 0 clamp(60px, 10vh, 110px);
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgb(231 229 220 / 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(231 229 220 / 0.05) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, #000 30%, transparent 80%);
+  }
+  .glow {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    width: min(1400px, 140vw);
+    aspect-ratio: 2 / 1;
+    translate: -50% -50%;
+    background: radial-gradient(closest-side, rgb(181 196 90 / 0.2), transparent);
+    filter: blur(20px);
+  }
+  .eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+  }
+  .back {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .back:hover {
+    color: var(--ink);
+  }
+  .title {
+    margin-top: 24px;
+    font-size: clamp(56px, 11vw, 190px);
+  }
+  @media (max-width: 600px) {
+    .title {
+      font-size: 15vw;
+    }
+  }
+  .line {
+    display: block;
+    overflow: hidden;
+    padding-top: 0.2em;
+    margin-top: -0.2em;
+    padding-bottom: 0.04em;
+  }
+  .line > span {
+    display: inline-block;
+  }
+  .accent {
+    color: var(--accent);
+  }
+  .bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 32px;
+    margin-top: clamp(28px, 5vh, 56px);
+  }
+  .lead {
+    max-width: 600px;
+    margin: 0;
+    font-size: clamp(18px, 1.6vw, 22px);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .cta {
+    max-width: 420px;
+  }
+  .shot-wrap {
+    margin-top: clamp(48px, 9vh, 110px);
+    perspective: 1600px;
+  }
+  .shot,
+  .frame {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--panel);
+    box-shadow:
+      0 0 0 1px rgb(231 229 220 / 0.06),
+      0 60px 120px -40px rgb(0 0 0 / 0.9),
+      0 0 120px -20px rgb(181 196 90 / 0.14);
+  }
+  .shot {
+    transform-origin: 50% 0;
+    will-change: transform;
+  }
+  .shot :global(img),
+  .frame :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  :global(.motion) [data-hero-line] {
+    transform: translateY(105%);
+  }
+  :global(.motion) [data-hero-fade],
+  :global(.motion) [data-hero-shot] {
+    opacity: 0;
+  }
+
+  .what {
+    padding: clamp(80px, 14vh, 160px) 0 clamp(40px, 8vh, 80px);
+  }
+  .h2 {
+    margin: 0;
+    font-size: clamp(36px, 5vw, 80px);
+    max-width: 14ch;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+    margin: clamp(40px, 7vh, 72px) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .card {
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: rgb(231 229 220 / 0.03);
+  }
+  .num {
+    color: var(--accent);
+  }
+  .ctitle {
+    margin: 18px 0 0;
+    font: 700 22px/1.2 var(--font-display);
+    text-transform: uppercase;
+  }
+  .card p {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .second {
+    max-width: 1100px;
+    margin: clamp(56px, 10vh, 110px) auto 0;
+  }
+
+  .join {
+    padding: clamp(40px, 8vh, 80px) 0;
+  }
+  .join-inner {
+    display: grid;
+    gap: 24px 64px;
+    padding-top: clamp(40px, 7vh, 64px);
+    border-top: 1px solid var(--line);
+  }
+  @media (min-width: 900px) {
+    .join-inner {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+    }
+  }
+  .join p {
+    margin: 0;
+    font-size: clamp(18px, 1.5vw, 21px);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .others {
+    padding: clamp(60px, 10vh, 110px) 0 clamp(80px, 12vh, 140px);
+  }
+  .olist {
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  .olist a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 24px;
+    padding: 22px 8px;
+    border-bottom: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.3s;
+  }
+  @media (min-width: 800px) {
+    .olist a {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) auto;
+      align-items: center;
+    }
+  }
+  .olist a:hover {
+    background: var(--panel);
+  }
+  .oname {
+    font: 700 clamp(24px, 2.4vw, 36px) / 1.05 var(--font-display);
+    text-transform: uppercase;
+  }
+  .opitch {
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .arrow {
+    color: var(--accent);
+    font-size: 22px;
+    transition: transform 0.4s var(--ease-out);
+  }
+  @media (max-width: 799px) {
+    .arrow {
+      grid-row: 1;
+      grid-column: 2;
+    }
+  }
+  .olist a:hover .arrow {
+    transform: translateX(6px);
+  }
+</style>

@@ -43,9 +43,20 @@ export function textOf(url: URL): Text {
   return LANGUAGES.find((l) => l.code === lang)!.text;
 }
 
-/** Address of the start page in a language, e.g. `/gamehub/de/`. */
-export function pathOf(lang: Lang): string {
-  return lang === DEFAULT_LANG ? base : `${base}${lang}/`;
+/**
+ * The part of an address after the language, e.g. `rust/` for `/gamehub/de/rust/`, empty on a start
+ * page. Used to switch the language and stay on the same page.
+ */
+export function pageOf(url: URL): string {
+  const rest = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname.replace(/^\//, '');
+  const parts = rest.split('/').filter(Boolean);
+  if (parts[0] && LANGUAGES.some((l) => l.code === parts[0] && l.code !== DEFAULT_LANG)) parts.shift();
+  return parts.length ? `${parts.join('/')}/` : '';
+}
+
+/** Address of a page in a language: the start page (`/gamehub/de/`) or another page (`/gamehub/de/rust/`). */
+export function pathOf(lang: Lang, page = ''): string {
+  return (lang === DEFAULT_LANG ? base : `${base}${lang}/`) + page;
 }
 
 /** Fills `{name}` placeholders. */

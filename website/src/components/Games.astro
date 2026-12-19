@@ -1,61 +1,125 @@
 ---
+/*
+ * The games GameHub supports. Pick one on the left and its picture, what GameHub does for it and a
+ * link to its own page show on the right. Without JavaScript the first game stays shown.
+ */
 import { Image } from 'astro:assets';
-import rust from '../assets/shots/rust-preview.png';
 import Rich from './Rich.astro';
-import { textOf } from '../i18n';
+import { fill, langOf, pathOf, textOf } from '../i18n';
+import { GAMES, PLANNED } from '../games';
 
-const t = textOf(Astro.url).games;
-
-const games = [
-  { name: 'DayZ', state: t.states.available, live: true },
-  { name: 'Rust', state: t.states.dev, live: false },
-  { name: 'Arma 3', state: t.states.planned, live: false },
-  { name: 'Project Zomboid', state: t.states.planned, live: false },
-  { name: 'ARK', state: t.states.planned, live: false },
-];
+const t = textOf(Astro.url);
+const g = t.games;
+const lang = langOf(Astro.url);
+const games = GAMES.map((game) => ({ ...game, ...g.items[game.key], alt: t.gamePages[game.key].alts[0], href: pathOf(lang, `${game.slug}/`) }));
 ---
 
 <section class="games" id="games">
   <div class="wrap">
     <div class="head">
-      <p class="eyebrow" data-reveal>{t.eyebrow}</p>
-      <h2 class="display title" data-reveal><Rich text={t.title} /></h2>
-      <p class="intro" data-reveal>{t.intro}</p>
+      <p class="eyebrow" data-reveal>{g.eyebrow}</p>
+      <h2 class="display title" data-reveal><Rich text={g.title} /></h2>
+      <p class="intro" data-reveal>{g.intro}</p>
     </div>
 
-    <div class="body">
-      <ol class="list">
+    <div class="body" data-games>
+      <div class="list" role="tablist" aria-orientation="vertical" aria-label={t.nav.games}>
         {
-          games.map((g, i) => (
-            <li class:list={['row', { live: g.live }]} data-game-row>
+          games.map((game, i) => (
+            <button
+              type="button"
+              class="row"
+              role="tab"
+              id={`game-tab-${game.key}`}
+              aria-controls={`game-panel-${game.key}`}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? 0 : -1}
+              data-game-row
+              data-game-tab={game.key}
+            >
               <span class="idx meta">{String(i + 1).padStart(2, '0')}</span>
-              <span class="name">{g.name}</span>
-              <span class="state">{g.state}</span>
-            </li>
+              <span class="name">{game.name}</span>
+              <span class="state">{g.states.available}</span>
+            </button>
           ))
         }
-      </ol>
-      <figure class="preview" data-reveal>
-        <div class="frame" data-parallax>
-          <Image
-            src={rust}
-            alt={t.alt}
-            widths={[640, 1024, 1400]}
-            sizes="(min-width: 1000px) 45vw, 100vw"
-          />
-        </div>
-        <figcaption class="meta">{t.caption}</figcaption>
-      </figure>
+        {
+          PLANNED.map((name, i) => (
+            <div class="row planned" data-game-row>
+              <span class="idx meta">{String(games.length + i + 1).padStart(2, '0')}</span>
+              <span class="name">{name}</span>
+              <span class="state">{g.states.planned}</span>
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="panels">
+        {
+          games.map((game, i) => (
+            <article class="panel" role="tabpanel" id={`game-panel-${game.key}`} aria-labelledby={`game-tab-${game.key}`} hidden={i > 0} data-game-panel={game.key}>
+              <div class="frame">
+                <Image src={game.shots[0]!} alt={game.alt} widths={[640, 1024, 1400]} sizes="(min-width: 1000px) 50vw, 100vw" />
+              </div>
+              <div class="info">
+                <h3 class="display gname">{game.name}</h3>
+                <p class="pitch">{game.pitch}</p>
+                <ul class="tags">
+                  {game.points.map((p) => (
+                    <li>{p}</li>
+                  ))}
+                </ul>
+                <a class="more" href={game.href}>
+                  {fill(g.more, { game: game.name })} <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </article>
+          ))
+        }
+      </div>
     </div>
   </div>
 </section>
 
+<script>
+  // Pick a game: its panel shows, the others hide. Arrow keys move between the games (tab pattern).
+  document.querySelectorAll<HTMLElement>('[data-games]').forEach((root) => {
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-game-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-game-panel]'));
+    const select = (tab: HTMLButtonElement, focus = false) => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach((p) => (p.hidden = p.dataset.gamePanel !== tab.dataset.gameTab));
+      if (focus) tab.focus();
+      // Phones: the panel sits below the list, so bring it into view.
+      const panel = panels.find((p) => !p.hidden);
+      if (panel && window.matchMedia('(max-width: 999px)').matches) {
+        const top = panel.getBoundingClientRect().top;
+        if (top > window.innerHeight * 0.6 || top < 0) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+        if (e.key === 'Home' || e.key === 'End') {
+          e.preventDefault();
+          select(tabs[e.key === 'Home' ? 0 : tabs.length - 1]!, true);
+        } else if (step) {
+          e.preventDefault();
+          select(tabs[(i + step + tabs.length) % tabs.length]!, true);
+        }
+      });
+    });
+  });
+</script>
+
 <style>
   .games {
     padding: clamp(90px, 16vh, 180px) 0;
-  }
-  .accent {
-    color: var(--accent);
   }
   .title {
     margin-top: 24px;
@@ -69,33 +133,42 @@ const games = [
   }
   .body {
     display: grid;
-    gap: 56px;
+    gap: 40px;
     margin-top: clamp(56px, 9vh, 100px);
   }
   @media (min-width: 1000px) {
     .body {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 56px;
       align-items: start;
     }
   }
   .list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    display: flex;
+    flex-direction: column;
     border-top: 1px solid var(--line);
   }
   .row {
     position: relative;
     display: grid;
-    grid-template-columns: 48px 1fr auto;
+    grid-template-columns: 40px 1fr auto;
     align-items: center;
-    gap: 16px;
-    padding: 22px 8px;
+    gap: 14px;
+    width: 100%;
+    padding: 20px 8px;
+    border: 0;
     border-bottom: 1px solid var(--line);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
     overflow: hidden;
     isolation: isolate;
   }
-  /* Accent wash slides in from the left on hover */
+  button.row {
+    cursor: pointer;
+  }
+  /* Panel wash slides in from the left on hover and stays on the picked game */
   .row::before {
     content: '';
     position: absolute;
@@ -106,48 +179,119 @@ const games = [
     transform-origin: left;
     transition: transform 0.5s var(--ease-out);
   }
-  .row:hover::before {
+  button.row:hover::before,
+  .row[aria-selected='true']::before {
     transform: scaleX(1);
   }
+  .row[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--accent);
+  }
   .name {
-    font: 700 clamp(30px, 3.6vw, 56px) / 1 var(--font-display);
+    font: 700 clamp(26px, 2.6vw, 44px) / 1.05 var(--font-display);
     text-transform: uppercase;
     color: var(--muted);
     transition:
       color 0.3s,
       transform 0.5s var(--ease-out);
   }
-  .row:hover .name {
-    transform: translateX(10px);
+  button.row:hover .name,
+  .row[aria-selected='true'] .name {
+    transform: translateX(8px);
     color: var(--ink);
   }
-  .live .name {
-    color: var(--ink);
+  .row[aria-selected='true'] .name {
+    color: var(--accent);
   }
   .state {
     font: 500 12px/1 var(--font-ui);
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--muted);
     padding: 7px 10px;
     border-radius: var(--radius);
-    background: var(--panel-2);
-  }
-  .live .state {
     background: var(--accent);
     color: var(--accent-ink);
   }
-  .preview {
+  .planned .state {
+    background: var(--panel-2);
+    color: var(--muted);
+  }
+  .planned .name {
+    opacity: 0.6;
+  }
+
+  .panel {
     margin: 0;
+    scroll-margin-top: calc(var(--nav-h) + 16px);
+  }
+  :global(.motion) .panel:not([hidden]) {
+    animation: show 0.6s var(--ease-out);
+  }
+  @keyframes show {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
   }
   .frame {
+    display: block;
     border-radius: var(--radius-lg);
     overflow: hidden;
+    background: var(--panel);
     box-shadow:
       0 0 0 1px rgb(231 229 220 / 0.06),
       0 40px 80px -30px rgb(0 0 0 / 0.9);
   }
-  figcaption {
-    margin-top: 14px;
+  .frame :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .info {
+    margin-top: 28px;
+  }
+  .gname {
+    margin: 0;
+    font-size: clamp(32px, 3.4vw, 52px);
+  }
+  .pitch {
+    max-width: 560px;
+    margin: 14px 0 0;
+    font-size: 19px;
+    color: var(--muted);
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tags li {
+    padding: 7px 12px;
+    border-radius: var(--radius);
+    background: var(--panel-2);
+    font: 500 12px/1 var(--font-ui);
+    letter-spacing: 0.04em;
+  }
+  .more {
+    display: inline-flex;
+    gap: 8px;
+    margin-top: 26px;
+    font: 600 15px/1 var(--font-ui);
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .more span {
+    transition: transform 0.4s var(--ease-out);
+  }
+  .more:hover span {
+    transform: translateX(5px);
   }
 </style>
