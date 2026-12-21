@@ -583,8 +583,6 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
         <Dropdown label={t('Players')} icon={Users} className="min-w-40 max-w-72" value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
-        <Chip label={t('Modded')} title={t('Servers with plugins (Oxide/Carbon): kits, teleports, custom loot …')} checked={filter.mode === 'modded'} onChange={(on) => set('mode')(on ? 'modded' : 'any')} />
-        <Chip label={t('Vanilla')} title={t('Servers without plugins, as Facepunch made the game')} checked={filter.mode === 'vanilla'} onChange={(on) => set('mode')(on ? 'vanilla' : 'any')} />
         <Chip label={t('Not full')} title={t('Hide servers with no free slot')} checked={hideFull} onChange={setHideFull} />
         <Chip label={t('No queue')} title={t('Hide servers with players waiting in a queue')} checked={noQueue} onChange={setNoQueue} />
         {filtersActive && (

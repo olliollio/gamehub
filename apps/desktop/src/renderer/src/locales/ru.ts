@@ -575,8 +575,6 @@ export const ru: Dictionary = {
   "Wipe cycle": "Цикл вайпа",
   "Team size": "Размер команды",
   "Gather rate": "Рейт добычи",
-  "Servers with plugins (Oxide/Carbon): kits, teleports, custom loot …": "Серверы с плагинами (Oxide/Carbon): киты, телепорты, свой лут …",
-  "Servers without plugins, as Facepunch made the game": "Серверы без плагинов, такие, какой игру сделали Facepunch",
   "Hide servers with players waiting in a queue": "Скрыть серверы, где игроки ждут в очереди",
   "Wiped": "Вайп",
   "Time since the last map wipe": "Время с последнего вайпа карты",

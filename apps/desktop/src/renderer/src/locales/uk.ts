@@ -575,8 +575,6 @@ export const uk: Dictionary = {
   "Wipe cycle": "Цикл вайпу",
   "Team size": "Розмір команди",
   "Gather rate": "Рейт видобутку",
-  "Servers with plugins (Oxide/Carbon): kits, teleports, custom loot …": "Сервери з плагінами (Oxide/Carbon): кити, телепорти, власний лут …",
-  "Servers without plugins, as Facepunch made the game": "Сервери без плагінів, такі, якою гру зробили Facepunch",
   "Hide servers with players waiting in a queue": "Приховати сервери, де гравці чекають у черзі",
   "Wiped": "Вайп",
   "Time since the last map wipe": "Час від останнього вайпу мапи",

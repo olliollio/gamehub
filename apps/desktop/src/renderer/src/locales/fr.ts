@@ -575,8 +575,6 @@ export const fr: Dictionary = {
   "Wipe cycle": "Cycle de wipe",
   "Team size": "Taille d’équipe",
   "Gather rate": "Taux de récolte",
-  "Servers with plugins (Oxide/Carbon): kits, teleports, custom loot …": "Serveurs avec plugins (Oxide/Carbon) : kits, téléportations, loot personnalisé …",
-  "Servers without plugins, as Facepunch made the game": "Serveurs sans plugins, tels que Facepunch a conçu le jeu",
   "Hide servers with players waiting in a queue": "Masquer les serveurs avec des joueurs en file d’attente",
   "Wiped": "Wipe",
   "Time since the last map wipe": "Temps depuis le dernier wipe de la carte",
