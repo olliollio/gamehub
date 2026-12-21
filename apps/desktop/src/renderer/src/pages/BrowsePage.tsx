@@ -19,6 +19,7 @@ import { ModPicker, normalizeModName, type ModChoice } from '../components/ModPi
 import { SortArrows } from '../components/SortHeader';
 import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
 import { isRoleplay } from '../lib/roleplay';
+import { LockMark } from '../components/LockMark';
 import { getPinFilters, getShowSuspect, setPinFilters, setShowSuspect } from '../lib/prefs';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 import { useHoverGlide } from '../components/HoverGlide';
@@ -1169,7 +1170,7 @@ const ServerRow = memo(function ServerRow({
             <span className={`truncate ${unreachable ? 'text-muted' : ''}`} title={s.name}>
               {s.name}
             </span>
-            {s.passwordProtected && <LockIcon />}
+            <LockMark name={s.name} password={s.passwordProtected} />
             {s.suspect?.length ? <SuspectIcon reasons={s.suspect} /> : null}
             {friends && <FriendsMark names={friends} />}
             {download !== null && (
@@ -1493,14 +1494,6 @@ export function SuspectIcon({ reasons }: { reasons: string[] }) {
   );
 }
 
-function LockIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="12" height="12" className="shrink-0 text-warn" aria-label={t('Password')} role="img">
-      <title>{t('Needs a password')}</title>
-      <path fill="currentColor" d="M5 7V5a3 3 0 1 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5A1.5 1.5 0 0 1 11.5 15h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5Zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2Z" />
-    </svg>
-  );
-}
 
 /** [value, label] pairs as dropdown options. */
 function opts<V extends string>(pairs: Array<[V, string]>): Array<DropdownOption<V>> {

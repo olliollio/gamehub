@@ -12,6 +12,7 @@ import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { SortArrows } from '../components/SortHeader';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 import { useHoverGlide } from '../components/HoverGlide';
+import { LockMark } from '../components/LockMark';
 import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
 import { FriendsMark, FriendsNote } from './BrowsePage';
@@ -872,6 +873,7 @@ const ArkRow = memo(function ArkRow({
             <span className={`truncate ${unreachable ? 'text-muted' : ''}`} title={s.name}>
               {s.name}
             </span>
+            <LockMark name={s.name} password={s.passwordProtected} />
             {note && (
               <span className="shrink-0 text-xs text-accent" title={t('Your note: {note}', { note })}>
                 ✎
