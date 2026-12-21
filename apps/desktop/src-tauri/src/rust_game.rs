@@ -5,7 +5,7 @@
 //! read by the GameHub service (`/v1/games/rust/servers`) or read here over A2S. Joining hands
 //! `steam://run/252490//+connect <ip>:<port>` to Steam, which starts Rust and connects.
 
-use crate::server_list::{is_public_ipv4, BrowseList, BrowseServer};
+use crate::server_list::{self, is_public_ipv4, BrowseList, BrowseServer};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
@@ -355,7 +355,8 @@ fn row(v: &Value) -> Option<BrowseServer> {
         password_protected: None,
         suspect: Vec::new(),
         dlcs: Vec::new(),
-        region: None,
+        // By IP address (GameHub service), like the other games; Rust's own region tag stays in `rust`.
+        region: o.get("region").and_then(server_list::region),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust,

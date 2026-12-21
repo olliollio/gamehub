@@ -16,7 +16,7 @@
 //! Joining: Project Zomboid reads `+connect <ip:port>` and `+password <pw>` from its start
 //! parameters (pzwiki "Startup parameters"), so Steam starts it with those.
 
-use crate::server_list::{is_public_ipv4, BrowseList, BrowseServer, Discord};
+use crate::server_list::{self, is_public_ipv4, BrowseList, BrowseServer, Discord};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
@@ -29,7 +29,6 @@ pub const DEFAULT_PORT: u16 = 16261;
 pub const GAME_EXE: &str = "ProjectZomboid64.exe";
 const MAX_SERVERS: usize = 50_000;
 /// Regions of the GameHub service (by IP), as for DayZ.
-const REGIONS: [&str; 8] = ["eu", "us-east", "us-west", "ru", "asia", "oce", "sa", "af"];
 
 /// What GameHub knows about a server besides name and players (`PzServerInfo` in packages/games,
 /// plus what only the live A2S rules carry).
@@ -170,7 +169,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
         password_protected: info.as_ref().and_then(|i| i.password),
         suspect: Vec::new(),
         dlcs: Vec::new(),
-        region: o.get("region").and_then(Value::as_str).filter(|r| REGIONS.contains(r)).map(String::from),
+        region: o.get("region").and_then(server_list::region),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: None,

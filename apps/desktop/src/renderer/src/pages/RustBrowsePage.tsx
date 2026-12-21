@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { CalendarClock, Copy, Gauge, Hammer, Info, MapPin, Pickaxe, Play, RefreshCw, RotateCcw, SearchX, Star, StarOff, Trash2, Users, UsersRound, WifiOff } from 'lucide-react';
+import { CalendarClock, Copy, Gauge, Hammer, Info, MapPin, Pickaxe, Play, RefreshCw, Repeat, RotateCcw, SearchX, Star, StarOff, Trash2, Users, UsersRound, WifiOff } from 'lucide-react';
 import {
   DEFAULT_RUST_FILTER,
   FORCE_WIPE_NOW_MS,
@@ -14,7 +14,7 @@ import {
   type RustMode,
   type TeamFilter,
 } from '@gamehub/games';
-import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
+import type { BrowseList, BrowseServer, ListSource, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
 import { getPinFilters, setPinFilters } from '../lib/prefs';
@@ -29,6 +29,7 @@ import { QueueMark } from '../components/QueueMark';
 import { isWhitelistByName } from '../lib/access';
 import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
+import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { FriendsMark, FriendsNote } from './BrowsePage';
 import { showContextMenu } from '../components/ContextMenu';
 import { CopyAddress, DiscordButton, NoteField, ServerDescription, TOOL_BUTTON } from '../components/ServerPanel';
@@ -294,16 +295,25 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
     setSilent(new Set(Object.keys(pings).filter((a) => pings[a] === null)));
   }, [pingRunning, waiting]); // eslint-disable-line react-hooks/exhaustive-deps -- only when a sweep ends
 
+  /**
+   * Region by IP address, as in the other games, once the list carries it (GameHub service);
+   * until then the region tag the server owner set in Steam.
+   */
+  const geo = useMemo(() => (list?.servers ?? []).some((s) => s.region), [list]);
   const regionCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const s of list?.servers ?? []) if (s.rust?.region) counts.set(s.rust.region, (counts.get(s.rust.region) ?? 0) + 1);
+    for (const s of list?.servers ?? []) {
+      const r = geo ? s.region : s.rust?.region;
+      if (r) counts.set(r, (counts.get(r) ?? 0) + 1);
+    }
     return counts;
-  }, [list]);
+  }, [list, geo]);
 
   /** Servers that pass search and filters, before the tab is applied. */
   const matching = useMemo(() => {
     const q = search.trim().toLowerCase();
     const now = Date.now();
+    const tagFilter = geo ? { ...filter, region: 'any' } : filter;
     const rows = (list?.servers ?? []).filter((s) => {
       if (q && !s.name.toLowerCase().includes(q) && !s.address.includes(q)) return false;
       if (hideFull && s.players >= s.maxPlayers) return false;
@@ -313,7 +323,8 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
         const ms = filterPings?.[s.address];
         if (ms === undefined || ms === null || ms > maxPing) return false;
       }
-      return matchesRustFilter(s.rust, filter, now);
+      if (geo && filter.region !== 'any' && s.region !== filter.region) return false;
+      return matchesRustFilter(s.rust, tagFilter, now);
     });
     const value = (s: BrowseServer): number | string | null => {
       switch (sort.key) {
@@ -343,7 +354,7 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
       if (va === null || vb === null) return va === vb ? b.players - a.players : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir || b.players - a.players;
     });
-  }, [list, search, filter, hideFull, noQueue, minPlayers, maxPing, filterPings, sort, favoriteSet, silent]);
+  }, [list, search, filter, geo, hideFull, noQueue, minPlayers, maxPing, filterPings, sort, favoriteSet, silent]);
 
   const filtered = useMemo(
     () =>
@@ -543,7 +554,7 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
     filter.wipeCycle !== 'any' && { key: 'cycle', label: cycleName(filter.wipeCycle), clear: () => set('wipeCycle')('any') },
     filter.team !== 'any' && { key: 'team', label: label(TEAMS, filter.team), clear: () => set('team')('any') },
     filter.rate !== 'any' && { key: 'rate', label: t('Gather rate {rate}', { rate: label(RATES, filter.rate) }), clear: () => set('rate')('any') },
-    filter.region !== 'any' && { key: 'region', label: regionName(filter.region), clear: () => set('region')('any') },
+    filter.region !== 'any' && { key: 'region', label: geo ? regionLabel(filter.region) : regionName(filter.region), clear: () => set('region')('any') },
     maxPing !== 0 && { key: 'ping', label: label(PING_LIMITS, String(maxPing)), clear: () => setMaxPing(0) },
     minPlayers !== 0 && { key: 'players', label: label(MIN_PLAYERS, String(minPlayers)), clear: () => setMinPlayers(0) },
     hideFull && { key: 'full', label: t('Not full'), clear: () => setHideFull(false) },
@@ -565,7 +576,7 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
           }
           options={opts(WIPED)}
         />
-        <Dropdown label={t('Wipe cycle')} icon={CalendarClock} className="min-w-40 max-w-72" value={filter.wipeCycle} onChange={set('wipeCycle')} options={opts(CYCLES)} />
+        <Dropdown label={t('Wipe cycle')} icon={Repeat} className="min-w-40 max-w-72" value={filter.wipeCycle} onChange={set('wipeCycle')} options={opts(CYCLES)} />
         <Dropdown label={t('Team size')} icon={UsersRound} className="min-w-44 max-w-72" value={filter.team} onChange={set('team')} options={opts(TEAMS)} />
         <Dropdown label={t('Gather rate')} icon={Pickaxe} className="min-w-44 max-w-72" value={filter.rate} onChange={set('rate')} options={opts(RATES)} />
         <Dropdown
@@ -576,8 +587,17 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
           onChange={set('region')}
           options={[
             { value: 'any', label: t('Any region') },
-            ...[...regionCounts.entries()].sort((a, b) => b[1] - a[1]).map(([r, n]) => ({ value: r, label: regionName(r), meta: n.toLocaleString(locale()) })),
+            ...(geo
+              ? REGIONS.filter((r) => regionCounts.has(r.id)).map((r) => ({ value: r.id, label: t(r.label), meta: (regionCounts.get(r.id) ?? 0).toLocaleString(locale()) }))
+              : [...regionCounts.entries()].sort((a, b) => b[1] - a[1]).map(([r, n]) => ({ value: r, label: regionName(r), meta: n.toLocaleString(locale()) }))),
           ]}
+          footer={
+            geo ? (
+              <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit(list?.source ?? 'gamehub')}>
+                {ipDataCredit(list?.source)}
+              </button>
+            ) : undefined
+          }
         />
         <Dropdown label={t('Ping')} icon={Gauge} className="min-w-40 max-w-72" value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
         <Dropdown label={t('Players')} icon={Users} className="min-w-40 max-w-72" value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
@@ -766,6 +786,8 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
                     note={settings.notes[key(selected)] ?? ''}
                     onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
                     friends={friendsOn.get(key(selected))}
+                    region={listedRow?.region}
+                    listSource={list?.source}
                     onClose={() => {
                       setEnterFrom(undefined);
                       wanted.current = null;
@@ -899,7 +921,7 @@ const RustRow = memo(function RustRow({
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
             <span className="font-mono">{s.address}</span>
-            {r?.region ? ` · ${regionName(r.region)}` : ''}
+            {s.region ? ` · ${regionLabel(s.region)}` : r?.region ? ` · ${regionName(r.region)}` : ''}
             {r?.wipeCycle ? ` · ${cycleName(r.wipeCycle)}` : ''}
             {r?.modes.length ? ` · ${r.modes.map(modeName).join(', ')}` : ''}
             {/* Narrow list without the wipe column: the last wipe stays in this line. */}
@@ -1012,8 +1034,14 @@ function RustPanel({
   note,
   onSaveNote,
   friends,
+  region,
+  listSource,
   onClose,
 }: {
+  /** Region by IP address, from the list row; none until the list carries it. */
+  region: string | null | undefined;
+  /** Where the list came from: names the IP data's source next to the region. */
+  listSource: ListSource | undefined;
   server: ServerDetails;
   isFavorite: boolean;
   onToggleFavorite: () => void;
@@ -1115,7 +1143,11 @@ function RustPanel({
                   {friends.length === 1 ? friends[0] : t('{n} friends', { n: friends.length })}
                 </Badge>
               ) : null}
-              {r?.region && <Badge>{regionName(r.region)}</Badge>}
+              {region ? (
+                <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit(listSource)}`}>{regionLabel(region)}</Badge>
+              ) : (
+                r?.region && <Badge>{regionName(r.region)}</Badge>
+              )}
               {r?.modes.map((m) => (
                 <Badge key={m} tone={m === 'modded' ? 'accent' : m === 'vanilla' ? 'good' : 'muted'}>
                   {modeName(m)}
