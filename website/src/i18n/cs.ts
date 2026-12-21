@@ -3,8 +3,8 @@ import type { Text } from './en';
 /** Czech (ty, like the app). Same shape as en.ts; button names as in the app's Czech. */
 export const cs: Text = {
   meta: {
-    title: 'GameHub – prohlížeč serverů DayZ, Rust, 7 Days to Die, SCUM a Project Zomboid',
-    description: 'Najdi servery DayZ, Rust, 7 Days to Die, SCUM a Project Zomboid, podívej se, co potřebují, a připoj se jedním kliknutím. Zdarma pro Windows.',
+    title: 'GameHub – prohlížeč serverů DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid a ARK',
+    description: 'Najdi servery DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid a ARK, podívej se, co potřebují, a připoj se jedním kliknutím. Zdarma pro Windows.',
   },
   nav: {
     features: 'Funkce',
@@ -19,11 +19,11 @@ export const cs: Text = {
     language: 'Jazyk',
   },
   hero: {
-    eyebrow: 'Prohlížeč serverů pro 5 survival her',
-    servers: { n: '8 809', label: 'serverů' },
-    players: { n: '111 155', label: 'hráčů online' },
+    eyebrow: 'Prohlížeč serverů pro 6 survival her',
+    servers: { n: '14 325', label: 'serverů' },
+    players: { n: '113 877', label: 'hráčů online' },
     lines: ['Najdi.', 'Stáhni.', 'Hraj.'],
-    lead: 'Všechny servery DayZ, Rust, 7 Days to Die, SCUM a Project Zomboid s hráči v jedné aplikaci. GameHub ukáže, co server potřebuje a jak dlouho potrvá, než se připojíš, stáhne mody pro DayZ přes Steam a jedním kliknutím tě dostane do hry.',
+    lead: 'Všechny servery DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid a ARK s hráči v jedné aplikaci. GameHub ukáže, co server potřebuje a jak dlouho potrvá, než se připojíš, stáhne mody pro DayZ přes Steam a jedním kliknutím tě dostane do hry.',
     seeHow: 'Podívej se, jak to funguje',
     alt: 'Prohlížeč serverů GameHub: nahoře pět her s počtem hráčů online, vyhledávání, karty Všechny servery, Oblíbené, Hrané, Přátelé a Přímé připojení, seznam serverů DayZ a detail vybraného serveru s jeho mody.',
   },
@@ -45,20 +45,20 @@ export const cs: Text = {
     scroll: 'Posuň',
     items: [
       {
-        title: 'Pět her. Jedna aplikace.',
-        text: 'DayZ, Rust, 7 Days to Die, SCUM a Project Zomboid. Vyber si hru, když se GameHub spustí, nebo ho nech rovnou otevřít tvou hru. Horní lišta ukazuje, kolik lidí právě hraje kterou hru, a jedním kliknutím přepneš.',
-        tags: ['5 her', 'Hráči podle her', 'Zapamatovat volbu'],
+        title: 'Šest her. Jedna aplikace.',
+        text: 'DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid a ARK. Vyber si hru, když se GameHub spustí, nebo ho nech rovnou otevřít tvou hru. Horní lišta ukazuje, kolik lidí právě hraje kterou hru, a jedním kliknutím přepneš.',
+        tags: ['6 her', 'Hráči podle her', 'Zapamatovat volbu'],
         alt: 'Úvodní obrazovka s otázkou „Jakou hru dnes hraješ?“ a hrami DayZ, Rust, 7 Days to Die, SCUM a Project Zomboid.',
       },
       {
         title: 'Filtry pro každou hru.',
-        text: 'Tisíce serverů pro každou hru, seřazené podle hráčů, s pingem každého z nich. Každá hra dostane filtry, na kterých jejím hráčům záleží: wipe, velikost týmu a gather rate v Rustu, mapa a 1PP nebo 3PP v DayZ, XP a krvavý měsíc v 7 Days to Die, styl hry ve SCUM, PvE nebo PvP a whitelist v Project Zomboid. V DayZ jsou navíc skryté falešné servery a farmy botů.',
+        text: 'Tisíce serverů pro každou hru, seřazené podle hráčů, s pingem každého z nich. Každá hra dostane filtry, na kterých jejím hráčům záleží: wipe, velikost týmu a gather rate v Rustu, mapa a 1PP nebo 3PP v DayZ, XP a krvavý měsíc v 7 Days to Die, styl hry ve SCUM, PvE nebo PvP a whitelist v Project Zomboid, mapa, oficiální nebo komunitní servery a crossplay v ARK. V DayZ jsou navíc skryté falešné servery a farmy botů.',
         tags: ['Wipe', 'Velikost týmu', 'Mapa', 'Region', 'Ping'],
         alt: 'Seznam serverů Rustu s filtry pro režim, wipe, cyklus wipu, velikost týmu, gather rate, region a ping. Vybraný server ukazuje poslední wipe, týdenní cyklus wipu, velikost týmu, gather rate a mapu.',
       },
       {
         title: 'Poznej server předem.',
-        text: 'Otevři server a ještě před připojením uvidíš, co v jeho hře rozhoduje: den a příští krvavý měsíc v 7 Days to Die, mapu se seedem a velikostí v Rustu, denní dobu ve SCUM, poslední wipe a mody v Project Zomboid, mody a DLC v DayZ.',
+        text: 'Otevři server a ještě před připojením uvidíš, co v jeho hře rozhoduje: den a příští krvavý měsíc v 7 Days to Die, mapu se seedem a velikostí v Rustu, denní dobu ve SCUM, poslední wipe a mody v Project Zomboid, herní den, cluster a platformy v ARK, mody a DLC v DayZ.',
         tags: ['Detail serveru', 'Krvavý měsíc', 'Náhled mapy', 'Denní doba', 'Poslední wipe'],
         alt: 'Seznam serverů 7 Days to Die se dnem, na kterém je každý svět, XP a lootem. Vybraný server je na dni 545, PvE, s krvavým měsícem každých 7 dní, příští na dni 546.',
       },
@@ -70,7 +70,7 @@ export const cs: Text = {
       },
       {
         title: 'Připoj se jedním kliknutím.',
-        text: 'Stiskni Připojit a GameHub předá server Steamu, který spustí hru a připojí tě, a to v každé hře. V DayZ jde dál: těsně před připojením se serveru znovu zeptá, jestli se změnily jeho mody, jestli chce heslo a jestli vlastníš potřebné DLC, a Stáhnout a připojit spustí hru, jakmile jsou mody připravené.',
+        text: 'Stiskni Připojit a GameHub předá server Steamu, který spustí hru a připojí tě. SCUM a ARK nejde na server poslat zvenku: tam GameHub spustí hru a zkopíruje ti adresu nebo příkaz do konzole. V DayZ jde dál: těsně před připojením se serveru znovu zeptá, jestli se změnily jeho mody, jestli chce heslo a jestli vlastníš potřebné DLC, a Stáhnout a připojit spustí hru, jakmile jsou mody připravené.',
         tags: ['Připojit', 'Stáhnout a připojit', 'Kontrola DLC', 'Heslo'],
         alt: 'Seznam serverů Project Zomboid s režimem, mody, posledním wipem, pingem a hráči. Vybraný server ukazuje PvP, 1 mod, otevřený všem, wipe před měsícem a tlačítko Připojit.',
       },
@@ -89,7 +89,7 @@ export const cs: Text = {
     ],
   },
   stats: {
-    labels: ['Serverů s hráči v 5 hrách', 'Hráčů online najednou', 'Zdarma. Bez účtu, bez předplatného'],
+    labels: ['Serverů s hráči v 6 hrách', 'Hráčů online najednou', 'Zdarma. Bez účtu, bez předplatného'],
   },
   compare: {
     eyebrow: 'Srovnání',
@@ -110,7 +110,7 @@ export const cs: Text = {
       'Víc her než DayZ',
       'Zdarma, bez účtu',
     ],
-    words: { yes: 'Ano', no: 'Ne', partial: 'Částečně', games: '5 her', na: '–' },
+    words: { yes: 'Ano', no: 'Ne', partial: 'Částečně', games: '6 her', na: '–' },
     fine: 'Stav k prosinci 2026. „Částečně“ znamená, že to funguje, ale ne na každém serveru nebo ne pokaždé. „?“ znamená, že jsme to nemohli s jistotou ověřit.',
   },
   trust: {
@@ -148,7 +148,7 @@ export const cs: Text = {
     talksTitle: 'S kým GameHub komunikuje',
     hosts: [
       { who: 'Server GameHub', what: 'Seznam serverů a aktualizace aplikace. GameHub také sdílí seznamy modů, které přečte ze serverů, aby je viděli všichni: jen adresu serveru a jeho mody, nic o tobě.' },
-      { who: 'LauncherDB (gamehubdb.io)', what: 'Seznamy serverů DayZ, SCUM a Project Zomboid. Když není dostupná, převezme to server GameHub.' },
+      { who: 'LauncherDB (gamehubdb.io)', what: 'Seznamy serverů DayZ, SCUM, Project Zomboid a ARK. Když není dostupná, převezme to server GameHub.' },
       { who: 'Facepunch a RustMaps', what: 'Obrázek mapy serveru Rust, jen když ho otevřeš.' },
       { who: 'Steam', what: 'Mody DayZ z Workshopu, jejich detaily a náhledové obrázky.' },
       { who: 'Herní servery', what: 'Ping, počet hráčů a detaily serveru, zjišťované přímo, stejně jako to dělají hry.' },
@@ -162,8 +162,8 @@ export const cs: Text = {
     ],
   },
   games: {
-    eyebrow: 'Pět her, jedna aplikace',
-    title: 'Jeden hub.|*Pět* světů.',
+    eyebrow: 'Šest her, jedna aplikace',
+    title: 'Jeden hub.|*Šest* světů.',
     intro: 'Každá hra má vlastní filtry a vlastní způsob připojení. Vyber hru a uvidíš, co pro ni GameHub dělá.',
     states: { available: 'Dostupné', planned: 'Plánováno' },
     more: 'Vše o GameHubu pro hru {game}',
@@ -188,8 +188,12 @@ export const cs: Text = {
         pitch: 'PvE nebo PvP, kolik modů, whitelist nebo otevřený, build a poslední wipe.',
         points: ['PvE / PvP', 'Počet modů', 'Whitelist', 'Build'],
       },
+      asa: {
+        pitch: 'Oficiální nebo komunitní, PvE nebo PvP, herní den, cluster a kdo se může připojit z jaké platformy.',
+        points: ['Oficiální servery', 'Herní den', 'Crossplay', 'Cluster'],
+      },
     },
-    plannedNote: 'V plánu jako další: Arma 3 a ARK.',
+    plannedNote: 'V plánu jako další: Arma 3.',
   },
   faq: {
     eyebrow: 'FAQ',
@@ -199,13 +203,13 @@ export const cs: Text = {
       { q: 'Používám DZSA Launcher. Můžu přejít?', a: 'Ano. Při prvním spuštění GameHub najde DZSA Launcher a nabídne import tvých oblíbených a nedávno hraných serverů. DZSA Launcher zůstane nainstalovaný a beze změn, takže můžeš používat oba.' },
       { q: 'Odkud se berou mody?', a: 'Ze Steam Workshopu, přes tvůj vlastní Steam. GameHub řekne Steamu, jaké mody server potřebuje, a počká, až budou připravené. Odjinud se nic nestahuje.' },
       { q: 'Windows při instalaci varuje. Je to bezpečné?', a: 'Instalátor zatím nemá podpis kódu, takže se Windows SmartScreen před první instalací jednou zeptá („Další informace“, pak „Přesto spustit“). Další aktualizace se už instalují bez dotazu. Podpis je v plánu. V sekci „Je to bezpečné?“ najdeš antivirovou kontrolu, kontrolní součet a vše, s čím GameHub komunikuje.' },
-      { q: 'Co potřebuju?', a: 'Windows 10 nebo 11, Steam a aspoň jednu z pěti her. GameHub použije tvou stávající instalaci.' },
-      { q: 'Stahuje GameHub mody pro každou hru?', a: 'Potřebuje to jen DayZ: GameHub stáhne mody serveru DayZ přes Steam. Rust, 7 Days to Die, SCUM a Project Zomboid si to, co server potřebuje, stáhnou samy, takže tam GameHub najde server a spustí hru.' },
+      { q: 'Co potřebuju?', a: 'Windows 10 nebo 11, Steam a aspoň jednu z šesti her. GameHub použije tvou stávající instalaci.' },
+      { q: 'Stahuje GameHub mody pro každou hru?', a: 'Potřebuje to jen DayZ: GameHub stáhne mody serveru DayZ přes Steam. Rust, 7 Days to Die, SCUM, Project Zomboid a ARK si to, co server potřebuje, stáhnou samy, takže tam GameHub najde server a spustí hru.' },
       { q: 'Můžu se připojit na server přes IP, nebo na server na vlastním PC?', a: 'V DayZ ano. Karta Přímé připojení vezme jakoukoli adresu a najde servery DayZ běžící na tvém PC. Když to povolíš, hledá i v tvé domácí síti.' },
       { q: 'Uvidím, kde hrají moji přátelé?', a: 'Ano, jakmile to zapneš v Nastavení. GameHub načte tvé přátele ze Steamu z klienta Steam na tvém PC a ukáže, kdo hraje jakou hru a na kterém serveru. Nic o tvých přátelích tvůj PC neopustí.' },
       { q: 'Jakými jazyky GameHub mluví?', a: 'Angličtinou, němčinou, francouzštinou, španělštinou, portugalštinou (Brazílie), polštinou, češtinou, ruštinou a ukrajinštinou. Řídí se jazykem Windows a glóbus vpravo nahoře ho přepne.' },
-      { q: 'Provozuju server. Jak se dostanu do seznamu?', a: 'Nemusíš nic dělat. Každý veřejný server těchto pěti her, o kterém Steam ví, se v GameHubu objeví automaticky.' },
-      { q: 'Jaké hry přijdou dál?', a: 'DayZ, Rust, 7 Days to Die, SCUM a Project Zomboid už v GameHubu jsou. Arma 3 a ARK jsou v plánu.' },
+      { q: 'Provozuju server. Jak se dostanu do seznamu?', a: 'Nemusíš nic dělat. Každý veřejný server, o kterém ví Steam nebo LauncherDB, se v GameHubu objeví automaticky. U ARK jsou to oficiální servery a komunitní servery hostované u Nitrada.' },
+      { q: 'Jaké hry přijdou dál?', a: 'DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid a ARK už v GameHubu jsou. Arma 3 je v plánu.' },
     ],
   },
   gamePage: {
@@ -290,14 +294,27 @@ export const cs: Text = {
       join: 'Stiskni Připojit a GameHub předá adresu Steamu, který spustí Project Zomboid a připojí tě. Mody serveru si hra stáhne sama.',
       alts: ['Seznam serverů Project Zomboid v GameHubu s režimem, mody a posledním wipem a detail PvP serveru.'],
     },
+    asa: {
+      title: 'GameHub pro ARK: Survival Ascended – prohlížeč serverů',
+      description: 'Najdi servery ARK: Survival Ascended podle mapy, PvE nebo PvP, oficiální nebo komunitní, s mody a crossplayem. Zdarma pro Windows.',
+      lead: 'Servery ARK: Survival Ascended v jednom seznamu: všechny oficiální servery a komunitní servery hostované u Nitrada, s mapou, režimem, herním dnem a tím, kdo se může připojit, na první pohled.',
+      features: [
+        { title: 'Oficiální nebo komunitní', text: 'Filtruj podle mapy, PvE nebo PvP, oficiálních nebo komunitních serverů, s mody nebo bez, verze, regionu a pingu. Servery, které nejsou plné nebo nemají heslo, najdeš jedním kliknutím.' },
+        { title: 'Crossplay a clustery', text: 'Uvidíš, ze kterých platforem se dá na server připojit (Steam, aplikace Xbox, Xbox, PlayStation), jestli patří do clusteru a jestli běží BattlEye. Servery jen pro konzole jsou vynechané.' },
+        { title: 'Mladé světy', text: 'Každý server ukazuje svůj herní den a seznam se podle něj řadí: nízký den znamená mladý svět. Jeden filtr najde čerstvé wipy jedním kliknutím.' },
+        { title: 'Přátelé a oblíbené', text: 'Uvidíš, na kterých serverech právě hrají tví přátelé ze Steamu, můžeš si ukládat oblíbené a najdeš servery, kde jsi už hrál.' },
+      ],
+      join: 'ARK nejde na server poslat zvenku. Stiskni Připojit a GameHub spustí ARK a zkopíruje příkaz do konzole. V hlavním menu otevři konzoli klávesou Tab, vlož ho a stiskni Enter. Mody serveru si hra stáhne sama.',
+      alts: ['Komunitní servery ARK: Survival Ascended v GameHubu s mapou, režimem, herním dnem a hráči a detaily PvP serveru s příkazem do konzole.'],
+    },
   },
   download: {
     eyebrow: 'Zdarma pro Windows',
     titleA: 'Chceš',
     titleB: 'hrát?',
-    facts: ['Malé stažení', 'Bez účtu', 'Aktualizuje se na pozadí', 'V 9 jazycích', 'Vyžaduje Steam a jednu z pěti her'],
+    facts: ['Malé stažení', 'Bez účtu', 'Aktualizuje se na pozadí', 'V 9 jazycích', 'Vyžaduje Steam a jednu z šesti her'],
   },
   footer: {
-    disclaimer: 'GameHub není spojen se společnostmi Bohemia Interactive, Facepunch, The Fun Pimps, Gamepires, Jagex, The Indie Stone ani Valve.',
+    disclaimer: 'GameHub není spojen se společnostmi Bohemia Interactive, Facepunch, The Fun Pimps, Gamepires, Jagex, The Indie Stone, Studio Wildcard, Snail Games ani Valve.',
   },
 };

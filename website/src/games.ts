@@ -11,8 +11,9 @@ import sevenDays from './assets/shots/games/7dtd.webp';
 import sevenDays2 from './assets/shots/games/7dtd-worlds.webp';
 import scum from './assets/shots/games/scum.webp';
 import pz from './assets/shots/games/pz.webp';
+import ark from './assets/shots/games/ark.webp';
 
-export type GameKey = 'dayz' | 'rust' | '7dtd' | 'scum' | 'pz';
+export type GameKey = 'dayz' | 'rust' | '7dtd' | 'scum' | 'pz' | 'asa';
 
 export interface Game {
   key: GameKey;
@@ -31,7 +32,8 @@ export const GAMES: Game[] = [
   { key: '7dtd', slug: '7-days-to-die', name: '7 Days to Die', lines: ['7 Days', 'to Die'], shots: [sevenDays, sevenDays2] },
   { key: 'scum', slug: 'scum', name: 'SCUM', lines: ['SCUM'], shots: [scum] },
   { key: 'pz', slug: 'project-zomboid', name: 'Project Zomboid', lines: ['Project', 'Zomboid'], shots: [pz] },
+  { key: 'asa', slug: 'ark', name: 'ARK: Survival Ascended', lines: ['ARK:', 'Survival', 'Ascended'], shots: [ark] },
 ];
 
 /** Not in GameHub yet. */
-export const PLANNED = ['Arma 3', 'ARK'];
+export const PLANNED = ['Arma 3'];
