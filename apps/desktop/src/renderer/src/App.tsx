@@ -21,8 +21,8 @@ import { LanguagePicker } from './components/LanguagePicker';
 import { StartScreen } from './components/StartScreen';
 import { getStartGame } from './lib/prefs';
 import { msg, t } from './lib/i18n';
-import { BrowsePage, OPEN_SERVER_EVENT, SHOW_FAVORITES_EVENT } from './pages/BrowsePage';
-import { SHOW_BROWSE_EVENT } from './lib/server-downloads';
+import { BrowsePage, SHOW_FAVORITES_EVENT } from './pages/BrowsePage';
+import { SHOW_BROWSE_EVENT, requestOpenServer } from './lib/server-downloads';
 import { RustBrowsePage } from './pages/RustBrowsePage';
 import { SevenDaysBrowsePage } from './pages/SevenDaysBrowsePage';
 import { ScumBrowsePage } from './pages/ScumBrowsePage';
@@ -72,13 +72,19 @@ export function App() {
     sessionGame = g;
     setGameState(g);
   };
-  /** The other games' browsers load once first opened and then stay mounted, like DayZ's (filters, chosen server). */
+  /**
+   * Each game's browser loads once its game is first picked and then stays mounted (filters, chosen
+   * server, running downloads). DayZ too: someone who plays only Rust gets no DayZ list, ping sweep
+   * or mod reads in the background.
+   */
+  const [dayzOpened, setDayzOpened] = useState(false);
   const [rustOpened, setRustOpened] = useState(false);
   const [sevenDaysOpened, setSevenDaysOpened] = useState(false);
   const [scumOpened, setScumOpened] = useState(false);
   const [pzOpened, setPzOpened] = useState(false);
   const [arkOpened, setArkOpened] = useState(false);
   useEffect(() => {
+    if (game === 'dayz') setDayzOpened(true);
     if (game === 'rust') setRustOpened(true);
     if (game === '7dtd') setSevenDaysOpened(true);
     if (game === 'scum') setScumOpened(true);
@@ -123,7 +129,7 @@ export function App() {
         if (!live || !address) return;
         setGame('dayz');
         setPage('browse');
-        window.dispatchEvent(new CustomEvent(OPEN_SERVER_EVENT, { detail: address }));
+        requestOpenServer(address);
       }, () => undefined);
     take();
     window.addEventListener(OPEN_REQUEST_EVENT, take);
@@ -200,9 +206,11 @@ export function App() {
       </nav>
       <div className="min-w-0 flex-1 overflow-hidden">
         {/* Browse stays mounted while other pages are open, so filters, the chosen server and a running mod download are still there on return. */}
-        <div className={page === 'browse' && game === 'dayz' ? 'h-full' : 'hidden'}>
-          <BrowsePage settings={settings} onSettings={setSettings} active={page === 'browse' && game === 'dayz'} />
-        </div>
+        {dayzOpened && (
+          <div className={page === 'browse' && game === 'dayz' ? 'h-full' : 'hidden'}>
+            <BrowsePage settings={settings} onSettings={setSettings} active={page === 'browse' && game === 'dayz'} />
+          </div>
+        )}
         {rustOpened && (
           <div className={page === 'browse' && game === 'rust' ? 'h-full' : 'hidden'}>
             <RustBrowsePage settings={settings} onSettings={setSettings} active={page === 'browse' && game === 'rust'} />

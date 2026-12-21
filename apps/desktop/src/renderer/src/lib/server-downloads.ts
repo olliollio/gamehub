@@ -21,10 +21,26 @@ export const OPEN_SERVER_EVENT = 'gamehub:open-server';
 /** Shows Browse (DayZ, Browse page), e.g. when a join that waited for its downloads starts. */
 export const SHOW_BROWSE_EVENT = 'gamehub:show-browse';
 
+/** Server waiting to be opened in Browse: DayZ's Browse mounts only once DayZ is picked, maybe after the request. */
+let pendingOpen: string | null = null;
+
+/** Opens this server in DayZ's Browse: now if it is there, else as soon as it mounts. */
+export function requestOpenServer(address: string): void {
+  pendingOpen = address;
+  window.dispatchEvent(new CustomEvent(OPEN_SERVER_EVENT, { detail: address }));
+}
+
+/** The server waiting to be opened, once (Browse takes it on mount and on each request). */
+export function takePendingOpen(): string | null {
+  const address = pendingOpen;
+  pendingOpen = null;
+  return address;
+}
+
 /** Shows this server in Browse, from anywhere in the app (e.g. the download manager). */
 export function showServer(address: string): void {
   window.dispatchEvent(new Event(SHOW_BROWSE_EVENT));
-  window.dispatchEvent(new CustomEvent(OPEN_SERVER_EVENT, { detail: address }));
+  requestOpenServer(address);
 }
 
 let downloads: ServerDownload[] = [];
