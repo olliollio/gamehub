@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEven
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
 import { Copy, Gauge, Info, MapPin, Moon, Package, Play, RefreshCw, RotateCcw, SearchX, Star, StarOff, Sun, Tag, Trash2, TrendingUp, TriangleAlert, Users, WifiOff } from 'lucide-react';
 import { DEFAULT_SEVEN_DAYS_FILTER, isDefaultSevenDaysFilter, matchesSevenDaysFilter, type SevenDaysFilter, type SevenDaysServerInfo } from '@gamehub/games';
-import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
+import type { BrowseList, BrowseServer, ListSource, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
 import { getPinFilters, setPinFilters } from '../lib/prefs';
@@ -536,8 +536,8 @@ export function SevenDaysBrowsePage({ settings, onSettings, active = true }: { s
             ...REGIONS.filter((r) => regionCounts.has(r.id)).map((r) => ({ value: r.id, label: t(r.label), meta: (regionCounts.get(r.id) ?? 0).toLocaleString(locale()) })),
           ]}
           footer={
-            <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit('gamehub')}>
-              {ipDataCredit('gamehub')}
+            <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit(list?.source ?? 'gamehub')}>
+              {ipDataCredit(list?.source)}
             </button>
           }
         />
@@ -732,6 +732,7 @@ export function SevenDaysBrowsePage({ settings, onSettings, active = true }: { s
                     onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
                     friends={friendsOn.get(key(selected))}
                     region={listedRow?.region}
+                    listSource={list?.source}
                     onClose={() => {
                       setEnterFrom(undefined);
                       wanted.current = null;
@@ -980,8 +981,11 @@ function SevenDaysPanel({
   friends,
   onClose,
   region,
+  listSource,
 }: {
   region: string | null | undefined;
+  /** Where the list came from: names the IP data's source next to the region. */
+  listSource: ListSource | undefined;
   server: ServerDetails;
   isFavorite: boolean;
   onToggleFavorite: () => void;
@@ -1088,7 +1092,7 @@ function SevenDaysPanel({
                   {friends.length === 1 ? friends[0] : t('{n} friends', { n: friends.length })}
                 </Badge>
               ) : null}
-              {region && <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit('gamehub')}`}>{regionLabel(region)}</Badge>}
+              {region && <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit(listSource)}`}>{regionLabel(region)}</Badge>}
               {r?.killingMode != null && <Badge tone={r.killingMode === 0 ? 'good' : 'warn'}>{modeShort(r)}</Badge>}
               {r?.day != null && r.day <= FRESH_DAYS && <Badge tone="accent">{t('Fresh world')}</Badge>}
               {server.passwordProtected && <Badge tone="warn">{t('Password')}</Badge>}
