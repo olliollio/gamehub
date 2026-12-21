@@ -318,6 +318,18 @@ function OtherGameTab({ settings, onSettings, env, refreshEnv, game }: TabProps 
         />
       </Card>
 
+      {game === 'rust' && (
+        <Card className="space-y-4 p-5">
+          <h2 className="text-sm font-semibold">{t('Wipes')}</h2>
+          <SwitchRow
+            label={t('Wipe alerts for favorites')}
+            hint={t('A Windows notice when one of your favorite Rust servers wipes, so you can be there from the start. Only while GameHub is running (it may be minimized).')}
+            checked={settings.rustWipeAlerts}
+            onChange={async (on) => onSettings(await api.updateSettings({ rustWipeAlerts: on }))}
+          />
+        </Card>
+      )}
+
       {game === '7dtd' && <SevenDaysWorldsCard />}
     </>
   );

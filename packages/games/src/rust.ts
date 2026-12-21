@@ -25,6 +25,10 @@ export interface RustServerInfo {
   queue: number;
   /** The map, from the server's A2S rules: only in the app's live details, never in the list. */
   world?: RustWorld;
+  /** The server's own description (A2S rules `description_00` …): only in live details. */
+  description?: string | null;
+  /** The server's website (A2S rules `url`): only in live details. */
+  website?: string | null;
 }
 
 /** A Rust server's map (A2S rules `world.seed`, `world.size`, `world.levelurl`, `map_image_url`). */

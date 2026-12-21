@@ -6,6 +6,7 @@ export * from './pz.js';
 export * from './ark.js';
 export * from './list.js';
 export * from './rust-filter.js';
+export * from './rust-wipe.js';
 export * from './sevendays-filter.js';
 export * from './scum-filter.js';
 export * from './pz-filter.js';
