@@ -545,7 +545,6 @@ export function SevenDaysBrowsePage({ settings, onSettings, active = true }: { s
         <Dropdown label={t('Players')} icon={Users} className="min-w-40 max-w-72" value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
-        <Chip label={t('Fresh world')} title={t('World on day 7 or earlier: just wiped or new')} checked={filter.maxDay === FRESH_DAYS} onChange={(on) => set('maxDay')(on ? FRESH_DAYS : 0)} />
         <Chip label={t('Not full')} title={t('Hide servers with no free slot')} checked={hideFull} onChange={setHideFull} />
         <Chip label={t('No password')} title={t('Hide servers that need a password')} checked={noPassword} onChange={setNoPassword} />
         {filtersActive && (
