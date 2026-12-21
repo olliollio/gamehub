@@ -17,6 +17,7 @@ import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
 import { locale, msg, t } from '../lib/i18n';
+import { isWhitelistByName } from '../lib/access';
 import { linksIn } from '../lib/links';
 
 /** DayZ often needs 1–2 minutes until its window shows; only after 3 the overlay calls it slow. */
@@ -548,6 +549,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit(listSource)}`}>{regionLabel(region)}</Badge>
           )}
           {server.passwordProtected && <Badge tone="warn">{t('Password')}</Badge>}
+          {isWhitelistByName(server.name) && <Badge tone="warn" title={t('Whitelist (going by the server name)')}>{t('Whitelist')}</Badge>}
           <WipeBadges name={server.name} />
           {server.dlcs?.map((d) => (
             <Badge

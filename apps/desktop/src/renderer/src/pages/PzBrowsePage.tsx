@@ -13,6 +13,7 @@ import { SortArrows } from '../components/SortHeader';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 import { useHoverGlide } from '../components/HoverGlide';
 import { LockMark } from '../components/LockMark';
+import { isWhitelistByName } from '../lib/access';
 import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
 import { FriendsMark, FriendsNote } from './BrowsePage';
@@ -1034,11 +1035,13 @@ function PzPanel({
   }, [autoJoin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const unknown = t('unknown');
+  // The game's own flag, else the server name ("Whitelist", "WL"), as the lock in the list.
+  const whitelist = r?.whitelist ?? (isWhitelistByName(server.name) ? true : null);
   const mods = r?.mods ?? [];
   const facts: Array<[string, ReactNode, string?]> = [
     [t('Mode'), r?.pvp == null ? unknown : r.pvp ? t('PvP: players can kill each other') : t('PvE: players cannot kill each other')],
     [t('Mods'), modsShort(r) ?? unknown, t('Workshop mods on the server. The game downloads them itself when you join.')],
-    [t('Access'), r?.whitelist == null ? unknown : r.whitelist ? t('Whitelist') : t('Open to everyone'), t('Whitelist: only players with an account on the server')],
+    [t('Access'), accessLabel(whitelist, server.passwordProtected) ?? unknown, t('Whitelist: only players with an account on the server')],
     [t('Wipe'), wipe ? wipeLabel(wipe) : unknown],
     [t('Map'), server.map || unknown],
     [t('Build'), server.version || unknown, t('Project Zomboid joins only servers on the same build as the game. Steam → Project Zomboid → Properties → Betas picks the build.')],
@@ -1090,7 +1093,7 @@ function PzPanel({
               ) : null}
               {region && <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit('gamehub')}`}>{regionLabel(region)}</Badge>}
               {r?.pvp != null && <Badge tone={r.pvp ? 'warn' : 'good'}>{modeShort(r)}</Badge>}
-              {r?.whitelist && <Badge tone="warn">{t('Whitelist')}</Badge>}
+              {whitelist && <Badge tone="warn" title={r?.whitelist ? undefined : t('Whitelist (going by the server name)')}>{t('Whitelist')}</Badge>}
               {isFreshWipe(wipe ?? null) && <Badge tone="accent">{t('Fresh wipe')}</Badge>}
               {server.passwordProtected && <Badge tone="warn">{t('Password')}</Badge>}
             </div>
@@ -1188,4 +1191,12 @@ function FillBar({ players, max }: { players: number; max: number }) {
 
 function opts<V extends string>(pairs: Array<[V, string]>): Array<DropdownOption<V>> {
   return pairs.map(([value, label]) => ({ value, label: t(label) }));
+}
+
+/** Who gets in: whitelist and/or password; "open to everyone" only when neither applies; null when unknown. */
+function accessLabel(whitelist: boolean | null, password: boolean | undefined): string | null {
+  if (whitelist && password) return t('Whitelist and password');
+  if (whitelist) return t('Whitelist');
+  if (password) return t('Password');
+  return whitelist === false ? t('Open to everyone') : null;
 }

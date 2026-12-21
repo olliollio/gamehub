@@ -788,4 +788,5 @@ export const cs: Dictionary = {
   "Days passed in the game world. Below day 30 the world is new (fresh wipe).": "Dny, které uplynuly v herním světě. Pod dnem 30 je svět nový (čerstvý wipe).",
   "New world (in-game day below 30), or wiped within the last 7 days going by the server name": "Nový svět (herní den pod 30) nebo wipe za posledních 7 dní podle názvu serveru",
   "Whitelist (going by the server name)": "Whitelist (podle názvu serveru)",
+  "Whitelist and password": "Whitelist a heslo",
 };

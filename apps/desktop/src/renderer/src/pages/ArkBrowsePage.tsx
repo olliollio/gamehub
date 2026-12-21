@@ -13,6 +13,7 @@ import { SortArrows } from '../components/SortHeader';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 import { useHoverGlide } from '../components/HoverGlide';
 import { LockMark } from '../components/LockMark';
+import { isWhitelistByName } from '../lib/access';
 import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
 import { FriendsMark, FriendsNote } from './BrowsePage';
@@ -1130,6 +1131,7 @@ function ArkPanel({
               {r && (r.modCount > 0 ? <Badge>{t('Modded')}</Badge> : <Badge>{t('Vanilla')}</Badge>)}
               {isFresh(r, wipe) && <Badge tone="accent">{t('Fresh wipe')}</Badge>}
               {server.passwordProtected && <Badge tone="warn">{t('Password')}</Badge>}
+              {isWhitelistByName(server.name) && <Badge tone="warn" title={t('Whitelist (going by the server name)')}>{t('Whitelist')}</Badge>}
             </div>
           </div>
         </header>
