@@ -8,7 +8,7 @@ import { locale, msg, t } from '../lib/i18n';
 import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { api, formatBytes } from '../lib/api';
 import { modSize, rememberModSizes } from '../lib/mod-format';
-import { OPEN_SERVER_EVENT, SHOW_BROWSE_EVENT, endServerDownload, getServerDownloads, useServerDownloads } from '../lib/server-downloads';
+import { OPEN_SERVER_EVENT, SHOW_BROWSE_EVENT, endServerDownload, takePendingOpen, getServerDownloads, useServerDownloads } from '../lib/server-downloads';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from '../lib/eta';
 import { ServerPanel } from '../components/ServerPanel';
 import { Badge, Button, Card, Chip, Notice, Spinner, StarIcon } from '../components/ui';
@@ -667,10 +667,12 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
   latest.current = { open, serverMenu, toggleFavorite, refreshRow };
 
   useEffect(() => {
-    const openShared = (e: Event) => {
-      const address = (e as CustomEvent<string>).detail;
+    const openShared = () => {
+      const address = takePendingOpen();
       if (address) void latest.current.open(address);
     };
+    // A request made before this page mounted (DayZ was not picked yet) is waiting.
+    openShared();
     window.addEventListener(OPEN_SERVER_EVENT, openShared);
     return () => window.removeEventListener(OPEN_SERVER_EVENT, openShared);
   }, []);
