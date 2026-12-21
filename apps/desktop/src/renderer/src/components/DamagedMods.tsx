@@ -46,10 +46,10 @@ export function DamagedMods() {
           <div className="text-sm font-medium">
             {t('{n} mods from your last game need a repair', { n: mods.length })}
           </div>
-          <p className="mt-1 text-xs text-muted" title={mods.map((m) => `${m.name}: ${m.problems.join(' ')}`).join('\n')}>
+          <p className="mt-1 text-xs text-muted" title={mods.map((m) => `${m.name}: ${m.problems.map((p) => t(p)).join(' ')}`).join('\n')}>
             {names}
           </p>
-          {error && <p className="mt-2 text-xs text-bad">{error}</p>}
+          {error && <p className="mt-2 text-xs text-bad">{t(error)}</p>}
           <div className="mt-3 flex gap-2">
             <Button variant="primary" onClick={repair}>
               {t('Repair now')}
