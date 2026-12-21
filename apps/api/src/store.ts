@@ -464,6 +464,7 @@ export class ServerStore extends BaseStore<PublicServer> {
 /** Rust: no client mods; server settings come from Steam tags (wipe, team limit, rate …). */
 export class RustStore extends BaseStore<GameServer> {
   toPublic(rec: ServerRecord): GameServer {
+    const region = this.regionOf(rec.ip);
     return {
       address: serverKey(rec.ip, rec.gamePort),
       queryPort: rec.queryPort,
@@ -474,6 +475,7 @@ export class RustStore extends BaseStore<GameServer> {
       version: rec.version,
       lastPopulated: rec.lastPopulated,
       rust: parseRustTags(rec.keywords, rec.name),
+      ...(region ? { region } : {}),
     };
   }
 

@@ -9,7 +9,7 @@
 //! Joining: ASA has no Steam connect link or launch parameter for a server. GameHub starts ASA
 //! through Steam (unless it runs) and the interface copies `open <ip:port>` for the console.
 
-use crate::server_list::{is_public_ipv4, BrowseList, BrowseServer, Discord};
+use crate::server_list::{self, is_public_ipv4, BrowseList, BrowseServer, Discord};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
@@ -21,7 +21,6 @@ pub const DEFAULT_PORT: u16 = 7777;
 pub const GAME_EXE: &str = "ArkAscended.exe";
 const MAX_SERVERS: usize = 50_000;
 /// Regions of the GameHub service (by IP), as for DayZ.
-const REGIONS: [&str; 8] = ["eu", "us-east", "us-west", "ru", "asia", "oce", "sa", "af"];
 /// Platforms of the feed: PC (Steam), WINGDK (Xbox app on Windows), XSX (Xbox), PS5.
 const PLATFORMS: [&str; 4] = ["PC", "WINGDK", "XSX", "PS5"];
 
@@ -118,7 +117,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
         password_protected: info.password,
         suspect: Vec::new(),
         dlcs: Vec::new(),
-        region: o.get("region").and_then(Value::as_str).filter(|r| REGIONS.contains(r)).map(String::from),
+        region: o.get("region").and_then(server_list::region),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: None,

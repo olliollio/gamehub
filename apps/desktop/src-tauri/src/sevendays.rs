@@ -6,7 +6,7 @@
 //! A2S info plus the A2S rules, where the game spells out every setting by name. Joining hands
 //! `steam://connect/<ip>:<port>` to Steam, which starts the game and connects.
 
-use crate::server_list::{is_public_ipv4, BrowseList, BrowseServer};
+use crate::server_list::{self, is_public_ipv4, BrowseList, BrowseServer};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -18,7 +18,6 @@ pub const DEFAULT_GAME_PORT: u16 = 26900;
 const MAX_SERVERS: usize = 50_000;
 const TICKS_PER_DAY: i64 = 24_000;
 /// Regions of the GameHub service (by IP), as for DayZ.
-const REGIONS: [&str; 8] = ["eu", "us-east", "us-west", "ru", "asia", "oce", "sa", "af"];
 
 /// What GameHub knows about a server's settings (`SevenDaysServerInfo` in packages/games, plus the
 /// texts only the live A2S rules carry).
@@ -310,7 +309,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
         password_protected: info.as_ref().and_then(|i| i.password),
         suspect: Vec::new(),
         dlcs: Vec::new(),
-        region: o.get("region").and_then(Value::as_str).filter(|r| REGIONS.contains(r)).map(String::from),
+        region: o.get("region").and_then(server_list::region),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: None,

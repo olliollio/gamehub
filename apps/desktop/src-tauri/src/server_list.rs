@@ -182,7 +182,7 @@ fn dlc_ids(v: &Value) -> Vec<String> {
 /// Regions the service sends (SERVER_REGIONS in dayz-core); anything else counts as unknown.
 const REGIONS: [&str; 8] = ["eu", "us-east", "us-west", "ru", "asia", "oce", "sa", "af"];
 
-fn region(v: &Value) -> Option<String> {
+pub fn region(v: &Value) -> Option<String> {
     v.as_str().filter(|r| REGIONS.contains(r)).map(String::from)
 }
 
