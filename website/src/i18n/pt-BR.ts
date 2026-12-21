@@ -3,8 +3,8 @@ import type { Text } from './en';
 /** Brazilian Portuguese (você, like the app). Same shape as en.ts; button names as in the app. */
 export const ptBR: Text = {
   meta: {
-    title: 'GameHub – navegador de servidores para DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid',
-    description: 'Encontre servidores de DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid, veja do que eles precisam e entre com um clique. Grátis para Windows.',
+    title: 'GameHub – navegador de servidores para DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid e ARK',
+    description: 'Encontre servidores de DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid e ARK, veja do que eles precisam e entre com um clique. Grátis para Windows.',
   },
   nav: {
     features: 'Recursos',
@@ -19,11 +19,11 @@ export const ptBR: Text = {
     language: 'Idioma',
   },
   hero: {
-    eyebrow: 'Navegador de servidores para 5 jogos de sobrevivência',
-    servers: { n: '8.809', label: 'servidores' },
-    players: { n: '111.155', label: 'jogadores online' },
+    eyebrow: 'Navegador de servidores para 6 jogos de sobrevivência',
+    servers: { n: '14.325', label: 'servidores' },
+    players: { n: '113.877', label: 'jogadores online' },
     lines: ['Encontre.', 'Baixe.', 'Jogue.'],
-    lead: 'Todos os servidores com jogadores de DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid em um só app. O GameHub mostra do que um servidor precisa e quanto falta para você entrar, baixa os mods de DayZ pela Steam e coloca você no jogo com um clique.',
+    lead: 'Todos os servidores com jogadores de DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid e ARK em um só app. O GameHub mostra do que um servidor precisa e quanto falta para você entrar, baixa os mods de DayZ pela Steam e coloca você no jogo com um clique.',
     seeHow: 'Veja como funciona',
     alt: 'Navegador de servidores do GameHub: no topo os cinco jogos com seus jogadores online, barra de busca, abas Todos os servidores, Favoritos, Jogados, Amigos e Conexão direta, a lista de servidores de DayZ e os detalhes do servidor escolhido com seus mods.',
   },
@@ -45,20 +45,20 @@ export const ptBR: Text = {
     scroll: 'Role',
     items: [
       {
-        title: 'Cinco jogos. Um app.',
-        text: 'DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid. Escolha seu jogo quando o GameHub abrir, ou deixe ele abrir seu jogo direto. A barra superior mostra quanta gente está jogando cada jogo agora, e um clique troca.',
-        tags: ['5 jogos', 'Jogadores por jogo', 'Lembrar minha escolha'],
+        title: 'Seis jogos. Um app.',
+        text: 'DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid e ARK. Escolha seu jogo quando o GameHub abrir, ou deixe ele abrir seu jogo direto. A barra superior mostra quanta gente está jogando cada jogo agora, e um clique troca.',
+        tags: ['6 jogos', 'Jogadores por jogo', 'Lembrar minha escolha'],
         alt: 'Tela inicial perguntando “Qual jogo você vai jogar hoje?” com DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid.',
       },
       {
         title: 'Filtros para cada jogo.',
-        text: 'Milhares de servidores por jogo, ordenados por jogadores, com o ping de cada um. Cada jogo ganha os filtros que importam para quem joga: wipe, tamanho do time e taxa de coleta no Rust, mapa e 1PP ou 3PP no DayZ, XP e lua de sangue no 7 Days to Die, estilo de jogo no SCUM, PvE ou PvP e whitelist no Project Zomboid. No DayZ, servidores falsos e fazendas de bots também ficam ocultos.',
+        text: 'Milhares de servidores por jogo, ordenados por jogadores, com o ping de cada um. Cada jogo ganha os filtros que importam para quem joga: wipe, tamanho do time e taxa de coleta no Rust, mapa e 1PP ou 3PP no DayZ, XP e lua de sangue no 7 Days to Die, estilo de jogo no SCUM, PvE ou PvP e whitelist no Project Zomboid, mapa, oficial ou da comunidade e crossplay no ARK. No DayZ, servidores falsos e fazendas de bots também ficam ocultos.',
         tags: ['Wipe', 'Tamanho do time', 'Mapa', 'Região', 'Ping'],
         alt: 'Lista de servidores de Rust com filtros de modo, wipe, ciclo de wipe, tamanho do time, taxa de coleta, região e ping. O servidor escolhido mostra o último wipe, o ciclo de wipe semanal, o tamanho do time, a taxa de coleta e o mapa.',
       },
       {
         title: 'Conheça o servidor antes.',
-        text: 'Abra um servidor e veja o que importa no jogo dele antes de entrar: o dia e a próxima lua de sangue no 7 Days to Die, o mapa com seed e tamanho no Rust, a hora no jogo no SCUM, o último wipe e os mods no Project Zomboid, os mods e as DLCs no DayZ.',
+        text: 'Abra um servidor e veja o que importa no jogo dele antes de entrar: o dia e a próxima lua de sangue no 7 Days to Die, o mapa com seed e tamanho no Rust, a hora no jogo no SCUM, o último wipe e os mods no Project Zomboid, o dia no jogo, o cluster e as plataformas no ARK, os mods e as DLCs no DayZ.',
         tags: ['Detalhes do servidor', 'Lua de sangue', 'Prévia do mapa', 'Hora no jogo', 'Último wipe'],
         alt: 'Lista de servidores de 7 Days to Die com o dia em que cada mundo está, XP e loot. O servidor escolhido está no dia 545, PvE, com lua de sangue a cada 7 dias, a próxima no dia 546.',
       },
@@ -70,7 +70,7 @@ export const ptBR: Text = {
       },
       {
         title: 'Um clique para entrar.',
-        text: 'Clique em Entrar no servidor e o GameHub passa ele para a Steam, que abre o jogo e conecta você, em todos os jogos. No DayZ ele vai além: logo antes de entrar, consulta o servidor de novo para ver se os mods mudaram, se ele pede senha e se você tem a DLC necessária, e Baixar e entrar abre o jogo assim que os mods estiverem prontos.',
+        text: 'Clique em Entrar no servidor e o GameHub passa ele para a Steam, que abre o jogo e conecta você. SCUM e ARK não podem ser mandados para um servidor de fora: neles o GameHub abre o jogo e copia o endereço ou o comando de console para você. No DayZ ele vai além: logo antes de entrar, consulta o servidor de novo para ver se os mods mudaram, se ele pede senha e se você tem a DLC necessária, e Baixar e entrar abre o jogo assim que os mods estiverem prontos.',
         tags: ['Entrar no servidor', 'Baixar e entrar', 'Checagem de DLC', 'Senha'],
         alt: 'Lista de servidores de Project Zomboid com modo, mods, último wipe, ping e jogadores. O servidor escolhido mostra PvP, 1 mod, aberto a todos, wipe há um mês e um botão Entrar no servidor.',
       },
@@ -89,7 +89,7 @@ export const ptBR: Text = {
     ],
   },
   stats: {
-    labels: ['Servidores com jogadores, em 5 jogos', 'Jogadores online ao mesmo tempo', 'Grátis. Sem conta, sem assinatura'],
+    labels: ['Servidores com jogadores, em 6 jogos', 'Jogadores online ao mesmo tempo', 'Grátis. Sem conta, sem assinatura'],
   },
   compare: {
     eyebrow: 'Comparação',
@@ -110,7 +110,7 @@ export const ptBR: Text = {
       'Mais jogos além de DayZ',
       'Grátis, sem conta',
     ],
-    words: { yes: 'Sim', no: 'Não', partial: 'Em parte', games: '5 jogos', na: 'n/a' },
+    words: { yes: 'Sim', no: 'Não', partial: 'Em parte', games: '6 jogos', na: 'n/a' },
     fine: 'Dezembro de 2026. “Em parte” quer dizer que funciona, mas não em todos os servidores ou não sempre. “?” quer dizer que não conseguimos verificar com certeza.',
   },
   trust: {
@@ -148,7 +148,7 @@ export const ptBR: Text = {
     talksTitle: 'Com quem o GameHub conversa',
     hosts: [
       { who: 'Servidor do GameHub', what: 'A lista de servidores e as atualizações do app. O GameHub também compartilha as listas de mods que lê dos servidores, para que todos vejam: só o endereço do servidor e seus mods, nada sobre você.' },
-      { who: 'LauncherDB (gamehubdb.io)', what: 'As listas de servidores de DayZ, SCUM e Project Zomboid. Se ela estiver fora do ar, o servidor do GameHub assume.' },
+      { who: 'LauncherDB (gamehubdb.io)', what: 'As listas de servidores de DayZ, SCUM, Project Zomboid e ARK. Se ela estiver fora do ar, o servidor do GameHub assume.' },
       { who: 'Facepunch e RustMaps', what: 'A imagem do mapa de um servidor de Rust, só quando você o abre.' },
       { who: 'Steam', what: 'Mods de DayZ do Workshop, seus detalhes e imagens de prévia.' },
       { who: 'Servidores de jogo', what: 'Ping, número de jogadores e detalhes do servidor, consultados direto como os jogos fazem.' },
@@ -162,8 +162,8 @@ export const ptBR: Text = {
     ],
   },
   games: {
-    eyebrow: 'Cinco jogos, um app',
-    title: 'Um hub.|*Cinco* mundos.',
+    eyebrow: 'Seis jogos, um app',
+    title: 'Um hub.|*Seis* mundos.',
     intro: 'Cada jogo ganha seus próprios filtros e seu próprio jeito de entrar. Escolha um jogo para ver o que o GameHub faz por ele.',
     states: { available: 'Disponível', planned: 'Planejado' },
     // {game} is the game's name
@@ -189,8 +189,12 @@ export const ptBR: Text = {
         pitch: 'PvE ou PvP, quantos mods, whitelist ou aberto, build e último wipe.',
         points: ['PvE / PvP', 'Número de mods', 'Whitelist', 'Build'],
       },
+      asa: {
+        pitch: 'Oficial ou da comunidade, PvE ou PvP, o dia no jogo, o cluster e quem pode entrar de qual plataforma.',
+        points: ['Servidores oficiais', 'Dia no jogo', 'Crossplay', 'Cluster'],
+      },
     },
-    plannedNote: 'Próximos planejados: Arma 3 e ARK.',
+    plannedNote: 'Próximo planejado: Arma 3.',
   },
   faq: {
     eyebrow: 'FAQ',
@@ -200,13 +204,13 @@ export const ptBR: Text = {
       { q: 'Eu uso o DZSA Launcher. Posso trocar?', a: 'Sim. Na primeira vez que abre, o GameHub encontra o DZSA Launcher e oferece importar seus servidores favoritos e jogados recentemente. O DZSA Launcher continua instalado e sem mudanças, então você pode usar os dois.' },
       { q: 'De onde vêm os mods?', a: 'Do Steam Workshop, pela sua própria Steam. O GameHub diz à Steam quais mods um servidor precisa e espera até estarem prontos. Nada é baixado de outro lugar.' },
       { q: 'O Windows mostra um aviso na instalação. É seguro?', a: 'O instalador ainda não tem assinatura de código, então o Windows SmartScreen pergunta uma vez antes da primeira instalação (“Mais informações”, depois “Executar assim mesmo”). Depois disso, as atualizações instalam sem perguntar. A assinatura está nos planos. Em “É seguro?” você encontra a verificação de vírus, o checksum e tudo com que o GameHub conversa.' },
-      { q: 'Do que eu preciso?', a: 'Windows 10 ou 11, Steam e pelo menos um dos cinco jogos. O GameHub usa a instalação que você já tem.' },
-      { q: 'O GameHub baixa mods para todos os jogos?', a: 'Só o DayZ precisa disso: o GameHub baixa os mods de um servidor de DayZ pela Steam. Rust, 7 Days to Die, SCUM e Project Zomboid baixam sozinhos o que um servidor precisa, então nesses o GameHub encontra o servidor e abre o jogo.' },
+      { q: 'Do que eu preciso?', a: 'Windows 10 ou 11, Steam e pelo menos um dos seis jogos. O GameHub usa a instalação que você já tem.' },
+      { q: 'O GameHub baixa mods para todos os jogos?', a: 'Só o DayZ precisa disso: o GameHub baixa os mods de um servidor de DayZ pela Steam. Rust, 7 Days to Die, SCUM, Project Zomboid e ARK baixam sozinhos o que um servidor precisa, então nesses o GameHub encontra o servidor e abre o jogo.' },
       { q: 'Posso entrar num servidor por IP, ou num servidor no meu próprio PC?', a: 'No DayZ, sim. A aba Conexão direta aceita qualquer endereço e encontra servidores de DayZ rodando no seu PC. Se você permitir, ela também procura na sua rede local.' },
       { q: 'Posso ver onde meus amigos jogam?', a: 'Sim, depois de ativar nas Configurações. O GameHub lê seus amigos da Steam pelo cliente Steam do seu PC e mostra quem joga qual jogo e em qual servidor. Nada sobre seus amigos sai do seu PC.' },
       { q: 'Quais idiomas o GameHub fala?', a: 'Inglês, alemão, francês, espanhol, português (Brasil), polonês, tcheco, russo e ucraniano. Ele segue o idioma do Windows, e o globo no canto superior direito muda o idioma.' },
-      { q: 'Tenho um servidor. Como apareço na lista?', a: 'Você não precisa fazer nada. Todo servidor público desses cinco jogos que a Steam conhece aparece automaticamente no GameHub.' },
-      { q: 'Quais são os próximos jogos?', a: 'DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid já estão no GameHub. Arma 3 e ARK estão planejados.' },
+      { q: 'Tenho um servidor. Como apareço na lista?', a: 'Você não precisa fazer nada. Todo servidor público que a Steam ou o LauncherDB conhece aparece automaticamente no GameHub. No ARK, são os servidores oficiais e os servidores da comunidade hospedados na Nitrado.' },
+      { q: 'Quais são os próximos jogos?', a: 'DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid e ARK já estão no GameHub. Arma 3 está planejado.' },
     ],
   },
   // The page of each game (gamehubdb.io/rust/ and so on). {game} is the game's name.
@@ -292,14 +296,27 @@ export const ptBR: Text = {
       join: 'Clique em Entrar e o GameHub passa o endereço para a Steam, que abre o Project Zomboid e conecta você. O jogo baixa sozinho os mods do servidor.',
       alts: ['Lista de servidores de Project Zomboid no GameHub com modo, mods e último wipe, e os detalhes de um servidor PvP.'],
     },
+    asa: {
+      title: 'GameHub para ARK: Survival Ascended – navegador de servidores',
+      description: 'Encontre servidores de ARK: Survival Ascended por mapa, PvE ou PvP, oficiais ou da comunidade, mods e crossplay. Grátis para Windows.',
+      lead: 'Os servidores de ARK: Survival Ascended em uma só lista: todos os servidores oficiais e os servidores da comunidade hospedados na Nitrado, com mapa, modo, dia no jogo e quem pode entrar num relance.',
+      features: [
+        { title: 'Oficial ou comunidade', text: 'Filtre por mapa, PvE ou PvP, servidores oficiais ou da comunidade, com ou sem mods, versão, região e ping. Não lotado e sem senha são um clique cada.' },
+        { title: 'Crossplay e clusters', text: 'Veja de quais plataformas dá para entrar num servidor (Steam, app do Xbox, Xbox, PlayStation), se ele faz parte de um cluster e se o BattlEye está ativo. Servidores só para consoles ficam de fora.' },
+        { title: 'Mundos novos', text: 'Cada servidor mostra seu dia no jogo, e a lista ordena por ele: dia baixo significa mundo novo. Um filtro encontra wipes recentes com um clique.' },
+        { title: 'Amigos e favoritos', text: 'Veja em quais servidores seus amigos da Steam estão jogando agora, guarde favoritos e encontre os servidores em que você já jogou.' },
+      ],
+      join: 'O ARK não pode ser mandado para um servidor de fora do jogo. Clique em Entrar no servidor e o GameHub abre o ARK e copia um comando de console. No menu principal, abra o console com Tab, cole e aperte Enter. O jogo baixa sozinho os mods do servidor.',
+      alts: ['Servidores da comunidade de ARK: Survival Ascended no GameHub com mapa, modo, dia no jogo e jogadores, e os detalhes de um servidor PvP com seu comando de console.'],
+    },
   },
   download: {
     eyebrow: 'Grátis para Windows',
     titleA: 'Pronto',
     titleB: 'para jogar?',
-    facts: ['Download pequeno', 'Sem conta', 'Atualiza sozinho em segundo plano', 'Em 9 idiomas', 'Precisa de Steam e um dos cinco jogos'],
+    facts: ['Download pequeno', 'Sem conta', 'Atualiza sozinho em segundo plano', 'Em 9 idiomas', 'Precisa de Steam e um dos seis jogos'],
   },
   footer: {
-    disclaimer: 'O GameHub não tem ligação com a Bohemia Interactive, a Facepunch, a The Fun Pimps, a Gamepires, a Jagex, a The Indie Stone ou a Valve.',
+    disclaimer: 'O GameHub não tem ligação com a Bohemia Interactive, a Facepunch, a The Fun Pimps, a Gamepires, a Jagex, a The Indie Stone, Studio Wildcard, Snail Games ou a Valve.',
   },
 };

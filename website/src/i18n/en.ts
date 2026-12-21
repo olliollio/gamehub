@@ -7,8 +7,8 @@
  */
 export const en = {
   meta: {
-    title: 'GameHub – server browser for DayZ, Rust, 7 Days to Die, SCUM and Project Zomboid',
-    description: 'Find servers for DayZ, Rust, 7 Days to Die, SCUM and Project Zomboid, see what they need and join in one click. Free for Windows.',
+    title: 'GameHub – server browser for DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid and ARK',
+    description: 'Find servers for DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid and ARK, see what they need and join in one click. Free for Windows.',
   },
   nav: {
     features: 'Features',
@@ -23,12 +23,12 @@ export const en = {
     language: 'Language',
   },
   hero: {
-    eyebrow: 'Server browser for 5 survival games',
+    eyebrow: 'Server browser for 6 survival games',
     // Placeholder numbers; later filled live from the server API
-    servers: { n: '8,809', label: 'servers' },
-    players: { n: '111,155', label: 'players online' },
+    servers: { n: '14,325', label: 'servers' },
+    players: { n: '113,877', label: 'players online' },
     lines: ['Find it.', 'Load it.', 'Play it.'],
-    lead: 'Every populated server of DayZ, Rust, 7 Days to Die, SCUM and Project Zomboid in one app. GameHub shows what a server needs and how long until you can join, gets DayZ mods through Steam and puts you in the game with one click.',
+    lead: 'Every populated server of DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid and ARK in one app. GameHub shows what a server needs and how long until you can join, gets DayZ mods through Steam and puts you in the game with one click.',
     seeHow: 'See how it works',
     alt: 'GameHub server browser: the five games with their players online at the top, a search bar, tabs for all servers, favourites, played servers, friends and direct connect, the DayZ server list and the details of the selected server with its mods.',
   },
@@ -52,20 +52,20 @@ export const en = {
     scroll: 'Scroll',
     items: [
       {
-        title: 'Five games. One app.',
-        text: 'DayZ, Rust, 7 Days to Die, SCUM and Project Zomboid. Pick your game when GameHub starts, or let it open your game right away. The top bar shows how many people play each game right now, and one click switches.',
-        tags: ['5 games', 'Players per game', 'Remember my choice'],
+        title: 'Six games. One app.',
+        text: 'DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid and ARK. Pick your game when GameHub starts, or let it open your game right away. The top bar shows how many people play each game right now, and one click switches.',
+        tags: ['6 games', 'Players per game', 'Remember my choice'],
         alt: 'Start screen asking "Which game do you play today?" with DayZ, Rust, 7 Days to Die, SCUM and Project Zomboid.',
       },
       {
         title: 'Filters for every game.',
-        text: 'Thousands of servers per game, sorted by players, with the ping of every one. Each game gets the filters its players care about: wipe, team size and gather rate in Rust, map and 1PP or 3PP in DayZ, XP and blood moon in 7 Days to Die, play style in SCUM, PvE or PvP and whitelist in Project Zomboid. In DayZ, fake servers and bot farms are hidden too.',
+        text: 'Thousands of servers per game, sorted by players, with the ping of every one. Each game gets the filters its players care about: wipe, team size and gather rate in Rust, map and 1PP or 3PP in DayZ, XP and blood moon in 7 Days to Die, play style in SCUM, PvE or PvP and whitelist in Project Zomboid, map, official or community and crossplay in ARK. In DayZ, fake servers and bot farms are hidden too.',
         tags: ['Wipe', 'Team size', 'Map', 'Region', 'Ping'],
         alt: 'Rust server list with filters for mode, wipe, wipe cycle, team size, gather rate, region and ping. The selected server shows its last wipe, weekly wipe cycle, team size, gather rate and map.',
       },
       {
         title: 'Know the server first.',
-        text: 'Open a server and see what matters in its game before you join: the day and the next blood moon in 7 Days to Die, the map with seed and size in Rust, the time of day in SCUM, the last wipe and the mods in Project Zomboid, the mods and DLC in DayZ.',
+        text: 'Open a server and see what matters in its game before you join: the day and the next blood moon in 7 Days to Die, the map with seed and size in Rust, the time of day in SCUM, the last wipe and the mods in Project Zomboid, the in-game day, cluster and platforms in ARK, the mods and DLC in DayZ.',
         tags: ['Server details', 'Blood moon', 'Map preview', 'Time of day', 'Last wipe'],
         alt: '7 Days to Die server list with the day each world is on, XP and loot. The selected server is on day 545, PvE, with a blood moon every 7 days, the next one on day 546.',
       },
@@ -77,7 +77,7 @@ export const en = {
       },
       {
         title: 'One click to join.',
-        text: 'Press Join and GameHub hands the server to Steam, which starts the game and connects you, in every game. In DayZ it goes further: right before joining it asks the server again whether its mods changed, whether it wants a password and whether you own the DLC it needs, and Download & join starts the game the moment the mods are ready.',
+        text: 'Press Join and GameHub hands the server to Steam, which starts the game and connects you. SCUM and ARK cannot be sent to a server from outside, so there GameHub starts the game and copies the address or console command for you. In DayZ it goes further: right before joining it asks the server again whether its mods changed, whether it wants a password and whether you own the DLC it needs, and Download & join starts the game the moment the mods are ready.',
         tags: ['Join server', 'Download & join', 'DLC check', 'Password'],
         alt: 'Project Zomboid server list with mode, mods, last wipe, ping and players. The selected server shows PvP, 1 mod, open to everyone, wiped a month ago, and a Join server button.',
       },
@@ -96,7 +96,7 @@ export const en = {
     ],
   },
   stats: {
-    labels: ['Servers with players, in 5 games', 'Players online at the same time', 'Free. No account, no subscription'],
+    labels: ['Servers with players, in 6 games', 'Players online at the same time', 'Free. No account, no subscription'],
   },
   compare: {
     eyebrow: 'Compare',
@@ -117,7 +117,7 @@ export const en = {
       'More games than DayZ',
       'Free, no account',
     ],
-    words: { yes: 'Yes', no: 'No', partial: 'Partly', games: '5 games', na: 'n/a' },
+    words: { yes: 'Yes', no: 'No', partial: 'Partly', games: '6 games', na: 'n/a' },
     fine: 'As of December 2026. "Partly" means it works, but not for every server or not every time. "?" means we could not check it for sure.',
   },
   trust: {
@@ -156,7 +156,7 @@ export const en = {
     talksTitle: 'Who GameHub talks to',
     hosts: [
       { who: 'GameHub server', what: 'The server list and app updates. GameHub also shares the mod lists it reads from servers, so everyone sees them: only the server address and its mods, nothing about you.' },
-      { who: 'LauncherDB (gamehubdb.io)', what: 'The server lists of DayZ, SCUM and Project Zomboid. If it is unreachable, the GameHub server takes over.' },
+      { who: 'LauncherDB (gamehubdb.io)', what: 'The server lists of DayZ, SCUM, Project Zomboid and ARK. If it is unreachable, the GameHub server takes over.' },
       { who: 'Facepunch and RustMaps', what: 'The map picture of a Rust server, only when you open one.' },
       { who: 'Steam', what: 'DayZ Workshop mods, their details and preview images.' },
       { who: 'Game servers', what: 'Ping, player count and server details, asked directly like the games do.' },
@@ -170,8 +170,8 @@ export const en = {
     ],
   },
   games: {
-    eyebrow: 'Five games, one app',
-    title: 'One hub.|*Five* worlds.',
+    eyebrow: 'Six games, one app',
+    title: 'One hub.|*Six* worlds.',
     intro: 'Every game gets its own filters and its own way to join. Pick a game to see what GameHub does for it.',
     states: { available: 'Available', planned: 'Planned' },
     // {game} is the game's name
@@ -197,8 +197,12 @@ export const en = {
         pitch: 'PvE or PvP, how many mods, whitelist or open, build and last wipe.',
         points: ['PvE / PvP', 'Mod count', 'Whitelist', 'Build'],
       },
+      asa: {
+        pitch: 'Official or community, PvE or PvP, the in-game day, cluster and who can join from which platform.',
+        points: ['Official servers', 'In-game day', 'Crossplay', 'Cluster'],
+      },
     },
-    plannedNote: 'Planned next: Arma 3 and ARK.',
+    plannedNote: 'Planned next: Arma 3.',
   },
   faq: {
     eyebrow: 'FAQ',
@@ -208,13 +212,13 @@ export const en = {
       { q: 'I use DZSA Launcher. Can I switch?', a: 'Yes. On first start GameHub finds DZSA Launcher and offers to import your favourite and recently played servers. DZSA Launcher stays installed and unchanged, so you can use both.' },
       { q: 'Where do the mods come from?', a: 'From the Steam Workshop, through your own Steam. GameHub tells Steam which mods a server needs and waits until they are ready. Nothing is downloaded from anywhere else.' },
       { q: 'Windows shows a warning when I install it. Is it safe?', a: 'The installer is not code-signed yet, so Windows SmartScreen asks once before the first install ("More info", then "Run anyway"). Updates after that install without a prompt. Signing is on the list. Under "Is it safe?" you find the virus scan, the checksum and everything GameHub talks to.' },
-      { q: 'What do I need?', a: 'Windows 10 or 11, Steam and at least one of the five games. GameHub uses your existing installation.' },
-      { q: 'Does GameHub download mods for every game?', a: 'Only DayZ needs that: GameHub gets the mods of a DayZ server through Steam. Rust, 7 Days to Die, SCUM and Project Zomboid get what a server needs by themselves, so there GameHub finds the server and starts the game.' },
+      { q: 'What do I need?', a: 'Windows 10 or 11, Steam and at least one of the six games. GameHub uses your existing installation.' },
+      { q: 'Does GameHub download mods for every game?', a: 'Only DayZ needs that: GameHub gets the mods of a DayZ server through Steam. Rust, 7 Days to Die, SCUM, Project Zomboid and ARK get what a server needs by themselves, so there GameHub finds the server and starts the game.' },
       { q: 'Can I join a server by IP, or one on my own PC?', a: 'In DayZ, yes. The Direct connect tab takes any address, and it finds DayZ servers running on your PC. If you allow it, it also looks in your home network.' },
       { q: 'Can I see where my friends play?', a: 'Yes, once you turn it on in Settings. GameHub reads your Steam friends from the Steam client on your PC and shows who plays which game and on which server. Nothing about your friends leaves your PC.' },
       { q: 'Which languages does GameHub speak?', a: 'English, German, French, Spanish, Portuguese (Brazil), Polish, Czech, Russian and Ukrainian. It follows your Windows language, and the globe at the top right changes it.' },
-      { q: 'I run a server. How do I get listed?', a: 'You do not have to do anything. Every public server of these five games that Steam knows about shows up in GameHub automatically.' },
-      { q: 'Which games are next?', a: 'DayZ, Rust, 7 Days to Die, SCUM and Project Zomboid are in GameHub now. Arma 3 and ARK are planned.' },
+      { q: 'I run a server. How do I get listed?', a: 'You do not have to do anything. Every public server that Steam or LauncherDB knows about shows up in GameHub automatically. In ARK that means the official servers and the community servers hosted at Nitrado.' },
+      { q: 'Which games are next?', a: 'DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid and ARK are in GameHub now. Arma 3 is planned.' },
     ],
   },
   // The page of each game (gamehubdb.io/rust/ and so on). {game} is the game's name.
@@ -300,15 +304,28 @@ export const en = {
       join: 'Press Join and GameHub hands the address to Steam, which starts Project Zomboid and connects you. The game downloads the server’s mods by itself.',
       alts: ['Project Zomboid server list in GameHub with mode, mods and last wipe, and the details of a PvP server.'],
     },
+    asa: {
+      title: 'GameHub for ARK: Survival Ascended – server browser',
+      description: 'Find ARK: Survival Ascended servers by map, PvE or PvP, official or community, mods and crossplay. Free for Windows.',
+      lead: 'ARK: Survival Ascended servers in one list: all official servers and the community servers hosted at Nitrado, with map, mode, in-game day and who can join at a glance.',
+      features: [
+        { title: 'Official or community', text: 'Filter by map, PvE or PvP, official or community servers, with or without mods, version, region and ping. Not full and no password are one click each.' },
+        { title: 'Crossplay and clusters', text: 'See which platforms can join a server (Steam, the Xbox app, Xbox, PlayStation), whether it belongs to a cluster and whether BattlEye is on. Servers only consoles can join are left out.' },
+        { title: 'Young worlds', text: 'Every server shows its in-game day, and the list sorts by it: a low day means a young world. Fresh wipe finds them with one click.' },
+        { title: 'Friends and favourites', text: 'See which servers your Steam friends play on right now, keep favourites and find the servers you played before.' },
+      ],
+      join: 'ARK cannot be told to join a server from outside the game. Press Join and GameHub starts ARK and copies a console command. In the main menu, open the console with Tab, paste it and press Enter. The game downloads the server’s mods by itself.',
+      alts: ['ARK: Survival Ascended community servers in GameHub with map, mode, in-game day and players, and the details of a PvP server with its console command.'],
+    },
   },
   download: {
     eyebrow: 'Free for Windows',
     titleA: 'Ready',
     titleB: 'to play?',
-    facts: ['Small download', 'No account needed', 'Updates itself in the background', 'In 9 languages', 'Steam and one of the five games required'],
+    facts: ['Small download', 'No account needed', 'Updates itself in the background', 'In 9 languages', 'Steam and one of the six games required'],
   },
   footer: {
-    disclaimer: 'GameHub is not affiliated with Bohemia Interactive, Facepunch, The Fun Pimps, Gamepires, Jagex, The Indie Stone or Valve.',
+    disclaimer: 'GameHub is not affiliated with Bohemia Interactive, Facepunch, The Fun Pimps, Gamepires, Jagex, The Indie Stone, Studio Wildcard, Snail Games or Valve.',
   },
 };
 
