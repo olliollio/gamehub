@@ -110,3 +110,11 @@ export function parseRestartHours(name: string): number | null {
   const hours = m ? Number(m[1] ?? m[2]) : NaN;
   return hours >= 1 && hours <= 24 ? hours : null;
 }
+
+/** "2026-11-29" from a server list (gamehub DB) → a wipe at local midnight of that day; null for anything else or a date after tomorrow. */
+export function listedWipe(date: string | null | undefined): WipeInfo | null {
+  const m = date?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const at = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+  return Number.isFinite(at) && at <= Date.now() + 86_400_000 ? { kind: 'date', at } : null;
+}

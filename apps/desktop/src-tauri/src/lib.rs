@@ -124,7 +124,7 @@ pub(crate) struct AppState {
     /// GameHub's own updates.
     app_updates: updates::AppUpdates,
     /// Server address from a `gamehub://connect/...` link, until the interface picks it up.
-    open_request: Mutex<Option<String>>,
+    open_request: Mutex<Option<OpenRequest>>,
     discord: discord::DiscordStatus,
     /// Mods GameHub started DayZ with; checked once the game closes.
     session_mods: Mutex<Vec<String>>,
@@ -230,20 +230,36 @@ impl AppState {
     }
 }
 
-/// `1.2.3.4:2302` from a share link (`gamehub://connect/1.2.3.4:2302`); None for anything else.
-fn link_address(url: &str) -> Option<String> {
+/// Games a shared link can name (`gamehub://connect/rust/1.2.3.4:28015`); DayZ links name none.
+const LINK_GAMES: [&str; 5] = ["rust", "7dtd", "scum", "pz", "asa"];
+
+/// What a share link asks to open.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OpenRequest {
+    game: String,
+    address: String,
+}
+
+/// Game and `1.2.3.4:2302` from a share link (`gamehub://connect/1.2.3.4:2302` for DayZ,
+/// `gamehub://connect/<game>/1.2.3.4:28015` for the others); None for anything else.
+fn link_address(url: &str) -> Option<OpenRequest> {
     let rest = url.trim().strip_prefix("gamehub://connect/")?.trim_end_matches('/');
+    let (game, rest) = match rest.split_once('/') {
+        Some((g, r)) => (LINK_GAMES.iter().find(|x| **x == g)?.to_string(), r),
+        None => ("dayz".to_string(), rest),
+    };
     let (host, port) = parse_address(rest)?;
     host.parse::<std::net::Ipv4Addr>().ok()?;
-    Some(format!("{host}:{port}"))
+    Some(OpenRequest { game, address: format!("{host}:{port}") })
 }
 
 /// Keeps the address for the interface and tells it to look (it asks with `take_open_request`).
 fn request_open(app: &tauri::AppHandle, url: &str) {
-    let Some(address) = link_address(url) else { return };
-    log::info!("[Link] open {address}");
+    let Some(request) = link_address(url) else { return };
+    log::info!("[Link] open {} {}", request.game, request.address);
     if let Some(state) = app.try_state::<AppState>() {
-        *state.open_request.lock().unwrap_or_else(|e| e.into_inner()) = Some(address);
+        *state.open_request.lock().unwrap_or_else(|e| e.into_inner()) = Some(request);
     }
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.unminimize();
@@ -253,16 +269,21 @@ fn request_open(app: &tauri::AppHandle, url: &str) {
 }
 
 #[tauri::command]
-fn take_open_request(state: State<'_, AppState>) -> Option<String> {
+fn take_open_request(state: State<'_, AppState>) -> Option<OpenRequest> {
     state.open_request.lock().unwrap_or_else(|e| e.into_inner()).take()
 }
 
 /// Link to share a server: opens as a card in Discord and as a page with "Open in GameHub".
+/// DayZ links stay `/s/<ip:port>` (links shared before); other games add theirs: `/s/rust/<ip:port>`.
 #[tauri::command]
-fn share_link(address: String) -> Option<String> {
+fn share_link(address: String, game: Option<String>) -> Option<String> {
     let (host, port) = parse_address(&address)?;
     host.parse::<std::net::Ipv4Addr>().ok()?;
-    Some(format!("{}/s/{host}:{port}", server_list::share_base_url()))
+    let prefix = match game.as_deref() {
+        None | Some("dayz") => String::new(),
+        Some(g) => format!("{}/", LINK_GAMES.iter().find(|x| **x == g)?),
+    };
+    Some(format!("{}/s/{prefix}{host}:{port}", server_list::share_base_url()))
 }
 
 /// `host[:port]` with DayZ's default game port; None for anything that is not a host name or IPv4.
@@ -2237,7 +2258,7 @@ async fn join_server(app: tauri::AppHandle, state: State<'_, AppState>, request:
     let server = SavedServer { host: request.host.clone(), port: request.port, query_port: request.query_port, name: request.name.clone(), last_joined: None };
     state.settings().remember_join(server, now_ms() as f64, "dayz");
     let address = format!("{}:{}", request.host, request.port);
-    let playing = discord::Playing::now(request.name.clone(), share_link(address.clone()));
+    let playing = discord::Playing::now(request.name.clone(), share_link(address.clone(), None));
     let (enabled, show_server) = (s.discord_status, s.discord_show_server);
     tauri::async_runtime::spawn_blocking(move || {
         if let Some(app) = APP.get() {
@@ -2805,8 +2826,15 @@ mod link_tests {
 
     #[test]
     fn reads_share_links() {
-        assert_eq!(link_address("gamehub://connect/1.2.3.4:2402/").as_deref(), Some("1.2.3.4:2402"));
-        assert_eq!(link_address("gamehub://connect/1.2.3.4").as_deref(), Some("1.2.3.4:2302"));
+        let open = |url: &str| link_address(url).map(|r| format!("{} {}", r.game, r.address));
+        assert_eq!(open("gamehub://connect/1.2.3.4:2402/").as_deref(), Some("dayz 1.2.3.4:2402"));
+        assert_eq!(open("gamehub://connect/1.2.3.4").as_deref(), Some("dayz 1.2.3.4:2302"));
+        assert_eq!(open("gamehub://connect/rust/1.2.3.4:28015").as_deref(), Some("rust 1.2.3.4:28015"));
+        assert_eq!(open("gamehub://connect/7dtd/1.2.3.4:26900/").as_deref(), Some("7dtd 1.2.3.4:26900"));
+        assert_eq!(link_address("gamehub://connect/minecraft/1.2.3.4:25565"), None);
+        assert_eq!(share_link("1.2.3.4:28015".into(), Some("rust".into())).map(|l| l.ends_with("/s/rust/1.2.3.4:28015")), Some(true));
+        assert_eq!(share_link("1.2.3.4:2302".into(), None).map(|l| l.ends_with("/s/1.2.3.4:2302")), Some(true));
+        assert_eq!(share_link("1.2.3.4:2302".into(), Some("other".into())), None);
         assert_eq!(link_address("gamehub://connect/evil.example:2302"), None);
         assert_eq!(link_address("gamehub://other/1.2.3.4:2302"), None);
         assert_eq!(link_address("https://x/1.2.3.4:2302"), None);

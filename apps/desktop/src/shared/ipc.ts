@@ -420,10 +420,10 @@ export interface GameHubApi {
   deleteSevenDaysWorlds(ids: string[]): Promise<Result<number>>;
   /** Steam friends playing `game` (DayZ when left out), once the player turned friends on. Read locally from Steam. */
   getFriends(game?: GameId): Promise<FriendsView>;
-  /** Server address a `gamehub://connect/…` link asked to open, once; null when there is none. */
-  takeOpenRequest(): Promise<string | null>;
-  /** Web link to a server that shows as a card in Discord; null for an address that cannot be shared. */
-  shareLink(address: string): Promise<string | null>;
+  /** Server a `gamehub://connect/…` link asked to open (and its game), once; null when there is none. */
+  takeOpenRequest(): Promise<{ game: GameId; address: string } | null>;
+  /** Web link to a server of `game` (DayZ when left out) that shows as a card in Discord; null for an address that cannot be shared. */
+  shareLink(address: string, game?: GameId): Promise<string | null>;
   /** Mods of the last game that looked damaged when DayZ closed, once; empty when all were fine. */
   takeDamagedMods(): Promise<DamagedMod[]>;
   /** The player's Steam name (offered as the in-game name); null while Steam is not running. */

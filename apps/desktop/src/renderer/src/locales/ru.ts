@@ -887,4 +887,7 @@ export const ru: Dictionary = {
   "Most players have been online for up to {days} days without a break: likely bots": "Большинство игроков онлайн до {days} дн. без перерыва: вероятно, боты",
   "Shows {reported} players, but only {count} are connected": "Показывает {reported} игроков, но подключено только {count}",
   "{host} has no IPv4 address": "У {host} нет IPv4-адреса",
+  "IP:Port, e.g. {example}": "IP:порт, напр. {example}",
+  "Join a server that is not in the list, e.g. one whose address was posted on Discord.": "Зайти на сервер, которого нет в списке, например, если его адрес опубликовали в Discord.",
+  "Join a server by its IP address": "Зайти на сервер по его IP-адресу",
 };
