@@ -390,7 +390,7 @@ function Row({ item, message, tone, plain, server, children }: { item: DownloadQ
     <li className="flex items-center gap-2 border-t border-line/60 py-2.5 first:border-t-0">
       <div className="min-w-0 flex-1">
         <ItemTitle item={item} plain={plain} server={server} />
-        {message && <p className={`mt-0.5 font-ui text-[11px] leading-snug ${tone === 'bad' ? 'text-bad' : 'text-muted'}`}>{message}</p>}
+        {message && <p className={`mt-0.5 font-ui text-[11px] leading-snug ${tone === 'bad' ? 'text-bad' : 'text-muted'}`}>{t(message)}</p>}
       </div>
       {children}
     </li>

@@ -9,6 +9,9 @@
  * Counted texts ({n}) may be given per plural form (Intl.PluralRules: one, few, many, other), so
  * Polish, Czech and Russian get their own forms.
  *
+ * Texts the backend sends (errors, setup problems) are listed in backend-texts.ts; t() also
+ * translates those that carry values, by matching them against their templates there.
+ *
  * Changing the language re-renders the whole interface (App remounts with the language as key),
  * so plain `t()` calls during render are always in the current language.
  */
@@ -21,6 +24,7 @@ import { pl } from '../locales/pl';
 import { ptBR } from '../locales/pt-BR';
 import { ru } from '../locales/ru';
 import { uk } from '../locales/uk';
+import { matchBackendTemplate } from './backend-texts';
 
 /** A translation: plain text, or one text per plural form for texts with a count {n}. */
 export type Text = string | Partial<Record<Intl.LDMLPluralRule, string>>;
@@ -137,6 +141,11 @@ export const msg = (key: string): string => key;
  */
 export function t(key: string, params?: Params): string {
   const own = current.dict[key];
+  // A backend text with values filled in ("The SCUM server list …"): translate its template.
+  if (own === undefined && !params && current !== LANGUAGES[0]) {
+    const found = matchBackendTemplate(key);
+    if (found) return t(found.template, found.params);
+  }
   const text = (own !== undefined ? pick(own, current, params) : undefined) ?? pick(en[key] ?? key, LANGUAGES[0]!, params) ?? key;
   return fill(text, params);
 }
