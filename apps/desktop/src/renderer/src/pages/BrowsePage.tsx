@@ -20,6 +20,7 @@ import { SortArrows } from '../components/SortHeader';
 import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
 import { isRoleplay } from '../lib/roleplay';
 import { LockMark } from '../components/LockMark';
+import { QueueMark } from '../components/QueueMark';
 import { getPinFilters, getShowSuspect, setPinFilters, setShowSuspect } from '../lib/prefs';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 import { useHoverGlide } from '../components/HoverGlide';
@@ -1218,7 +1219,7 @@ const ServerRow = memo(function ServerRow({
         <span className="text-right font-mono text-[13px] tabular-nums">
           {s.players}/{s.maxPlayers}
           <FillBar players={s.players} max={s.maxPlayers} />
-          {s.queue ? <span className="block text-xs text-warn">{t('+{n} queue', { n: s.queue })}</span> : null}
+          <QueueMark count={s.queue} />
         </span>
         <button
           type="button"

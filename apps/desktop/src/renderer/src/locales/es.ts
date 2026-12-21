@@ -369,7 +369,6 @@ export const es: Dictionary = {
   "Did not answer": "No respondió",
   "Mods of this server are downloading": "Se están descargando los mods de este servidor",
   "Your note: {note}": "Tu nota: {note}",
-  "+{n} queue": "+{n} en cola",
   "Refresh this server": "Actualizar este servidor",
   "All mods installed, playable now": "Todos los mods instalados, listo para jugar",
   "now": "ahora",

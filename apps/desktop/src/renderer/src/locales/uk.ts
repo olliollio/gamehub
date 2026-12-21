@@ -369,7 +369,6 @@ export const uk: Dictionary = {
   "Did not answer": "Не відповів",
   "Mods of this server are downloading": "Моди цього сервера завантажуються",
   "Your note: {note}": "Ваша нотатка: {note}",
-  "+{n} queue": "+{n} у черзі",
   "Refresh this server": "Оновити цей сервер",
   "All mods installed, playable now": "Усі моди встановлено, можна грати",
   "now": "зараз",
