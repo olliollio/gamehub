@@ -626,7 +626,6 @@ export const uk: Dictionary = {
   "Blood moon": "Кривавий місяць",
   "Any version": "Будь-яка версія",
   "Players cannot kill each other": "Гравці не можуть убивати один одного",
-  "Players can kill each other (all, strangers or allies only)": "Гравці можуть убивати один одного (усіх, чужих або лише союзників)",
   "Fresh world": "Свіжий світ",
   "World on day 7 or earlier: just wiped or new": "Світ до 7-го дня: щойно після вайпу або новий",
   "Day": "День",
@@ -691,7 +690,6 @@ export const uk: Dictionary = {
   "Worlds you played on within this time stay when you clean up (if that box is ticked).": "Світи, на яких ви грали за цей час, під час очищення залишаються (якщо стоїть позначка).",
   "Keep worlds used in the last {n} days": { one: "Залишити світи за останній {n} день", few: "Залишити світи за останні {n} дні", many: "Залишити світи за останні {n} днів", other: "Залишити світи за останні {n} дня" },
   "{n} days": { one: "{n} день", few: "{n} дні", many: "{n} днів", other: "{n} дня" },
-  "Any play style": "Будь-який стиль гри",
   "PvPvE": "PvPvE",
   "Official + community": "Офіційні + спільнота",
   "Official servers": "Офіційні сервери",
@@ -809,4 +807,5 @@ export const uk: Dictionary = {
   "Wipes": "Вайпи",
   "Wipe alerts for favorites": "Сповіщення про вайп обраних",
   "A Windows notice when one of your favorite Rust servers wipes, so you can be there from the start. Only while GameHub is running (it may be minimized).": "Сповіщення Windows, коли один з ваших обраних серверів Rust вайпається, щоб ви були там від самого початку. Лише поки GameHub запущений (можна згорнути).",
+  "Going by the server name. DayZ is PvP unless the name says PvE.": "За назвою сервера. DayZ — це PvP, якщо в назві не вказано PvE.",
 };

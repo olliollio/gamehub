@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { Copy, Gauge, Info, MapPin, Package, Play, RefreshCw, RotateCcw, SearchX, Skull, Star, StarOff, Tag, Trash2, TriangleAlert, Users, WifiOff } from 'lucide-react';
+import { Copy, Gauge, Info, MapPin, Package, Play, RefreshCw, RotateCcw, SearchX, Star, StarOff, Tag, Trash2, TriangleAlert, Users, WifiOff } from 'lucide-react';
 import { DEFAULT_PZ_FILTER, isDefaultPzFilter, matchesPzFilter, type PzFilter, type PzServerInfo } from '@gamehub/games';
 import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
@@ -8,6 +8,7 @@ import { locale, msg, t } from '../lib/i18n';
 import { getPinFilters, setPinFilters } from '../lib/prefs';
 import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { Badge, Button, Card, Chip, CloseButton, Input, Notice, Spinner, StarIcon } from '../components/ui';
+import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { SortArrows } from '../components/SortHeader';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
@@ -48,11 +49,6 @@ const MEDIUM_UP = 'hidden @lg:block';
 const WIDE_ONLY = 'hidden @3xl:block';
 const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, mode: 1, mods: 1, wipe: 1, ping: 1, players: -1 };
 
-const MODES: Array<[PzFilter['mode'], string]> = [
-  ['any', msg('PvE + PvP')],
-  ['pve', msg('PvE')],
-  ['pvp', msg('PvP')],
-];
 const MOD_KINDS: Array<[PzFilter['mods'], string]> = [
   ['any', msg('Vanilla + modded')],
   ['vanilla', msg('Vanilla')],
@@ -499,7 +495,7 @@ export function PzBrowsePage({ settings, onSettings, active = true }: { settings
 
   const label = (pairs: Array<[string, string]>, v: string) => t(pairs.find(([k]) => k === v)?.[1] ?? v);
   const activeFilters: ActiveFilter[] = [
-    filter.mode !== 'any' && { key: 'mode', label: label(MODES, filter.mode), clear: () => set('mode')('any') },
+    filter.mode !== 'any' && { key: 'mode', label: pvpChoiceLabel(filter.mode), clear: () => set('mode')('any') },
     filter.mods !== 'any' && { key: 'mods', label: label(MOD_KINDS, filter.mods), clear: () => set('mods')('any') },
     filter.access !== 'any' && { key: 'access', label: t('No whitelist'), clear: () => set('access')('any') },
     filter.version !== 'any' && { key: 'version', label: t('Build {v}', { v: filter.version }), clear: () => set('version')('any') },
@@ -514,7 +510,7 @@ export function PzBrowsePage({ settings, onSettings, active = true }: { settings
   const filterControls = (
     <div className="flex flex-col gap-filter-gap">
       <div className={`flex flex-wrap items-center gap-2 ${pinFilters ? '' : 'pr-9'}`}>
-        <Dropdown label={t('Mode')} icon={Skull} className="min-w-40 max-w-72" value={filter.mode} onChange={set('mode')} options={opts(MODES)} />
+        <PvpDropdown value={filter.mode} onChange={set('mode')} />
         <Dropdown label={t('Mods')} icon={Package} className="min-w-44 max-w-72" value={filter.mods} onChange={set('mods')} options={opts(MOD_KINDS)} />
         <Dropdown
           label={t('Build')}
@@ -544,8 +540,6 @@ export function PzBrowsePage({ settings, onSettings, active = true }: { settings
         <Dropdown label={t('Players')} icon={Users} className="min-w-40 max-w-72" value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
-        <Chip label={t('PvE')} title={t('Players cannot kill each other')} checked={filter.mode === 'pve'} onChange={(on) => set('mode')(on ? 'pve' : 'any')} />
-        <Chip label={t('PvP')} title={t('Players can kill each other')} checked={filter.mode === 'pvp'} onChange={(on) => set('mode')(on ? 'pvp' : 'any')} />
         <Chip label={t('Vanilla')} title={t('Servers without Workshop mods')} checked={filter.mods === 'vanilla'} onChange={(on) => set('mods')(on ? 'vanilla' : 'any')} />
         <Chip label={t('No whitelist')} title={t('Hide servers where only players with an account on the server get in')} checked={filter.access === 'open'} onChange={(on) => set('access')(on ? 'open' : 'any')} />
         <Chip label={t('Fresh wipe')} title={t('Wiped within the last 7 days')} checked={freshWipe} onChange={setFreshWipe} />

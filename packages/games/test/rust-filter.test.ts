@@ -35,6 +35,9 @@ describe('matchesRustFilter', () => {
     expect(matchesRustFilter(info({ gatherRate: null }), { ...DEFAULT_RUST_FILTER, rate: '1x' }, NOW)).toBe(false);
     expect(matchesRustFilter(info({ modes: ['pve', 'modded'] }), { ...DEFAULT_RUST_FILTER, mode: 'pve' }, NOW)).toBe(true);
     expect(matchesRustFilter(info(), { ...DEFAULT_RUST_FILTER, mode: 'pve' }, NOW)).toBe(false);
+    expect(matchesRustFilter(info({ modes: ['pve', 'modded'] }), { ...DEFAULT_RUST_FILTER, pvp: 'pve' }, NOW)).toBe(true);
+    expect(matchesRustFilter(info({ modes: ['pve', 'modded'] }), { ...DEFAULT_RUST_FILTER, pvp: 'pvp' }, NOW)).toBe(false);
+    expect(matchesRustFilter(info({ modes: ['modded'] }), { ...DEFAULT_RUST_FILTER, pvp: 'pvp' }, NOW)).toBe(true);
     expect(matchesRustFilter(info(), { ...DEFAULT_RUST_FILTER, region: 'NA' }, NOW)).toBe(false);
   });
 });

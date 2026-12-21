@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { Copy, Gauge, Info, MapPin, Moon, Package, Play, RefreshCw, RotateCcw, SearchX, Skull, Star, StarOff, Sun, Tag, Trash2, TrendingUp, TriangleAlert, Users, WifiOff } from 'lucide-react';
+import { Copy, Gauge, Info, MapPin, Moon, Package, Play, RefreshCw, RotateCcw, SearchX, Star, StarOff, Sun, Tag, Trash2, TrendingUp, TriangleAlert, Users, WifiOff } from 'lucide-react';
 import { DEFAULT_SEVEN_DAYS_FILTER, isDefaultSevenDaysFilter, matchesSevenDaysFilter, type SevenDaysFilter, type SevenDaysServerInfo } from '@gamehub/games';
 import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
@@ -8,6 +8,7 @@ import { locale, msg, t } from '../lib/i18n';
 import { getPinFilters, setPinFilters } from '../lib/prefs';
 import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { Badge, Button, Card, Chip, CloseButton, Notice, Spinner, StarIcon } from '../components/ui';
+import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { SortArrows } from '../components/SortHeader';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
@@ -47,11 +48,6 @@ const MEDIUM_UP = 'hidden @lg:block';
 const WIDE_ONLY = 'hidden @3xl:block';
 const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, day: 1, mode: 1, xp: -1, loot: -1, ping: 1, players: -1 };
 
-const MODES: Array<[SevenDaysFilter['mode'], string]> = [
-  ['any', msg('PvE + PvP')],
-  ['pve', msg('PvE')],
-  ['pvp', msg('PvP')],
-];
 const WORLD_AGE: Array<[string, string]> = [
   ['0', msg('Any world age')],
   ['7', msg('Day 7 or earlier')],
@@ -500,7 +496,7 @@ export function SevenDaysBrowsePage({ settings, onSettings, active = true }: { s
 
   const label = (pairs: Array<[string, string]>, v: string) => t(pairs.find(([k]) => k === v)?.[1] ?? v);
   const activeFilters: ActiveFilter[] = [
-    filter.mode !== 'any' && { key: 'mode', label: label(MODES, filter.mode), clear: () => set('mode')('any') },
+    filter.mode !== 'any' && { key: 'mode', label: pvpChoiceLabel(filter.mode), clear: () => set('mode')('any') },
     filter.maxDay !== 0 && { key: 'day', label: label(WORLD_AGE, String(filter.maxDay)), clear: () => set('maxDay')(0) },
     filter.minXp !== 0 && { key: 'xp', label: label(XP_LEVELS, String(filter.minXp)), clear: () => set('minXp')(0) },
     filter.minLoot !== 0 && { key: 'loot', label: label(LOOT_LEVELS, String(filter.minLoot)), clear: () => set('minLoot')(0) },
@@ -516,7 +512,7 @@ export function SevenDaysBrowsePage({ settings, onSettings, active = true }: { s
   const filterControls = (
     <div className="flex flex-col gap-filter-gap">
       <div className={`flex flex-wrap items-center gap-2 ${pinFilters ? '' : 'pr-9'}`}>
-        <Dropdown label={t('Mode')} icon={Skull} className="min-w-40 max-w-72" value={filter.mode} onChange={set('mode')} options={opts(MODES)} />
+        <PvpDropdown value={filter.mode} onChange={set('mode')} />
         <Dropdown label={t('World age')} icon={Sun} className="min-w-44 max-w-72" value={String(filter.maxDay)} onChange={(v) => set('maxDay')(Number(v))} options={opts(WORLD_AGE)} />
         <Dropdown label={t('XP')} icon={TrendingUp} className="min-w-40 max-w-72" value={String(filter.minXp)} onChange={(v) => set('minXp')(Number(v))} options={opts(XP_LEVELS)} />
         <Dropdown label={t('Loot')} icon={Package} className="min-w-40 max-w-72" value={String(filter.minLoot)} onChange={(v) => set('minLoot')(Number(v))} options={opts(LOOT_LEVELS)} />
@@ -549,8 +545,6 @@ export function SevenDaysBrowsePage({ settings, onSettings, active = true }: { s
         <Dropdown label={t('Players')} icon={Users} className="min-w-40 max-w-72" value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
-        <Chip label={t('PvE')} title={t('Players cannot kill each other')} checked={filter.mode === 'pve'} onChange={(on) => set('mode')(on ? 'pve' : 'any')} />
-        <Chip label={t('PvP')} title={t('Players can kill each other (all, strangers or allies only)')} checked={filter.mode === 'pvp'} onChange={(on) => set('mode')(on ? 'pvp' : 'any')} />
         <Chip label={t('Fresh world')} title={t('World on day 7 or earlier: just wiped or new')} checked={filter.maxDay === FRESH_DAYS} onChange={(on) => set('maxDay')(on ? FRESH_DAYS : 0)} />
         <Chip label={t('Not full')} title={t('Hide servers with no free slot')} checked={hideFull} onChange={setHideFull} />
         <Chip label={t('No password')} title={t('Hide servers that need a password')} checked={noPassword} onChange={setNoPassword} />

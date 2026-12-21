@@ -19,6 +19,7 @@ import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
 import { getPinFilters, setPinFilters } from '../lib/prefs';
 import { Badge, Button, Card, Chip, CloseButton, Notice, Spinner, StarIcon } from '../components/ui';
+import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { SortArrows } from '../components/SortHeader';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
@@ -63,7 +64,6 @@ const MODES: Array<[RustMode | 'any', string]> = [
   ['any', msg('Any mode')],
   ['vanilla', msg('Vanilla')],
   ['modded', msg('Modded')],
-  ['pve', msg('PvE')],
   ['hardcore', msg('Hardcore')],
   ['softcore', msg('Softcore')],
   ['roleplay', msg('Roleplay')],
@@ -129,7 +129,7 @@ const REGION_NAMES: Record<string, string> = {
   AF: msg('Africa'),
 };
 const regionName = (r: string) => t(REGION_NAMES[r] ?? r);
-const modeName = (m: string) => t(MODES.find(([k]) => k === m)?.[1] ?? m);
+const modeName = (m: string) => (m === 'pve' ? t('PvE') : t(MODES.find(([k]) => k === m)?.[1] ?? m));
 const cycleName = (c: string) => t(CYCLES.find(([k]) => k === c)?.[1] ?? c);
 const GATHER_RATE_HELP = msg('Gather rate: how many resources you get per hit compared to vanilla (2x = twice as much). Read from the server name; vanilla servers count as 1x.');
 
@@ -534,6 +534,7 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
   const label = (pairs: Array<[string, string]>, v: string) => t(pairs.find(([k]) => k === v)?.[1] ?? v);
   const activeFilters: ActiveFilter[] = [
     filter.mode !== 'any' && { key: 'mode', label: modeName(filter.mode), clear: () => set('mode')('any') },
+    filter.pvp !== 'any' && { key: 'pvp', label: pvpChoiceLabel(filter.pvp), clear: () => set('pvp')('any') },
     (filter.wipedWithinDays !== 0 || filter.wipesWithinDays !== 0) && {
       key: 'wiped',
       label: label(WIPED, wipeValue(filter)),
@@ -552,6 +553,7 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
   const filterControls = (
     <div className="flex flex-col gap-filter-gap">
       <div className={`flex flex-wrap items-center gap-2 ${pinFilters ? '' : 'pr-9'}`}>
+        <PvpDropdown value={filter.pvp} onChange={set('pvp')} />
         <Dropdown label={t('Mode')} icon={Hammer} className="min-w-40 max-w-72" value={filter.mode} onChange={set('mode')} options={opts(MODES)} />
         <Dropdown
           label={t('Wipe')}

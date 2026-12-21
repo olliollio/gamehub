@@ -626,7 +626,6 @@ export const cs: Dictionary = {
   "Blood moon": "Krvavý měsíc",
   "Any version": "Jakákoli verze",
   "Players cannot kill each other": "Hráči se nemohou navzájem zabíjet",
-  "Players can kill each other (all, strangers or allies only)": "Hráči se mohou navzájem zabíjet (všichni, cizí nebo jen spojenci)",
   "Fresh world": "Nový svět",
   "World on day 7 or earlier: just wiped or new": "Svět do 7. dne: právě po wipu nebo nový",
   "Day": "Den",
@@ -691,7 +690,6 @@ export const cs: Dictionary = {
   "Worlds you played on within this time stay when you clean up (if that box is ticked).": "Světy, na kterých jsi v této době hrál, při úklidu zůstanou (pokud je políčko zaškrtnuté).",
   "Keep worlds used in the last {n} days": { one: "Ponechat světy použité za poslední den", few: "Ponechat světy použité za poslední {n} dny", many: "Ponechat světy použité za posledních {n} dne", other: "Ponechat světy použité za posledních {n} dní" },
   "{n} days": { one: "{n} den", few: "{n} dny", many: "{n} dne", other: "{n} dní" },
-  "Any play style": "Jakýkoli styl hry",
   "PvPvE": "PvPvE",
   "Official + community": "Oficiální + komunitní",
   "Official servers": "Oficiální servery",
@@ -809,4 +807,5 @@ export const cs: Dictionary = {
   "Wipes": "Wipy",
   "Wipe alerts for favorites": "Upozornění na wipe oblíbených",
   "A Windows notice when one of your favorite Rust servers wipes, so you can be there from the start. Only while GameHub is running (it may be minimized).": "Upozornění ve Windows, když se některý z tvých oblíbených Rust serverů wipne, abys byl u toho od začátku. Jen když GameHub běží (i minimalizovaný).",
+  "Going by the server name. DayZ is PvP unless the name says PvE.": "Podle názvu serveru. DayZ je PvP, pokud název neříká PvE.",
 };
