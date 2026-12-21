@@ -1,3 +1,4 @@
+import type { GameId } from '../../../shared/ipc';
 import { useSyncExternalStore } from 'react';
 
 /**
@@ -21,18 +22,19 @@ export const OPEN_SERVER_EVENT = 'gamehub:open-server';
 /** Shows Browse (DayZ, Browse page), e.g. when a join that waited for its downloads starts. */
 export const SHOW_BROWSE_EVENT = 'gamehub:show-browse';
 
-/** Server waiting to be opened in Browse: DayZ's Browse mounts only once DayZ is picked, maybe after the request. */
-let pendingOpen: string | null = null;
+/** Server waiting to be opened in Browse: a game's Browse mounts only once that game is picked, maybe after the request. */
+let pendingOpen: { game: GameId; address: string } | null = null;
 
-/** Opens this server in DayZ's Browse: now if it is there, else as soon as it mounts. */
-export function requestOpenServer(address: string): void {
-  pendingOpen = address;
+/** Opens this server in the Browse of `game` (DayZ when left out): now if it is there, else as soon as it mounts. */
+export function requestOpenServer(address: string, game: GameId = 'dayz'): void {
+  pendingOpen = { game, address };
   window.dispatchEvent(new CustomEvent(OPEN_SERVER_EVENT, { detail: address }));
 }
 
-/** The server waiting to be opened, once (Browse takes it on mount and on each request). */
-export function takePendingOpen(): string | null {
-  const address = pendingOpen;
+/** The server waiting to be opened in `game`'s Browse, once (Browse takes it on mount and on each request). */
+export function takePendingOpen(game: GameId = 'dayz'): string | null {
+  if (pendingOpen?.game !== game) return null;
+  const { address } = pendingOpen;
   pendingOpen = null;
   return address;
 }

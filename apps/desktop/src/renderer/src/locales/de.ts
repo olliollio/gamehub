@@ -887,4 +887,7 @@ export const de: Dictionary = {
   "Most players have been online for up to {days} days without a break: likely bots": "Die meisten Spieler sind bis zu {days} Tage ohne Pause online: wahrscheinlich Bots",
   "Shows {reported} players, but only {count} are connected": "Zeigt {reported} Spieler, verbunden sind aber nur {count}",
   "{host} has no IPv4 address": "{host} hat keine IPv4-Adresse",
+  "IP:Port, e.g. {example}": "IP:Port, z. B. {example}",
+  "Join a server that is not in the list, e.g. one whose address was posted on Discord.": "Einem Server beitreten, der nicht in der Liste steht, z. B. einem, dessen Adresse auf Discord gepostet wurde.",
+  "Join a server by its IP address": "Einem Server per IP-Adresse beitreten",
 };

@@ -887,4 +887,7 @@ export const ptBR: Dictionary = {
   "Most players have been online for up to {days} days without a break: likely bots": "A maioria dos jogadores está online há até {days} dias sem pausa: provavelmente bots",
   "Shows {reported} players, but only {count} are connected": "Mostra {reported} jogadores, mas só {count} estão conectados",
   "{host} has no IPv4 address": "{host} não tem endereço IPv4",
+  "IP:Port, e.g. {example}": "IP:porta, ex. {example}",
+  "Join a server that is not in the list, e.g. one whose address was posted on Discord.": "Entrar em um servidor que não está na lista, ex. um cujo endereço foi postado no Discord.",
+  "Join a server by its IP address": "Entrar em um servidor pelo endereço IP",
 };

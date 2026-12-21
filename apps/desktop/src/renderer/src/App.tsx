@@ -118,18 +118,18 @@ export function App() {
     return () => window.removeEventListener(SHOW_BROWSE_EVENT, show);
   }, []);
 
-  // A shared server link (gamehub://connect/ip:port) opens that server in Browse: at start, and
+  // A shared server link (gamehub://connect/[game/]ip:port) opens that server in its game's Browse: at start, and
   // when a link arrives while GameHub runs. Waits for the settings, so Browse is there to open it.
   const ready = settings !== null;
   useEffect(() => {
     if (!ready) return;
     let live = true;
     const take = () =>
-      void api.takeOpenRequest().then((address) => {
-        if (!live || !address) return;
-        setGame('dayz');
+      void api.takeOpenRequest().then((request) => {
+        if (!live || !request) return;
+        setGame(request.game);
         setPage('browse');
-        requestOpenServer(address);
+        requestOpenServer(request.address, request.game);
       }, () => undefined);
     take();
     window.addEventListener(OPEN_REQUEST_EVENT, take);

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import type { DownloadEstimate, DownloadProgress, ListSource, ServerDetails, ServerMod } from '../../../shared/ipc';
+import type { DownloadEstimate, DownloadProgress, GameId, ListSource, ServerDetails, ServerMod } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
 import { Check, ChevronRight, Clock, Copy, RefreshCw, Share2, ShieldAlert, Trash2, TriangleAlert, Undo2, Users } from 'lucide-react';
 import { StatusIcon } from './StatusIcon';
@@ -984,7 +984,7 @@ export function NoteField({ note, onSave, collapsible = false }: { note: string;
 }
 
 /** Copies a link to the server that Discord shows as a card, with "Open in GameHub" on its page. */
-function ShareButton({ address }: { address: string }) {
+export function ShareButton({ address, game }: { address: string; game?: GameId }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   useEffect(() => {
     if (state === 'idle') return;
@@ -996,7 +996,7 @@ function ShareButton({ address }: { address: string }) {
     <button
       type="button"
       onClick={async () => {
-        const link = await api.shareLink(address).catch(() => null);
+        const link = await api.shareLink(address, game).catch(() => null);
         if (!link) return setState('failed');
         await navigator.clipboard.writeText(link);
         setState('copied');

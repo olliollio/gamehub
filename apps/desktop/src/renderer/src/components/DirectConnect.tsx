@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import type { LocalServer, ServerDetails } from '../../../shared/ipc';
+import type { GameId, LocalServer, ServerDetails } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { Play, RefreshCw } from 'lucide-react';
 import { Badge, Button, Input, Notice, Spinner } from './ui';
@@ -13,14 +13,23 @@ const HEAD = 'font-ui text-[11px] tracking-wider text-muted uppercase';
  * "Direct connect" tab on Browse: join by address. Below it, DayZ servers running on this PC
  * (or, with "Scan home network" on in Settings, on another computer at home). Picking one opens
  * it in the details column like any other server, so its mods are checked before the join.
+ * Rust, 7 Days to Die and Project Zomboid have the address field only (2026-12-21).
  */
+const EXAMPLE_PORT: Partial<Record<GameId, number>> = {
+  rust: 28015,
+  '7dtd': 26900,
+  pz: 16261,
+};
+
 export function DirectConnect({
+  game = 'dayz',
   loading,
   error,
   onQuery,
   found,
   onJoin,
 }: {
+  game?: GameId;
   loading: boolean;
   error: string | null;
   onQuery: (address: string, queryPort?: number) => void;
@@ -32,6 +41,7 @@ export function DirectConnect({
   const [address, setAddress] = useState('');
   const [servers, setServers] = useState<LocalServer[]>([]);
   const [scanning, setScanning] = useState(false);
+  const dayz = game === 'dayz';
   // Home network scan is switched on in Settings → Servers.
   const [lan] = useState(getScanLan);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
@@ -49,8 +59,8 @@ export function DirectConnect({
 
   // This PC is always checked; the network only when the player switched it on.
   useEffect(() => {
-    void discover(lan);
-  }, [discover, lan]);
+    if (dayz) void discover(lan);
+  }, [discover, lan, dayz]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -68,47 +78,73 @@ export function DirectConnect({
             {t('Server address')}
           </label>
           <div className="flex gap-2">
-            <Input id="address" autoFocus placeholder={t('IP:Port, e.g. 1.2.3.4:2302')} value={address} onChange={(e) => setAddress(e.target.value)} />
+            <Input
+              id="address"
+              autoFocus
+              placeholder={
+                dayz
+                  ? t('IP:Port, e.g. 1.2.3.4:2302')
+                  : t('IP:Port, e.g. {example}', {
+                      example: `1.2.3.4:${EXAMPLE_PORT[game] ?? 27015}`,
+                    })
+              }
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+            />
             <Button type="submit" variant="primary" disabled={loading}>
               {loading ? <Spinner /> : t('Go')}
             </Button>
           </div>
-          <p className="font-ui text-[11px] leading-snug text-muted">{t('Join a server that is not in the list, e.g. one whose address was posted on Discord. Without a port, 2302 is used. The query port (e.g. 27016) works too.')}</p>
+          <p className="font-ui text-[11px] leading-snug text-muted">
+            {dayz
+              ? t('Join a server that is not in the list, e.g. one whose address was posted on Discord. Without a port, 2302 is used. The query port (e.g. 27016) works too.')
+              : t('Join a server that is not in the list, e.g. one whose address was posted on Discord.')}
+          </p>
           {error && <Notice tone="bad">{t(error)}</Notice>}
           {found && !loading && !error && <FoundServer server={found} onJoin={onJoin} />}
         </form>
 
-        <section className="space-y-2">
-          <div className="flex items-center gap-2">
-            <h3 className={`flex-1 ${HEAD}`}>{lan ? t('On this PC and at home') : t('Running on this PC')}</h3>
-            <button
-              type="button"
-              onClick={() => discover(lan)}
-              disabled={scanning}
-              title={scanning ? t('Searching…') : checkedAt ? t('Search again (last checked {time})', { time: new Date(checkedAt).toLocaleTimeString(locale()) }) : t('Search again')}
-              aria-label={t('Search again')}
-              className="flex size-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:cursor-default"
-            >
-              <RefreshCw className={`size-3.5 ${scanning ? 'animate-spin' : ''}`} aria-hidden />
-            </button>
-          </div>
-          {servers.length === 0 ? (
-            <p className="font-ui text-[11px] leading-snug text-muted">
-              {scanning
-                ? t('Searching…')
-                : lan
-                  ? t('No DayZ server found on this PC or at home.')
-                  : t('No DayZ server running on this PC. To also search other computers at home, switch on Settings → Scan home network.')}
-            </p>
-          ) : (
-            <ul ref={glide.ref} {...glide.handlers} className="relative -mx-2">
-              {glide.highlight}
-              {[...onPc, ...onLan].map((s) => (
-                <LocalRow key={s.address} server={s} onPick={() => onQuery(s.address, s.queryPort)} />
-              ))}
-            </ul>
-          )}
-        </section>
+        {dayz && (
+          <section className="space-y-2">
+            <div className="flex items-center gap-2">
+              <h3 className={`flex-1 ${HEAD}`}>{lan ? t('On this PC and at home') : t('Running on this PC')}</h3>
+              <button
+                type="button"
+                onClick={() => discover(lan)}
+                disabled={scanning}
+                title={
+                  scanning
+                    ? t('Searching…')
+                    : checkedAt
+                      ? t('Search again (last checked {time})', {
+                          time: new Date(checkedAt).toLocaleTimeString(locale()),
+                        })
+                      : t('Search again')
+                }
+                aria-label={t('Search again')}
+                className="flex size-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:cursor-default"
+              >
+                <RefreshCw className={`size-3.5 ${scanning ? 'animate-spin' : ''}`} aria-hidden />
+              </button>
+            </div>
+            {servers.length === 0 ? (
+              <p className="font-ui text-[11px] leading-snug text-muted">
+                {scanning
+                  ? t('Searching…')
+                  : lan
+                    ? t('No DayZ server found on this PC or at home.')
+                    : t('No DayZ server running on this PC. To also search other computers at home, switch on Settings → Scan home network.')}
+              </p>
+            ) : (
+              <ul ref={glide.ref} {...glide.handlers} className="relative -mx-2">
+                {glide.highlight}
+                {[...onPc, ...onLan].map((s) => (
+                  <LocalRow key={s.address} server={s} onPick={() => onQuery(s.address, s.queryPort)} />
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

@@ -887,4 +887,7 @@ export const cs: Dictionary = {
   "Most players have been online for up to {days} days without a break: likely bots": "Většina hráčů je online až {days} dní bez přestávky: nejspíš boti",
   "Shows {reported} players, but only {count} are connected": "Ukazuje {reported} hráčů, ale připojeno je jen {count}",
   "{host} has no IPv4 address": "{host} nemá adresu IPv4",
+  "IP:Port, e.g. {example}": "IP:port, např. {example}",
+  "Join a server that is not in the list, e.g. one whose address was posted on Discord.": "Připojení k serveru, který není v seznamu, např. k serveru, jehož adresa byla zveřejněna na Discordu.",
+  "Join a server by its IP address": "Připojení k serveru přes jeho IP adresu",
 };

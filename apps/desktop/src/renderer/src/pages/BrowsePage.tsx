@@ -27,6 +27,8 @@ import { getPinFilters, getShowSuspect, setPinFilters, setShowSuspect } from '..
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 import { useHoverGlide } from '../components/HoverGlide';
 import { DirectConnect } from '../components/DirectConnect';
+import { FriendsMark, FriendsNote } from '../components/Friends';
+import { FillBar, PingValue, opts } from '../components/GameBrowser';
 import { OfflinePanel } from '../components/OfflinePanel';
 import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
@@ -205,7 +207,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
   /** Overall progress per downloading server, in percent. */
   const [downloadShare, setDownloadShare] = useState<Record<string, number>>({});
   /** Steam friends playing DayZ (once turned on in Settings), refreshed every half minute. */
-  const { friends, friendsOn } = useSteamFriends('dayz', settings.showFriends);
+  const { friends, friendsOn } = useSteamFriends('dayz', settings.showFriends, active);
 
   /** Fetches the ping values that changed since the last call and merges them in. */
   const pullPings = useCallback(async () => {
@@ -268,12 +270,14 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
     return () => clearInterval(timer);
   }, [speed]);
 
-  // Pull ping results while the background sweep is running.
+  // Pull ping results while the background sweep is running, and only while DayZ is on screen:
+  // a hidden page catches up with the changes when it shows again.
   useEffect(() => {
-    if (!pingRunning) return;
+    if (!pingRunning || !active) return;
+    void pullPings();
     const timer = setInterval(() => void pullPings(), 1000);
     return () => clearInterval(timer);
-  }, [pingRunning, pullPings]);
+  }, [pingRunning, active, pullPings]);
 
   // Mod lists this PC reads itself (opened details, background reads of servers the GameHub
   // service has no list for) reach the rows as they come in.
@@ -1262,12 +1266,6 @@ const ServerRow = memo(function ServerRow({
   );
 });
 
-function PingValue({ ms }: { ms: number | null | undefined }) {
-  if (ms === undefined) return <span className="text-muted/50">…</span>;
-  if (ms === null) return <span className="text-muted">–</span>;
-  const tone = ms <= 60 ? 'text-good' : ms <= 120 ? 'text-ink' : ms <= 200 ? 'text-warn' : 'text-bad';
-  return <span className={`font-mono text-[13px] tabular-nums ${tone}`}>{ms} ms</span>;
-}
 
 /** " · Wiped 2 days ago" in the row's second line; a wipe within the last week stands out. */
 function WipeHint({ info }: { info: WipeInfo | undefined }) {
@@ -1275,17 +1273,6 @@ function WipeHint({ info }: { info: WipeInfo | undefined }) {
   return <span className={isFreshWipe(info) ? 'text-good' : undefined}> · {wipeLabel(info)}</span>;
 }
 
-/** Thin bar under the player count: how full the server is. Nearly full turns amber, full red. */
-function FillBar({ players, max }: { players: number; max: number }) {
-  if (max <= 0) return null;
-  const share = Math.min(1, players / max);
-  const tone = share >= 1 ? 'bg-bad' : share >= 0.9 ? 'bg-warn' : 'bg-accent/70';
-  return (
-    <span className="mt-1 ml-auto block h-1 w-full max-w-16 overflow-hidden rounded-full bg-line" aria-hidden>
-      <span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.max(share * 100, players > 0 ? 4 : 0)}%` }} />
-    </span>
-  );
-}
 
 /** Under the map name: how soon the player could be on this server, from the missing mods' size. */
 function PlayableIn({ server: s, speed }: { server: BrowseServer; speed: number | null }) {
@@ -1473,40 +1460,6 @@ function SortHeader({
   );
 }
 
-/** People icon with a count after the name of a server where Steam friends play; names on hover. */
-export function FriendsMark({ names }: { names: string[] }) {
-  return (
-    <span className="inline-flex shrink-0 items-center gap-0.5 font-ui text-[11px] text-accent" title={t('Friends here: {names}', { names: names.join(', ') })}>
-      <Users className="size-3.5" aria-hidden />
-      {names.length}
-    </span>
-  );
-}
-
-/** Top of the Friends tab (every game): the switch to turn friends on, or who plays where the list cannot show. */
-export function FriendsNote({ game, view, elsewhere, onEnable }: { game: string; view: FriendsView | null; elsewhere: Array<{ name: string; server: string | null }>; onEnable: () => void }) {
-  if (!view) return null;
-  if (!view.enabled) {
-    return (
-      <div className="flex flex-col items-center gap-3 px-5 py-14 text-center">
-        <Users className="size-8 text-muted/60" aria-hidden />
-        <div className="max-w-md text-ink">{t('See which of your Steam friends play {game}, and join them on their server.', { game })}</div>
-        <p className="max-w-md text-sm text-muted">{t('GameHub reads your friends list from Steam on this PC. Nothing is sent to GameHub or anyone else. You can turn it off again in Settings.')}</p>
-        <Button variant="primary" onClick={onEnable}>
-          {t('Show my friends')}
-        </Button>
-      </div>
-    );
-  }
-  if (!view.steamReady) return <div className="border-b border-line/60 px-5 py-4 text-sm text-muted">{t('Start Steam to see your friends.')}</div>;
-  if (view.playing.length === 0) return <div className="border-b border-line/60 px-5 py-4 text-sm text-muted">{t('None of your Steam friends is playing {game} right now.', { game })}</div>;
-  if (elsewhere.length === 0) return null;
-  return (
-    <div className="border-b border-line/60 px-5 py-3 text-sm text-muted">
-      {t('Also in {game}: {names}', { game, names: elsewhere.map((f) => (f.server ? t('{name} ({server}, not in this list)', { name: f.name, server: f.server }) : t('{name} (menu or server unknown)', { name: f.name }))).join(', ') })}
-    </div>
-  );
-}
 
 /** Warning sign after the name of a server that looks fake; the reasons show on hover. */
 export function SuspectIcon({ reasons }: { reasons: string[] }) {
@@ -1518,10 +1471,6 @@ export function SuspectIcon({ reasons }: { reasons: string[] }) {
 }
 
 
-/** [value, label] pairs as dropdown options. */
-function opts<V extends string>(pairs: Array<[V, string]>): Array<DropdownOption<V>> {
-  return pairs.map(([value, label]) => ({ value, label: t(label) }));
-}
 
 function RefreshIcon({ size = 18 }: { size?: number }): ReactNode {
   return (
