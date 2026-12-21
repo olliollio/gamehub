@@ -369,7 +369,6 @@ export const cs: Dictionary = {
   "Did not answer": "Neodpověděl",
   "Mods of this server are downloading": "Mody tohoto serveru se stahují",
   "Your note: {note}": "Tvoje poznámka: {note}",
-  "+{n} queue": "+{n} ve frontě",
   "Refresh this server": "Obnovit tento server",
   "All mods installed, playable now": "Všechny mody nainstalované, lze hrát",
   "now": "teď",

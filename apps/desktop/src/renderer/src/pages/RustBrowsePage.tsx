@@ -24,6 +24,7 @@ import { SortArrows } from '../components/SortHeader';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 import { useHoverGlide } from '../components/HoverGlide';
 import { LockMark } from '../components/LockMark';
+import { QueueMark } from '../components/QueueMark';
 import { isWhitelistByName } from '../lib/access';
 import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
@@ -919,7 +920,7 @@ const RustRow = memo(function RustRow({
         <span className="text-right font-mono text-[13px] tabular-nums">
           {s.players}/{s.maxPlayers}
           <FillBar players={s.players} max={s.maxPlayers} />
-          {s.queue ? <span className="block text-xs text-warn">{t('+{n} queue', { n: s.queue })}</span> : null}
+          <QueueMark count={s.queue} />
         </span>
         <button
           type="button"

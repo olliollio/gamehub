@@ -369,7 +369,6 @@ export const ptBR: Dictionary = {
   "Did not answer": "Não respondeu",
   "Mods of this server are downloading": "Os mods deste servidor estão sendo baixados",
   "Your note: {note}": "Sua anotação: {note}",
-  "+{n} queue": "+{n} na fila",
   "Refresh this server": "Atualizar este servidor",
   "All mods installed, playable now": "Todos os mods instalados, dá para jogar agora",
   "now": "agora",
