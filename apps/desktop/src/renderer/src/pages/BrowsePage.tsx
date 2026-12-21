@@ -19,6 +19,8 @@ import { ModPicker, normalizeModName, type ModChoice } from '../components/ModPi
 import { SortArrows } from '../components/SortHeader';
 import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
 import { isRoleplay } from '../lib/roleplay';
+import { pvpMode, type PvpMode } from '../lib/pvp-mode';
+import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
 import { LockMark } from '../components/LockMark';
 import { QueueMark } from '../components/QueueMark';
 import { getPinFilters, getShowSuspect, setPinFilters, setShowSuspect } from '../lib/prefs';
@@ -128,6 +130,8 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
   const [freshWipe, setFreshWipe] = useState(false);
   /** Only roleplay servers, going by the name (RP, Roleplay, Semi-RP …). */
   const [roleplay, setRoleplay] = useState(false);
+  /** PvP, PvE or both, going by the name (DayZ has no setting for it in the server list). */
+  const [pvp, setPvp] = useState<'any' | PvpMode>('any');
   /** Servers that look fake (bots, copied names, test servers) are hidden from "All servers" unless this is on. */
   const [showSuspect, setShowSuspectState] = useState(getShowSuspect);
   const changeShowSuspect = (on: boolean) => {
@@ -136,7 +140,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
   };
   // The search box is left alone: it is not one of the filters below it.
   const filtersActive =
-    map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || region !== 'all' || requiredMods.length > 0 || hideFull || hidePassword || freshWipe || roleplay || showSuspect;
+    map !== 'all' || perspective !== 'all' || mods !== 'all' || haveMods || maxPing !== 0 || minPlayers !== 0 || region !== 'all' || requiredMods.length > 0 || hideFull || hidePassword || freshWipe || roleplay || pvp !== 'any' || showSuspect;
   const resetFilters = () => {
     setMap('all');
     setPerspective('all');
@@ -150,6 +154,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
     setHidePassword(false);
     setFreshWipe(false);
     setRoleplay(false);
+    setPvp('any');
     changeShowSuspect(false);
   };
   const [sort, setSort] = useState<Sort>({ key: 'players', dir: -1 });
@@ -362,6 +367,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
       if (requiredIdSets && !requiredIdSets.every((ids) => (s.modIds ?? []).some((id) => ids.has(id)))) return false;
       if (freshWipe && !isFreshWipe(wipes.get(s.address) ?? null)) return false;
       if (roleplay && !isRoleplay(s.name)) return false;
+      if (pvp !== 'any' && pvpMode(s.name) !== pvp) return false;
       // Unknown mod lists count as "might need a download" and stay out.
       if (haveMods && s.missingMods !== 0) return false;
       if (maxPing > 0) {
@@ -403,7 +409,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, freshWipe, roleplay, wipes, favoriteSet, filterPingOf, sort, silent, downloadingSet]);
+  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, freshWipe, roleplay, pvp, wipes, favoriteSet, filterPingOf, sort, silent, downloadingSet]);
 
   // Suspicious servers only leave "All servers": a favourite or a played server stays in its tab, with its badge.
   const filtered = useMemo(
@@ -447,7 +453,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
     [matching, favoriteSet, recentSet, unlisted, friends],
   );
 
-  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, scope, freshWipe, roleplay, showSuspect, sort]);
+  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, scope, freshWipe, roleplay, pvp, showSuspect, sort]);
 
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
@@ -721,10 +727,17 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
     for (const s of list?.servers ?? []) if (s.region) counts.set(s.region, (counts.get(s.region) ?? 0) + 1);
     return counts;
   }, [list]);
+  // Servers per PvE / PvP / PvPvE, for that filter's menu.
+  const pvpCounts = useMemo(() => {
+    const counts: Record<PvpMode, number> = { pvp: 0, pve: 0, pvpve: 0 };
+    for (const s of list?.servers ?? []) counts[pvpMode(s.name)] += 1;
+    return counts;
+  }, [list]);
   /** Filters that are on, as removable chips for the search bar. */
   const activeFilters: ActiveFilter[] = [
     map !== 'all' && { key: 'map', label: mapLabel(map), clear: () => setMap('all') },
     perspective !== 'all' && { key: 'perspective', label: perspective === '1PP' ? t('1PP only') : t('3PP only'), clear: () => setPerspective('all') },
+    pvp !== 'any' && { key: 'pvp', label: pvpChoiceLabel(pvp), clear: () => setPvp('any') },
     mods !== 'all' && { key: 'mods', label: mods === 'modded' ? t('Modded') : t('Vanilla'), clear: () => setMods('all') },
     maxPing !== 0 && { key: 'ping', label: label(PING_LIMITS, String(maxPing)), clear: () => setMaxPing(0) },
     minPlayers !== 0 && { key: 'players', label: label(MIN_PLAYERS, String(minPlayers)), clear: () => setMinPlayers(0) },
@@ -747,6 +760,13 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
       {/* In the search panel the close button sits top right: keep the dropdowns clear of it. */}
       <div className={`flex flex-wrap items-center gap-2 ${pinFilters ? '' : 'pr-9'}`}>
         <MapPicker value={map} onChange={setMap} groups={mapGroups} />
+        <PvpDropdown
+          value={pvp}
+          onChange={setPvp}
+          withPvpve
+          counts={pvpCounts}
+          footer={t('Going by the server name. DayZ is PvP unless the name says PvE.')}
+        />
         <Dropdown label={t('Perspective')} className="min-w-36 max-w-72" icon={Eye} value={perspective} onChange={setPerspective} options={opts<Perspective>([['all', msg('1PP + 3PP')], ['1PP', msg('1PP only')], ['3PP', msg('3PP only')]])} />
         <Dropdown
           label={t('Mods')}

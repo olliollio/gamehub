@@ -11,13 +11,15 @@ export interface RustFilter {
   team: TeamFilter;
   rate: RateFilter;
   mode: RustMode | 'any';
+  /** PvE servers carry the "pve" mode tag; every other Rust server is PvP. */
+  pvp: 'any' | 'pvp' | 'pve';
   region: string | 'any';
 }
 
 export type TeamFilter = 'any' | 'solo' | 'duo' | 'trio' | 'quad' | 'nolimit';
 export type RateFilter = 'any' | '1x' | '2x' | '3x' | '5x' | '10x';
 
-export const DEFAULT_RUST_FILTER: RustFilter = { wipedWithinDays: 0, wipesWithinDays: 0, wipeCycle: 'any', team: 'any', rate: 'any', mode: 'any', region: 'any' };
+export const DEFAULT_RUST_FILTER: RustFilter = { wipedWithinDays: 0, wipesWithinDays: 0, wipeCycle: 'any', team: 'any', rate: 'any', mode: 'any', pvp: 'any', region: 'any' };
 
 const TEAM_SIZE: Record<Exclude<TeamFilter, 'any'>, number> = { solo: 1, duo: 2, trio: 3, quad: 4, nolimit: 0 };
 
@@ -48,6 +50,7 @@ export function matchesRustFilter(info: RustServerInfo | undefined | null, f: Ru
   if (f.team !== 'any' && info.teamLimit !== TEAM_SIZE[f.team]) return false;
   if (f.rate !== 'any' && rateBucket(info.gatherRate) !== f.rate) return false;
   if (f.mode !== 'any' && !info.modes.includes(f.mode)) return false;
+  if (f.pvp !== 'any' && info.modes.includes('pve') !== (f.pvp === 'pve')) return false;
   if (f.region !== 'any' && info.region !== f.region) return false;
   return true;
 }

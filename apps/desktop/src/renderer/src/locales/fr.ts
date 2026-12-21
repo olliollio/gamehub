@@ -626,7 +626,6 @@ export const fr: Dictionary = {
   "Blood moon": "Lune de sang",
   "Any version": "Toute version",
   "Players cannot kill each other": "Les joueurs ne peuvent pas s’entretuer",
-  "Players can kill each other (all, strangers or allies only)": "Les joueurs peuvent s’entretuer (tous, inconnus ou alliés seulement)",
   "Fresh world": "Monde neuf",
   "World on day 7 or earlier: just wiped or new": "Monde au jour 7 ou avant : tout juste wipé ou nouveau",
   "Day": "Jour",
@@ -691,7 +690,6 @@ export const fr: Dictionary = {
   "Worlds you played on within this time stay when you clean up (if that box is ticked).": "Les mondes où vous avez joué pendant cette période restent lors du nettoyage (si la case est cochée).",
   "Keep worlds used in the last {n} days": { one: "Garder les mondes utilisés ces {n} derniers jours", other: "Garder les mondes utilisés ces {n} derniers jours" },
   "{n} days": { one: "{n} jour", other: "{n} jours" },
-  "Any play style": "Tous les styles de jeu",
   "PvPvE": "PvPvE",
   "Official + community": "Officiels + communauté",
   "Official servers": "Serveurs officiels",
@@ -809,4 +807,5 @@ export const fr: Dictionary = {
   "Wipes": "Wipes",
   "Wipe alerts for favorites": "Alertes de wipe pour les favoris",
   "A Windows notice when one of your favorite Rust servers wipes, so you can be there from the start. Only while GameHub is running (it may be minimized).": "Une notification Windows quand un de vos serveurs Rust favoris wipe, pour être là dès le début. Seulement quand GameHub est ouvert (même réduit).",
+  "Going by the server name. DayZ is PvP unless the name says PvE.": "D'après le nom du serveur. DayZ est PvP, sauf si le nom indique PvE.",
 };

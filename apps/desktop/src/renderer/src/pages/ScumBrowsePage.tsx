@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { BadgeCheck, ClipboardCheck, Copy, Gauge, Info, MapPin, Play, RefreshCw, RotateCcw, SearchX, Skull, Star, StarOff, Tag, Trash2, Users, WifiOff } from 'lucide-react';
+import { BadgeCheck, ClipboardCheck, Copy, Gauge, Info, MapPin, Play, RefreshCw, RotateCcw, SearchX, Star, StarOff, Tag, Trash2, Users, WifiOff } from 'lucide-react';
 import { DEFAULT_SCUM_FILTER, isDefaultScumFilter, matchesScumFilter, type ScumFilter, type ScumPlaystyle } from '@gamehub/games';
 import type { BrowseList, BrowseServer, ListSource, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
@@ -8,6 +8,7 @@ import { locale, msg, t } from '../lib/i18n';
 import { getPinFilters, setPinFilters } from '../lib/prefs';
 import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { Badge, Button, Card, Chip, CloseButton, Notice, Spinner, StarIcon } from '../components/ui';
+import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { SortArrows } from '../components/SortHeader';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
@@ -48,12 +49,6 @@ const MEDIUM_UP = 'hidden @lg:block';
 const WIDE_ONLY = 'hidden @3xl:block';
 const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, mode: 1, time: 1, ping: 1, players: -1 };
 
-const PLAYSTYLES: Array<[ScumFilter['playstyle'], string]> = [
-  ['any', msg('Any play style')],
-  ['pve', msg('PvE')],
-  ['pvp', msg('PvP')],
-  ['pvpve', msg('PvPvE')],
-];
 const KINDS: Array<[ScumFilter['kind'], string]> = [
   ['any', msg('Official + community')],
   ['official', msg('Official servers')],
@@ -490,7 +485,7 @@ export function ScumBrowsePage({ settings, onSettings, active = true }: { settin
 
   const label = (pairs: Array<[string, string]>, v: string) => t(pairs.find(([k]) => k === v)?.[1] ?? v);
   const activeFilters: ActiveFilter[] = [
-    filter.playstyle !== 'any' && { key: 'mode', label: label(PLAYSTYLES, filter.playstyle), clear: () => set('playstyle')('any') },
+    filter.playstyle !== 'any' && { key: 'mode', label: pvpChoiceLabel(filter.playstyle), clear: () => set('playstyle')('any') },
     filter.kind !== 'any' && { key: 'kind', label: label(KINDS, filter.kind), clear: () => set('kind')('any') },
     filter.version !== 'any' && { key: 'version', label: t('Version {v}', { v: filter.version }), clear: () => set('version')('any') },
     filter.region !== 'any' && { key: 'region', label: regionLabel(filter.region), clear: () => set('region')('any') },
@@ -504,7 +499,7 @@ export function ScumBrowsePage({ settings, onSettings, active = true }: { settin
   const filterControls = (
     <div className="flex flex-col gap-filter-gap">
       <div className={`flex flex-wrap items-center gap-2 ${pinFilters ? '' : 'pr-9'}`}>
-        <Dropdown label={t('Play style')} icon={Skull} className="min-w-40 max-w-72" value={filter.playstyle} onChange={set('playstyle')} options={opts(PLAYSTYLES)} />
+        <PvpDropdown value={filter.playstyle} onChange={set('playstyle')} withPvpve />
         <Dropdown label={t('Server type')} icon={BadgeCheck} className="min-w-44 max-w-72" value={filter.kind} onChange={set('kind')} options={opts(KINDS)} />
         <Dropdown
           label={t('Version')}
@@ -534,8 +529,6 @@ export function ScumBrowsePage({ settings, onSettings, active = true }: { settin
         <Dropdown label={t('Players')} icon={Users} className="min-w-40 max-w-72" value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
-        <Chip label={t('PvE')} title={t(PLAYSTYLE_HELP.pve)} checked={filter.playstyle === 'pve'} onChange={(on) => set('playstyle')(on ? 'pve' : 'any')} />
-        <Chip label={t('PvP')} title={t(PLAYSTYLE_HELP.pvp)} checked={filter.playstyle === 'pvp'} onChange={(on) => set('playstyle')(on ? 'pvp' : 'any')} />
         <Chip label={t('Official')} title={t('Servers run by the makers of SCUM')} checked={filter.kind === 'official'} onChange={(on) => set('kind')(on ? 'official' : 'any')} />
         <Chip label={t('Fresh wipe')} title={t('Wiped within the last 7 days, going by the server name')} checked={freshWipe} onChange={setFreshWipe} />
         <Chip label={t('Not full')} title={t('Hide servers with no free slot')} checked={hideFull} onChange={setHideFull} />

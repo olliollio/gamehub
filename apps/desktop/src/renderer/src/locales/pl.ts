@@ -626,7 +626,6 @@ export const pl: Dictionary = {
   "Blood moon": "Krwawy księżyc",
   "Any version": "Dowolna wersja",
   "Players cannot kill each other": "Gracze nie mogą się zabijać",
-  "Players can kill each other (all, strangers or allies only)": "Gracze mogą się zabijać (wszyscy, obcy lub tylko sojusznicy)",
   "Fresh world": "Świeży świat",
   "World on day 7 or earlier: just wiped or new": "Świat do dnia 7: zaraz po wipe lub nowy",
   "Day": "Dzień",
@@ -691,7 +690,6 @@ export const pl: Dictionary = {
   "Worlds you played on within this time stay when you clean up (if that box is ticked).": "Światy, na których grałeś w tym czasie, zostają przy porządkach (jeśli pole jest zaznaczone).",
   "Keep worlds used in the last {n} days": { one: "Zachowaj światy używane w ostatnim dniu", few: "Zachowaj światy używane w ostatnich {n} dniach", many: "Zachowaj światy używane w ostatnich {n} dniach", other: "Zachowaj światy używane w ostatnich {n} dniach" },
   "{n} days": { one: "{n} dzień", few: "{n} dni", many: "{n} dni", other: "{n} dnia" },
-  "Any play style": "Dowolny styl gry",
   "PvPvE": "PvPvE",
   "Official + community": "Oficjalne + społeczności",
   "Official servers": "Serwery oficjalne",
@@ -809,4 +807,5 @@ export const pl: Dictionary = {
   "Wipes": "Wipe'y",
   "Wipe alerts for favorites": "Powiadomienia o wipe'ach ulubionych",
   "A Windows notice when one of your favorite Rust servers wipes, so you can be there from the start. Only while GameHub is running (it may be minimized).": "Powiadomienie Windows, gdy jeden z twoich ulubionych serwerów Rust zrobi wipe, żebyś był od samego początku. Tylko gdy GameHub działa (także zminimalizowany).",
+  "Going by the server name. DayZ is PvP unless the name says PvE.": "Na podstawie nazwy serwera. DayZ to PvP, chyba że nazwa mówi PvE.",
 };

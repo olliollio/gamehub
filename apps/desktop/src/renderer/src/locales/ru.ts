@@ -626,7 +626,6 @@ export const ru: Dictionary = {
   "Blood moon": "Кровавая луна",
   "Any version": "Любая версия",
   "Players cannot kill each other": "Игроки не могут убивать друг друга",
-  "Players can kill each other (all, strangers or allies only)": "Игроки могут убивать друг друга (всех, чужих или только союзников)",
   "Fresh world": "Свежий мир",
   "World on day 7 or earlier: just wiped or new": "Мир до 7-го дня: только что после вайпа или новый",
   "Day": "День",
@@ -691,7 +690,6 @@ export const ru: Dictionary = {
   "Worlds you played on within this time stay when you clean up (if that box is ticked).": "Миры, на которых вы играли за это время, при очистке остаются (если галочка стоит).",
   "Keep worlds used in the last {n} days": { one: "Оставить миры за последний {n} день", few: "Оставить миры за последние {n} дня", many: "Оставить миры за последние {n} дней", other: "Оставить миры за последние {n} дня" },
   "{n} days": { one: "{n} день", few: "{n} дня", many: "{n} дней", other: "{n} дня" },
-  "Any play style": "Любой стиль игры",
   "PvPvE": "PvPvE",
   "Official + community": "Официальные + сообщество",
   "Official servers": "Официальные серверы",
@@ -809,4 +807,5 @@ export const ru: Dictionary = {
   "Wipes": "Вайпы",
   "Wipe alerts for favorites": "Уведомления о вайпе избранных",
   "A Windows notice when one of your favorite Rust servers wipes, so you can be there from the start. Only while GameHub is running (it may be minimized).": "Уведомление Windows, когда один из ваших избранных серверов Rust вайпается, чтобы вы были там с самого начала. Только пока GameHub запущен (можно свернуть).",
+  "Going by the server name. DayZ is PvP unless the name says PvE.": "По названию сервера. DayZ — это PvP, если в названии не указано PvE.",
 };

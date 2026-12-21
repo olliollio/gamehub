@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { BadgeCheck, ClipboardCheck, Copy, Gauge, Info, Map as MapIcon, MapPin, Monitor, Play, Puzzle, RefreshCw, RotateCcw, SearchX, Swords, Star, StarOff, Tag, Trash2, Users, WifiOff } from 'lucide-react';
+import { BadgeCheck, ClipboardCheck, Copy, Gauge, Info, Map as MapIcon, MapPin, Monitor, Play, Puzzle, RefreshCw, RotateCcw, SearchX, Star, StarOff, Tag, Trash2, Users, WifiOff } from 'lucide-react';
 import { DEFAULT_ARK_FILTER, arkCrossplay, arkJoinCommand, isDefaultArkFilter, matchesArkFilter, type ArkFilter, type ArkPlatform, type ArkServerInfo } from '@gamehub/games';
 import type { BrowseList, BrowseServer, ListSource, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
@@ -8,6 +8,7 @@ import { locale, msg, t } from '../lib/i18n';
 import { getPinFilters, setPinFilters } from '../lib/prefs';
 import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { Badge, Button, Card, Chip, CloseButton, Input, Notice, Spinner, StarIcon } from '../components/ui';
+import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { SortArrows } from '../components/SortHeader';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
@@ -48,11 +49,6 @@ const MEDIUM_UP = 'hidden @lg:block';
 const WIDE_ONLY = 'hidden @3xl:block';
 const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, map: 1, mode: 1, day: 1, ping: 1, players: -1 };
 
-const MODES: Array<[ArkFilter['mode'], string]> = [
-  ['any', msg('PvE + PvP')],
-  ['pve', msg('PvE')],
-  ['pvp', msg('PvP')],
-];
 const KINDS: Array<[ArkFilter['kind'], string]> = [
   ['any', msg('Official + community')],
   ['official', msg('Official servers')],
@@ -500,7 +496,7 @@ export function ArkBrowsePage({ settings, onSettings, active = true }: { setting
   const label = (pairs: Array<[string, string]>, v: string) => t(pairs.find(([k]) => k === v)?.[1] ?? v);
   const activeFilters: ActiveFilter[] = [
     filter.map !== 'any' && { key: 'map', label: filter.map, clear: () => set('map')('any') },
-    filter.mode !== 'any' && { key: 'mode', label: label(MODES, filter.mode), clear: () => set('mode')('any') },
+    filter.mode !== 'any' && { key: 'mode', label: pvpChoiceLabel(filter.mode), clear: () => set('mode')('any') },
     filter.kind !== 'any' && { key: 'kind', label: label(KINDS, filter.kind), clear: () => set('kind')('any') },
     filter.mods !== 'any' && { key: 'mods', label: label(MOD_KINDS, filter.mods), clear: () => set('mods')('any') },
     filter.platform !== 'any' && { key: 'platform', label: label(PLATFORMS, filter.platform), clear: () => set('platform')('any') },
@@ -524,7 +520,7 @@ export function ArkBrowsePage({ settings, onSettings, active = true }: { setting
           onChange={set('map')}
           options={[{ value: 'any', label: t('Any map') }, ...mapCounts.map(([m, n]) => ({ value: m, label: m, meta: n.toLocaleString(locale()) }))]}
         />
-        <Dropdown label={t('Mode')} icon={Swords} className="min-w-40 max-w-72" value={filter.mode} onChange={set('mode')} options={opts(MODES)} />
+        <PvpDropdown value={filter.mode} onChange={set('mode')} />
         <Dropdown label={t('Server type')} icon={BadgeCheck} className="min-w-44 max-w-72" value={filter.kind} onChange={set('kind')} options={opts(KINDS)} />
         <Dropdown label={t('Mods')} icon={Puzzle} className="min-w-44 max-w-72" value={filter.mods} onChange={set('mods')} options={opts(MOD_KINDS)} />
         <Dropdown label={t('Platform')} icon={Monitor} className="min-w-40 max-w-72" value={filter.platform} onChange={set('platform')} options={opts(PLATFORMS)} />
@@ -556,8 +552,6 @@ export function ArkBrowsePage({ settings, onSettings, active = true }: { setting
         <Dropdown label={t('Players')} icon={Users} className="min-w-40 max-w-72" value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
-        <Chip label={t('PvE')} title={t(MODE_HELP.pve)} checked={filter.mode === 'pve'} onChange={(on) => set('mode')(on ? 'pve' : 'any')} />
-        <Chip label={t('PvP')} title={t(MODE_HELP.pvp)} checked={filter.mode === 'pvp'} onChange={(on) => set('mode')(on ? 'pvp' : 'any')} />
         <Chip label={t('Official')} title={t('Servers run by the makers of ARK')} checked={filter.kind === 'official'} onChange={(on) => set('kind')(on ? 'official' : 'any')} />
         <Chip label={t('Vanilla')} title={t('Servers without mods')} checked={filter.mods === 'vanilla'} onChange={(on) => set('mods')(on ? 'vanilla' : 'any')} />
         <Chip label={t('Fresh wipe')} title={t('New world (in-game day below 30), or wiped within the last 7 days going by the server name')} checked={freshWipe} onChange={setFreshWipe} />
