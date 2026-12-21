@@ -1,9 +1,11 @@
 import type { PublicServer } from '@gamehub/dayz-core';
+import { GAMES, type GameId } from '@gamehub/games';
 
 /**
- * The page behind a shared server link (`/s/<ip:port>`). Discord, WhatsApp & co. read its Open
- * Graph tags and show a card with the server's name, map and players; a click opens the page,
- * whose button hands the server to GameHub (`gamehub://connect/<ip:port>`).
+ * The page behind a shared server link (`/s/<ip:port>` for DayZ, `/s/<game>/<ip:port>` for the
+ * other games). Discord, WhatsApp & co. read its Open Graph tags and show a card with the server's
+ * name, map and players; a click opens the page, whose button hands the server to GameHub
+ * (`gamehub://connect/<ip:port>`, `gamehub://connect/<game>/<ip:port>`).
  */
 
 const MAP_NAMES: Record<string, string> = {
@@ -23,18 +25,31 @@ const escape = (text: string): string =>
 /** Strict CSP: no scripts at all, inline styles only. */
 export const SHARE_PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
-export function sharePage(address: string, server: PublicServer | null): string {
-  const name = server?.name.trim() || `DayZ server ${address}`;
-  const facts = server
+/** What the page shows of a server of another game (any list row has these). */
+export interface SharedServer {
+  name: string;
+  map?: string | null;
+  players: number;
+  maxPlayers: number;
+}
+
+export function sharePage(address: string, server: PublicServer | SharedServer | null, game: GameId = 'dayz'): string {
+  const gameName = GAMES[game].name;
+  const dayz = game === 'dayz';
+  const name = server?.name.trim() || `${gameName} server ${address}`;
+  const dayzServer = dayz ? (server as PublicServer | null) : null;
+  const facts = dayzServer
     ? [
-        mapName(server.map),
-        `${server.players}/${server.maxPlayers} players`,
-        server.perspective,
-        server.modIds === null ? (server.modded ? 'modded' : null) : server.modIds.length === 0 ? 'vanilla' : `${server.modIds.length} mods`,
+        mapName(dayzServer.map),
+        `${dayzServer.players}/${dayzServer.maxPlayers} players`,
+        dayzServer.perspective,
+        dayzServer.modIds === null ? (dayzServer.modded ? 'modded' : null) : dayzServer.modIds.length === 0 ? 'vanilla' : `${dayzServer.modIds.length} mods`,
       ].filter(Boolean)
-    : [];
-  const description = `${facts.length ? `${facts.join(' · ')}. ` : ''}Join with GameHub: missing mods download by themselves.`;
-  const link = `gamehub://connect/${address}`;
+    : server
+      ? [server.map || null, `${server.players}/${server.maxPlayers} players`].filter(Boolean)
+      : [];
+  const description = `${facts.length ? `${facts.join(' · ')}. ` : ''}${dayz ? 'Join with GameHub: missing mods download by themselves.' : 'Join with GameHub.'}`;
+  const link = dayz ? `gamehub://connect/${address}` : `gamehub://connect/${game}/${address}`;
   const e = escape;
   return `<!doctype html>
 <html lang="en">
@@ -45,7 +60,7 @@ export function sharePage(address: string, server: PublicServer | null): string 
 <meta name="description" content="${e(description)}">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="GameHub · DayZ launcher">
+<meta property="og:site_name" content="GameHub · ${e(dayz ? 'DayZ launcher' : `${gameName} server browser`)}">
 <meta property="og:title" content="${e(name)}">
 <meta property="og:description" content="${e(description)}">
 <meta name="theme-color" content="#b5c45a">
@@ -66,7 +81,7 @@ export function sharePage(address: string, server: PublicServer | null): string 
 </head>
 <body>
 <main>
-  <div class="brand">GameHub · DayZ</div>
+  <div class="brand">GameHub · ${e(gameName)}</div>
   <h1>${e(name)}</h1>
   ${facts.length ? `<p class="facts">${e(facts.join(' · '))}</p>` : ''}
   <div class="address">${e(address)}</div>

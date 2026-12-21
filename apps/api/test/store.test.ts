@@ -278,6 +278,14 @@ describe('share page', () => {
       const unknown = await (await fetch(`http://127.0.0.1:${port}/s/9.9.9.9:2302`)).text();
       expect(unknown).toContain('DayZ server 9.9.9.9:2302');
       expect((await fetch(`http://127.0.0.1:${port}/s/evil`)).status).toBe(404);
+      // Other games name theirs; the app opens the server in that game.
+      const rust = await (await fetch(`http://127.0.0.1:${port}/s/rust/9.9.9.9:28015`)).text();
+      expect(rust).toContain('Rust server 9.9.9.9:28015');
+      expect(rust).toContain('href="gamehub://connect/rust/9.9.9.9:28015"');
+      expect(rust).toContain('GameHub · Rust');
+      expect((await fetch(`http://127.0.0.1:${port}/s/7dtd/9.9.9.9:26900`)).status).toBe(200);
+      expect((await fetch(`http://127.0.0.1:${port}/s/dayz/9.9.9.9:2302`)).status).toBe(404);
+      expect((await fetch(`http://127.0.0.1:${port}/s/minecraft/9.9.9.9:25565`)).status).toBe(404);
     } finally {
       server.close();
     }
