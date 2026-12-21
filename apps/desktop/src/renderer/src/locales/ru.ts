@@ -787,4 +787,5 @@ export const ru: Dictionary = {
   "PlayStation": "PlayStation",
   "Days passed in the game world. Below day 30 the world is new (fresh wipe).": "Сколько дней прошло в игровом мире. До 30-го дня мир новый (свежий вайп).",
   "New world (in-game day below 30), or wiped within the last 7 days going by the server name": "Новый мир (игровой день меньше 30) или вайп за последние 7 дней по названию сервера",
+  "Whitelist (going by the server name)": "Вайтлист (по названию сервера)",
 };

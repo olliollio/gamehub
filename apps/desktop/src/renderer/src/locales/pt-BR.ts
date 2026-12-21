@@ -787,4 +787,5 @@ export const ptBR: Dictionary = {
   "PlayStation": "PlayStation",
   "Days passed in the game world. Below day 30 the world is new (fresh wipe).": "Dias passados no mundo do jogo. Antes do dia 30 o mundo é novo (wipe recente).",
   "New world (in-game day below 30), or wiped within the last 7 days going by the server name": "Mundo novo (dia no jogo abaixo de 30) ou wipe nos últimos 7 dias pelo nome do servidor",
+  "Whitelist (going by the server name)": "Whitelist (pelo nome do servidor)",
 };
