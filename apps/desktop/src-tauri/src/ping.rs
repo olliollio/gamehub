@@ -113,6 +113,13 @@ struct Target {
     query: SocketAddr,
 }
 
+/// Adds `more` to a waiting list, skipping servers already in it: a second game opened while a
+/// sweep runs must not push out the servers the first one is waiting for.
+fn merge(into: &mut Vec<Target>, more: Vec<Target>) {
+    let known: HashSet<String> = into.iter().map(|t| t.address.clone()).collect();
+    into.extend(more.into_iter().filter(|t| !known.contains(&t.address)));
+}
+
 fn target(s: &BrowseServer) -> Option<Target> {
     let host: Ipv4Addr = s.host.parse().ok()?;
     Some(Target { address: s.address.clone(), host, query: SocketAddr::new(IpAddr::V4(host), s.query_port) })
@@ -128,7 +135,26 @@ impl PingSweeper {
     }
 
     pub fn set_paused(&self, paused: bool) {
-        self.lock().paused = paused;
+        let waiting = {
+            let mut st = self.lock();
+            st.paused = paused;
+            if paused || st.running {
+                None
+            } else {
+                Some((std::mem::take(&mut st.queued), std::mem::take(&mut st.icmp_queued)))
+            }
+        };
+        // Lists opened while the game ran get their sweep now.
+        if let Some((queued, icmp)) = waiting {
+            if !queued.is_empty() {
+                self.start_targets(queued);
+                if !icmp.is_empty() {
+                    merge(&mut self.lock().icmp_queued, icmp);
+                }
+            } else if !icmp.is_empty() {
+                self.start_icmp_targets(icmp);
+            }
+        }
     }
 
     fn is_paused(&self) -> bool {
@@ -166,14 +192,13 @@ impl PingSweeper {
     pub fn start(&self, servers: &[BrowseServer]) {
         {
             let mut st = self.lock();
-            if st.paused {
-                return;
-            }
-            if st.running {
-                // Measured by the running sweep right away (see `run`), ahead of its remaining servers.
+            if st.running || st.paused {
+                // Measured by the running sweep right away (see `run`), ahead of its remaining servers;
+                // while the game runs, once it is closed (see `set_paused`).
                 let mut waiting: Vec<&BrowseServer> = servers.iter().filter(|s| !st.pings.contains_key(&s.address)).collect();
                 waiting.sort_by(|a, b| b.players.cmp(&a.players));
-                st.queued = waiting.into_iter().filter_map(target).collect();
+                let waiting: Vec<Target> = waiting.into_iter().filter_map(target).collect();
+                merge(&mut st.queued, waiting);
                 return;
             }
             let missing = servers.iter().any(|s| !st.pings.contains_key(&s.address));
@@ -194,13 +219,10 @@ impl PingSweeper {
         let targets: Vec<Target> = sorted.into_iter().filter_map(target).collect();
         {
             let mut st = self.lock();
-            if st.paused {
-                return;
-            }
             let missing = targets.iter().any(|t| !st.pings.contains_key(&t.address));
-            if st.running {
+            if st.running || st.paused {
                 if missing {
-                    st.icmp_queued = targets;
+                    merge(&mut st.icmp_queued, targets);
                 }
                 return;
             }
@@ -215,7 +237,7 @@ impl PingSweeper {
         {
             let mut st = self.lock();
             if st.running {
-                st.icmp_queued = targets;
+                merge(&mut st.icmp_queued, targets);
                 return;
             }
             st.running = true;
@@ -630,6 +652,18 @@ pub fn parse_ping_output(out: &[u8]) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn t(a: &str) -> Target {
+        Target { address: a.to_string(), host: Ipv4Addr::new(1, 2, 3, 4), query: "1.2.3.4:1".parse().unwrap() }
+    }
+
+    /// A second game's list joins the waiting one instead of replacing it.
+    #[test]
+    fn waiting_lists_add_up() {
+        let mut waiting = vec![t("a"), t("b")];
+        merge(&mut waiting, vec![t("b"), t("c")]);
+        assert_eq!(waiting.iter().map(|x| x.address.as_str()).collect::<Vec<_>>(), ["a", "b", "c"]);
+    }
 
     /// Answers arrive through the callback while the sweep runs, and silent targets end as None.
     #[tokio::test]
