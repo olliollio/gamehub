@@ -79,6 +79,10 @@ pub struct Settings {
     pub scum_extra_args: String,
     pub pz_extra_args: String,
     pub asa_extra_args: String,
+    /// A Windows notice when a Rust favourite has wiped (while GameHub runs). On by default.
+    pub rust_wipe_alerts: bool,
+    /// Last wipe seen per Rust favourite (`host:port` → Unix ms), so each wipe is told once.
+    pub rust_wipes_seen: BTreeMap<String, f64>,
 }
 
 impl Default for Settings {
@@ -111,6 +115,8 @@ impl Default for Settings {
             scum_extra_args: String::new(),
             pz_extra_args: String::new(),
             asa_extra_args: String::new(),
+            rust_wipe_alerts: true,
+            rust_wipes_seen: BTreeMap::new(),
         }
     }
 }
@@ -135,6 +141,7 @@ pub struct SettingsPatch {
     pub scum_extra_args: Option<String>,
     pub pz_extra_args: Option<String>,
     pub asa_extra_args: Option<String>,
+    pub rust_wipe_alerts: Option<bool>,
 }
 
 /// Tells "field missing" (no change) apart from "field is null" (clear it).
@@ -182,6 +189,9 @@ impl Settings {
         self.asa_favorites = self.asa_favorites.into_iter().map(SavedServer::clamp).collect();
         self.asa_recent.retain(SavedServer::is_valid);
         self.asa_recent.truncate(50);
+        // Only favourites are watched: drop the rest (a server taken off the favourites).
+        let watched: std::collections::HashSet<String> = self.rust_favorites.iter().map(SavedServer::key).collect();
+        self.rust_wipes_seen.retain(|k, t| watched.contains(k) && t.is_finite());
         self.notes.retain(|k, _| k.len() <= 300);
         for text in self.notes.values_mut() {
             *text = text.chars().take(500).collect();
@@ -204,6 +214,16 @@ impl SettingsStore {
 
     pub fn get(&self) -> Settings {
         self.data.clone()
+    }
+
+    /// The last wipes seen of the Rust favourites (wipe alerts); saved only when something changed.
+    pub fn set_rust_wipes_seen(&mut self, seen: BTreeMap<String, f64>) {
+        if seen == self.data.rust_wipes_seen {
+            return;
+        }
+        self.data.rust_wipes_seen = seen;
+        self.data = std::mem::take(&mut self.data).sanitise();
+        self.save();
     }
 
     pub fn update(&mut self, patch: SettingsPatch) -> Settings {
@@ -249,6 +269,9 @@ impl SettingsStore {
         }
         if let Some(v) = patch.asa_extra_args {
             d.asa_extra_args = v;
+        }
+        if let Some(v) = patch.rust_wipe_alerts {
+            d.rust_wipe_alerts = v;
         }
         self.data = std::mem::take(&mut self.data).sanitise();
         self.save();

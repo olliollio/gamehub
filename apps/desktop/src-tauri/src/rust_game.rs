@@ -38,6 +38,12 @@ pub struct RustInfo {
     /// The map, from the server's A2S rules: only in live details, not in the list.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub world: Option<RustWorld>,
+    /// The server's own description (A2S rules `description_00` …): only in live details.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The server's website (A2S rules `url`): only in live details.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub website: Option<String>,
 }
 
 /// The map a Rust server runs, as its A2S rules tell (`world.seed`, `world.size`, `world.levelurl`,
@@ -82,6 +88,73 @@ pub fn world_from_rules(rules: &[(Vec<u8>, Vec<u8>)], map_name: &str) -> Option<
     }
     let procedural = map_name.trim().eq_ignore_ascii_case("procedural map");
     Some(RustWorld { seed, size, custom: level_url.is_some() || !procedural, image_url })
+}
+
+/// The server's description and website from its A2S rules. Rust cuts the description into
+/// `description_00`, `description_01` … (pieces can split a character, so the bytes are joined
+/// first); most servers write line breaks as a literal `\n`, some send real ones. Probe on 20 busy
+/// servers, Dec 2026: all had a description, all an `url` (often the Discord or the shop).
+pub fn about_from_rules(rules: &[(Vec<u8>, Vec<u8>)]) -> (Option<String>, Option<String>) {
+    let mut pieces: Vec<(u32, &[u8])> = rules
+        .iter()
+        .filter_map(|(k, v)| {
+            let n = std::str::from_utf8(k).ok()?.strip_prefix("description_")?;
+            Some((n.parse::<u32>().ok()?, v.as_slice()))
+        })
+        .collect();
+    pieces.sort_by_key(|(n, _)| *n);
+    let raw = String::from_utf8_lossy(&pieces.iter().flat_map(|(_, v)| v.iter().copied()).collect::<Vec<u8>>()).into_owned();
+    let description = Some(clean_description(&raw)).filter(|d| !d.is_empty()).map(|d| d.chars().take(4000).collect::<String>());
+    let website = rules
+        .iter()
+        .find(|(k, _)| k.as_slice() == b"url")
+        .and_then(|(_, v)| web_url(&String::from_utf8_lossy(v)));
+    (description, website)
+}
+
+/// An http(s) link the server names as its website (shown as text to copy, never opened or loaded).
+fn web_url(raw: &str) -> Option<String> {
+    let t = raw.trim();
+    if t.is_empty() || t.len() > 300 || t.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return None;
+    }
+    let with_scheme = if t.contains("://") { t.to_string() } else { format!("https://{t}") };
+    let url = reqwest::Url::parse(&with_scheme).ok()?;
+    (matches!(url.scheme(), "https" | "http") && url.host_str().is_some_and(|h| h.contains('.')) && url.username().is_empty() && url.password().is_none()).then(|| url.to_string())
+}
+
+/// Literal `\n` / `\t` as line breaks and spaces, HTML entities decoded, Unity rich-text tags
+/// (`<color=#f00>`, `<b>`, `<size=20>`) taken out, at most one empty line in a row.
+fn clean_description(raw: &str) -> String {
+    let text = raw.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\t", " ").replace('\r', "");
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text.as_str();
+    while let Some(start) = rest.find('<') {
+        out.push_str(&rest[..start]);
+        let after = &rest[start..];
+        let end = after.find('>').filter(|e| *e <= 40);
+        let tag = end.map(|e| after[1..e].trim_start_matches('/').to_ascii_lowercase());
+        match (end, tag) {
+            (Some(e), Some(tag)) if ["color", "b", "i", "u", "size", "br", "line", "material", "quad", "mark", "s", "sup", "sub"].iter().any(|t| tag == *t || tag.starts_with(&format!("{t}="))) => {
+                if tag == "br" || tag == "line" {
+                    out.push('\n');
+                }
+                rest = &after[e + 1..];
+            }
+            _ => {
+                out.push('<');
+                rest = &after[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    let decoded = out.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'").replace("&nbsp;", " ").replace("&amp;", "&");
+    let lines: Vec<&str> = decoded.lines().map(str::trim_end).collect();
+    let mut joined = lines.join("\n");
+    while joined.contains("\n\n\n") {
+        joined = joined.replace("\n\n\n", "\n\n");
+    }
+    joined.trim().to_string()
 }
 
 /// Tags read live from the server: the info above plus the real player numbers (A2S counts
@@ -240,6 +313,8 @@ fn info_from_value(v: &Value) -> Option<RustInfo> {
         region: o.get("region").and_then(Value::as_str).filter(|r| r.len() == 2 && r.bytes().all(|b| b.is_ascii_uppercase())).map(String::from),
         queue: num("queue").filter(|n| (0.0..=10_000.0).contains(n)).map_or(0, |n| n as u32),
         world: None,
+        description: None,
+        website: None,
     })
 }
 
@@ -427,6 +502,24 @@ mod tests {
         let odd = rules(&[("world.seed", "1337"), ("world.size", "450"), ("map_image_url", "http://x.example/a.jpg")]);
         assert_eq!(world_from_rules(&odd, "Moose Maps"), Some(RustWorld { seed: Some(1337), size: None, custom: true, image_url: None }));
         assert_eq!(world_from_rules(&rules(&[("fps", "60")]), "Procedural Map"), None);
+    }
+
+    #[test]
+    fn reads_description_and_website() {
+        // A Cyrillic letter split across two pieces, literal "\\n", an entity and a colour tag.
+        let text = "Вайп\\n\\nMaps &amp; <color=#ff0000>BP</color> wipes".as_bytes();
+        let (a, b) = text.split_at(3);
+        let r: Vec<(Vec<u8>, Vec<u8>)> = vec![
+            (b"description_01".to_vec(), b.to_vec()),
+            (b"description_00".to_vec(), a.to_vec()),
+            (b"url".to_vec(), b"discord.gg/atlasrust".to_vec()),
+        ];
+        let (description, website) = about_from_rules(&r);
+        assert_eq!(description.as_deref(), Some("Вайп\n\nMaps & BP wipes"));
+        assert_eq!(website.as_deref(), Some("https://discord.gg/atlasrust"));
+        let real_breaks = rules(&[("description_00", "Line one\r\n\n\n\nLine two <3"), ("url", "javascript:alert(1)")]);
+        assert_eq!(about_from_rules(&real_breaks), (Some("Line one\n\nLine two <3".to_string()), None));
+        assert_eq!(about_from_rules(&rules(&[("fps", "60"), ("url", "")])), (None, None));
     }
 
     #[test]

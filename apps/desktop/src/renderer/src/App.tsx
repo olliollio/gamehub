@@ -8,6 +8,7 @@ import { Spinner } from './components/ui';
 import { DownloadDock } from './components/DownloadManager';
 import { DzsaImport } from './components/DzsaImport';
 import { DamagedMods } from './components/DamagedMods';
+import { WipeAlerts } from './components/WipeAlerts';
 import { WhatsNew } from './components/WhatsNew';
 import { SetupHint } from './components/SetupCheck';
 import { UpdateHint, UpdatePrompt } from './components/AppUpdate';
@@ -241,6 +242,7 @@ export function App() {
       {/* After DzsaImport so it lies on top: the look is asked first, the DZSA import right after. */}
       <ThemeWelcome />
       <DamagedMods />
+      <WipeAlerts />
       <WhatsNew />
       <UpdatePrompt />
       <ContextMenuHost />

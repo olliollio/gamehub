@@ -41,4 +41,5 @@ export const en: Dictionary = {
   "{n} worlds": { one: "{n} world", other: "{n} worlds" },
   "Keep worlds used in the last {n} days": { one: "Keep worlds used in the last day", other: "Keep worlds used in the last {n} days" },
   "{n} days": { one: "{n} day", other: "{n} days" },
+  "{n} Rust servers wiped": { one: "{n} Rust server wiped", other: "{n} Rust servers wiped" },
 };

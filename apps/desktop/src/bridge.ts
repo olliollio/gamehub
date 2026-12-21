@@ -6,7 +6,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { DAMAGED_MODS_EVENT, OPEN_REQUEST_EVENT, UPDATE_STATUS_EVENT, type GameHubApi } from './shared/ipc';
+import { DAMAGED_MODS_EVENT, OPEN_REQUEST_EVENT, RUST_WIPED_EVENT, UPDATE_STATUS_EVENT, type GameHubApi, type RustWiped } from './shared/ipc';
 
 const api: GameHubApi = {
   listGames: () => invoke('list_games'),
@@ -31,6 +31,7 @@ const api: GameHubApi = {
   openWorkshopPage: (workshopId) => invoke('open_workshop_page', { workshopId }),
   getModPreviews: (workshopIds) => invoke('get_mod_previews', { workshopIds }),
   openDiscordInvite: (code) => invoke('open_discord_invite', { code }),
+  showNotification: (title, body) => invoke('show_notification', { title, body }),
   openDlcStorePage: (dlc) => invoke('open_dlc_store_page', { dlc }),
   openIpDataCredit: (source) => invoke('open_ip_data_credit', { source }),
   getRustMap: (size, seed) => invoke('get_rust_map', { size, seed }),
@@ -90,3 +91,5 @@ void listen('open-request', () => window.dispatchEvent(new Event(OPEN_REQUEST_EV
 void listen('damaged-mods', () => window.dispatchEvent(new Event(DAMAGED_MODS_EVENT))).catch(() => undefined);
 // The update status changed: the update card and the sidebar note read it at once.
 void listen('update-status', () => window.dispatchEvent(new Event(UPDATE_STATUS_EVENT))).catch(() => undefined);
+// Rust favourites just wiped: the interface words the Windows notice in the player's language.
+void listen<RustWiped[]>('rust-wiped', (e) => window.dispatchEvent(new CustomEvent(RUST_WIPED_EVENT, { detail: e.payload }))).catch(() => undefined);

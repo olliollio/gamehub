@@ -1,7 +1,19 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
 import { CalendarClock, Copy, Gauge, Hammer, Info, MapPin, Pickaxe, Play, RefreshCw, RotateCcw, SearchX, Star, StarOff, Trash2, Users, UsersRound, WifiOff } from 'lucide-react';
-import { DEFAULT_RUST_FILTER, isDefaultRustFilter, matchesRustFilter, type RateFilter, type RustFilter, type RustMode, type TeamFilter } from '@gamehub/games';
+import {
+  DEFAULT_RUST_FILTER,
+  FORCE_WIPE_NOW_MS,
+  blueprintWipeInName,
+  estimateNextWipe,
+  isDefaultRustFilter,
+  matchesRustFilter,
+  nextForceWipe,
+  type RateFilter,
+  type RustFilter,
+  type RustMode,
+  type TeamFilter,
+} from '@gamehub/games';
 import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
@@ -17,7 +29,8 @@ import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
 import { FriendsMark, FriendsNote } from './BrowsePage';
 import { showContextMenu } from '../components/ContextMenu';
-import { CopyAddress, NoteField, TOOL_BUTTON } from '../components/ServerPanel';
+import { CopyAddress, DiscordButton, NoteField, ServerDescription, TOOL_BUTTON } from '../components/ServerPanel';
+import { discordInviteIn } from '../lib/links';
 import { OfflinePanel } from '../components/OfflinePanel';
 import { RustMapPicture } from '../components/RustMap';
 
@@ -56,12 +69,18 @@ const MODES: Array<[RustMode | 'any', string]> = [
   ['creative', msg('Creative')],
   ['premium', msg('Premium')],
 ];
+/** Last wipe (days ago) and, with "n", the next wipe (estimated, within days): one dropdown. */
 const WIPED: Array<[string, string]> = [
   ['0', msg('Any wipe')],
   ['1', msg('Wiped ≤ 1 day')],
   ['3', msg('Wiped ≤ 3 days')],
   ['7', msg('Wiped ≤ 7 days')],
+  ['n1', msg('Wipes within 24 h')],
+  ['n3', msg('Wipes within 3 days')],
 ];
+const wipeValue = (f: RustFilter) => (f.wipesWithinDays ? `n${f.wipesWithinDays}` : String(f.wipedWithinDays));
+const NEXT_WIPE_HELP = msg('Estimated from the last wipe and the wipe cycle the server states. Every server wipes at the latest with the monthly force wipe.');
+const FORCE_WIPE_HELP = msg('Force wipe: once a month the Rust update wipes the maps of all servers, on the first Thursday at 19:00 London time.');
 const CYCLES: Array<[RustFilter['wipeCycle'], string]> = [
   ['any', msg('Any cycle')],
   ['weekly', msg('Weekly')],
@@ -514,7 +533,11 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
   const label = (pairs: Array<[string, string]>, v: string) => t(pairs.find(([k]) => k === v)?.[1] ?? v);
   const activeFilters: ActiveFilter[] = [
     filter.mode !== 'any' && { key: 'mode', label: modeName(filter.mode), clear: () => set('mode')('any') },
-    filter.wipedWithinDays !== 0 && { key: 'wiped', label: label(WIPED, String(filter.wipedWithinDays)), clear: () => set('wipedWithinDays')(0) },
+    (filter.wipedWithinDays !== 0 || filter.wipesWithinDays !== 0) && {
+      key: 'wiped',
+      label: label(WIPED, wipeValue(filter)),
+      clear: () => setFilter((f) => ({ ...f, wipedWithinDays: 0, wipesWithinDays: 0 })),
+    },
     filter.wipeCycle !== 'any' && { key: 'cycle', label: cycleName(filter.wipeCycle), clear: () => set('wipeCycle')('any') },
     filter.team !== 'any' && { key: 'team', label: label(TEAMS, filter.team), clear: () => set('team')('any') },
     filter.rate !== 'any' && { key: 'rate', label: t('Gather rate {rate}', { rate: label(RATES, filter.rate) }), clear: () => set('rate')('any') },
@@ -529,7 +552,16 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
     <div className="flex flex-col gap-filter-gap">
       <div className={`flex flex-wrap items-center gap-2 ${pinFilters ? '' : 'pr-9'}`}>
         <Dropdown label={t('Mode')} icon={Hammer} className="min-w-40 max-w-72" value={filter.mode} onChange={set('mode')} options={opts(MODES)} />
-        <Dropdown label={t('Wipe')} icon={CalendarClock} className="min-w-44 max-w-72" value={String(filter.wipedWithinDays)} onChange={(v) => set('wipedWithinDays')(Number(v))} options={opts(WIPED)} />
+        <Dropdown
+          label={t('Wipe')}
+          icon={CalendarClock}
+          className="min-w-44 max-w-72"
+          value={wipeValue(filter)}
+          onChange={(v) =>
+            setFilter((f) => (v.startsWith('n') ? { ...f, wipedWithinDays: 0, wipesWithinDays: Number(v.slice(1)) } : { ...f, wipedWithinDays: Number(v), wipesWithinDays: 0 }))
+          }
+          options={opts(WIPED)}
+        />
         <Dropdown label={t('Wipe cycle')} icon={CalendarClock} className="min-w-40 max-w-72" value={filter.wipeCycle} onChange={set('wipeCycle')} options={opts(CYCLES)} />
         <Dropdown label={t('Team size')} icon={UsersRound} className="min-w-44 max-w-72" value={filter.team} onChange={set('team')} options={opts(TEAMS)} />
         <Dropdown label={t('Gather rate')} icon={Pickaxe} className="min-w-44 max-w-72" value={filter.rate} onChange={set('rate')} options={opts(RATES)} />
@@ -605,6 +637,7 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
           <ListTabs tabs={tabs} value={scope} onChange={setScope} label={t('Which servers')} />
           {list && (
             <span className="ml-auto shrink-[100] pb-2 text-right">
+              <ForceWipe />
               {t('{n} servers', { n: filtered.length })}
               <span className="max-2xl:hidden"> · {t('{n} players online', { n: totalPlayers })}</span>
               {loadedAt && (
@@ -1018,12 +1051,17 @@ function RustPanel({
     void join();
   }, [autoJoin]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const blueprints = blueprintWipeInName(server.name);
+  const fromText = discordInviteIn(r?.website, r?.description);
+  const discord = server.discord ?? (fromText ? { code: fromText, name: null } : null);
   const facts: Array<[string, ReactNode, string?]> = [
     [
       t('Last wipe'),
       r?.lastWipe ? `${new Date(r.lastWipe).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' })} (${t('{age} ago', { age: wipeAge(r.lastWipe) ?? '' })})` : t('unknown'),
     ],
+    [t('Next wipe'), nextWipeText(r), t(NEXT_WIPE_HELP)],
     [t('Wipe cycle'), r?.wipeCycle ? cycleName(r.wipeCycle) : t('unknown')],
+    ...(blueprints === null ? [] : ([[t('Blueprints'), blueprints ? t('Wiped too (says the server name)') : t('Kept (says the server name)'), t('Whether the last wipe also took the blueprints you learned. Only the server name says this.')]] as Array<[string, ReactNode, string]>)),
     [t('Team size'), teamName(r?.teamLimit) ?? t('unknown')],
     [t('Gather rate'), r?.gatherRate ? `${r.gatherRate}x` : t('unknown'), t(GATHER_RATE_HELP)],
     [t('Map'), server.map || t('unknown')],
@@ -1094,10 +1132,13 @@ function RustPanel({
               <dt className="text-muted" title={help}>
                 {name}
               </dt>
-              <dd className="truncate font-mono text-[13px]">{value}</dd>
+              <dd className="truncate font-mono text-[13px]" title={typeof value === 'string' ? value : undefined}>
+                {value}
+              </dd>
             </div>
           ))}
         </dl>
+        <ServerDescription text={r?.description} website={r?.website} />
         <div className="border-t border-line px-5 py-4">
           <NoteField note={note} onSave={onSaveNote} collapsible />
         </div>
@@ -1106,10 +1147,14 @@ function RustPanel({
         <p className="text-xs text-muted">{t('Rust downloads what the server needs by itself. GameHub hands the address to Steam, which starts Rust and connects.')}</p>
         {unreachable && !updating && <Notice tone="warn">{t(unreachable)} {t('These details may be out of date, and joining may fail. Refresh to try again.')}</Notice>}
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
-        <Button variant="primary" className="w-full whitespace-nowrap" disabled={joining} onClick={() => void join()}>
-          {joining ? <Spinner /> : <Play className="size-4" aria-hidden />}
-          {t('Join server')}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="primary" className="flex-1 whitespace-nowrap" disabled={joining} onClick={() => void join()}>
+            {joining ? <Spinner /> : <Play className="size-4" aria-hidden />}
+            {t('Join server')}
+          </Button>
+          {/* The server's Discord, right of Join, as for DayZ: from its website field or its description. */}
+          {discord && <DiscordButton code={discord.code} name={discord.name} />}
+        </div>
       </footer>
     </Card>
   );
@@ -1127,6 +1172,44 @@ function SortHeader({ label, title, k, sort, onSort, align, hideArrows }: { labe
       {label}
       {!hideArrows && <SortArrows active={active} desc={sort.dir === -1} />}
     </button>
+  );
+}
+
+/** "3 d", "5 h", "40 min" until a moment. */
+function untilText(at: number, now = Date.now()): string {
+  const minutes = Math.max(1, Math.round((at - now) / 60_000));
+  if (minutes < 60) return t('{n} min', { n: minutes });
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return t('{n} h', { n: hours });
+  return t('{n} d', { n: Math.round(hours / 24) });
+}
+
+const wipeDate = (at: number) => new Date(at).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+/** The next wipe of a server, worked out from its tags (see rust-wipe.ts in packages/games). */
+function nextWipeText(r: Pick<NonNullable<ServerDetails['rust']>, 'lastWipe' | 'wipeCycle'> | null | undefined): string {
+  const next = estimateNextWipe(r);
+  if (next.kind === 'estimate') return t('about {date} · in {time}', { date: wipeDate(next.at), time: untilText(next.at) });
+  if (next.kind === 'force') return t('{date} · force wipe · in {time}', { date: wipeDate(next.at), time: untilText(next.at) });
+  return t('by {date} (force wipe)', { date: wipeDate(next.at) });
+}
+
+/** "Force wipe in 17 d" above the list; amber on the last day, "now" for two hours after it started. */
+function ForceWipe() {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const at = nextForceWipe(now);
+  const running = at <= now && now - at < FORCE_WIPE_NOW_MS;
+  const soon = running || at - now < 86_400_000;
+  return (
+    <span className={`max-xl:hidden ${soon ? 'text-warn' : ''}`} title={`${t(FORCE_WIPE_HELP)}\n${new Date(at).toLocaleString(locale(), { dateStyle: 'full', timeStyle: 'short' })}`}>
+      <CalendarClock className="mr-1 inline size-3 align-[-1px]" aria-hidden />
+      {running ? t('Force wipe now') : t('Force wipe in {time}', { time: untilText(at, now) })}
+      {' · '}
+    </span>
   );
 }
 

@@ -28,6 +28,7 @@ mod sevendays;
 mod sevendays_worlds;
 mod server_list;
 mod settings;
+mod wipe_alerts;
 mod setup;
 mod steam;
 mod steam_ugc;
@@ -86,7 +87,7 @@ struct ScanCache {
     scan: Arc<InstalledModScan>,
 }
 
-struct AppState {
+pub(crate) struct AppState {
     settings: Mutex<SettingsStore>,
     list: tokio::sync::Mutex<ListClient>,
     last_browse: Mutex<Option<BrowseList>>,
@@ -142,7 +143,7 @@ struct DamagedMod {
 
 static APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
 
-fn now_ms() -> u64 {
+pub(crate) fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
@@ -683,6 +684,17 @@ fn open_discord_invite(app: tauri::AppHandle, code: String) {
     }
 }
 
+/// A Windows notice (wipe alerts): text from the interface, which words it in the player's language.
+#[tauri::command]
+fn show_notification(app: tauri::AppHandle, title: String, body: String) {
+    use tauri_plugin_notification::NotificationExt;
+    let title: String = title.chars().take(120).collect();
+    let body: String = body.chars().take(400).collect();
+    if let Err(e) = app.notification().builder().title(title).body(body).show() {
+        log::warn!("[Notice] {e}");
+    }
+}
+
 /// Preview of a procedural Rust map (size + seed) from RustMaps.com, through the GameHub service,
 /// which holds the RustMaps key. Asks the public service too when the one in use has no previews
 /// (the local development API without a key). None when no service answered.
@@ -1070,7 +1082,7 @@ async fn query_rust_server(state: &AppState, address: &str, query_port: Option<u
             .ok_or("The server did not answer. It may be offline, or its query port is blocked.")?,
     };
     let key = format!("{host}:{port}");
-    // The map (seed, size, picture) is in the A2S rules: read beside the ping, never fatal.
+    // The map (seed, size, picture), description and website are in the A2S rules: read beside the ping, never fatal.
     let rules = async {
         let addr = a2s::resolve(&host, answer.query_port).await.ok()?;
         a2s::request(addr, a2s::A2S_RULES, Duration::from_secs(2)).await.ok().and_then(|raw| a2s::parse_rules(&raw).ok())
@@ -1078,7 +1090,10 @@ async fn query_rust_server(state: &AppState, address: &str, query_port: Option<u
     let (measured, rules) = tokio::join!(state.pings.ping_one(&key, &host, answer.query_port), rules);
     let info = answer.info;
     let mut tags = answer.tags;
-    tags.info.world = rules.and_then(|r| rust_game::world_from_rules(&r, &info.map));
+    if let Some(r) = &rules {
+        tags.info.world = rust_game::world_from_rules(r, &info.map);
+        (tags.info.description, tags.info.website) = rust_game::about_from_rules(r);
+    }
     Ok(ServerDetails {
         host,
         port,
@@ -2609,6 +2624,7 @@ pub fn run() {
         )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         // Size, position and "maximised" come back as they were last time.
         .plugin(tauri_plugin_window_state::Builder::default().build())
@@ -2677,6 +2693,7 @@ pub fn run() {
             }
             watch_game(app.handle().clone());
             send_mod_reports(app.handle().clone());
+            wipe_alerts::start(app.handle().clone());
             updates::start(
                 app.handle().clone(),
                 |app| app.state::<AppState>().playing.load(Ordering::SeqCst),
@@ -2721,6 +2738,7 @@ pub fn run() {
             open_workshop_page,
             get_mod_previews,
             open_discord_invite,
+            show_notification,
             open_ip_data_credit,
             open_dlc_store_page,
             take_open_request,

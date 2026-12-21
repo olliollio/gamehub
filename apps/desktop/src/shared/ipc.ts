@@ -84,10 +84,12 @@ export interface Settings {
   scumExtraArgs: string;
   pzExtraArgs: string;
   asaExtraArgs: string;
+  /** A Windows notice when a Rust favourite has wiped (while GameHub runs). On by default. */
+  rustWipeAlerts: boolean;
 }
 
 export type SettingsPatch = Partial<
-  Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'discordStatus' | 'discordShowServer' | 'rustExtraArgs' | 'sevenDaysExtraArgs' | 'scumExtraArgs' | 'pzExtraArgs' | 'asaExtraArgs'>
+  Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'discordStatus' | 'discordShowServer' | 'rustExtraArgs' | 'sevenDaysExtraArgs' | 'scumExtraArgs' | 'pzExtraArgs' | 'asaExtraArgs' | 'rustWipeAlerts'>
 >;
 
 /** A Steam friend playing DayZ right now. */
@@ -436,6 +438,8 @@ export interface GameHubApi {
   getModPreviews(workshopIds: string[]): Promise<Record<string, string>>;
   /** Opens a server's Discord invite (https://discord.gg/<code>) in the browser or Discord app. */
   openDiscordInvite(code: string): Promise<void>;
+  /** A Windows notice (wipe alerts), worded by the interface. */
+  showNotification(title: string, body: string): Promise<void>;
   /** Opens the Steam store page of a DayZ DLC (`frostline`, `badlands`). */
   openDlcStorePage(dlc: string): Promise<void>;
   /** Opens the website of the IP data behind server regions (IPinfo for LauncherDB lists, else DB-IP). */
@@ -519,6 +523,14 @@ export const OPEN_REQUEST_EVENT = 'gamehub:open-request';
 export const DAMAGED_MODS_EVENT = 'gamehub:damaged-mods';
 /** Window event: the update status changed (checking, downloading, ready…); read getUpdateStatus(). */
 export const UPDATE_STATUS_EVENT = 'gamehub:update-status';
+/** Window event (CustomEvent, detail: RustWiped[]): Rust favourites just wiped (wipe alerts). */
+export const RUST_WIPED_EVENT = 'gamehub:rust-wiped';
+
+/** A Rust favourite that just wiped. */
+export interface RustWiped {
+  address: string;
+  name: string;
+}
 
 export const API_METHODS = [
   'listGames',
@@ -560,6 +572,7 @@ export const API_METHODS = [
   'openWorkshopPage',
   'getModPreviews',
   'openDiscordInvite',
+  'showNotification',
   'openDlcStorePage',
   'openIpDataCredit',
   'getRustMap',

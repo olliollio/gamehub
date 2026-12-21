@@ -1,9 +1,12 @@
 import type { RustMode, RustServerInfo, WipeCycle } from './rust.js';
+import { estimateNextWipe } from './rust-wipe.js';
 
 /** Browse filters for Rust servers, all read from the Steam tags (see rust.ts). */
 export interface RustFilter {
   /** Wiped within the last N days; 0 = any. */
   wipedWithinDays: number;
+  /** Next wipe (estimated, see rust-wipe.ts) within N days; 0 = any. */
+  wipesWithinDays: number;
   wipeCycle: WipeCycle | 'any';
   team: TeamFilter;
   rate: RateFilter;
@@ -14,7 +17,7 @@ export interface RustFilter {
 export type TeamFilter = 'any' | 'solo' | 'duo' | 'trio' | 'quad' | 'nolimit';
 export type RateFilter = 'any' | '1x' | '2x' | '3x' | '5x' | '10x';
 
-export const DEFAULT_RUST_FILTER: RustFilter = { wipedWithinDays: 0, wipeCycle: 'any', team: 'any', rate: 'any', mode: 'any', region: 'any' };
+export const DEFAULT_RUST_FILTER: RustFilter = { wipedWithinDays: 0, wipesWithinDays: 0, wipeCycle: 'any', team: 'any', rate: 'any', mode: 'any', region: 'any' };
 
 const TEAM_SIZE: Record<Exclude<TeamFilter, 'any'>, number> = { solo: 1, duo: 2, trio: 3, quad: 4, nolimit: 0 };
 
@@ -40,6 +43,7 @@ export function matchesRustFilter(info: RustServerInfo | undefined | null, f: Ru
   if (isDefaultRustFilter(f)) return true;
   if (!info) return false;
   if (f.wipedWithinDays > 0 && (info.lastWipe === null || now - info.lastWipe > f.wipedWithinDays * 86_400_000)) return false;
+  if (f.wipesWithinDays > 0 && estimateNextWipe(info, now).at - now > f.wipesWithinDays * 86_400_000) return false;
   if (f.wipeCycle !== 'any' && info.wipeCycle !== f.wipeCycle) return false;
   if (f.team !== 'any' && info.teamLimit !== TEAM_SIZE[f.team]) return false;
   if (f.rate !== 'any' && rateBucket(info.gatherRate) !== f.rate) return false;
