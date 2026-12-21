@@ -167,7 +167,7 @@ export const cs: Dictionary = {
   "Search or filter…": "Hledat nebo filtrovat…",
   "Search servers": "Hledat servery",
   "Remove all filters": "Odebrat všechny filtry",
-  "Clear all": "Vymazat vše",
+  "Clear all": "Resetovat vše",
   "Ctrl+K focuses the search": "Ctrl+K přejde do vyhledávání",
   "Unpin filters: show them only when the search is open": "Odepnout filtry: zobrazovat je jen při otevřeném vyhledávání",
   "Pin filters: always show them under the search": "Připnout filtry: vždy je zobrazovat pod vyhledáváním",

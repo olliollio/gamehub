@@ -782,8 +782,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
             ['vanilla', msg('Vanilla')],
           ])}
         />
-        <Dropdown label={t('Ping')} className="min-w-40 max-w-72" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
-        <Dropdown label={t('Players')} className="min-w-40 max-w-72" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
+        <ModPicker value={requiredMods} onChange={setRequiredMods} mods={modChoices} />
         <Dropdown
           label={t('Region')}
           className="min-w-40 max-w-72"
@@ -800,15 +799,16 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
             </button>
           }
         />
-        <ModPicker value={requiredMods} onChange={setRequiredMods} mods={modChoices} />
+        <Dropdown label={t('Ping')} className="min-w-40 max-w-72" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
+        <Dropdown label={t('Players')} className="min-w-40 max-w-72" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
       </div>
       {/* Quick filters: one click each. Favourites / played are the tabs above the list, 1PP is in the Perspective dropdown. */}
       <div className="flex min-h-9 flex-wrap items-center gap-2">
         <Chip label={t('Ready to play')} title={t('All required mods installed: join without downloading anything')} checked={haveMods} onChange={setHaveMods} />
+        <Chip label={t('Roleplay')} title={t('Roleplay servers, going by the server name (RP, Roleplay, Semi-RP …)')} checked={roleplay} onChange={setRoleplay} />
+        <Chip label={t('Fresh wipe')} title={t('Wiped within the last 7 days, going by the server name')} checked={freshWipe} onChange={setFreshWipe} />
         <Chip label={t('Not full')} title={t('Hide servers with no free slot')} checked={hideFull} onChange={setHideFull} />
         <Chip label={t('No password')} title={t('Hide servers that need a password')} checked={hidePassword} onChange={setHidePassword} />
-        <Chip label={t('Fresh wipe')} title={t('Wiped within the last 7 days, going by the server name')} checked={freshWipe} onChange={setFreshWipe} />
-        <Chip label={t('Roleplay')} title={t('Roleplay servers, going by the server name (RP, Roleplay, Semi-RP …)')} checked={roleplay} onChange={setRoleplay} />
         <Chip
           label={t('Show suspicious')}
           title={t('Also list servers that look fake: bots instead of players, copied names, test servers. Hover their warning sign to see why.')}
