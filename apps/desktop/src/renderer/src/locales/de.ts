@@ -788,4 +788,5 @@ export const de: Dictionary = {
   "Days passed in the game world. Below day 30 the world is new (fresh wipe).": "Vergangene Tage in der Spielwelt. Unter Tag 30 ist die Welt neu (frisch gewiped).",
   "New world (in-game day below 30), or wiped within the last 7 days going by the server name": "Neue Welt (Ingame-Tag unter 30) oder laut Servername in den letzten 7 Tagen gewiped",
   "Whitelist (going by the server name)": "Whitelist (laut Servername)",
+  "Whitelist and password": "Whitelist und Passwort",
 };

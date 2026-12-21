@@ -788,4 +788,5 @@ export const uk: Dictionary = {
   "Days passed in the game world. Below day 30 the world is new (fresh wipe).": "Скільки днів минуло в ігровому світі. До 30-го дня світ новий (свіжий вайп).",
   "New world (in-game day below 30), or wiped within the last 7 days going by the server name": "Новий світ (ігровий день менше 30) або вайп за останні 7 днів за назвою сервера",
   "Whitelist (going by the server name)": "Вайтлист (за назвою сервера)",
+  "Whitelist and password": "Вайтлист і пароль",
 };
