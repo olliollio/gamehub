@@ -541,7 +541,6 @@ export function PzBrowsePage({ settings, onSettings, active = true }: { settings
         <Dropdown label={t('Players')} icon={Users} className="min-w-40 max-w-72" value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
-        <Chip label={t('Vanilla')} title={t('Servers without Workshop mods')} checked={filter.mods === 'vanilla'} onChange={(on) => set('mods')(on ? 'vanilla' : 'any')} />
         <Chip label={t('No whitelist')} title={t('Hide servers where only players with an account on the server get in')} checked={filter.access === 'open'} onChange={(on) => set('access')(on ? 'open' : 'any')} />
         <Chip label={t('Fresh wipe')} title={t('Wiped within the last 7 days')} checked={freshWipe} onChange={setFreshWipe} />
         <Chip label={t('Not full')} title={t('Hide servers with no free slot')} checked={hideFull} onChange={setHideFull} />
