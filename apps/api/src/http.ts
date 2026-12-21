@@ -5,7 +5,7 @@ import path from 'node:path';
 import { GAMES, isGameId, type GameId } from '@gamehub/games';
 import type { ReleaseReader } from './releases.js';
 import type { BaseStore, ServerStore } from './store.js';
-import { SHARE_PAGE_CSP, sharePage } from './share.js';
+import { SHARE_PAGE_CSP, sharePage, type SharedServer } from './share.js';
 import type { PublicServer } from '@gamehub/dayz-core';
 import { isSeedToken, MAX_BODY_BYTES, parseReports, ReporterIds, ReportQuota } from './reports.js';
 import type { ReportOutcome } from './store.js';
@@ -188,10 +188,11 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
     }
 
     // Shared server link: a card in Discord & co., a page with "Open in GameHub" in the browser.
-    const shared = url.pathname.match(/^\/s\/(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})\/?$/);
-    if (shared) {
-      const address = shared[1]!;
-      const html = sharePage(address, stores.dayz.getPublic(address) as PublicServer | null);
+    const shared = url.pathname.match(/^\/s\/(?:([a-z0-9]{2,8})\/)?(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})\/?$/);
+    if (shared && (shared[1] === undefined || (isGameId(shared[1]) && shared[1] !== 'dayz'))) {
+      const game: GameId = (shared[1] as GameId | undefined) ?? 'dayz';
+      const address = shared[2]!;
+      const html = sharePage(address, (stores[game]?.getPublic(address) ?? null) as PublicServer | SharedServer | null, game);
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
         'Content-Security-Policy': SHARE_PAGE_CSP,
