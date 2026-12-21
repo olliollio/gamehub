@@ -626,7 +626,7 @@ export function ArkBrowsePage({ settings, onSettings, active = true }: { setting
                   <SortHeader label={t('Map')} k="map" sort={sort} onSort={toggleSort} />
                 </span>
                 <span className="hidden justify-end @3xl:flex">
-                  <SortHeader label={t('Mode')} title={t('PvE or PvP')} k="mode" sort={sort} onSort={toggleSort} align="right" />
+                  <SortHeader label={t('Mode')} title={t('PvE: players cannot kill each other. PvP: they can.')} k="mode" sort={sort} onSort={toggleSort} align="right" />
                 </span>
                 <span className="hidden justify-end @3xl:flex">
                   <SortHeader label={t('Day')} title={t(DAY_HELP)} k="day" sort={sort} onSort={toggleSort} align="right" />

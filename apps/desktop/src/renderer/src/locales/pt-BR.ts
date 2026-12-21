@@ -167,7 +167,7 @@ export const ptBR: Dictionary = {
   "Search or filter…": "Buscar ou filtrar…",
   "Search servers": "Buscar servidores",
   "Remove all filters": "Remover todos os filtros",
-  "Clear all": "Limpar tudo",
+  "Clear all": "Redefinir tudo",
   "Ctrl+K focuses the search": "Ctrl+K vai para a busca",
   "Unpin filters: show them only when the search is open": "Desafixar filtros: mostrar só com a busca aberta",
   "Pin filters: always show them under the search": "Fixar filtros: sempre mostrar abaixo da busca",

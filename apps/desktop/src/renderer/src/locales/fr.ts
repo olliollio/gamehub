@@ -167,7 +167,7 @@ export const fr: Dictionary = {
   "Search or filter…": "Rechercher ou filtrer…",
   "Search servers": "Rechercher des serveurs",
   "Remove all filters": "Retirer tous les filtres",
-  "Clear all": "Tout effacer",
+  "Clear all": "Tout réinitialiser",
   "Ctrl+K focuses the search": "Ctrl+K place le curseur dans la recherche",
   "Unpin filters: show them only when the search is open": "Détacher les filtres : les afficher seulement quand la recherche est ouverte",
   "Pin filters: always show them under the search": "Épingler les filtres : toujours les afficher sous la recherche",

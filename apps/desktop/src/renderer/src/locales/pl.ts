@@ -167,7 +167,7 @@ export const pl: Dictionary = {
   "Search or filter…": "Szukaj lub filtruj…",
   "Search servers": "Szukaj serwerów",
   "Remove all filters": "Usuń wszystkie filtry",
-  "Clear all": "Wyczyść wszystko",
+  "Clear all": "Resetuj wszystko",
   "Ctrl+K focuses the search": "Ctrl+K przechodzi do wyszukiwania",
   "Unpin filters: show them only when the search is open": "Odepnij filtry: pokazuj je tylko przy otwartym wyszukiwaniu",
   "Pin filters: always show them under the search": "Przypnij filtry: zawsze pokazuj je pod wyszukiwaniem",

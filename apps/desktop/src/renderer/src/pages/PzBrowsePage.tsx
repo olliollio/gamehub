@@ -619,7 +619,7 @@ export function PzBrowsePage({ settings, onSettings, active = true }: { settings
                   <SortHeader label={t('Mods')} title={t('Workshop mods on the server. The game downloads them itself when you join.')} k="mods" sort={sort} onSort={toggleSort} align="right" />
                 </span>
                 <span className="hidden justify-end @3xl:flex">
-                  <SortHeader label={t('Wipe')} title={t('Last wipe, where the server tells it')} k="wipe" sort={sort} onSort={toggleSort} align="right" />
+                  <SortHeader label={t('Wiped')} title={t('Last wipe, where the server tells it')} k="wipe" sort={sort} onSort={toggleSort} align="right" />
                 </span>
                 <SortHeader label={t('Ping')} k="ping" sort={sort} onSort={toggleSort} align="right" />
                 <SortHeader label={t('Players')} k="players" sort={sort} onSort={toggleSort} align="right" />
