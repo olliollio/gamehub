@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { BadgeCheck, ClipboardCheck, Copy, Gauge, Info, Map as MapIcon, MapPin, Monitor, Play, Puzzle, RefreshCw, RotateCcw, SearchX, Star, StarOff, Tag, Trash2, Users, WifiOff } from 'lucide-react';
+import { BadgeCheck, ClipboardCheck, Copy, Gauge, Info, Map as MapIcon, MapPin, Monitor, Play, RefreshCw, RotateCcw, SearchX, Star, StarOff, Tag, Trash2, Users, WifiOff } from 'lucide-react';
 import { DEFAULT_ARK_FILTER, arkCrossplay, arkJoinCommand, isDefaultArkFilter, matchesArkFilter, type ArkFilter, type ArkPlatform, type ArkServerInfo } from '@gamehub/games';
 import type { BrowseList, BrowseServer, ListSource, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
@@ -22,7 +22,7 @@ import { showContextMenu } from '../components/ContextMenu';
 import { CopyAddress, NoteField, TOOL_BUTTON } from '../components/ServerPanel';
 import { OfflinePanel } from '../components/OfflinePanel';
 import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
-import { DiscordLogo } from '../components/icons';
+import { DiscordLogo, PuzzleUpright } from '../components/icons';
 
 /**
  * ARK: Survival Ascended server browser, built like the SCUM one (search with a filter panel and
@@ -522,7 +522,7 @@ export function ArkBrowsePage({ settings, onSettings, active = true }: { setting
         />
         <PvpDropdown value={filter.mode} onChange={set('mode')} />
         <Dropdown label={t('Server type')} icon={BadgeCheck} className="min-w-44 max-w-72" value={filter.kind} onChange={set('kind')} options={opts(KINDS)} />
-        <Dropdown label={t('Mods')} icon={Puzzle} className="min-w-44 max-w-72" value={filter.mods} onChange={set('mods')} options={opts(MOD_KINDS)} />
+        <Dropdown label={t('Mods')} icon={PuzzleUpright} className="min-w-44 max-w-72" value={filter.mods} onChange={set('mods')} options={opts(MOD_KINDS)} />
         <Dropdown label={t('Platform')} icon={Monitor} className="min-w-40 max-w-72" value={filter.platform} onChange={set('platform')} options={opts(PLATFORMS)} />
         <Dropdown
           label={t('Version')}

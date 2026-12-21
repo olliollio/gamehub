@@ -1,8 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
-import { Copy, Gauge, Info, MapPin, Package, Play, RefreshCw, RotateCcw, SearchX, Star, StarOff, Tag, Trash2, TriangleAlert, Users, WifiOff } from 'lucide-react';
+import { Copy, Gauge, Info, MapPin, Play, RefreshCw, RotateCcw, SearchX, Star, StarOff, Tag, Trash2, TriangleAlert, Users, WifiOff } from 'lucide-react';
 import { DEFAULT_PZ_FILTER, isDefaultPzFilter, matchesPzFilter, type PzFilter, type PzServerInfo } from '@gamehub/games';
-import type { BrowseList, BrowseServer, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
+import type { BrowseList, BrowseServer, ListSource, SavedServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
 import { getPinFilters, setPinFilters } from '../lib/prefs';
@@ -12,6 +12,7 @@ import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { SortArrows } from '../components/SortHeader';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
+import { PuzzleUpright } from '../components/icons';
 import { useHoverGlide } from '../components/HoverGlide';
 import { LockMark } from '../components/LockMark';
 import { isWhitelistByName } from '../lib/access';
@@ -511,7 +512,7 @@ export function PzBrowsePage({ settings, onSettings, active = true }: { settings
     <div className="flex flex-col gap-filter-gap">
       <div className={`flex flex-wrap items-center gap-2 ${pinFilters ? '' : 'pr-9'}`}>
         <PvpDropdown value={filter.mode} onChange={set('mode')} />
-        <Dropdown label={t('Mods')} icon={Package} className="min-w-44 max-w-72" value={filter.mods} onChange={set('mods')} options={opts(MOD_KINDS)} />
+        <Dropdown label={t('Mods')} icon={PuzzleUpright} className="min-w-44 max-w-72" value={filter.mods} onChange={set('mods')} options={opts(MOD_KINDS)} />
         <Dropdown
           label={t('Build')}
           icon={Tag}
@@ -531,8 +532,8 @@ export function PzBrowsePage({ settings, onSettings, active = true }: { settings
             ...REGIONS.filter((r) => regionCounts.has(r.id)).map((r) => ({ value: r.id, label: t(r.label), meta: (regionCounts.get(r.id) ?? 0).toLocaleString(locale()) })),
           ]}
           footer={
-            <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit('gamehub')}>
-              {ipDataCredit('gamehub')}
+            <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit(list?.source ?? 'gamehub')}>
+              {ipDataCredit(list?.source)}
             </button>
           }
         />
@@ -728,6 +729,7 @@ export function PzBrowsePage({ settings, onSettings, active = true }: { settings
                     onSaveNote={async (text) => onSettings(await api.setServerNote(key(selected), text))}
                     friends={friendsOn.get(key(selected))}
                     region={listedRow?.region}
+                    listSource={list?.source}
                     onClose={() => {
                       setEnterFrom(undefined);
                       wanted.current = null;
@@ -976,8 +978,11 @@ function PzPanel({
   friends,
   onClose,
   region,
+  listSource,
 }: {
   region: string | null | undefined;
+  /** Where the list came from: names the IP data's source next to the region. */
+  listSource: ListSource | undefined;
   wipe: WipeInfo | undefined;
   server: ServerDetails;
   isFavorite: boolean;
@@ -1085,7 +1090,7 @@ function PzPanel({
                   {friends.length === 1 ? friends[0] : t('{n} friends', { n: friends.length })}
                 </Badge>
               ) : null}
-              {region && <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit('gamehub')}`}>{regionLabel(region)}</Badge>}
+              {region && <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit(listSource)}`}>{regionLabel(region)}</Badge>}
               {r?.pvp != null && <Badge tone={r.pvp ? 'warn' : 'good'}>{modeShort(r)}</Badge>}
               {whitelist && <Badge tone="warn" title={r?.whitelist ? undefined : t('Whitelist (going by the server name)')}>{t('Whitelist')}</Badge>}
               {isFreshWipe(wipe ?? null) && <Badge tone="accent">{t('Fresh wipe')}</Badge>}
