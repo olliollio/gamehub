@@ -8,6 +8,12 @@ use std::time::{Duration, Instant};
 
 /// After LauncherDB failed, the GameHub service is asked for this long before LauncherDB again.
 const PRIMARY_RETRY_AFTER: Duration = Duration::from_secs(600);
+/// After the service address in use (in development the local `npm run api`) gave no list, the
+/// public one is asked straight away for this long: saves ~2 s per load while it is not running.
+const SERVICE_RETRY_AFTER: Duration = Duration::from_secs(120);
+/// A list fetched this recently is handed out again instead of a new download: requests that piled
+/// up behind each other (several pages, the wipe alerts) do not each wait for one (Olli, 2026-12-21).
+const REUSE_FOR: Duration = Duration::from_secs(5);
 
 pub struct GameListClient {
     /// Game id in the service's path (`rust`, `7dtd`).
@@ -22,12 +28,16 @@ pub struct GameListClient {
     /// ETag and list of the address that answered last.
     etag: Option<(String, String)>,
     cached: Option<BrowseList>,
+    /// When the list last came in (either address).
+    fetched_at: Option<Instant>,
+    /// When the service address in use last gave no list (see SERVICE_RETRY_AFTER).
+    service_failed_at: Option<Instant>,
 }
 
 impl GameListClient {
     pub fn new(game: &'static str, label: &'static str, parse: fn(&Value) -> Result<BrowseList, String>) -> Self {
         let http = reqwest::Client::builder().timeout(Duration::from_secs(15)).user_agent(concat!("GameHub/", env!("CARGO_PKG_VERSION"))).build().expect("http client");
-        GameListClient { game, label, parse, http, launcherdb: false, launcherdb_failed_at: None, etag: None, cached: None }
+        GameListClient { game, label, parse, http, launcherdb: false, launcherdb_failed_at: None, etag: None, cached: None, fetched_at: None, service_failed_at: None }
     }
 
     /// The list from LauncherDB's public feed first; the GameHub service when it does not answer.
@@ -40,6 +50,19 @@ impl GameListClient {
     /// comes from LauncherDB, so `npm run api` is often off), has no list for the game yet (just
     /// started) or does not know the game uses the public one instead.
     pub async fn fetch(&mut self) -> Result<BrowseList, String> {
+        if let (Some(list), Some(at)) = (&self.cached, self.fetched_at) {
+            if at.elapsed() < REUSE_FOR {
+                return Ok(list.clone());
+            }
+        }
+        let result = self.fetch_fresh().await;
+        if result.is_ok() {
+            self.fetched_at = Some(Instant::now());
+        }
+        result
+    }
+
+    async fn fetch_fresh(&mut self) -> Result<BrowseList, String> {
         let mut first_error = None;
         if let Some(base) = self.launcherdb.then(list_primary_url).flatten().filter(|_| self.launcherdb_failed_at.map_or(true, |t| t.elapsed() >= PRIMARY_RETRY_AFTER)) {
             match self.fetch_url(format!("{base}/v1/servers?game={}", self.game)).await {
@@ -71,12 +94,19 @@ impl GameListClient {
     async fn fetch_service(&mut self) -> Result<BrowseList, String> {
         let base = api_base_url().ok_or_else(|| format!("The {} server list is not available in this build yet.", self.label))?;
         let public = share_base_url();
+        if public != base && self.service_failed_at.is_some_and(|t| t.elapsed() < SERVICE_RETRY_AFTER) {
+            return self.fetch_inner(&public).await.map_err(|(_, msg)| msg);
+        }
         match self.fetch_inner(&base).await {
             Err((true, _)) if public != base => {
                 log::info!("[{}] no list from {base}, using {public}", self.label);
+                self.service_failed_at = Some(Instant::now());
                 self.fetch_inner(&public).await.map_err(|(_, msg)| msg)
             }
-            other => other.map_err(|(_, msg)| msg),
+            other => {
+                self.service_failed_at = None;
+                other.map_err(|(_, msg)| msg)
+            }
         }
     }
 
