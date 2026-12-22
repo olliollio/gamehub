@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
 import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { isWhitelistByName } from '../lib/access';
+import { endLaunch, onNotice, startLaunch } from '../lib/launch';
 import { key, type CommonSortKey, type RowActions, type ServerBrowser, type Sort } from '../lib/useServerBrowser';
 import { Badge, Button, Card, Chip, CloseButton, Notice, Spinner, StarIcon } from './ui';
 import { Dropdown, type DropdownOption } from './Dropdown';
@@ -794,6 +795,8 @@ export type Fact = [string, ReactNode, string?];
 export interface JoinResult {
   ok: boolean;
   message?: { tone: 'good' | 'bad'; text: string };
+  /** What the player has to do in the game; shows on the launch screen (SCUM, ARK). A msg() text. */
+  hint?: string;
 }
 
 /**
@@ -844,17 +847,24 @@ export function DetailsPanel({
 }) {
   const address = key(server);
   const [joining, setJoining] = useState(false);
-  const [message, setMessage] = useState<JoinResult['message'] | null>(null);
+  const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
   useEffect(() => setMessage(null), [address]);
 
   async function runJoin() {
     setJoining(true);
     setMessage(null);
+    // Already running: the game only gets the new server, there is no start to show (and none to cancel).
+    const running = (await api.getGameStatus(game).catch(() => null))?.running ?? false;
+    const start = { game, address, name: server.name };
+    if (!running) startLaunch({ ...start, phase: 'joining' });
     const result = await join();
     setJoining(false);
     setMessage(result.message ?? null);
-    if (result.ok) onJoined();
+    if (!result.ok) return endLaunch();
+    if (!running) startLaunch({ ...start, phase: 'starting', hint: result.hint });
+    onJoined();
   }
+  useEffect(() => onNotice(address, (notice) => notice.kind === 'message' && setMessage({ tone: notice.tone, text: notice.text })), [address]);
 
   // Right-click "Join server": joins once the details are open.
   useEffect(() => {

@@ -235,6 +235,8 @@ const ArkRow = memo(function ArkRow(props: RowProps) {
   );
 });
 
+const PASTE_HINT = msg('Command copied. In ARK, on the main menu, press Tab to open the console, paste with Ctrl+V and press Enter.');
+
 /** Details column of an ARK server: everything the list knows; Join starts ARK and copies the console command. */
 function ArkPanel(props: PanelProps) {
   const { server } = props;
@@ -257,7 +259,7 @@ function ArkPanel(props: PanelProps) {
     const result = await api.joinServer({ host: server.host, port: server.port, queryPort: server.queryPort, name: server.name, modIds: [] }, 'asa');
     if (!result.ok) return { ok: false, message: { tone: 'bad' as const, text: t(result.error) } };
     setCopied(copiedNow);
-    return { ok: true, message: copiedNow ? undefined : { tone: 'bad' as const, text: t('The command could not be copied. Copy it with the button next to it.') } };
+    return { ok: true, hint: copiedNow ? PASTE_HINT : undefined, message: copiedNow ? undefined : { tone: 'bad' as const, text: t('The command could not be copied. Copy it with the button next to it.') } };
   }
 
   const wipe = parseWipe(server.name);
@@ -295,7 +297,7 @@ function ArkPanel(props: PanelProps) {
           {copied ? (
             <Notice tone="good">
               <ClipboardCheck className="mr-1 inline size-4 align-[-3px]" aria-hidden />
-              {t('Command copied. In ARK, on the main menu, press Tab to open the console, paste with Ctrl+V and press Enter.')}
+              {t(PASTE_HINT)}
             </Notice>
           ) : (
             <p className="text-xs text-muted">{t('ARK cannot be told to join a server from outside the game. Join starts ARK and copies a console command: paste it in the console (Tab) on the main menu.')}</p>

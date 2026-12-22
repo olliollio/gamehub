@@ -27,6 +27,7 @@ export const BACKEND_TEXTS: string[] = [
   msg('DayZ is already starting. Give it a moment.'),
   msg('DayZ is already running. Close it first to join another server.'),
   msg('DayZ did not close. Close it yourself, then join again.'),
+  msg('The game did not close. Close it yourself.'),
   msg('The Documents folder was not found.'),
   msg('DayZ server on this PC'),
   msg('No valid Workshop ids.'),

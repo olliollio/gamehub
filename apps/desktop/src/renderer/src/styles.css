@@ -43,6 +43,12 @@
   /* Discord button in the server details: Discord's own blurple, so it is recognised at a glance. */
   --color-discord: #5865f2;
   --color-discord-ink: #ffffff;
+  /* Launch screen (components/LaunchScreen.tsx), Olli's design. It stays dark in light mode too, so its colours do not follow the mode. */
+  --color-launch: #b5c45a;
+  --color-launch-dim: color-mix(in srgb, var(--color-launch) 68%, #0e0f0d); /* buttons at rest */
+  --color-launch-ink: #14160f; /* text on both */
+  --color-launch-text: #d6d6d0;
+  --color-launch-track: rgb(0 0 0 / 0.4); /* empty part of bar and ring */
   --color-warn: #e0a33a;
   --color-bad: #d9584a;
   --color-good: #7fbf5a;
@@ -193,15 +199,6 @@ textarea {
   background: color-mix(in srgb, var(--color-muted) 60%, transparent);
 }
 
-/* Indeterminate progress bar of the launch overlay. */
-@keyframes launch-bar {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(300%);
-  }
-}
 /* On a panel (bg-panel: Browse search panel, Card) dropdown buttons and chips get a lighter
    background, otherwise they would blend into the panel. */
 .on-panel {
@@ -209,9 +206,6 @@ textarea {
   --color-dropdown-trigger-open: var(--color-line);
   --color-chip: var(--color-panel-2);
   --color-chip-hover: var(--color-line);
-}
-.launch-bar {
-  animation: launch-bar 1.4s ease-in-out infinite;
 }
 
 /* Light sweeping over the sidebar's download bar while mods download. */
@@ -231,11 +225,5 @@ textarea {
   .download-shimmer {
     animation: none;
     display: none;
-  }
-  /* No sweeping bar: a calm, half-strength full bar still says "busy". */
-  .launch-bar {
-    animation: none;
-    width: 100%;
-    opacity: 0.5;
   }
 }

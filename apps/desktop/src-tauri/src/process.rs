@@ -27,13 +27,17 @@ pub async fn is_dayz_running() -> bool {
     tasklist().await.is_some_and(|names| names.iter().any(|n| DAYZ_PROCESS_NAMES.contains(&n.as_str())))
 }
 
-/// True when DayZ_x64.exe shows a visible main window (its loading screen or menu), not only a process.
+/// True when this exe shows a visible main window (its loading screen or menu), not only a process.
 /// DayZ's process starts within seconds of a join; its window often takes one to two minutes.
-pub async fn is_dayz_window_open() -> bool {
+pub async fn is_window_open(image_name: &str) -> bool {
+    let wanted = image_name.to_lowercase();
     #[cfg(windows)]
-    return tokio::task::spawn_blocking(win::dayz_window_open).await.unwrap_or(false);
+    return tokio::task::spawn_blocking(move || win::window_open(&wanted)).await.unwrap_or(false);
     #[cfg(not(windows))]
-    false
+    {
+        let _ = wanted;
+        false
+    }
 }
 
 #[cfg(windows)]
@@ -78,27 +82,34 @@ mod win {
         }
     }
 
-    unsafe extern "system" fn visit(hwnd: HWND, found: LPARAM) -> BOOL {
+    /// What `visit` looks for (lower-cased exe name), and whether it found it.
+    struct Search<'a> {
+        wanted: &'a str,
+        found: bool,
+    }
+
+    unsafe extern "system" fn visit(hwnd: HWND, search: LPARAM) -> BOOL {
         if !is_main_window(hwnd) {
             return 1;
         }
         let mut pid = 0u32;
-        // SAFETY: hwnd comes from EnumWindows; `found` points at the bool in dayz_window_open.
+        // SAFETY: hwnd comes from EnumWindows; `search` points at the Search in window_open.
         unsafe {
             GetWindowThreadProcessId(hwnd, &mut pid);
-            if pid != 0 && image_name(pid).as_deref() == Some("dayz_x64.exe") {
-                *(found as *mut bool) = true;
+            let search = &mut *(search as *mut Search);
+            if pid != 0 && image_name(pid).as_deref() == Some(search.wanted) {
+                search.found = true;
                 return 0; // stop enumerating
             }
         }
         1
     }
 
-    pub fn dayz_window_open() -> bool {
-        let mut found = false;
-        // SAFETY: `found` lives until EnumWindows returns, which is when `visit` stops being called.
-        unsafe { EnumWindows(Some(visit), &mut found as *mut bool as LPARAM) };
-        found
+    pub fn window_open(wanted: &str) -> bool {
+        let mut search = Search { wanted, found: false };
+        // SAFETY: `search` lives until EnumWindows returns, which is when `visit` stops being called.
+        unsafe { EnumWindows(Some(visit), &mut search as *mut Search as LPARAM) };
+        search.found
     }
 }
 
@@ -135,6 +146,26 @@ pub async fn close_dayz() {
         }
         run_quiet("taskkill", &args, std::time::Duration::from_secs(10)).await;
     }
+}
+
+/// Ends a game that is starting (Cancel on the launch screen).
+pub async fn close_process(image_name: &str) {
+    #[cfg(windows)]
+    run_quiet("taskkill", &["/F", "/IM", image_name], std::time::Duration::from_secs(10)).await;
+    #[cfg(not(windows))]
+    let _ = image_name;
+}
+
+/// Waits until no process with this image name is left, up to `timeout`. True when it is gone.
+pub async fn wait_for_exit(image_name: &str, timeout: std::time::Duration) -> bool {
+    let deadline = tokio::time::Instant::now() + timeout;
+    while tokio::time::Instant::now() < deadline {
+        if !is_process_running(image_name).await {
+            return true;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    }
+    !is_process_running(image_name).await
 }
 
 /// Waits until no DayZ process is left, up to `timeout`. True when DayZ is gone.

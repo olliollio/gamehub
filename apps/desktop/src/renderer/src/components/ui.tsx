@@ -209,7 +209,7 @@ const HOLD_MS = 900;
  * cancels.
  */
 /** Press-and-hold: fires onConfirm after `ms`, letting go early cancels. Mouse, touch, Space or Enter. */
-function useHold(onConfirm: () => void, ms: number, disabled = false) {
+export function useHold(onConfirm: () => void, ms: number, disabled = false) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 

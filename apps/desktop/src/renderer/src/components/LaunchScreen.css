@@ -1,0 +1,114 @@
+/*
+ * Launch screen (LaunchScreen.tsx), after Olli's design of 2026-12-22 (1917 × 1077 px). Every size is given in
+ * pixels of that design times --u, so the whole picture grows and shrinks with the window.
+ * It looks the same in dark and light mode: a stage of its own, like the game that follows.
+ */
+.launch {
+  --u: clamp(0.62px, min(100vw / 1917, 100vh / 1077), 1.6px);
+  color: var(--color-launch-text);
+  /* Texture, green light in the middle and dark corners are all in the picture (by Olli); 2560 × 1440. */
+  background: #0e0f0d url('../assets/launch-bg.webp') center / cover;
+}
+.launch-block {
+  position: absolute;
+  left: 16%;
+  top: 28.8%;
+  width: calc(720 * var(--u));
+  transition:
+    left 0.65s cubic-bezier(0.65, 0, 0.25, 1),
+    top 0.65s cubic-bezier(0.65, 0, 0.25, 1);
+}
+.launch[data-starting] .launch-block {
+  left: calc(50% - 360 * var(--u));
+  top: 34%;
+}
+.launch-title {
+  font: 700 calc(74 * var(--u)) / 1 var(--font-brand);
+  text-box: trim-both cap alphabetic;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-launch);
+  text-shadow: 0 3px 8px rgb(0 0 0 / 0.35);
+}
+.launch-name {
+  margin-top: calc(28 * var(--u));
+  font-size: max(15px, calc(24.5 * var(--u)));
+  line-height: 1.3;
+}
+.launch-track {
+  margin-top: calc(72 * var(--u));
+  height: max(4px, calc(5.5 * var(--u)));
+  border-radius: 9999px;
+  background: var(--color-launch-track);
+}
+.launch-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-launch);
+}
+.launch-label {
+  margin-top: calc(18 * var(--u));
+  min-height: 1.4em;
+  font: 400 max(12px, calc(16 * var(--u))) / 1.4 var(--font-mono);
+}
+.launch-buttons {
+  display: flex;
+  gap: calc(23 * var(--u));
+  margin-top: calc(200 * var(--u));
+}
+.launch[data-starting] .launch-buttons {
+  margin-top: calc(76 * var(--u));
+}
+.launch-button {
+  position: relative;
+  min-width: calc(232 * var(--u));
+  height: max(42px, calc(64 * var(--u)));
+  overflow: hidden;
+  border-radius: 4px;
+  font: 500 max(14px, calc(24 * var(--u))) / 1 var(--font-ui);
+  white-space: nowrap;
+  color: var(--color-launch-ink);
+  background: var(--color-launch-dim);
+  transition: background-color 0.15s;
+}
+.launch-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-launch-dim) 80%, var(--color-launch));
+}
+.launch-button:focus-visible {
+  outline: 2px solid var(--color-launch);
+  outline-offset: 3px;
+}
+.launch-ring {
+  position: absolute;
+  top: 25%;
+  right: 15.4%;
+  width: calc(302 * var(--u));
+  height: calc(302 * var(--u));
+  transition:
+    opacity 0.35s,
+    transform 0.35s;
+}
+.launch[data-starting] .launch-ring {
+  opacity: 0;
+  transform: scale(0.8);
+}
+.launch-ring-arc {
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--color-launch) 55%, #3f8f00));
+  transition: stroke-dashoffset 0.9s linear;
+}
+.launch-ring-time {
+  font: 700 calc(56 * var(--u)) / 1 var(--font-brand);
+  text-box: trim-both cap alphabetic;
+  color: var(--color-launch);
+}
+.launch-ring-size {
+  margin-top: calc(18 * var(--u));
+  font: 400 max(10.5px, calc(14.5 * var(--u))) / 1.3 var(--font-mono);
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch-block,
+  .launch-ring,
+  .launch-ring-arc {
+    transition: none;
+  }
+}

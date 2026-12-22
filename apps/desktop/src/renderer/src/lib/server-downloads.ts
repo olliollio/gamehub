@@ -63,10 +63,13 @@ export function addServerDownload(address: string, name: string, ids: string[]):
   );
 }
 
-/** A join waits for this server's downloads (true), or no longer does (false). */
+/**
+ * A join waits for this server's downloads (true), or no longer does (false). Only one join can wait:
+ * a new one takes the place of an earlier one, whose mods still finish downloading.
+ */
 export function setServerJoin(address: string, join: boolean): void {
   if (!downloads.some((d) => d.address === address && d.join !== join)) return;
-  update(downloads.map((d) => (d.address === address ? { ...d, join } : d)));
+  update(downloads.map((d) => (d.address === address ? { ...d, join } : join && d.join ? { ...d, join: false } : d)));
 }
 
 /** The server's downloads are done or cancelled. */

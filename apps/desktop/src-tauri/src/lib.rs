@@ -1907,18 +1907,35 @@ async fn check_join(state: State<'_, AppState>, host: String, port: u16, query_p
     Ok(JoinCheck { answered: true, mod_ids: live, changed, missing, password_protected: Some(q.info.password_protected) })
 }
 
+/// The exe that shows the game's window; None for DayZ, which has its own checks (BattlEye hand-over).
+fn other_game_exe(game: &str) -> Option<&'static str> {
+    match game {
+        "rust" => Some("RustClient.exe"),
+        "7dtd" => Some("7DaysToDie.exe"),
+        "scum" => Some(scum::GAME_EXE),
+        "pz" => Some(pz::GAME_EXE),
+        "asa" => Some(ark::GAME_EXE),
+        _ => None,
+    }
+}
+
 #[derive(Serialize)]
 struct GameStatus {
     running: bool,
     starting: bool,
-    /// DayZ's own window is open (its loading screen or menu), not only its process.
+    /// The game's own window is open (its loading screen or menu), not only its process.
     window: bool,
 }
 
 #[tauri::command]
-async fn get_game_status(state: State<'_, AppState>) -> Result<GameStatus, ()> {
+async fn get_game_status(state: State<'_, AppState>, game: Option<String>) -> Result<GameStatus, ()> {
+    if let Some(exe) = game.as_deref().and_then(other_game_exe) {
+        let running = process::is_process_running(exe).await;
+        let window = running && process::is_window_open(exe).await;
+        return Ok(GameStatus { running, starting: false, window });
+    }
     let running = process::is_dayz_running().await;
-    let window = running && process::is_dayz_window_open().await;
+    let window = running && process::is_window_open("DayZ_x64.exe").await;
     Ok(GameStatus { running, starting: !running && state.starting(), window })
 }
 
@@ -2286,6 +2303,24 @@ async fn close_dayz() -> Result<ApiResult<Closed>, ()> {
         Ok(Closed { closed: true })
     } else {
         Err("DayZ did not close. Close it yourself, then join again.".to_string())
+    }
+    .into())
+}
+
+/// Cancel on the launch screen: ends the game that is still loading. The interface shows that screen
+/// only for a game it started itself, never for one that was already running.
+#[tauri::command]
+async fn cancel_game_start(game: String) -> Result<ApiResult<Closed>, ()> {
+    let Some(exe) = other_game_exe(&game) else { return close_dayz().await };
+    if !process::is_process_running(exe).await {
+        return Ok(Ok(Closed { closed: false }).into());
+    }
+    log::info!("[Launch] start cancelled, closing {exe}");
+    process::close_process(exe).await;
+    Ok(if process::wait_for_exit(exe, Duration::from_secs(15)).await {
+        Ok(Closed { closed: true })
+    } else {
+        Err("The game did not close. Close it yourself.".to_string())
     }
     .into())
 }
@@ -2794,6 +2829,7 @@ pub fn run() {
             list_sevendays_worlds,
             delete_sevendays_worlds,
             close_dayz,
+            cancel_game_start,
             list_profiles,
             clone_profile,
             open_profiles_folder,
