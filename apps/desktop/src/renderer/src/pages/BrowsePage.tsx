@@ -44,7 +44,7 @@ const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 type ModFilter = 'all' | 'modded' | 'vanilla';
 type Perspective = 'all' | '1PP' | '3PP';
-type SortKey = 'fav' | 'name' | 'played' | 'map' | 'ping' | 'mods' | 'players';
+type SortKey = 'fav' | 'name' | 'played' | 'map' | 'time' | 'ping' | 'mods' | 'players';
 type Sort = { key: SortKey; dir: 1 | -1 };
 
 const PAGE = 150;
@@ -58,15 +58,16 @@ const FLASH_MS = 5_000;
 const NO_PING_ANSWER = msg('No answer to the ping. The server may be offline or restarting, or its query port is blocked.');
 /**
  * Server list columns. The list sits in a size container: when the detail panel is open on a
- * small window, the Mods column is dropped and the others shrink, so the name keeps its room.
+ * small window, the Time and Mods columns are dropped and the others shrink, so the name keeps its room.
  */
 const GRID =
-  'grid grid-cols-[28px_minmax(0,1fr)_56px_64px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_88px_56px_64px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_minmax(140px,1fr)_72px_120px_96px_32px] @3xl:gap-3';
-/** The Map column needs a medium-wide list, the Mods column a wide one (see GRID). */
+  'grid grid-cols-[28px_minmax(0,1fr)_56px_64px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_88px_56px_64px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_minmax(140px,1fr)_72px_120px_96px_32px] @3xl:gap-3 @4xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_minmax(140px,1fr)_72px_72px_120px_96px_32px]';
+/** The Map column needs a medium-wide list, the Mods column a wide one, the Time column a bit more (see GRID). */
 const MEDIUM_UP = 'hidden @lg:block';
 const WIDE_ONLY = 'hidden @3xl:block';
+const TIME_ONLY = 'hidden @4xl:block';
 /** Direction a column sorts in when it is first clicked. */
-const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, played: -1, map: 1, ping: 1, mods: 1, players: -1 };
+const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, played: -1, map: 1, time: 1, ping: 1, mods: 1, players: -1 };
 const PING_LIMITS: Array<[string, string]> = [
   ['0', msg('Any ping')],
   ['50', msg('Ping ≤ 50 ms')],
@@ -400,6 +401,8 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
           return lastPlayed.get(s.address) ?? null;
         case 'map':
           return mapLabel(mapId(s.map)).toLowerCase();
+        case 'time':
+          return s.gameTime?.padStart(5, '0') ?? null; // "9:05" sorts before "14:05"
         case 'ping':
           return filterPingOf?.(s) ?? null;
         case 'mods':
@@ -941,6 +944,9 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
                 <span className={MEDIUM_UP}>
                   <SortHeader label={t('Map')} k="map" sort={sort} onSort={toggleSort} />
                 </span>
+                <span className="hidden justify-end @4xl:flex">
+                  <SortHeader label={t('Time')} title={t('Time of day in the game world')} k="time" sort={sort} onSort={toggleSort} align="right" />
+                </span>
                 <SortHeader label={t('Ping')} k="ping" sort={sort} onSort={toggleSort} align="right" />
                 <span className="hidden justify-end @3xl:flex">
                   <SortHeader label={t('Mods')} k="mods" sort={sort} onSort={toggleSort} align="right" />
@@ -1244,7 +1250,8 @@ const ServerRow = memo(function ServerRow({
             <LastPlayedLine ms={lastPlayed} />
             <span className="@lg:hidden"> · {mapLabel(mapId(s.map))}</span>
             {s.perspective ? ` · ${s.perspective}` : ''}
-            {s.gameTime ? ` · ${s.gameTime}` : ''}
+            {/* Narrow list without the Time column: it stays in this line. */}
+            {s.gameTime ? <span className="@4xl:hidden"> · {s.gameTime}</span> : null}
             <WipeHint info={wipe} />
           </span>
         </span>
@@ -1257,6 +1264,9 @@ const ServerRow = memo(function ServerRow({
           <span className="block @3xl:hidden">
             <PlayableIn server={s} speed={speed} />
           </span>
+        </span>
+        <span className={`text-right font-mono text-[13px] tabular-nums text-muted ${TIME_ONLY}`} title={t('Time of day in the game world')}>
+          {s.gameTime ?? '–'}
         </span>
         <span className="text-right">
           <PingValue ms={ping} />
@@ -1434,6 +1444,7 @@ function UnlistedRow({
         </span>
         {lastPlayed !== undefined && <LastPlayedCell ms={lastPlayed} dim />}
         <span className={`font-mono text-[13px] text-muted/50 ${MEDIUM_UP}`}>–</span>
+        <span className={`text-right font-mono text-[13px] text-muted/50 ${TIME_ONLY}`}>–</span>
         <span className="text-right text-muted/50">–</span>
         <span className={`text-right ${WIDE_ONLY}`}>
           <Badge>{t('Not listed')}</Badge>
