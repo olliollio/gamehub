@@ -43,7 +43,7 @@ const DEFAULT_DIR: Record<SortKey, 1 | -1> = { day: 1, mode: 1, xp: -1, loot: -1
 
 /** Narrow: name, ping, players. Medium: + day. Wide: + PvE/PvP, XP and loot. */
 const GRID =
-  'grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_64px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_64px_64px_64px_64px_72px_96px_32px] @3xl:gap-3';
+  'grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_64px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_64px_64px_64px_64px_72px_96px_32px] @3xl:gap-3';
 
 const WORLD_AGE: Array<[string, string]> = [
   ['0', msg('Any world age')],

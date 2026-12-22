@@ -5,6 +5,7 @@ import { api } from './api';
 import { t } from './i18n';
 import { getPinFilters, setPinFilters } from './prefs';
 import { useSteamFriends } from './friends';
+import { byLastPlayed } from './last-played';
 import { showContextMenu } from '../components/ContextMenu';
 import { OPEN_SERVER_EVENT, takePendingOpen } from './server-downloads';
 
@@ -19,7 +20,7 @@ import { OPEN_SERVER_EVENT, takePendingOpen } from './server-downloads';
 export type Scope = 'all' | 'favorites' | 'played' | 'friends' | 'direct';
 export type SlideFrom = 'above' | 'below' | undefined;
 /** Sort columns every list has; a game adds its own. */
-export type CommonSortKey = 'fav' | 'name' | 'ping' | 'players';
+export type CommonSortKey = 'fav' | 'name' | 'played' | 'ping' | 'players';
 export type Sort<K extends string> = { key: K | CommonSortKey; dir: 1 | -1 };
 export type SortValue = number | string | null;
 
@@ -103,7 +104,10 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
   const [scope, setScope] = useState<Scope>('all');
   /** Steam friends playing this game (once turned on in Settings), refreshed every half minute while on screen. */
   const { friends, friendsOn } = useSteamFriends(game, settings.showFriends, active);
-  const [sort, setSort] = useState<Sort<K>>({ key: 'players', dir: -1 });
+  const [listSort, setListSort] = useState<Sort<K>>({ key: 'players', dir: -1 });
+  /** The Played tab keeps its own order: last played first. */
+  const [playedSort, setPlayedSort] = useState<Sort<K>>({ key: 'played', dir: -1 });
+  const [sort, setSort] = scope === 'played' ? [playedSort, setPlayedSort] : [listSort, setListSort];
   const [limit, setLimit] = useState(PAGE);
   const [pinFilters, setPinFiltersState] = useState(getPinFilters);
   const commonActive = maxPing > 0 || minPlayers > 0 || hideFull || noPassword;
@@ -184,6 +188,8 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
 
   const favoriteSet = useMemo(() => new Set(favorites.map(key)), [favorites]);
   const recentSet = useMemo(() => new Set(recent.map(key)), [recent]);
+  /** When each played server was last joined (Unix ms). */
+  const lastPlayed = useMemo(() => new Map(recent.map((s) => [key(s), s.lastJoined || null])), [recent]);
   const pingMatters = maxPing > 0 || sort.key === 'ping';
   const filterPings = pingMatters ? pings : null;
 
@@ -222,6 +228,8 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
           return favoriteSet.has(s.address) ? 1 : 0;
         case 'name':
           return s.name.toLowerCase();
+        case 'played':
+          return lastPlayed.get(s.address) ?? null;
         case 'ping':
           return filterPings?.[s.address] ?? null;
         case 'players':
@@ -239,7 +247,7 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
       if (va === null || vb === null) return va === vb ? b.players - a.players : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir || b.players - a.players;
     });
-  }, [list, search, searchAlso, matches, hideFull, noPassword, minPlayers, maxPing, filterPings, sort, favoriteSet, silent]);
+  }, [list, search, searchAlso, matches, hideFull, noPassword, minPlayers, maxPing, filterPings, sort, favoriteSet, lastPlayed, silent]);
 
   const filtered = useMemo(
     () =>
@@ -258,8 +266,8 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
     const listed = new Set(list.servers.map((s) => s.address));
     const q = search.trim().toLowerCase();
     const keep = (s: SavedServer) => !listed.has(key(s)) && (!q || (s.name ?? '').toLowerCase().includes(q) || key(s).includes(q));
-    return { favorites: favorites.filter(keep), played: recent.filter(keep) };
-  }, [list, search, favorites, recent]);
+    return { favorites: favorites.filter(keep), played: byLastPlayed(recent.filter(keep), playedSort.key === 'played' ? playedSort.dir : -1) };
+  }, [list, search, favorites, recent, playedSort]);
   const unlistedHere = scope === 'favorites' ? unlisted.favorites : scope === 'played' ? unlisted.played : [];
   const scopeCounts = useMemo(
     () => ({
@@ -298,7 +306,7 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
   }, [active, hasList]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggleSort(k: K | CommonSortKey) {
-    const dirs: Record<CommonSortKey, 1 | -1> = { fav: -1, name: 1, ping: 1, players: -1 };
+    const dirs: Record<CommonSortKey, 1 | -1> = { fav: -1, name: 1, played: -1, ping: 1, players: -1 };
     const first = (k in dirs ? dirs[k as CommonSortKey] : o.defaultDir[k as K]) ?? 1;
     setSort((prev) => (prev.key === k ? { key: k, dir: (prev.dir * -1) as 1 | -1 } : { key: k, dir: first }));
   }
@@ -525,6 +533,7 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
     },
     favoriteSet,
     recentSet,
+    lastPlayed,
     filtered,
     unlistedHere,
     scopeCounts,

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DownloadQueueItem, ModCheckResult, ModOverview, ModOverviewEntry } from '../../../shared/ipc';
 import { api, formatBytes, formatDate } from '../lib/api';
-import { formatAgo, openDownloads, percent, takeCheckAllRequest } from '../lib/mod-format';
+import { formatAgo } from '../lib/ago';
+import { openDownloads, percent, takeCheckAllRequest } from '../lib/mod-format';
 import { Button, Card, Checkbox, HoldToConfirmButton, HoldToDeleteButton, Input, Notice, Spinner } from '../components/ui';
 import { useDownloadQueue } from '../components/DownloadManager';
 import { useHoverGlide } from '../components/HoverGlide';

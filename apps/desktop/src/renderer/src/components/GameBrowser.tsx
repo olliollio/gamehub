@@ -20,6 +20,7 @@ import { CopyAddress, DiscordButton, NoteField, ShareButton, TOOL_BUTTON } from 
 import { OfflinePanel } from './OfflinePanel';
 import { DirectConnect } from './DirectConnect';
 import { FriendsMark, FriendsNote } from './Friends';
+import { LastPlayedCell, LastPlayedLine, PLAYED_COLUMN, PLAYED_NARROW, PLAYED_WIDE } from './LastPlayed';
 
 /**
  * The look the server browsers of Rust, 7 Days to Die, SCUM, Project Zomboid and ARK share
@@ -281,6 +282,8 @@ export interface RowProps {
   friends: string[] | undefined;
   unreachable: string | undefined;
   flash: boolean;
+  /** Played tab: when the server was last joined (null = unknown); undefined in the other tabs. */
+  lastPlayed: number | null | undefined;
   actions: RowActions;
 }
 
@@ -375,7 +378,7 @@ export function GameBrowserPage<K extends string>({
         </div>
         <div className="@container/cols relative flex min-h-0 flex-1 gap-5">
           <div className="@container flex min-w-0 flex-1 flex-col">
-            <Card className={`flex min-h-0 flex-1 flex-col overflow-hidden ${scope === 'all' ? 'rounded-tl-none' : ''}`}>
+            <Card className={`flex min-h-0 flex-1 flex-col overflow-hidden ${scope === 'all' ? 'rounded-tl-none' : ''} ${scope === 'played' ? PLAYED_COLUMN : ''}`}>
               {direct ? (
                 <DirectConnect
                   game={b.game}
@@ -389,7 +392,19 @@ export function GameBrowserPage<K extends string>({
                 <>
                   <div className={`${grid} h-list-head shrink-0 overflow-hidden border-b border-line px-4 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
                     <SortHeader label={<StarIcon />} title={t('Favorites first')} k="fav" sort={b.sort} onSort={b.toggleSort} hideArrows />
-                    <SortHeader label={t('Name')} k="name" sort={b.sort} onSort={b.toggleSort} />
+                    <span className="flex min-w-0 gap-4 overflow-hidden">
+                      <SortHeader label={t('Name')} k="name" sort={b.sort} onSort={b.toggleSort} />
+                      {scope === 'played' && (
+                        <span className={PLAYED_NARROW}>
+                          <SortHeader label={t('Last played')} title={t('When you last joined the server')} k="played" sort={b.sort} onSort={b.toggleSort} />
+                        </span>
+                      )}
+                    </span>
+                    {scope === 'played' && (
+                      <span className={PLAYED_WIDE}>
+                        <SortHeader label={t('Last played')} title={t('When you last joined the server')} k="played" sort={b.sort} onSort={b.toggleSort} />
+                      </span>
+                    )}
                     {columns}
                     <SortHeader label={t('Ping')} k="ping" sort={b.sort} onSort={b.toggleSort} align="right" />
                     <SortHeader label={t('Players')} k="players" sort={b.sort} onSort={b.toggleSort} align="right" />
@@ -427,6 +442,7 @@ export function GameBrowserPage<K extends string>({
                               friends: b.friendsOn.get(s.address),
                               unreachable: b.unreachable[s.address] ?? (b.silentIsOffline && b.pings[s.address] === null ? NO_PING_ANSWER : undefined),
                               flash: b.flash === s.address,
+                              lastPlayed: scope === 'played' ? (b.lastPlayed.get(s.address) ?? null) : undefined,
                               actions: b.rowActions,
                             }),
                           )}
@@ -442,6 +458,7 @@ export function GameBrowserPage<K extends string>({
                               favorite={b.favoriteSet.has(key(s))}
                               onToggleFavorite={() => void b.toggleFavorite(s)}
                               onOpen={() => void b.openSaved(s)}
+                              lastPlayed={scope === 'played' ? s.lastJoined || null : undefined}
                             />
                           ))}
                         </ul>
@@ -572,6 +589,7 @@ export function ServerRow({
   friends,
   unreachable,
   flash,
+  lastPlayed,
   actions,
   whitelist,
   nameMarks,
@@ -650,9 +668,11 @@ export function ServerRow({
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
             <span className="font-mono">{s.address}</span>
+            <LastPlayedLine ms={lastPlayed} />
             {subline}
           </span>
         </span>
+        {lastPlayed !== undefined && <LastPlayedCell ms={lastPlayed} />}
         {children}
         <span className="text-right" title={ping === null && !unreachable ? t(NO_PING) : undefined}>
           <PingValue ms={ping} />
@@ -690,6 +710,7 @@ function UnlistedRow({
   favorite,
   onToggleFavorite,
   onOpen,
+  lastPlayed,
 }: {
   grid: string;
   cells: string[];
@@ -700,6 +721,7 @@ function UnlistedRow({
   favorite: boolean;
   onToggleFavorite: () => void;
   onOpen: () => void;
+  lastPlayed: number | null | undefined;
 }) {
   const address = key(s);
   return (
@@ -744,8 +766,10 @@ function UnlistedRow({
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
             <span className="font-mono">{address}</span> · {t('offline?')}
+            <LastPlayedLine ms={lastPlayed} />
           </span>
         </span>
+        {lastPlayed !== undefined && <LastPlayedCell ms={lastPlayed} dim />}
         {cells.map((cls, i) =>
           i === badgeAt ? (
             <span key={i} className={cls}>
