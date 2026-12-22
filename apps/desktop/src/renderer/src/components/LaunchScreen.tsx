@@ -47,6 +47,7 @@ function useLaunchWatch(launch: Launch | null) {
       if (!live || !status) return;
       if (status.window) {
         rememberLaunchMs(game, Date.now() - startedAt);
+        void api.focusGame(game).catch(() => undefined);
         return setLaunchPhase('running');
       }
       if (status.running) {

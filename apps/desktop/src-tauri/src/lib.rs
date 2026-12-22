@@ -1939,6 +1939,12 @@ async fn get_game_status(state: State<'_, AppState>, game: Option<String>) -> Re
     Ok(GameStatus { running, starting: !running && state.starting(), window })
 }
 
+/// The launch screen saw the game's window: brings it to the front, unless the player is in another program.
+#[tauri::command]
+async fn focus_game(game: String) {
+    process::focus_game(other_game_exe(&game).unwrap_or("DayZ_x64.exe")).await;
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct InstalledModInfo {
@@ -2807,6 +2813,7 @@ pub fn run() {
             preview_server,
             refresh_server,
             get_game_status,
+            focus_game,
             list_installed_mods,
             download_mods,
             queue_mod_downloads,
