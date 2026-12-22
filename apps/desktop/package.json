@@ -1,6 +1,6 @@
 {
   "name": "@gamehub/desktop",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "private": true,
   "description": "GameHub – DayZ server browser and mod launcher (Tauri: React interface, Rust backend)",
   "type": "module",
