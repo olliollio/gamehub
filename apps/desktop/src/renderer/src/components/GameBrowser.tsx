@@ -12,6 +12,7 @@ import { Dropdown, type DropdownOption } from './Dropdown';
 import { SortArrows } from './SortHeader';
 import { SearchBar, type ActiveFilter } from './SearchBar';
 import { useHoverGlide } from './HoverGlide';
+import { LoadMore } from './LoadMore';
 import { LockMark } from './LockMark';
 import { QueueMark } from './QueueMark';
 import { ListTabs, type ListTab } from './ListTabs';
@@ -410,7 +411,7 @@ export function GameBrowserPage<K extends string>({
                     <SortHeader label={t('Players')} k="players" sort={b.sort} onSort={b.toggleSort} align="right" />
                     <span />
                   </div>
-                  <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+                  <div ref={b.scroller} className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
                     {scope === 'friends' && (
                       <FriendsNote game={gameName} view={b.friends} elsewhere={b.friendsElsewhere} onEnable={async () => onSettings(await api.updateSettings({ showFriends: true }))} />
                     )}
@@ -464,13 +465,7 @@ export function GameBrowserPage<K extends string>({
                         </ul>
                       </div>
                     )}
-                    {filtered.length > b.limit && (
-                      <div className="p-3 text-center">
-                        <Button variant="ghost" onClick={b.showMore}>
-                          {t('Show more ({n} left)', { n: filtered.length - b.limit })}
-                        </Button>
-                      </div>
-                    )}
+                    {filtered.length > b.limit && <LoadMore limit={b.limit} onMore={b.showMore} />}
                   </div>
                 </>
               )}
@@ -608,7 +603,8 @@ export function ServerRow({
 }) {
   const reduceMotion = useReducedMotion();
   return (
-    <li>
+    // Rows outside the view are not laid out or painted, so a list scrolled far down stays smooth.
+    <li className="[content-visibility:auto] [contain-intrinsic-block-size:auto_57px]">
       <div
         role="button"
         tabIndex={0}

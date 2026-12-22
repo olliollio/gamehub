@@ -364,7 +364,6 @@ export const de: Dictionary = {
   "{n} more played servers are hidden by your search and filters.": { one: "{n} weiterer gespielter Server ist durch deine Suche und Filter ausgeblendet.", other: "{n} weitere gespielte Server sind durch deine Suche und Filter ausgeblendet." },
   "{n} more played servers are hidden by your search.": { one: "{n} weiterer gespielter Server ist durch deine Suche ausgeblendet.", other: "{n} weitere gespielte Server sind durch deine Suche ausgeblendet." },
   "{n} more played servers are hidden by your filters.": { one: "{n} weiterer gespielter Server ist durch deine Filter ausgeblendet.", other: "{n} weitere gespielte Server sind durch deine Filter ausgeblendet." },
-  "Show more ({n} left)": "Mehr zeigen (noch {n})",
   "Click or refresh to try again.": "Klicke oder aktualisiere, um es erneut zu versuchen.",
   "Did not answer": "Keine Antwort",
   "Mods of this server are downloading": "Mods dieses Servers werden geladen",

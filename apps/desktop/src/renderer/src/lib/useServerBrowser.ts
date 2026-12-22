@@ -6,6 +6,7 @@ import { t } from './i18n';
 import { getPinFilters, setPinFilters } from './prefs';
 import { useSteamFriends } from './friends';
 import { byLastPlayed } from './last-played';
+import { latestRows, useRowLimit } from './useRowLimit';
 import { showContextMenu } from '../components/ContextMenu';
 import { OPEN_SERVER_EVENT, takePendingOpen } from './server-downloads';
 
@@ -26,7 +27,6 @@ export type SortValue = number | string | null;
 
 export const key = (s: { host: string; port: number }) => `${s.host}:${s.port}`;
 
-const PAGE = 150;
 const DETAILS_FRESH_MS = 15_000;
 const DETAILS_KEEP_MS = 5 * 60_000;
 const FLASH_MS = 5_000;
@@ -108,7 +108,6 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
   /** The Played tab keeps its own order: last played first. */
   const [playedSort, setPlayedSort] = useState<Sort<K>>({ key: 'played', dir: -1 });
   const [sort, setSort] = scope === 'played' ? [playedSort, setPlayedSort] : [listSort, setListSort];
-  const [limit, setLimit] = useState(PAGE);
   const [pinFilters, setPinFiltersState] = useState(getPinFilters);
   const commonActive = maxPing > 0 || minPlayers > 0 || hideFull || noPassword;
   const resetCommon = () => {
@@ -283,13 +282,13 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
     return (friends?.playing ?? []).filter((f) => !f.server || !listed.has(f.server));
   }, [friends, filtered]);
 
-  useEffect(() => setLimit(PAGE), [search, matches, hideFull, noPassword, minPlayers, maxPing, scope, sort]);
+  const { limit, showMore, scroller } = useRowLimit([search, matches, hideFull, noPassword, minPlayers, maxPing, scope, sort]);
 
   // Visible rows are measured first (like the DayZ list).
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
   useEffect(() => {
     if (!active || !visibleKey || (!pingRunning && !waiting)) return;
-    const timer = setTimeout(() => void api.prioritizePings(filtered.slice(0, limit).map((s) => s.address)), 200);
+    const timer = setTimeout(() => void api.prioritizePings(latestRows(filtered, limit).map((s) => s.address)), 200);
     return () => clearTimeout(timer);
   }, [active, visibleKey, limit, pingRunning, waiting]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -525,7 +524,8 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
     sort,
     toggleSort,
     limit,
-    showMore: () => setLimit((l) => l + PAGE),
+    showMore,
+    scroller,
     pinFilters,
     setPinFilters: (on: boolean) => {
       setPinFilters(on);

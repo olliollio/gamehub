@@ -364,7 +364,6 @@ export const cs: Dictionary = {
   "{n} more played servers are hidden by your search and filters.": { one: "Další {n} hraný server skrývá hledání a filtry.", few: "Další {n} hrané servery skrývá hledání a filtry.", many: "Dalších {n} hraných serverů skrývá hledání a filtry.", other: "Dalších {n} hraných serverů skrývá hledání a filtry." },
   "{n} more played servers are hidden by your search.": { one: "Další {n} hraný server skrývá hledání.", few: "Další {n} hrané servery skrývá hledání.", many: "Dalších {n} hraných serverů skrývá hledání.", other: "Dalších {n} hraných serverů skrývá hledání." },
   "{n} more played servers are hidden by your filters.": { one: "Další {n} hraný server skrývají filtry.", few: "Další {n} hrané servery skrývají filtry.", many: "Dalších {n} hraných serverů skrývají filtry.", other: "Dalších {n} hraných serverů skrývají filtry." },
-  "Show more ({n} left)": "Zobrazit další (zbývá {n})",
   "Click or refresh to try again.": "Klikni nebo obnov a zkus to znovu.",
   "Did not answer": "Neodpověděl",
   "Mods of this server are downloading": "Mody tohoto serveru se stahují",
