@@ -61,7 +61,7 @@ export function SettingsPage({ settings, onSettings, tab, onTab, onOpenMods }: P
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="max-w-3xl p-5">
+      <div className="max-w-[66rem] p-5">
         <h1 className="text-lg font-semibold">{t('Settings')}</h1>
         <ListTabs className="mt-4" tabs={tabs} value={tab} onChange={onTab} label={t('Settings')} />
         {/* The first card closes up with the active tab while the first tab is chosen (as on Browse). */}
