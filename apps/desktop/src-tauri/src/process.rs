@@ -40,12 +40,75 @@ pub async fn is_window_open(image_name: &str) -> bool {
     }
 }
 
+/// How often `focus_game` looks which window is in front, and when it stops.
+#[cfg(windows)]
+const FOCUS_CHECK: std::time::Duration = std::time::Duration::from_millis(500);
+/// Games often replace their first window (splash, then full screen), so the game must stay in front this many checks.
+#[cfg(windows)]
+const FOCUS_STEADY_CHECKS: u32 = 6;
+#[cfg(windows)]
+const FOCUS_MAX_CHECKS: u32 = 40;
+
+/// What is in front of the player right now, seen from a game that just opened its window.
+#[cfg(any(windows, test))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum InFront {
+    Game,
+    /// GameHub, Steam or nothing: the player is waiting for the game.
+    Waiting,
+    /// Another program: the player does something else, so the game must not push itself in front.
+    Other,
+}
+
+/// `exe`: lower-cased exe name of the window in front, None when there is no such window.
+#[cfg(any(windows, test))]
+fn in_front(exe: Option<&str>, is_own: bool, game: &str) -> InFront {
+    match exe {
+        _ if is_own => InFront::Waiting,
+        None | Some("steam.exe" | "steamwebhelper.exe") => InFront::Waiting,
+        Some(exe) if exe == game => InFront::Game,
+        Some(_) => InFront::Other,
+    }
+}
+
+/// Brings a freshly started game to the front. Windows does not let a program that starts long after the
+/// click do this itself: its window opens behind GameHub and only flashes in the taskbar. GameHub, being
+/// in front, may hand over. Returns once the game stayed in front, or after 20 s.
+pub async fn focus_game(image_name: &str) {
+    #[cfg(windows)]
+    {
+        let wanted = image_name.to_lowercase();
+        let mut steady = 0;
+        let mut last = None;
+        for _ in 0..FOCUS_MAX_CHECKS {
+            let game = wanted.clone();
+            // None: no window right now, for example between splash and full screen.
+            let now = tokio::task::spawn_blocking(move || win::focus_step(&game)).await.ok().flatten();
+            if last != Some(now) {
+                log::info!("[Launch] {image_name}: in front is {now:?}");
+                last = Some(now);
+            }
+            steady = if now == Some(InFront::Game) { steady + 1 } else { 0 };
+            if steady >= FOCUS_STEADY_CHECKS {
+                return;
+            }
+            tokio::time::sleep(FOCUS_CHECK).await;
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = image_name;
+}
+
 #[cfg(windows)]
 mod win {
+    use super::InFront;
     use windows_sys::core::BOOL;
     use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT};
-    use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindow, GetWindowRect, GetWindowTextLengthW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, GW_OWNER};
+    use windows_sys::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GetForegroundWindow, GetWindow, GetWindowRect, GetWindowTextLengthW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindowAsync,
+        GW_OWNER, SW_RESTORE,
+    };
 
     /// File name of a process's exe, lower-cased; None when Windows will not tell.
     pub(super) fn image_name(pid: u32) -> Option<String> {
@@ -82,10 +145,10 @@ mod win {
         }
     }
 
-    /// What `visit` looks for (lower-cased exe name), and whether it found it.
+    /// What `visit` looks for (lower-cased exe name), and the window it found.
     struct Search<'a> {
         wanted: &'a str,
-        found: bool,
+        found: Option<HWND>,
     }
 
     unsafe extern "system" fn visit(hwnd: HWND, search: LPARAM) -> BOOL {
@@ -93,23 +156,57 @@ mod win {
             return 1;
         }
         let mut pid = 0u32;
-        // SAFETY: hwnd comes from EnumWindows; `search` points at the Search in window_open.
+        // SAFETY: hwnd comes from EnumWindows; `search` points at the Search in find_window.
         unsafe {
             GetWindowThreadProcessId(hwnd, &mut pid);
             let search = &mut *(search as *mut Search);
             if pid != 0 && image_name(pid).as_deref() == Some(search.wanted) {
-                search.found = true;
+                search.found = Some(hwnd);
                 return 0; // stop enumerating
             }
         }
         1
     }
 
-    pub fn window_open(wanted: &str) -> bool {
-        let mut search = Search { wanted, found: false };
+    fn find_window(wanted: &str) -> Option<HWND> {
+        let mut search = Search { wanted, found: None };
         // SAFETY: `search` lives until EnumWindows returns, which is when `visit` stops being called.
         unsafe { EnumWindows(Some(visit), &mut search as *mut Search as LPARAM) };
         search.found
+    }
+
+    pub fn window_open(wanted: &str) -> bool {
+        find_window(wanted).is_some()
+    }
+
+    /// Looks what is in front and, while the player waits, brings the game's window there. Returns what
+    /// was in front before; None when the game has no window right now.
+    pub fn focus_step(game: &str) -> Option<InFront> {
+        let window = find_window(game)?;
+        // SAFETY: plain Win32 calls; a window handle that went stale meanwhile only makes them fail.
+        unsafe {
+            let front = GetForegroundWindow();
+            let mut pid = 0u32;
+            let thread = if front.is_null() { 0 } else { GetWindowThreadProcessId(front, &mut pid) };
+            let is_own = pid == std::process::id();
+            let exe = if front.is_null() { None } else { Some(image_name(pid).unwrap_or_default()) };
+            let state = super::in_front(exe.as_deref(), is_own, game);
+            if state == InFront::Waiting {
+                // A full-screen game that lost the focus while starting is minimised.
+                if IsIconic(window) != 0 {
+                    ShowWindowAsync(window, SW_RESTORE);
+                }
+                if SetForegroundWindow(window) == 0 && !is_own && thread != 0 {
+                    // Steam is in front, so Windows refuses GameHub: allowed while sharing Steam's input state.
+                    let me = GetCurrentThreadId();
+                    if AttachThreadInput(me, thread, 1) != 0 {
+                        SetForegroundWindow(window);
+                        AttachThreadInput(me, thread, 0);
+                    }
+                }
+            }
+            Some(state)
+        }
     }
 }
 
@@ -187,6 +284,18 @@ mod tests {
         let out = "\"System Idle Process\",\"0\",\"Services\",\"0\",\"8 K\"\r\n\"DayZ_x64.exe\",\"1234\",\"Console\",\"1\",\"3.000.000 K\"\r\n";
         let names = super::parse_tasklist_csv(out);
         assert!(names.contains(&"dayz_x64.exe".to_string()));
+    }
+
+    #[test]
+    fn brings_the_game_forward_only_while_the_player_waits() {
+        use super::{in_front, InFront};
+        let game = "dayz_x64.exe";
+        assert_eq!(in_front(Some("gamehub.exe"), true, game), InFront::Waiting);
+        assert_eq!(in_front(Some("steamwebhelper.exe"), false, game), InFront::Waiting);
+        assert_eq!(in_front(None, false, game), InFront::Waiting);
+        assert_eq!(in_front(Some(game), false, game), InFront::Game);
+        assert_eq!(in_front(Some("chrome.exe"), false, game), InFront::Other);
+        assert_eq!(in_front(Some(""), false, game), InFront::Other);
     }
 
     #[cfg(windows)]

@@ -68,6 +68,7 @@ const api: GameHubApi = {
   joinServer: (request, game) => invoke('join_server', { request, game: game ?? null }),
   checkJoin: (host, port, queryPort, modIds) => invoke('check_join', { host, port, queryPort, modIds }),
   closeDayZ: () => invoke('close_dayz'),
+  focusGame: (game) => invoke('focus_game', { game }),
   cancelGameStart: (game) => invoke('cancel_game_start', { game }),
   listProfiles: () => invoke('list_profiles'),
   cloneProfile: (sourceName, newName) => invoke('clone_profile', { sourceName, newName }),

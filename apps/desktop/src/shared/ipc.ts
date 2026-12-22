@@ -432,6 +432,8 @@ export interface GameHubApi {
   takeWhatsNew(): Promise<WhatsNew | null>;
   /** Whether the game (DayZ when left out) is running and shows its window; for DayZ also whether GameHub started it within the last few minutes. */
   getGameStatus(game?: GameId): Promise<GameStatus>;
+  /** Brings the game's window to the front, unless the player is in another program. */
+  focusGame(game: GameId): Promise<void>;
   toggleFavorite(server: SavedServer, game?: GameId): Promise<Settings>;
   openWorkshopPage(workshopId: string): Promise<void>;
   /** Small Workshop preview images of these mods (id → URL); mods without one are left out. */
@@ -562,6 +564,7 @@ export const API_METHODS = [
   'joinServer',
   'checkJoin',
   'getGameStatus',
+  'focusGame',
   'getFriends',
   'listSevenDaysWorlds',
   'deleteSevenDaysWorlds',
