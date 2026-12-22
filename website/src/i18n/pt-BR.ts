@@ -130,7 +130,7 @@ export const ptBR: Text = {
     virusScan: 'Verificação de vírus',
     cleanHead: 'Nenhuma detecção por',
     flagged: '{count} de {of} antivírus marcam: {names}. Em {date}.',
-    flaggedNames: 'Arctic Wolf, SecureAge e o mecanismo de aprendizado de máquina da Sophos',
+    flaggedNames: 'Arctic Wolf, DeepInstinct, SecureAge e o mecanismo de aprendizado de máquina da Sophos',
     scanDate: '22 de dezembro de 2026',
     report: 'Relatório completo do VirusTotal para {version}',
     reportPending: 'O relatório do VirusTotal desta versão sai em breve.',

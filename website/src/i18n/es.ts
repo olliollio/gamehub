@@ -130,7 +130,7 @@ export const es: Text = {
     virusScan: 'Análisis antivirus',
     cleanHead: 'Sin detección de',
     flagged: '{count} de {of} analizadores lo marcan: {names}. A fecha de {date}.',
-    flaggedNames: 'Arctic Wolf, SecureAge y el motor de aprendizaje automático de Sophos',
+    flaggedNames: 'Arctic Wolf, DeepInstinct, SecureAge y el motor de aprendizaje automático de Sophos',
     scanDate: '22 de diciembre de 2026',
     report: 'Informe completo de VirusTotal para {version}',
     reportPending: 'El informe de VirusTotal de esta versión llegará en breve.',

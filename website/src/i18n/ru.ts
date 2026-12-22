@@ -130,7 +130,7 @@ export const ru: Text = {
     virusScan: 'Проверка на вирусы',
     cleanHead: 'Ничего не нашли',
     flagged: '{count} из {of} сканеров отмечают его: {names}. На {date}.',
-    flaggedNames: 'Arctic Wolf, SecureAge и ML-движок Sophos',
+    flaggedNames: 'Arctic Wolf, DeepInstinct, SecureAge и ML-движок Sophos',
     scanDate: '22 декабря 2026 г.',
     report: 'Полный отчёт VirusTotal для {version}',
     reportPending: 'Отчёт VirusTotal для этой версии скоро появится.',
