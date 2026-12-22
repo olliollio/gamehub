@@ -62,6 +62,9 @@
   --color-tile-text: color-mix(in srgb, var(--color-ink) 82%, var(--color-muted));
   --shadow-tile-glow: 0 0 22px -4px color-mix(in srgb, var(--color-accent) 55%, transparent);
   --shadow-tile-lift: 0 8px 18px -10px rgb(0 0 0 / 0.8);
+  /* Game tiles of the start screen: see-through, so they stand out everywhere on the grunge picture behind them. */
+  --color-start-tile: rgb(231 229 220 / 0.07);
+  --color-start-tile-hover: rgb(231 229 220 / 0.12);
   --color-nav-indicator: var(--color-panel-2); /* gliding pill behind the active item */
   --color-nav-indicator-line: var(--color-box-line); /* thin edge of that pill */
   --color-nav-text: var(--color-muted);
@@ -150,6 +153,8 @@
   --shadow-overlay: -10px 0 24px -12px rgb(28 30 24 / 0.16);
   --shadow-tile-glow: 0 0 18px -4px color-mix(in srgb, var(--color-accent) 45%, transparent);
   --shadow-tile-lift: 0 8px 16px -10px rgb(28 30 24 / 0.35);
+  --color-start-tile: var(--color-panel);
+  --color-start-tile-hover: var(--color-panel-2);
 }
 
 /*
@@ -197,6 +202,13 @@ textarea {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--color-muted) 60%, transparent);
+}
+
+/* Olli's grunge picture (2560 × 1440): texture, green light in the middle and dark corners in one. Launch screen
+   (always dark) and start screen (`grunge-dark`: dark mode only, light mode keeps its plain light page). */
+.grunge,
+:root:not([data-mode='light']) .grunge-dark {
+  background: #0e0f0d url('./assets/launch-bg.webp') center / cover;
 }
 
 /* On a panel (bg-panel: Browse search panel, Card) dropdown buttons and chips get a lighter
