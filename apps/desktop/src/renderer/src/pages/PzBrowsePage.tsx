@@ -49,9 +49,10 @@ const GRID =
   'grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_64px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_64px_72px_88px_72px_96px_32px] @3xl:gap-3';
 
 const MOD_KINDS: Array<[PzFilter['mods'], string]> = [
-  ['any', msg('Vanilla + modded')],
-  ['vanilla', msg('Vanilla')],
+  // Same words and order as DayZ's mods dropdown (Olli, 2026-12-22).
+  ['any', msg('Modded + vanilla')],
   ['modded', msg('Modded')],
+  ['vanilla', msg('Vanilla')],
 ];
 const modeShort = (info: PzServerInfo | null | undefined): string | null => (info?.pvp == null ? null : info.pvp ? t('PvP') : t('PvE'));
 
