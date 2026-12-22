@@ -143,7 +143,7 @@ function Stage({ launch, download }: { launch: Launch | null; download: ServerDo
   }
 
   return (
-    <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} data-starting={starting || undefined} className="launch absolute inset-0 overflow-hidden outline-none">
+    <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} data-starting={starting || undefined} className="launch grunge absolute inset-0 overflow-hidden outline-none">
       {closable && <CloseButton onClick={endLaunch} title={t('Close (Esc)')} size="lg" className="absolute top-4 right-4" />}
 
       <div className="launch-block">

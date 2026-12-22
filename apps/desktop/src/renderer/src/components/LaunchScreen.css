@@ -6,8 +6,6 @@
 .launch {
   --u: clamp(0.62px, min(100vw / 1917, 100vh / 1077), 1.6px);
   color: var(--color-launch-text);
-  /* Texture, green light in the middle and dark corners are all in the picture (by Olli); 2560 × 1440. */
-  background: #0e0f0d url('../assets/launch-bg.webp') center / cover;
 }
 .launch-block {
   position: absolute;

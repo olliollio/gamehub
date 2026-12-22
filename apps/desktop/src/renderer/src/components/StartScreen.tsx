@@ -21,7 +21,7 @@ export function StartScreen({ games, onPick }: { games: GameMeta[]; onPick: (gam
   };
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-12 overflow-y-auto p-8">
+    <div className="grunge-dark flex h-full flex-col items-center justify-center gap-12 overflow-y-auto p-8">
       <BrandLogo markHeight={64} capHeight={28} markBox="64px" gap="calc(var(--spacing) * 5)" />
       <div className="flex flex-col items-center gap-8">
         <h1 className="gh-start-in text-center font-display text-2xl font-semibold" style={{ '--i': 0 } as CSSProperties}>
@@ -35,7 +35,7 @@ export function StartScreen({ games, onPick }: { games: GameMeta[]; onPick: (gam
               aria-label={g.name}
               onClick={() => pick(g.id)}
               style={{ '--i': i + 1 } as CSSProperties}
-              className="gh-start-in flex h-32 w-60 items-center justify-center rounded-box bg-panel px-6 text-ink transition-[background-color,box-shadow] outline-none hover:bg-panel-2 hover:shadow-[inset_0_0_0_1.5px_var(--color-accent)] focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-accent)]"
+              className="gh-start-in flex h-32 w-60 items-center justify-center rounded-box bg-start-tile px-6 text-ink transition-[background-color,box-shadow] outline-none hover:bg-start-tile-hover hover:shadow-[inset_0_0_0_1.5px_var(--color-accent)] focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-accent)]"
             >
               <GameLogo game={g} big />
             </button>
