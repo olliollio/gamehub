@@ -97,6 +97,8 @@ pub(crate) struct AppState {
     rust_browse: Mutex<Option<BrowseList>>,
     /// 7 Days to Die's list, likewise apart.
     sevendays_list: tokio::sync::Mutex<game_list::GameListClient>,
+    /// The GameHub service's list, for the world settings the other one lacks.
+    sevendays_settings: tokio::sync::Mutex<game_list::GameListClient>,
     sevendays_browse: Mutex<Option<BrowseList>>,
     /// SCUM's list, likewise apart.
     scum_list: tokio::sync::Mutex<game_list::GameListClient>,
@@ -395,12 +397,27 @@ fn browse_of<'a>(state: &'a AppState, game: Option<&str>) -> &'a Mutex<Option<Br
     }
 }
 
+/// 7 Days to Die's list with the world settings (day, XP, loot …) of the GameHub service, which
+/// LauncherDB's feed does not have. A slow or missing service never holds the list up: then the
+/// settings of the last list stay.
+async fn fetch_sevendays_list(state: &AppState) -> Result<BrowseList, String> {
+    let settings = async { tokio::time::timeout(Duration::from_secs(5), async { state.sevendays_settings.lock().await.fetch().await }).await };
+    let (list, settings) = tokio::join!(async { state.sevendays_list.lock().await.fetch().await }, settings);
+    let mut list = list?;
+    if let Ok(Ok(settings)) = &settings {
+        sevendays::add_settings(&mut list, settings);
+    } else if let Some(last) = state.sevendays_browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        sevendays::add_settings(&mut list, last);
+    }
+    Ok(list)
+}
+
 #[tauri::command]
 async fn list_servers(app: tauri::AppHandle, state: State<'_, AppState>, game: String) -> Result<ApiResult<BrowseList>, ()> {
     if game == "rust" || game == "7dtd" || game == "scum" || game == "pz" || game == "asa" {
         let result = match game.as_str() {
             "rust" => state.rust_list.lock().await.fetch().await,
-            "7dtd" => state.sevendays_list.lock().await.fetch().await,
+            "7dtd" => fetch_sevendays_list(&state).await,
             "pz" => state.pz_list.lock().await.fetch().await,
             "asa" => state.asa_list.lock().await.fetch().await,
             _ => state.scum_list.lock().await.fetch().await,
@@ -1162,6 +1179,8 @@ async fn refresh_rust_server(state: &AppState, address: &str, query_port: u16) -
     let answer = rust_game::query(&host, port, Some(query_port), Duration::from_secs(3)).await.ok_or("The server did not answer.")?;
     let tags = answer.tags;
     let key = format!("{host}:{port}");
+    let mut browse = state.rust_browse.lock().unwrap_or_else(|e| e.into_inner());
+    let previous = browse.as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).cloned());
     let server = server_list::BrowseServer {
         address: key.clone(),
         host,
@@ -1179,13 +1198,13 @@ async fn refresh_rust_server(state: &AppState, address: &str, query_port: u16) -
         mod_count: None,
         missing_mods: None,
         missing_bytes: None,
-        discord: None,
+        discord: previous.as_ref().and_then(|p| p.discord.clone()),
         mod_ids: None,
         password_protected: Some(answer.info.password_protected),
         suspect: Vec::new(),
         dlcs: Vec::new(),
-        region: None,
-        list_id: None,
+        region: previous.as_ref().and_then(|p| p.region.clone()),
+        list_id: previous.as_ref().and_then(|p| p.list_id),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: Some(tags.info),
@@ -1194,7 +1213,7 @@ async fn refresh_rust_server(state: &AppState, address: &str, query_port: u16) -
         pz: None,
         ark: None,
     };
-    if let Some(b) = state.rust_browse.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+    if let Some(b) = browse.as_mut() {
         for s in b.servers.iter_mut().filter(|s| s.address == key) {
             *s = server.clone();
         }
@@ -1299,11 +1318,11 @@ async fn refresh_sevendays_server(state: &AppState, address: &str, query_port: u
         perspective: None,
         game_time: None,
         version: previous.as_ref().map(|p| p.version.clone()).filter(|v| !v.is_empty()).unwrap_or_else(|| sevendays::display_version(&info.version)),
-        modded: false,
+        modded: previous.as_ref().is_some_and(|p| p.modded),
         mod_count: None,
         missing_mods: None,
         missing_bytes: None,
-        discord: None,
+        discord: previous.as_ref().and_then(|p| p.discord.clone()),
         mod_ids: None,
         password_protected: Some(info.password_protected),
         suspect: Vec::new(),
@@ -2717,9 +2736,10 @@ pub fn run() {
                 settings: Mutex::new(store),
                 list: tokio::sync::Mutex::new(ListClient::new()),
                 last_browse: Mutex::new(None),
-                rust_list: tokio::sync::Mutex::new(game_list::GameListClient::new("rust", "Rust", rust_game::parse_list)),
+                rust_list: tokio::sync::Mutex::new(game_list::GameListClient::new("rust", "Rust", rust_game::parse_list).from_launcherdb()),
                 rust_browse: Mutex::new(None),
-                sevendays_list: tokio::sync::Mutex::new(game_list::GameListClient::new("7dtd", "7 Days to Die", sevendays::parse_list)),
+                sevendays_list: tokio::sync::Mutex::new(game_list::GameListClient::new("7dtd", "7 Days to Die", sevendays::parse_list).from_launcherdb()),
+                sevendays_settings: tokio::sync::Mutex::new(game_list::GameListClient::new("7dtd", "7 Days to Die settings", sevendays::parse_list)),
                 sevendays_browse: Mutex::new(None),
                 scum_list: tokio::sync::Mutex::new(game_list::GameListClient::new("scum", "SCUM", scum::parse_list).from_launcherdb()),
                 scum_browse: Mutex::new(None),

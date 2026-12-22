@@ -63,4 +63,4 @@ GameHub is built around one adapter per game.
    Browse filters for Rust (wipe, cycle, team size, gather rate, mode, region) live in `packages/games/src/rust-filter.ts`.
 4. App: add the game to the Rust backend (`apps/desktop/src-tauri/src/lib.rs`, list and query commands). Game-specific calls (`listServers`, `queryServer`, `refreshServer`, `joinServer`) take the game id as their optional last argument.
 
-Rust (the game) has its own browse page (`RustBrowsePage.tsx`) and backend (`src-tauri/src/rust_game.rs`): the list comes from the GameHub service (`/v1/games/rust/servers`), details over A2S, joining through `steam://connect/<ip>:<port>`.
+Rust (the game) has its own browse page (`RustBrowsePage.tsx`) and backend (`src-tauri/src/rust_game.rs`): the list comes from LauncherDB (`/v1/servers?game=rust`; the GameHub service's `/v1/games/rust/servers` is the fallback), details over A2S, joining through `steam://connect/<ip>:<port>`.

@@ -350,14 +350,14 @@ fn row(v: &Value) -> Option<BrowseServer> {
         mod_count: None,
         missing_mods: None,
         missing_bytes: None,
-        discord: None,
+        discord: server_list::discord_of(o.get("discord")),
         mod_ids: None,
-        password_protected: None,
+        password_protected: o.get("passwordProtected").and_then(Value::as_bool),
         suspect: Vec::new(),
         dlcs: Vec::new(),
-        // By IP address (GameHub service), like the other games; Rust's own region tag stays in `rust`.
+        // By IP address, like the other games; Rust's own region tag stays in `rust`.
         region: o.get("region").and_then(server_list::region),
-        list_id: None,
+        list_id: server_list::list_id(o.get("id")),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust,
@@ -368,7 +368,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
     })
 }
 
-/// `/v1/games/rust/servers` → browse rows; entries that do not check out are left out.
+/// LauncherDB's `/v1/servers?game=rust` or `/v1/games/rust/servers` → browse rows; entries that do not check out are left out.
 pub fn parse_list(raw: &Value) -> Result<BrowseList, String> {
     let body = raw.as_object().ok_or("Server list has an unexpected format")?;
     let entries = body.get("servers").and_then(Value::as_array).ok_or("Server list has an unexpected format")?;
