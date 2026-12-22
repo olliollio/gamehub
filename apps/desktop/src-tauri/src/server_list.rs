@@ -5,6 +5,7 @@
 //! service's own list is used instead. Updates, share links and the download page stay on the
 //! GameHub service (`api_base_url`).
 
+use crate::suspicion::{find_suspicious, Listed};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
@@ -87,7 +88,7 @@ pub struct BrowseServer {
     pub discord: Option<Discord>,
     pub mod_ids: Option<Vec<String>>,
     pub password_protected: Option<bool>,
-    /// Why this may be a fake server (from the GameHub service); empty when nothing stands out.
+    /// Why this may be a fake server; empty when nothing stands out.
     pub suspect: Vec<String>,
     /// Paid DLCs the server needs (`frostline`, `badlands`).
     pub dlcs: Vec<String>,
@@ -152,6 +153,9 @@ struct PublicServer {
     discord: Value,
     #[serde(default)]
     suspect: Value,
+    /// LauncherDB: run by Bohemia.
+    #[serde(default)]
+    official: Value,
     #[serde(default)]
     dlcs: Value,
     #[serde(default)]
@@ -276,6 +280,28 @@ fn opt_u32(v: &Value) -> Option<u32> {
 }
 
 impl ServerList {
+    /// LauncherDB sends no reasons why a server looks fake (`suspect`): finds them here.
+    fn flag_suspicious(&mut self) {
+        let listed: Vec<Listed> = self
+            .list
+            .iter()
+            .map(|s| Listed {
+                ip: s.address.split(':').next().unwrap_or_default(),
+                name: &s.name,
+                players: s.players,
+                max_players: s.max_players,
+                official: s.official.as_bool() == Some(true),
+                modded: s.modded,
+            })
+            .collect();
+        let found = find_suspicious(&listed);
+        for (s, reasons) in self.list.iter_mut().zip(found) {
+            if s.suspect.as_array().map_or(true, Vec::is_empty) {
+                s.suspect = Value::from(reasons);
+            }
+        }
+    }
+
     /// `ip:queryPort` → (game port, name) of every listed server, to translate DZSA's query endpoints.
     pub fn game_ports(&self) -> std::collections::HashMap<String, (u16, String)> {
         self.list
@@ -424,6 +450,9 @@ async fn fetch_from(http: &reqwest::Client, base: &str, source: &mut Source, nam
         return Err("The server list came back empty.".to_string());
     }
     list.source = name;
+    if name == "gamehubdb" {
+        list.flag_suspicious();
+    }
     source.cached = Some(list);
     source.etag = etag;
     Ok(())
@@ -557,14 +586,16 @@ mod tests {
             "servers": [
                 {"id": 9171, "trust": 90, "address":"1.2.3.4:2302","queryPort":27016,"name":"A","map":"chernarusplus","players":5,"maxPlayers":60,"queue":0,"perspective":"1PP","battlEye":true,"passwordProtected":false,"version":"1.28","modded":true,"modIds":["11","12"],"modsCheckedAt":5,"modsIncomplete":false,"region":"us-east","discord":{"code":"abc","name":null},"dlcs":[],"lastPopulated":1,"modsOutdated":["12","99"]},
                 {"address":"5.6.7.8:2302","queryPort":27016,"name":"B","map":"enoch","players":0,"maxPlayers":60,"version":"1.28","modded":true,"modIds":[],"modsIncomplete":true},
-                {"address":"5.6.7.9:2302","queryPort":27016,"name":"C","map":"enoch","players":0,"maxPlayers":60,"version":"1.28","modded":false,"modIds":[],"modsIncomplete":false}
+                {"address":"5.6.7.9:2302","queryPort":27016,"name":"EXAMPLE NAME","map":"enoch","players":0,"maxPlayers":60,"version":"1.28","modded":false,"modIds":[],"modsIncomplete":false}
             ],
             "modNames": {"11": "CF"},
             "modSizes": {"11": 10, "12": 20},
             "modUpdated": {"11": 1700000000},
             "modStatus": {}
         });
-        let browse = parse(raw).unwrap().to_browse(&["11".to_string()].into());
+        let mut list = parse(raw).unwrap();
+        list.flag_suspicious();
+        let browse = list.to_browse(&["11".to_string()].into());
         let a = &browse.servers[0];
         assert_eq!((a.mod_count, a.missing_mods, a.missing_bytes), (Some(2), Some(1), Some(20)));
         assert_eq!(a.mods_outdated, vec!["12".to_string()]);
@@ -573,5 +604,8 @@ mod tests {
         assert_eq!((browse.servers[1].mod_ids.clone(), browse.servers[1].missing_mods), (None, None));
         // Vanilla stays an empty list.
         assert_eq!(browse.servers[2].mod_count, Some(0));
+        // LauncherDB sends no `suspect`: the app's own rules fill it.
+        assert!(a.suspect.is_empty());
+        assert_eq!(browse.servers[2].suspect, vec!["Default server name: most likely a private test server".to_string()]);
     }
 }
