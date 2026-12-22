@@ -197,6 +197,8 @@ const ScumRow = memo(function ScumRow(props: RowProps) {
   );
 });
 
+const PASTE_HINT = msg('Address copied. In SCUM, open Multiplay, click the IP field at the top left, paste with Ctrl+V and press Enter.');
+
 /** Details column of a SCUM server: everything the list knows; Join starts SCUM and copies the address. */
 function ScumPanel(props: PanelProps) {
   const { server, listed } = props;
@@ -214,7 +216,7 @@ function ScumPanel(props: PanelProps) {
     const result = await api.joinServer({ host: server.host, port: server.port, queryPort: server.queryPort, name: server.name, modIds: [] }, 'scum');
     if (!result.ok) return { ok: false, message: { tone: 'bad' as const, text: t(result.error) } };
     setCopied(copiedNow);
-    return { ok: true, message: copiedNow ? undefined : { tone: 'bad' as const, text: t('The address could not be copied. Copy it with the button next to it.') } };
+    return { ok: true, hint: copiedNow ? PASTE_HINT : undefined, message: copiedNow ? undefined : { tone: 'bad' as const, text: t('The address could not be copied. Copy it with the button next to it.') } };
   }
 
   const wipe = listed ? wipeOf(listed) : wipeOf(server);
@@ -246,7 +248,7 @@ function ScumPanel(props: PanelProps) {
           {copied ? (
             <Notice tone="good">
               <ClipboardCheck className="mr-1 inline size-4 align-[-3px]" aria-hidden />
-              {t('Address copied. In SCUM, open Multiplay, click the IP field at the top left, paste with Ctrl+V and press Enter.')}
+              {t(PASTE_HINT)}
             </Notice>
           ) : (
             <p className="text-xs text-muted">{t('SCUM cannot be told to join a server from outside the game. Join starts SCUM and copies the address: paste it under Multiplay.')}</p>

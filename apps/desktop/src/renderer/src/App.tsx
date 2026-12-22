@@ -16,6 +16,7 @@ import { SideNav, type NavItem } from './components/SideNav';
 import { CompassNeedle } from './components/NavIcons';
 import { ThemeWelcome } from './components/ThemePicker';
 import { ContextMenuHost } from './components/ContextMenu';
+import { LaunchScreen } from './components/LaunchScreen';
 import { GameBar } from './components/GameBar';
 import { LanguagePicker } from './components/LanguagePicker';
 import { StartScreen } from './components/StartScreen';
@@ -254,6 +255,7 @@ export function App() {
       <WhatsNew />
       <UpdatePrompt />
       <ContextMenuHost />
+      <LaunchScreen />
     </div>
   );
 }

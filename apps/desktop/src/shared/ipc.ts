@@ -350,7 +350,7 @@ export type ListSource = 'gamehubdb' | 'gamehub';
 export interface GameStatus {
   running: boolean;
   starting: boolean;
-  /** DayZ's own window is open (its loading screen or menu), not only its process. */
+  /** The game's own window is open (its loading screen or menu), not only its process. */
   window: boolean;
 }
 
@@ -430,8 +430,8 @@ export interface GameHubApi {
   getSteamName(): Promise<string | null>;
   /** Notes of the update GameHub just installed, once ("What's new"); null otherwise. */
   takeWhatsNew(): Promise<WhatsNew | null>;
-  /** Whether DayZ is running, and whether GameHub started it within the last few minutes. */
-  getGameStatus(): Promise<GameStatus>;
+  /** Whether the game (DayZ when left out) is running and shows its window; for DayZ also whether GameHub started it within the last few minutes. */
+  getGameStatus(game?: GameId): Promise<GameStatus>;
   toggleFavorite(server: SavedServer, game?: GameId): Promise<Settings>;
   openWorkshopPage(workshopId: string): Promise<void>;
   /** Small Workshop preview images of these mods (id → URL); mods without one are left out. */
@@ -475,6 +475,8 @@ export interface GameHubApi {
   getSetupStatus(): Promise<SetupStatus>;
   /** Ends a running DayZ client (for "close DayZ and join"). */
   closeDayZ(): Promise<Result<{ closed: boolean }>>;
+  /** Cancel on the launch screen: ends the game GameHub is starting. */
+  cancelGameStart(game: GameId): Promise<Result<{ closed: boolean }>>;
   /** Drops waiting downloads and skips running ones (cancelling a join's downloads). */
   cancelDownloads(workshopIds: string[]): Promise<DownloadQueueView>;
   /** Of these mods, the ones GameHub subscribed itself (not the player's earlier ones): what undoing a cancelled join removes. */
@@ -595,6 +597,7 @@ export const API_METHODS = [
   'discoverLocalServers',
   'getSetupStatus',
   'closeDayZ',
+  'cancelGameStart',
   'cancelDownloads',
   'getNewSubscriptions',
   'rememberServerDownloads',

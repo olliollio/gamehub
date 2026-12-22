@@ -8,22 +8,17 @@ import { LONG_WAIT_SECONDS, downloadSeconds, formatWait } from '../lib/eta';
 import { useAnimate } from 'motion/react';
 import { ProgressBar } from './DownloadManager';
 import { rememberModSizes } from '../lib/mod-format';
-import { addServerDownload, endServerDownload, getServerDownload, setServerJoin } from '../lib/server-downloads';
+import { SHOW_BROWSE_EVENT, addServerDownload, getServerDownload, setServerJoin, useServerDownloads } from '../lib/server-downloads';
+import { cancelServerDownload, endJoining, endLaunch, getLaunchState, onNotice, showPreparing, startLaunch, useLaunchState } from '../lib/launch';
 import { ipDataCredit, regionLabel } from '../lib/regions';
 import { useHoverGlide } from './HoverGlide';
 import { ModThumb } from './ModThumb';
 import { Badge, Button, Card, CloseButton, HoldToConfirmButton, Input, Notice, Spinner, StarIcon } from './ui';
-import { LaunchOverlay, type LaunchPhase } from './LaunchOverlay';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
 import { locale, msg, t } from '../lib/i18n';
 import { isWhitelistByName } from '../lib/access';
 import { linksIn } from '../lib/links';
-
-/** DayZ often needs 1–2 minutes until its window shows; only after 3 the overlay calls it slow. */
-const SLOW_AFTER_MS = 180_000;
-/** Once the DayZ window is there, the overlay stays this long before it goes away by itself. */
-const CLOSE_AFTER_RUNNING_MS = 5_000;
 
 interface Props {
   server: ServerDetails;
@@ -100,7 +95,9 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const [undoing, setUndoing] = useState(false);
   const [password, setPassword] = useState('');
   const [joining, setJoining] = useState(false);
-  const [launch, setLaunch] = useState<LaunchPhase | null>(null);
+  const { launch } = useLaunchState();
+  /** A game is starting. Not yet while GameHub only checks the server: that is this very join on its way. */
+  const launching = launch !== null && launch.phase !== 'joining';
   /** DayZ is already running: ask before closing it for this join. */
   const [askClose, setAskClose] = useState(false);
   /** The server runs another DayZ version: ask before starting a join that will likely fail. */
@@ -114,7 +111,13 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   function setJoinQueued(join: boolean) {
     setJoinQueuedState(join);
     setServerJoin(address, join);
+    if (join) showPreparing();
   }
+  // Cancelled on the launch screen, or a newer join took its place.
+  const waitingJoin = useServerDownloads().find((d) => d.address === address)?.join;
+  useEffect(() => {
+    if (waitingJoin === false) setJoinQueuedState(false);
+  }, [waitingJoin]);
   /** Join was pressed while the details still came from the list: join once the server itself has answered. */
   const [joinAfterCheck, setJoinAfterCheck] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -128,40 +131,6 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const modGlide = useHoverGlide<HTMLDivElement>();
   /** Download speed measured on this PC, for "about 12 min" (null until a first download). */
   const [speed, setSpeed] = useState<DownloadEstimate | null>(null);
-
-  // While the overlay is up, follow the start: DayZ's process appears within seconds ('loading'),
-  // its window often only after 1–2 minutes ('running'). The overlay stays until that window is there.
-  const watching = launch === 'starting' || launch === 'loading' || launch === 'slow';
-  useEffect(() => {
-    if (!watching) return;
-    let live = true;
-    const started = Date.now();
-    let sawGame = false;
-    let goneChecks = 0;
-    const timer = setInterval(async () => {
-      const status = await api.getGameStatus();
-      if (!live) return;
-      if (status.window) return setLaunch('running');
-      if (status.running) {
-        sawGame = true;
-        goneChecks = 0;
-      } else if (sawGame && ++goneChecks >= 2) {
-        // Two checks in a row without DayZ: it ended before its window opened (not the BattlEye hand-over).
-        return setLaunch('exited');
-      }
-      setLaunch(Date.now() - started > SLOW_AFTER_MS ? 'slow' : sawGame ? 'loading' : 'starting');
-    }, 2000);
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, [watching]);
-
-  useEffect(() => {
-    if (launch !== 'running') return;
-    const timer = setTimeout(() => setLaunch(null), CLOSE_AFTER_RUNNING_MS);
-    return () => clearTimeout(timer);
-  }, [launch]);
 
   useEffect(() => {
     const running = getServerDownload(address);
@@ -313,31 +282,33 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     return true;
   }
 
-  /**
-   * Stops a join that waits for downloads: mods still waiting are taken out of the queue. Nothing is
-   * uninstalled; mods that finished stay, so the next join is quicker. The notice offers an undo
-   * that unsubscribes the mods GameHub subscribed for this join (a misclick on "Download & join").
-   */
+  /** Stops the downloads and a join that waits for them; the notice (below) says what stays. */
   async function cancelJoin() {
-    const wasJoin = joinQueued;
-    const ids = downloading;
-    setJoinQueued(false);
     setCancelling(true);
-    await api.cancelDownloads(ids);
-    const added = await api.getNewSubscriptions(ids).catch(() => [] as string[]);
-    // Mods that finished stay: "Remove this server's mods" can take them away later.
-    void api.rememberServerDownloads(address, ids).catch(() => undefined);
+    await cancelServerDownload(address, downloading);
     setCancelling(false);
-    endServerDownload(address);
-    setProgress((prev) => Object.fromEntries(Object.entries(prev).filter(([id, p]) => !ids.includes(id) || p.state === 'installed')));
-    setDownloading([]);
-    const head = wasJoin ? t('Join cancelled.') : t('Downloads cancelled.');
-    setMessage(
-      added.length > 0
-        ? { tone: 'warn', text: `${head} ${t('Mods that finished downloading stay installed.')}`, undo: added }
-        : { tone: 'warn', text: `${head} ${t('Mods that finished downloading stay installed. A mod Steam had already started may still finish in the background.')}` },
-    );
   }
+
+  // What the launch screen or a cancel left for this server. The notice of a cancel offers an undo that
+  // unsubscribes the mods GameHub subscribed for this join (a misclick on "Download & join").
+  useEffect(
+    () =>
+      onNotice(address, (notice) => {
+        if (notice.kind === 'message') return setMessage({ tone: notice.tone, text: notice.text });
+        const { ids } = notice;
+        setJoinQueuedState(false);
+        setProgress((prev) => Object.fromEntries(Object.entries(prev).filter(([id, p]) => !ids.includes(id) || p.state === 'installed')));
+        setDownloading([]);
+        if (notice.kind === 'failed') return setMessage({ tone: 'warn', text: t('Some mods could not be downloaded, so GameHub did not join. Press the button again to retry.') });
+        const head = notice.wasJoin ? t('Join cancelled.') : t('Downloads cancelled.');
+        setMessage(
+          notice.added.length > 0
+            ? { tone: 'warn', text: `${head} ${t('Mods that finished downloading stay installed.')}`, undo: notice.added }
+            : { tone: 'warn', text: `${head} ${t('Mods that finished downloading stay installed. A mod Steam had already started may still finish in the background.')}` },
+        );
+      }),
+    [address],
+  );
 
   /** Undo after a cancelled join: unsubscribes the mods it added. Mods the player had before stay. */
   async function undoDownload(ids: string[]) {
@@ -353,7 +324,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
 
   /** Join button: joins right away when every mod is there, else downloads first and joins after. */
   async function requestJoin(versionConfirmed = false, dlcConfirmed = false, afterCheck = false) {
-    if (joining || launch || closing || joinQueued || (joinAfterCheck && !afterCheck)) return;
+    if (joining || launching || closing || joinQueued || (joinAfterCheck && !afterCheck)) return;
     setMessage(null);
     // Mods, DLCs and version come from the server list until the server answers (a second or two):
     // wait for its own answer instead of downloading or joining on old data.
@@ -364,15 +335,25 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setAskVersion(false);
     setAskDlc(false);
     if (server.versionMismatch && !versionConfirmed) {
+      endJoining();
       setAskVersion(true);
       return;
     }
     if (missingDlcs.length > 0 && !dlcConfirmed) {
+      endJoining();
       setAskDlc(true);
       return;
     }
     if (ready) return join(false, true);
-    if (needed.length > 0 && !(await download())) return;
+    endJoining();
+    if (needed.length > 0) {
+      if (!(await download())) return;
+    } else if (!getServerDownload(address)) {
+      // Its mods are downloading for another reason (Mods page, another server): follow them for this join too.
+      const ids = inFlight.map((m) => m.workshopId);
+      addServerDownload(address, server.name, ids);
+      setDownloading((prev) => [...new Set([...prev, ...ids])]);
+    }
     setJoinQueued(true);
   }
 
@@ -386,20 +367,12 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   // A queued join starts as soon as the last mod is installed.
   useEffect(() => {
     if (!joinQueued || !ready) return;
+    // Straight from "Preparing launch" to "Game is starting", also when the player is on another page.
+    startLaunch({ game: 'dayz', address, name: server.name, phase: 'joining' });
+    window.dispatchEvent(new Event(SHOW_BROWSE_EVENT));
     setJoinQueued(false);
     void join(false, true);
   }, [joinQueued, ready]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  /** Cancel on the start screen: ends the DayZ that is still loading. Mods are not touched. */
-  async function cancelStart() {
-    const closed = await api.closeDayZ();
-    setLaunch(null);
-    setMessage(
-      closed.ok
-        ? { tone: 'warn', text: t('Start cancelled. Your mods stay installed, so you can join again any time.') }
-        : { tone: 'bad', text: t(closed.error) },
-    );
-  }
 
   async function closeDayZAndJoin() {
     setAskClose(false);
@@ -419,29 +392,37 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   }, [autoJoin]);
 
   async function join(dayzClosed = false, versionConfirmed = false) {
-    if (joining || launch || closing) return;
+    if (joining || launching || closing) return;
     setMessage(null);
     setAskVersion(false);
     if (server.versionMismatch && !versionConfirmed) {
+      endJoining();
       setAskVersion(true);
       return;
     }
     if (!dayzClosed && (await api.getGameStatus()).running) {
+      endJoining();
       setAskClose(true);
       return;
     }
     setJoining(true);
+    const start = { game: 'dayz', address, name: server.name } as const;
+    startLaunch({ ...start, phase: 'joining' });
     // One more look at the server right before DayZ starts: a changed mod list or a new password
     // gets a clear message here instead of DayZ's cryptic one after a long load.
     const shownIds = server.mods.map((m) => m.workshopId);
     const check = await api.checkJoin(server.host, server.port, server.queryPort, shownIds).catch(() => null);
+    // Cancelled on the launch screen meanwhile.
+    if (getLaunchState().launch?.address !== address) return setJoining(false);
     if (check?.answered && check.passwordProtected && !needsPassword) {
       setJoining(false);
+      endLaunch();
       setPasswordNow(true);
       return setMessage({ tone: 'warn', text: t('This server needs a password now. Enter it below, then press Join again.') });
     }
     if (check?.answered && check.missing.length > 0) {
       setJoining(false);
+      endLaunch();
       setMessage({
         tone: 'warn',
         text: t('The server changed its mods since you opened it: {n} mods to download. The list is updated, press the button again to download and join.', { n: check.missing.length }),
@@ -449,7 +430,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       onRefresh();
       return;
     }
-    setLaunch('starting');
+    startLaunch({ ...start, phase: 'starting' });
     const result = await api.joinServer({
       host: server.host,
       port: server.port,
@@ -461,7 +442,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     });
     setJoining(false);
     if (!result.ok) {
-      setLaunch(null);
+      endLaunch();
       return setMessage({ tone: 'bad', text: t(result.error) });
     }
     setMessage({ tone: 'good', text: t('DayZ is starting with {n} mods.', { n: result.value.launchedMods }) });
@@ -790,7 +771,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           <Button
             variant="primary"
             className="flex-1 whitespace-nowrap"
-            disabled={joinQueued || joinAfterCheck || joining || closing || launch !== null}
+            disabled={joinQueued || joinAfterCheck || joining || closing || launching}
             onClick={() => requestJoin()}
             title={ready ? undefined : t('Downloads the missing mods, then joins by itself')}
           >
@@ -823,7 +804,6 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           )}
         </div>
       </footer>
-      {launch && <LaunchOverlay phase={launch} serverName={server.name} onClose={() => setLaunch(null)} onCancel={cancelStart} />}
       {askRemove && removable.length > 0 && (
         <RemoveServerModsDialog mods={removable} size={removableSize} busy={removing} onCancel={() => setAskRemove(false)} onConfirm={() => void removeServerMods()} />
       )}

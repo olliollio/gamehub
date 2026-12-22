@@ -7,6 +7,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Badge, CloseButton } from './ui';
 import { t } from '../lib/i18n';
 import { showServer, useServerDownloads, type ServerDownload } from '../lib/server-downloads';
+import { useLaunchState } from '../lib/launch';
+import { usePreparing } from '../lib/preparing';
+import { LaunchPill } from './LaunchPill';
 
 const POLL_BUSY_MS = 1000;
 const POLL_IDLE_MS = 4000;
@@ -14,7 +17,9 @@ const POLL_IDLE_MS = 4000;
 /** Polls the download queue; faster while something is running. */
 export function useDownloadQueue(): [DownloadQueueView | null, (action: DownloadQueueAction, id?: string) => Promise<void>] {
   const [view, setView] = useState<DownloadQueueView | null>(null);
-  const busy = !!view && view.active + view.queued > 0;
+  // A server's downloads count from the click on, before the queue shows them.
+  const following = useServerDownloads().length > 0;
+  const busy = following || (!!view && view.active + view.queued > 0);
 
   useEffect(() => {
     let alive = true;
@@ -79,6 +84,11 @@ export function DownloadDock({ compact = false }: { compact?: boolean }) {
     return () => window.removeEventListener(OPEN_DOWNLOADS_EVENT, show);
   }, []);
 
+  // "Preparing launch" shrunk with "Keep browsing": its button stands here instead of the download button.
+  const { minimised } = useLaunchState();
+  const small = useServerDownloads().find((d) => d.join && d.address === minimised);
+  const preparing = usePreparing(small, view);
+
   const items = view?.items ?? [];
   const open_ = items.filter((i) => i.state === 'queued' || i.state === 'downloading');
   const done = items.filter((i) => i.state === 'done').length;
@@ -99,9 +109,11 @@ export function DownloadDock({ compact = false }: { compact?: boolean }) {
         ? t('Downloads: {n} failed', { n: failed })
         : t('Downloads');
     // Only there once this session has downloads (queued, running, finished or failed); "Clear finished" hides it again.
-    const show = items.length > 0 || failed > 0;
+    // Next to the launch button only when something failed: the retry is in the manager.
+    const show = small ? failed > 0 : items.length > 0 || failed > 0;
     return (
       <>
+        {small && <LaunchPill download={small} preparing={preparing} />}
         <AnimatePresence initial={false}>
           {view && show && (
             <motion.button

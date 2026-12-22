@@ -8,7 +8,8 @@ import { locale, msg, t } from '../lib/i18n';
 import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { api, formatBytes } from '../lib/api';
 import { modSize, rememberModSizes } from '../lib/mod-format';
-import { OPEN_SERVER_EVENT, SHOW_BROWSE_EVENT, endServerDownload, takePendingOpen, getServerDownloads, useServerDownloads } from '../lib/server-downloads';
+import { OPEN_SERVER_EVENT, SHOW_BROWSE_EVENT, endServerDownload, takePendingOpen, getServerDownload, getServerDownloads, showServer, useServerDownloads } from '../lib/server-downloads';
+import { endJoining, getLaunchState, postNotice, startLaunch } from '../lib/launch';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from '../lib/eta';
 import { ServerPanel } from '../components/ServerPanel';
 import { Badge, Button, Card, Chip, Notice, Spinner, StarIcon } from '../components/ui';
@@ -509,6 +510,10 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
       const done = items.reduce((sum, i) => sum + (i.state === 'done' ? modSize(i.workshopId, i.bytesTotal) : i.bytesDone), 0);
       shares[d.address] = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
       if (pending.length > 0) continue;
+      // Read again: cancelled, or already joining, while the queue was asked.
+      const join = getServerDownload(d.address)?.join ?? false;
+      // The launch screen goes straight from the downloads to the start.
+      if (join && d.ids.every((id) => byId.get(id)?.state === 'done')) startLaunch({ game: 'dayz', address: d.address, name: d.name, phase: 'joining' });
       endServerDownload(d.address);
       delete shares[d.address];
       // Mods GameHub subscribed for it are remembered: "Remove this server's mods" can take them away later.
@@ -518,9 +523,14 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
       if (server) void refreshOne(server);
       const allDone = d.ids.every((id) => byId.get(id)?.state === 'done');
       const current = selectedRef.current;
-      if (d.join && allDone && (!current || key(current) !== d.address)) {
+      if (join && allDone && (!current || key(current) !== d.address)) {
         window.dispatchEvent(new Event(SHOW_BROWSE_EVENT));
-        void open(d.address, server?.queryPort).then((ok) => ok && setAutoJoin(d.address));
+        // Cancelled on the launch screen while the details open: no join.
+        void open(d.address, server?.queryPort).then((ok) => (ok && getLaunchState().launch?.phase === 'joining' ? setAutoJoin(d.address) : endJoining()));
+      } else if (join && d.ids.some((id) => ['failed', 'skipped'].includes(byId.get(id)?.state ?? ''))) {
+        // The launch screen goes away without a start: the details say why.
+        postNotice(d.address, { kind: 'failed', ids: d.ids });
+        showServer(d.address);
       }
     }
     setDownloadShare(shares);
