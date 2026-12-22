@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Eraser, RefreshCw } from 'lucide-react';
 import type { SavedServer, SevenDaysWorld, SevenDaysWorlds, Settings } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
-import { formatAgo } from '../lib/mod-format';
+import { formatAgo } from '../lib/ago';
 import { msg, t } from '../lib/i18n';
 import { Button, Card, Checkbox, HoldToConfirmButton, HoldToDeleteButton, Notice, Spinner } from '../components/ui';
 import { useHoverGlide } from '../components/HoverGlide';

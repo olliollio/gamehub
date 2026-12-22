@@ -46,7 +46,7 @@ const DEFAULT_DIR: Record<SortKey, 1 | -1> = { map: 1, mode: 1, day: 1 };
 
 /** Narrow: name, ping, players. Medium: + map. Wide: + PvE/PvP and in-game day. */
 const GRID =
-  'grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_120px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_140px_56px_64px_64px_96px_32px] @3xl:gap-3';
+  'grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_120px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_140px_56px_64px_64px_96px_32px] @3xl:gap-3';
 
 const KINDS: Array<[ArkFilter['kind'], string]> = [
   ['any', msg('Official + community')],

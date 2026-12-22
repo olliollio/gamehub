@@ -30,6 +30,8 @@ import { DirectConnect } from '../components/DirectConnect';
 import { FriendsMark, FriendsNote } from '../components/Friends';
 import { FillBar, PingValue, opts } from '../components/GameBrowser';
 import { OfflinePanel } from '../components/OfflinePanel';
+import { LastPlayedCell, LastPlayedLine, PLAYED_COLUMN, PLAYED_NARROW, PLAYED_WIDE } from '../components/LastPlayed';
+import { byLastPlayed } from '../lib/last-played';
 import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
 
@@ -42,7 +44,7 @@ const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 type ModFilter = 'all' | 'modded' | 'vanilla';
 type Perspective = 'all' | '1PP' | '3PP';
-type SortKey = 'fav' | 'name' | 'map' | 'ping' | 'mods' | 'players';
+type SortKey = 'fav' | 'name' | 'played' | 'map' | 'ping' | 'mods' | 'players';
 type Sort = { key: SortKey; dir: 1 | -1 };
 
 const PAGE = 150;
@@ -59,12 +61,12 @@ const NO_PING_ANSWER = msg('No answer to the ping. The server may be offline or 
  * small window, the Mods column is dropped and the others shrink, so the name keeps its room.
  */
 const GRID =
-  'grid grid-cols-[28px_minmax(0,1fr)_56px_64px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_88px_56px_64px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_minmax(140px,1fr)_72px_120px_96px_32px] @3xl:gap-3';
+  'grid grid-cols-[28px_minmax(0,1fr)_56px_64px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_88px_56px_64px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_minmax(140px,1fr)_72px_120px_96px_32px] @3xl:gap-3';
 /** The Map column needs a medium-wide list, the Mods column a wide one (see GRID). */
 const MEDIUM_UP = 'hidden @lg:block';
 const WIDE_ONLY = 'hidden @3xl:block';
 /** Direction a column sorts in when it is first clicked. */
-const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, map: 1, ping: 1, mods: 1, players: -1 };
+const DEFAULT_DIR: Record<SortKey, 1 | -1> = { fav: -1, name: 1, played: -1, map: 1, ping: 1, mods: 1, players: -1 };
 const PING_LIMITS: Array<[string, string]> = [
   ['0', msg('Any ping')],
   ['50', msg('Ping ≤ 50 ms')],
@@ -159,7 +161,10 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
     setPvp('any');
     changeShowSuspect(false);
   };
-  const [sort, setSort] = useState<Sort>({ key: 'players', dir: -1 });
+  const [listSort, setListSort] = useState<Sort>({ key: 'players', dir: -1 });
+  /** The Played tab keeps its own order: last played first. */
+  const [playedSort, setPlayedSort] = useState<Sort>({ key: 'played', dir: -1 });
+  const [sort, setSort] = scope === 'played' ? [playedSort, setPlayedSort] : [listSort, setListSort];
   const rowGlide = useHoverGlide<HTMLDivElement>();
   const reduceMotion = useReducedMotion();
   const [limit, setLimit] = useState(PAGE);
@@ -319,6 +324,8 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
   }, [list]);
 
   const recentSet = useMemo(() => new Set(settings.recent.map(key)), [settings.recent]);
+  /** When each played server was last joined (Unix ms). */
+  const lastPlayed = useMemo(() => new Map(settings.recent.map((s) => [key(s), s.lastJoined || null])), [settings.recent]);
   const favoriteSet = useMemo(() => new Set(settings.favorites.map(key)), [settings.favorites]);
   const pingOf = useCallback((s: BrowseServer) => pings[s.address], [pings]);
   // Filtering and sorting only depend on ping when a ping filter or the ping column is used;
@@ -389,6 +396,8 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
           return favoriteSet.has(s.address) ? 1 : 0;
         case 'name':
           return s.name.toLowerCase();
+        case 'played':
+          return lastPlayed.get(s.address) ?? null;
         case 'map':
           return mapLabel(mapId(s.map)).toLowerCase();
         case 'ping':
@@ -413,7 +422,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, freshWipe, roleplay, pvp, wipes, favoriteSet, filterPingOf, sort, silent, downloadingSet]);
+  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, freshWipe, roleplay, pvp, wipes, favoriteSet, lastPlayed, filterPingOf, sort, silent, downloadingSet]);
 
   // Suspicious servers only leave "All servers": a favourite or a played server stays in its tab, with its badge.
   const filtered = useMemo(
@@ -437,8 +446,8 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
     const listed = new Set(list.servers.map((s) => s.address));
     const q = search.trim().toLowerCase();
     const keep = (s: SavedServer) => !listed.has(key(s)) && (!q || (s.name ?? '').toLowerCase().includes(q) || key(s).includes(q));
-    return { favorites: settings.favorites.filter(keep), played: settings.recent.filter(keep) };
-  }, [list, search, settings.favorites, settings.recent]);
+    return { favorites: settings.favorites.filter(keep), played: byLastPlayed(settings.recent.filter(keep), playedSort.key === 'played' ? playedSort.dir : -1) };
+  }, [list, search, settings.favorites, settings.recent, playedSort]);
   const unlistedHere = scope === 'favorites' ? unlisted.favorites : scope === 'played' ? unlisted.played : [];
   // Saved servers that the search or filters hide: said under the Favorites / Played tab,
   // otherwise it looks as if they were gone.
@@ -899,7 +908,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
         {/* Wide enough: list and details side by side. Narrow: the details lie over the list as a panel, so the list keeps its width. */}
         <div className="@container/cols relative flex min-h-0 flex-1 gap-5">
           <div className="@container flex min-w-0 flex-1 flex-col">
-            <Card className={`flex min-h-0 flex-1 flex-col overflow-hidden ${scope === 'all' ? 'rounded-tl-none' : ''}`}>
+            <Card className={`flex min-h-0 flex-1 flex-col overflow-hidden ${scope === 'all' ? 'rounded-tl-none' : ''} ${scope === 'played' ? PLAYED_COLUMN : ''}`}>
               {scope === 'direct' ? (
                 <DirectConnect
                   loading={opening !== null}
@@ -916,7 +925,19 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
               {/* Both reserve the scrollbar's room, so the titles line up with the rows. */}
               <div className={`${GRID} h-list-head shrink-0 overflow-hidden border-b border-line px-4 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
                 <SortHeader label={<StarIcon />} title={t('Favorites first')} k="fav" sort={sort} onSort={toggleSort} hideArrows />
-                <SortHeader label={t('Name')} k="name" sort={sort} onSort={toggleSort} />
+                <span className="flex min-w-0 gap-4 overflow-hidden">
+                  <SortHeader label={t('Name')} k="name" sort={sort} onSort={toggleSort} />
+                  {scope === 'played' && (
+                    <span className={PLAYED_NARROW}>
+                      <SortHeader label={t('Last played')} title={t('When you last joined the server')} k="played" sort={sort} onSort={toggleSort} />
+                    </span>
+                  )}
+                </span>
+                {scope === 'played' && (
+                  <span className={PLAYED_WIDE}>
+                    <SortHeader label={t('Last played')} title={t('When you last joined the server')} k="played" sort={sort} onSort={toggleSort} />
+                  </span>
+                )}
                 <span className={MEDIUM_UP}>
                   <SortHeader label={t('Map')} k="map" sort={sort} onSort={toggleSort} />
                 </span>
@@ -967,6 +988,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
                       friends={friendsOn.get(s.address)}
                       unreachable={unreachable[s.address] ?? (pings[s.address] === null ? NO_PING_ANSWER : undefined)}
                       flash={flash === s.address}
+                      lastPlayed={scope === 'played' ? (lastPlayed.get(s.address) ?? null) : undefined}
                       actions={rowActions}
                     />
                   ))}
@@ -979,6 +1001,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
                       favorite={favoriteSet.has(key(s))}
                       onToggleFavorite={async () => onSettings(await api.toggleFavorite(s))}
                       onOpen={() => void openSaved(s)}
+                      lastPlayed={scope === 'played' ? s.lastJoined || null : undefined}
                     />
                   ))}
                 </ul>
@@ -1119,6 +1142,7 @@ const ServerRow = memo(function ServerRow({
   friends,
   unreachable,
   flash,
+  lastPlayed,
   actions,
 }: {
   server: BrowseServer;
@@ -1138,6 +1162,8 @@ const ServerRow = memo(function ServerRow({
   unreachable: string | undefined;
   /** Show that message over the row right now (for a few seconds after the click). */
   flash: boolean;
+  /** Played tab: when the server was last joined (null = unknown); undefined in the other tabs. */
+  lastPlayed: number | null | undefined;
   actions: RowActions;
 }) {
   const reduceMotion = useReducedMotion();
@@ -1215,12 +1241,14 @@ const ServerRow = memo(function ServerRow({
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
             <span className="font-mono">{s.address}</span>
+            <LastPlayedLine ms={lastPlayed} />
             <span className="@lg:hidden"> · {mapLabel(mapId(s.map))}</span>
             {s.perspective ? ` · ${s.perspective}` : ''}
             {s.gameTime ? ` · ${s.gameTime}` : ''}
             <WipeHint info={wipe} />
           </span>
         </span>
+        {lastPlayed !== undefined && <LastPlayedCell ms={lastPlayed} />}
         <span className={`min-w-0 font-mono text-[13px] ${MEDIUM_UP}`}>
           <span className="block truncate" title={mapLabel(mapId(s.map))}>
             {mapLabel(mapId(s.map))}
@@ -1349,6 +1377,7 @@ function UnlistedRow({
   favorite,
   onToggleFavorite,
   onOpen,
+  lastPlayed,
 }: {
   server: SavedServer;
   active: boolean;
@@ -1356,6 +1385,7 @@ function UnlistedRow({
   favorite: boolean;
   onToggleFavorite: () => void;
   onOpen: () => void;
+  lastPlayed: number | null | undefined;
 }) {
   const address = key(s);
   return (
@@ -1399,8 +1429,10 @@ function UnlistedRow({
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
             <span className="font-mono">{address}</span> · {t('offline?')}
+            <LastPlayedLine ms={lastPlayed} />
           </span>
         </span>
+        {lastPlayed !== undefined && <LastPlayedCell ms={lastPlayed} dim />}
         <span className={`font-mono text-[13px] text-muted/50 ${MEDIUM_UP}`}>–</span>
         <span className="text-right text-muted/50">–</span>
         <span className={`text-right ${WIDE_ONLY}`}>
@@ -1452,7 +1484,7 @@ function SortHeader({
       type="button"
       onClick={() => onSort(k)}
       title={title}
-      className={`flex items-center gap-1.5 hover:text-ink ${align === 'right' ? 'justify-end' : ''} ${hideArrows ? 'h-7 w-7 justify-center' : ''} ${active ? 'text-ink' : ''}`}
+      className={`flex items-center gap-1.5 whitespace-nowrap hover:text-ink ${align === 'right' ? 'justify-end' : ''} ${hideArrows ? 'h-7 w-7 justify-center' : ''} ${active ? 'text-ink' : ''}`}
     >
       {label}
       {!hideArrows && <SortArrows active={active} desc={sort.dir === -1} />}
