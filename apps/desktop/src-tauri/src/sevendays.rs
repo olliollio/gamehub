@@ -310,6 +310,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
         suspect: Vec::new(),
         dlcs: Vec::new(),
         region: o.get("region").and_then(server_list::region),
+        list_id: None,
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: None,

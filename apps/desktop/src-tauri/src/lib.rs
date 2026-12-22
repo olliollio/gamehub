@@ -21,6 +21,7 @@ mod process;
 mod profiles;
 mod rust_game;
 mod game_list;
+mod player_history;
 mod pz;
 mod scum;
 mod ark;
@@ -716,6 +717,13 @@ fn show_notification(app: tauri::AppHandle, title: String, body: String) {
     }
 }
 
+/// Player counts of a listed server over time (see player_history.rs); `id` is the list row's `listId`.
+/// None when LauncherDB has no history for it.
+#[tauri::command]
+async fn get_player_history(game: String, id: u64) -> Result<ApiResult<Option<player_history::PlayerHistory>>, ()> {
+    Ok(player_history::get(&game, id).await.into())
+}
+
 /// Preview of a procedural Rust map (size + seed) from RustMaps.com, through the GameHub service,
 /// which holds the RustMaps key. Asks the public service too when the one in use has no previews
 /// (the local development API without a key). None when no service answered.
@@ -1177,6 +1185,7 @@ async fn refresh_rust_server(state: &AppState, address: &str, query_port: u16) -
         suspect: Vec::new(),
         dlcs: Vec::new(),
         region: None,
+        list_id: None,
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: Some(tags.info),
@@ -1300,6 +1309,7 @@ async fn refresh_sevendays_server(state: &AppState, address: &str, query_port: u
         suspect: Vec::new(),
         dlcs: Vec::new(),
         region: previous.as_ref().and_then(|p| p.region.clone()),
+        list_id: previous.as_ref().and_then(|p| p.list_id),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: None,
@@ -1591,6 +1601,7 @@ async fn refresh_pz_server(state: &AppState, address: &str, query_port: u16) -> 
         suspect: Vec::new(),
         dlcs: Vec::new(),
         region: previous.as_ref().and_then(|p| p.region.clone()),
+        list_id: previous.as_ref().and_then(|p| p.list_id),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: None,
@@ -1771,6 +1782,7 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         dlcs: suspicion::required_dlcs(&q.info.keywords, q.dayz.as_ref().map(|d| d.dlc_flags).unwrap_or(0)).iter().map(|d| d.id.to_string()).collect(),
         suspect: previous.as_ref().map(|p| p.suspect.clone()).unwrap_or_default(),
         region: previous.as_ref().and_then(|p| p.region.clone()),
+        list_id: previous.as_ref().and_then(|p| p.list_id),
         // Still flagged only while the server runs that mod at all; clears with LauncherDB's next list.
         mods_outdated: previous
             .as_ref()
@@ -2779,6 +2791,7 @@ pub fn run() {
             list_games,
             installed_games,
             get_rust_map,
+            get_player_history,
             open_rust_map,
             get_players_online,
             list_servers,

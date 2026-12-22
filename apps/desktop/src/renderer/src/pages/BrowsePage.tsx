@@ -1077,6 +1077,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
                 updating={updating === key(selected)}
                 unreachable={unreachable[key(selected)]}
                 region={list?.servers.find((s) => s.address === key(selected))?.region}
+                listId={list?.servers.find((s) => s.address === key(selected))?.listId}
                 listSource={list?.source}
                 autoJoin={autoJoin === key(selected)}
                 onAutoJoin={() => setAutoJoin(null)}

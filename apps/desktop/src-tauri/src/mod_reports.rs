@@ -276,6 +276,7 @@ mod tests {
             suspect: vec![],
             dlcs: vec![],
             region: None,
+            list_id: None,
             mods_checked_at: checked,
             mods_outdated: vec![],
             rust: None,

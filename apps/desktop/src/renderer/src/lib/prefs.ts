@@ -1,5 +1,6 @@
 import { isGameId } from '@gamehub/games';
 import type { GameId } from '../../../shared/ipc';
+import { PLAYER_RANGES, type PlayerRange } from './player-history';
 
 /**
  * Small interface preferences kept in this browser profile (not in settings.json), so they need
@@ -108,5 +109,30 @@ export function setWorldsKeepDays(days: number): void {
     localStorage.setItem(WORLDS_KEEP_DAYS_KEY, String(days));
   } catch {
     // Not stored: Clean up keeps 7 days after a restart.
+  }
+}
+
+const PLAYER_CHART_KEY = 'gamehub.playerChart';
+
+/** Player chart in the server details: the time range chosen last, and whether it is folded in. */
+export interface PlayerChartPrefs {
+  range: PlayerRange;
+  open: boolean;
+}
+
+export function getPlayerChart(): PlayerChartPrefs {
+  try {
+    const [range, state] = (localStorage.getItem(PLAYER_CHART_KEY) ?? '').split(',');
+    return { range: PLAYER_RANGES.find((r) => r === range) ?? '24h', open: state !== 'closed' };
+  } catch {
+    return { range: '24h', open: true };
+  }
+}
+
+export function setPlayerChart({ range, open }: PlayerChartPrefs): void {
+  try {
+    localStorage.setItem(PLAYER_CHART_KEY, `${range},${open ? 'open' : 'closed'}`);
+  } catch {
+    // Not stored: the next server starts with the default again.
   }
 }

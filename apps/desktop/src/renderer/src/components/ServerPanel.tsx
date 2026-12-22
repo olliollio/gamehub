@@ -13,6 +13,7 @@ import { cancelServerDownload, endJoining, endLaunch, getLaunchState, onNotice, 
 import { ipDataCredit, regionLabel } from '../lib/regions';
 import { useHoverGlide } from './HoverGlide';
 import { ModThumb } from './ModThumb';
+import { PlayerChart } from './PlayerChart';
 import { Badge, Button, Card, CloseButton, HoldToConfirmButton, Input, Notice, Spinner, StarIcon } from './ui';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
@@ -43,6 +44,8 @@ interface Props {
   unreachable?: string;
   /** Where the server stands (from the server list), e.g. `eu`. */
   region?: string | null;
+  /** LauncherDB's number for the server (from the server list): its player history. */
+  listId?: number;
   /** Who sent the server list: decides the IP data credit next to the region. */
   listSource?: ListSource;
   /** Open "Remove this server's mods" once shown (from the list's right-click menu); onRemoveRequest confirms it. */
@@ -84,7 +87,7 @@ function queuedProgress(ids: string[]): Record<string, DownloadProgress> {
   return Object.fromEntries(ids.map((id) => [id, { workshopId: id, state: 'queued' as const, bytesDone: 0, bytesTotal: 0 }]));
 }
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region, listSource, removeRequest = false, onRemoveRequest, onModsRemoved, keepMods }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region, listId, listSource, removeRequest = false, onRemoveRequest, onModsRemoved, keepMods }: Props) {
   const address = `${server.host}:${server.port}`;
   // A download started for this server earlier (then the player looked at other servers) carries on
   // here: its progress, its Cancel button and a join that waits for it.
@@ -559,6 +562,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
         </div>
         </div>
       </header>
+      {listId !== undefined && <PlayerChart game="dayz" listId={listId} />}
 
       <div>
         {server.modListUnavailable ? (

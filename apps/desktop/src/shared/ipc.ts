@@ -320,10 +320,37 @@ export interface BrowseServer {
   suspect?: string[];
   /** Where the server stands; null when the server list does not know (older service, no IP data). */
   region?: ServerRegion | null;
+  /** LauncherDB's number for the server (unique within a game); absent when the list came from elsewhere. */
+  listId?: number;
   /** Paid DLCs the server needs (`frostline`, `badlands`). */
   dlcs?: string[];
   /** Mods this server runs in an older version than the Workshop's (LauncherDB only). */
   modsOutdated?: string[];
+}
+
+/** Player counts of a server over time (LauncherDB), oldest first. */
+export interface PlayerHistory {
+  /** Every check (about every 2 hours) of the last 7 days. */
+  points: PlayerHistoryPoint[];
+  /** One row per day (UTC), as far back as LauncherDB has been watching. */
+  daily: PlayerHistoryDay[];
+  peak24h: number | null;
+}
+
+export interface PlayerHistoryPoint {
+  /** Unix ms. */
+  t: number;
+  players: number;
+  maxPlayers: number;
+  /** False: the server did not answer this check; `players` says nothing then. */
+  online: boolean;
+}
+
+export interface PlayerHistoryDay {
+  /** `2026-12-17` */
+  date: string;
+  avg: number;
+  peak: number;
 }
 
 /** Mod lists this PC read itself (details, background reads), as updated list rows. */
@@ -446,6 +473,8 @@ export interface GameHubApi {
   openDlcStorePage(dlc: string): Promise<void>;
   /** Opens the website of the IP data behind server regions (IPinfo for LauncherDB lists, else DB-IP). */
   openIpDataCredit(source: ListSource): Promise<void>;
+  /** Player counts of a listed server over time; `id` is its `listId`. Null when there are none for it. */
+  getPlayerHistory(game: GameId, id: number): Promise<Result<PlayerHistory | null>>;
   /** Picture of a procedural Rust map (size + seed) from RustMaps.com; null when the service is not reached. */
   getRustMap(size: number, seed: number): Promise<RustMapPreview | null>;
   /** Opens a map's page on RustMaps.com in the browser. */
@@ -580,6 +609,7 @@ export const API_METHODS = [
   'showNotification',
   'openDlcStorePage',
   'openIpDataCredit',
+  'getPlayerHistory',
   'getRustMap',
   'openRustMap',
   'getModOverview',

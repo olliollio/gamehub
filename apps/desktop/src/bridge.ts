@@ -34,6 +34,7 @@ const api: GameHubApi = {
   showNotification: (title, body) => invoke('show_notification', { title, body }),
   openDlcStorePage: (dlc) => invoke('open_dlc_store_page', { dlc }),
   openIpDataCredit: (source) => invoke('open_ip_data_credit', { source }),
+  getPlayerHistory: (game, id) => invoke('get_player_history', { game, id }),
   getRustMap: (size, seed) => invoke('get_rust_map', { size, seed }),
   openRustMap: (url) => invoke('open_rust_map', { url }),
   refreshServer: (address, queryPort, game) => invoke('refresh_server', { address, queryPort, game: game ?? null }),
