@@ -10,13 +10,13 @@ const t = textOf(Astro.url).safety;
  * Fill these in for every new installer. While they are empty, the page says the values follow
  * with the first public installer instead of showing a broken link.
  */
-const VIRUSTOTAL_URL = 'https://www.virustotal.com/gui/file/fa3ae87f1a29728a5168f91c405aeeda5cee83f7869307adb32d854c2a38f814';
-const SHA256 = 'fa3ae87f1a29728a5168f91c405aeeda5cee83f7869307adb32d854c2a38f814'; // of GameHub-Setup-<version>.exe
-const SHA_VERSION = '0.1.3'; // the version the values here belong to
+const VIRUSTOTAL_URL = 'https://www.virustotal.com/gui/file/5786cba22ada41170ba2a6deb16644c233b34925b7710d352171b33e0500348b';
+const SHA256 = '5786cba22ada41170ba2a6deb16644c233b34925b7710d352171b33e0500348b'; // of GameHub-Setup-<version>.exe
+const SHA_VERSION = '0.1.9'; // the version the values here belong to
 // Read from the VirusTotal report of SHA_VERSION. Only list big vendors the report shows as
 // "Undetected" (not "Timeout"), and name every engine that flags it. Update all of it per installer.
 // Texts of the scan (date, names) are in the language files (safety.*).
-const SCAN_COUNT = { count: 6, of: 47 };
+const SCAN_COUNT = { count: 3, of: 70 };
 const SCAN_CLEAN = [
   'Microsoft Defender', 'ESET', 'Malwarebytes', 'Norton (Symantec)', 'McAfee', 'Trend Micro',
   'CrowdStrike', 'G DATA', 'Avira', 'WithSecure (F-Secure)', 'Fortinet', 'Palo Alto Networks',
