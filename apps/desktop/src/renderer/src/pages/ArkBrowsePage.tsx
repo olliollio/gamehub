@@ -54,9 +54,10 @@ const KINDS: Array<[ArkFilter['kind'], string]> = [
   ['community', msg('Community servers')],
 ];
 const MOD_KINDS: Array<[ArkFilter['mods'], string]> = [
-  ['any', msg('With or without mods')],
-  ['vanilla', msg('Vanilla (no mods)')],
+  // Same words and order as DayZ's mods dropdown (Olli, 2026-12-22).
+  ['any', msg('Modded + vanilla')],
   ['modded', msg('Modded')],
+  ['vanilla', msg('Vanilla')],
 ];
 const PLATFORMS: Array<[ArkFilter['platform'], string]> = [
   ['any', msg('Any platform')],
