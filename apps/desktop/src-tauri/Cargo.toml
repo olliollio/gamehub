@@ -1,6 +1,6 @@
 [package]
 name = "gamehub"
-version = "0.1.9"
+version = "0.1.10"
 description = "GameHub launcher (Tauri trial)"
 edition = "2021"
 rust-version = "1.85"
