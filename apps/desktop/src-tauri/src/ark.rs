@@ -9,7 +9,7 @@
 //! Joining: ASA has no Steam connect link or launch parameter for a server. GameHub starts ASA
 //! through Steam (unless it runs) and the interface copies `open <ip:port>` for the console.
 
-use crate::server_list::{self, is_public_ipv4, BrowseList, BrowseServer, Discord};
+use crate::server_list::{self, is_public_ipv4, BrowseList, BrowseServer};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
@@ -44,17 +44,6 @@ pub struct ArkInfo {
 
 fn truncate(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
-}
-
-/// The server's Discord invite, where the list knows one.
-fn discord(v: Option<&Value>) -> Option<Discord> {
-    let o = v?.as_object()?;
-    let code = o.get("code")?.as_str()?.trim();
-    if code.is_empty() || code.len() > 32 || !code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
-        return None;
-    }
-    let name = o.get("name").and_then(Value::as_str).map(|n| truncate(n.trim(), 100)).filter(|n| !n.is_empty());
-    Some(Discord { code: code.to_string(), name })
 }
 
 /// The service's `ark` object; the same fields straight on the server entry (LauncherDB) are read too.
@@ -112,7 +101,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
         mod_count: Some(info.mod_count as usize),
         missing_mods: None,
         missing_bytes: None,
-        discord: discord(o.get("discord")),
+        discord: server_list::discord_of(o.get("discord")),
         mod_ids: None,
         password_protected: info.password,
         suspect: Vec::new(),

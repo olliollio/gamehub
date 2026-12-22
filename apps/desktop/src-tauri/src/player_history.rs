@@ -8,8 +8,8 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 /// Games LauncherDB keeps a public history for.
-const GAMES: [&str; 4] = ["dayz", "scum", "pz", "asa"];
-/// New numbers come every 2 hours; LauncherDB asks not to fetch the same server more often than this.
+const GAMES: [&str; 6] = ["dayz", "rust", "7dtd", "scum", "pz", "asa"];
+/// New numbers come every 2 hours (SCUM: 30 minutes); LauncherDB asks not to fetch the same server more often than this.
 const KEEP_FOR: Duration = Duration::from_secs(600);
 /// Servers remembered at a time.
 const MAX_KEPT: usize = 200;

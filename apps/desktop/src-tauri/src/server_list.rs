@@ -196,6 +196,17 @@ pub fn region(v: &Value) -> Option<String> {
     v.as_str().filter(|r| REGIONS.contains(r)).map(String::from)
 }
 
+/// A server's Discord in the lists of the other games.
+pub fn discord_of(v: Option<&Value>) -> Option<Discord> {
+    let o = v?.as_object()?;
+    let code = o.get("code")?.as_str()?.trim();
+    if code.is_empty() || code.len() > 32 || !code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+        return None;
+    }
+    let name = o.get("name").and_then(Value::as_str).map(|n| truncate(n.trim(), 100)).filter(|n| !n.is_empty());
+    Some(Discord { code: code.to_string(), name })
+}
+
 /// LauncherDB's server number.
 pub fn list_id(v: Option<&Value>) -> Option<u64> {
     v.and_then(Value::as_u64).filter(|id| *id > 0)

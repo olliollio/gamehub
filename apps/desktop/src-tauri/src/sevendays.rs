@@ -286,7 +286,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
     }
     let query_port = o.get("queryPort")?.as_u64().filter(|p| (1..=65535).contains(p))? as u16;
     let count = |k: &str| o.get(k).and_then(Value::as_u64).filter(|n| *n <= 10_000).map(|n| n as u32);
-    let info = o.get("sevenDays").and_then(info_from_value);
+    let info = with_feed_fields(o.get("sevenDays").and_then(info_from_value), o);
     Some(BrowseServer {
         address: address.to_string(),
         host: host.to_string(),
@@ -299,18 +299,18 @@ fn row(v: &Value) -> Option<BrowseServer> {
         queue: None,
         perspective: None,
         game_time: None,
-        version: truncate(o.get("version").and_then(Value::as_str).unwrap_or(""), 32),
-        modded: false,
+        version: truncate(&display_version(o.get("version").and_then(Value::as_str).unwrap_or("")), 32),
+        modded: o.get("modded").and_then(Value::as_bool).unwrap_or(false),
         mod_count: None,
         missing_mods: None,
         missing_bytes: None,
-        discord: None,
+        discord: server_list::discord_of(o.get("discord")),
         mod_ids: None,
-        password_protected: info.as_ref().and_then(|i| i.password),
+        password_protected: o.get("passwordProtected").and_then(Value::as_bool).or_else(|| info.as_ref().and_then(|i| i.password)),
         suspect: Vec::new(),
         dlcs: Vec::new(),
         region: o.get("region").and_then(server_list::region),
-        list_id: None,
+        list_id: server_list::list_id(o.get("id")),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: None,
@@ -321,7 +321,51 @@ fn row(v: &Value) -> Option<BrowseServer> {
     })
 }
 
-/// `/v1/games/7dtd/servers` → browse rows; entries that do not check out are left out.
+/// LauncherDB's feed names only who may kill whom and EAC, straight on the server entry.
+fn with_feed_fields(info: Option<SevenDaysInfo>, o: &serde_json::Map<String, Value>) -> Option<SevenDaysInfo> {
+    let killing_mode = match o.get("pvpMode").and_then(Value::as_str) {
+        Some("no_killing") => Some(0),
+        Some("allies_only") => Some(1),
+        Some("strangers_only") => Some(2),
+        Some("everyone") => Some(3),
+        _ => None,
+    };
+    let eac = o.get("eac").and_then(Value::as_bool);
+    if info.is_none() && killing_mode.is_none() && eac.is_none() {
+        return None;
+    }
+    let mut info = info.unwrap_or_default();
+    info.killing_mode = info.killing_mode.or(killing_mode);
+    info.eac = info.eac.or(eac);
+    Some(info)
+}
+
+/// Adds the settings LauncherDB's feed lacks (day, XP, loot, blood moon …) from a list that has
+/// them: the GameHub service's, which reads them from Steam for servers with players.
+pub fn add_settings(list: &mut BrowseList, from: &BrowseList) {
+    let known: HashMap<&str, &SevenDaysInfo> = from.servers.iter().filter_map(|s| s.seven_days.as_ref().map(|i| (s.address.as_str(), i))).collect();
+    for s in &mut list.servers {
+        let Some(k) = known.get(s.address.as_str()) else { continue };
+        let own = s.seven_days.take().unwrap_or_default();
+        s.seven_days = Some(SevenDaysInfo {
+            day: own.day.or(k.day),
+            hour: own.hour.or(k.hour),
+            killing_mode: own.killing_mode.or(k.killing_mode),
+            blood_moon_every: own.blood_moon_every.or(k.blood_moon_every),
+            xp: own.xp.or(k.xp),
+            loot: own.loot.or(k.loot),
+            day_length: own.day_length.or(k.day_length),
+            world_size: own.world_size.or(k.world_size),
+            land_claims: own.land_claims.or(k.land_claims),
+            max_zombies: own.max_zombies.or(k.max_zombies),
+            eac: own.eac.or(k.eac),
+            password: own.password.or(k.password),
+            ..own
+        });
+    }
+}
+
+/// LauncherDB's `/v1/servers?game=7dtd` or `/v1/games/7dtd/servers` → browse rows; entries that do not check out are left out.
 pub fn parse_list(raw: &Value) -> Result<BrowseList, String> {
     let body = raw.as_object().ok_or("Server list has an unexpected format")?;
     let entries = body.get("servers").and_then(Value::as_array).ok_or("Server list has an unexpected format")?;
@@ -408,6 +452,33 @@ mod tests {
         assert_eq!((old.eac, old.password), (Some(false), Some(true)));
         assert!(parse_tags(&[VORTEX.to_string()], 26901, 42).is_none());
         assert!(parse_tags(&["nope!".to_string()], 26900, 42).is_none());
+    }
+
+    #[test]
+    fn reads_launcherdb_and_adds_the_settings() {
+        let mut list = parse_list(&serde_json::json!({
+            "game": "7dtd", "generatedAt": 1, "source": "LauncherDB",
+            "servers": [
+                {"id": 5904, "address": "109.195.37.13:26900", "queryPort": 26900, "name": "A", "map": "Navezgane", "players": 37, "maxPlayers": 200, "version": "01.03.50", "region": "ru",
+                 "passwordProtected": true, "discord": {"code": "abc", "name": "A", "members": 5, "online": 1}, "difficulty": -1, "pvpMode": "strangers_only", "eac": false, "crossplay": false, "modded": true},
+                {"id": 5905, "address": "109.195.37.14:26900", "queryPort": 26900, "name": "B", "map": "", "players": 0, "maxPlayers": 8, "version": "01.02.06", "region": null,
+                 "passwordProtected": false, "difficulty": null, "pvpMode": null, "eac": null, "modded": null}
+            ]
+        }))
+        .unwrap();
+        let service = parse_list(&serde_json::json!({
+            "game": "7dtd",
+            "servers": [{"address": "109.195.37.13:26900", "queryPort": 26900, "name": "A", "map": "", "players": 37, "maxPlayers": 200, "version": "3.5",
+                "sevenDays": {"day": 12, "hour": 4, "killingMode": 0, "xp": 200, "loot": 100, "bloodMoonEvery": 7, "eac": true}}]
+        }))
+        .unwrap();
+        assert_eq!((list.servers[0].list_id, list.servers[0].version.as_str(), list.servers[0].modded, list.servers[0].password_protected), (Some(5904), "3.5", true, Some(true)));
+        assert!(list.servers[1].seven_days.is_none());
+        add_settings(&mut list, &service);
+        let info = list.servers[0].seven_days.as_ref().unwrap();
+        // The feed's own fields win, the rest comes from the service.
+        assert_eq!((info.killing_mode, info.eac, info.day, info.xp, info.blood_moon_every), (Some(2), Some(false), Some(12), Some(200), Some(7)));
+        assert!(list.servers[1].seven_days.is_none());
     }
 
     #[test]
