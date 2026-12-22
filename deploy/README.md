@@ -32,7 +32,8 @@ Since 0.1.6 the app reads the DayZ server list from **LauncherDB** (`https://api
 
 - Other list address in a build: set `GAMEHUB_RELEASE_LIST_URL` when building (`off` = only this service).
 - Development: `GAMEHUB_LIST_URL` works the same way; `GAMEHUB_LIST_URL=off npm run dev` tests against the local API only.
-- LauncherDB's API key (history, stats, Rust) is never built into the app: anything in the installer can be extracted. Use it only from this service.
+- Player history in the server details (DayZ, SCUM, Project Zomboid, ARK): public too, `/v1/servers/{id}/history?game=<game>&days=7`, asked by the app itself at most every 10 minutes per server.
+- LauncherDB's API key (its other endpoints) is never built into the app: anything in the installer can be extracted. Use it only from this service.
 - LauncherDB's regions come from IPinfo: the app shows "IP address data powered by IPinfo" next to the region filter and in Settings.
 
 ## Release builds of the app

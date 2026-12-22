@@ -10,6 +10,7 @@ export const en: Dictionary = {
   "{n} saved servers no longer answer (offline, closed or moved) and were left out.": { one: "{n} saved server no longer answers (offline, closed or moved) and was left out.", other: "{n} saved servers no longer answer (offline, closed or moved) and were left out." },
   "The server changed its mods since you opened it: {n} mods to download. The list is updated, press the button again to download and join.": { one: "The server changed its mods since you opened it: {n} mod to download. The list is updated, press the button again to download and join.", other: "The server changed its mods since you opened it: {n} mods to download. The list is updated, press the button again to download and join." },
   "DayZ is starting with {n} mods.": { one: "DayZ is starting with {n} mod.", other: "DayZ is starting with {n} mods." },
+  "{n} players": { one: "{n} player", other: "{n} players" },
   "{n} friends": { one: "{n} friend", other: "{n} friends" },
   "{n} mods to download": { one: "{n} mod to download", other: "{n} mods to download" },
   "Download {n} mods": { one: "Download {n} mod", other: "Download {n} mods" },

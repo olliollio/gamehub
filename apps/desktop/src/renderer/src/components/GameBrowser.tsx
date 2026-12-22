@@ -4,6 +4,7 @@ import { BadgeCheck, Copy, Gauge, Info, MapPin, Play, RefreshCw, RotateCcw, Sear
 import type { BrowseServer, ListSource, SavedServer, ServerDetails, ServerDiscord } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
+import { PlayerChart } from './PlayerChart';
 import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { isWhitelistByName } from '../lib/access';
 import { endLaunch, onNotice, startLaunch } from '../lib/launch';
@@ -819,6 +820,7 @@ export function DetailsPanel({
   friends,
   region,
   listSource,
+  listed,
   game,
   onClose,
   badges,
@@ -933,6 +935,7 @@ export function DetailsPanel({
             </div>
           </div>
         </header>
+        {listed?.listId !== undefined && <PlayerChart game={game} listId={listed.listId} />}
         {top}
         {facts.length > 0 && (
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2.5 p-5 text-sm">

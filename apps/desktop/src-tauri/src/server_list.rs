@@ -94,6 +94,9 @@ pub struct BrowseServer {
     pub dlcs: Vec<String>,
     /// Where the server stands (`eu`, `us-east` …, by its IP address); None when the service does not know.
     pub region: Option<String>,
+    /// LauncherDB's number for the server, unique within a game: asks for its player history.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub list_id: Option<u64>,
     /// When the service last read or confirmed the mod list (Unix ms); decides background re-reads.
     #[serde(skip)]
     pub mods_checked_at: Option<f64>,
@@ -132,6 +135,9 @@ pub struct BrowseList {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PublicServer {
+    /// LauncherDB only.
+    #[serde(default)]
+    id: Value,
     address: String,
     query_port: u16,
     name: String,
@@ -188,6 +194,11 @@ const REGIONS: [&str; 8] = ["eu", "us-east", "us-west", "ru", "asia", "oce", "sa
 
 pub fn region(v: &Value) -> Option<String> {
     v.as_str().filter(|r| REGIONS.contains(r)).map(String::from)
+}
+
+/// LauncherDB's server number.
+pub fn list_id(v: Option<&Value>) -> Option<u64> {
+    v.and_then(Value::as_u64).filter(|id| *id > 0)
 }
 
 pub struct ServerList {
@@ -347,6 +358,7 @@ impl ServerList {
                     suspect: reasons(&s.suspect),
                     dlcs: dlc_ids(&s.dlcs),
                     region: region(&s.region),
+                    list_id: list_id(Some(&s.id)),
                     mods_checked_at: s.mods_checked_at.as_f64().filter(|t| t.is_finite() && *t > 0.0),
                     mods_outdated: outdated_ids(&s.mods_outdated, s.mod_ids.as_ref()),
                     rust: None,
@@ -599,6 +611,7 @@ mod tests {
         let a = &browse.servers[0];
         assert_eq!((a.mod_count, a.missing_mods, a.missing_bytes), (Some(2), Some(1), Some(20)));
         assert_eq!(a.mods_outdated, vec!["12".to_string()]);
+        assert_eq!((a.list_id, browse.servers[1].list_id), (Some(9171), None));
         assert_eq!(a.discord.as_ref().map(|d| (d.code.as_str(), d.name.clone())), Some(("abc", None)));
         // Modded, list not read yet: unknown, never "ready".
         assert_eq!((browse.servers[1].mod_ids.clone(), browse.servers[1].missing_mods), (None, None));

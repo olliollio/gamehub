@@ -19,6 +19,7 @@ export const BACKEND_TEXTS: string[] = [
   msg('GameHub supports DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid and ARK: Survival Ascended.'),
   msg('The server did not answer. It may be offline, or its query port is blocked.'),
   msg('The server did not answer.'),
+  msg('Player history is not available right now.'),
   msg('Invalid server address.'),
   msg('This server address cannot be joined.'),
   msg('Steam could not be started. Is Steam installed?'),

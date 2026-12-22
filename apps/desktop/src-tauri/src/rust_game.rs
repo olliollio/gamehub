@@ -357,6 +357,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
         dlcs: Vec::new(),
         // By IP address (GameHub service), like the other games; Rust's own region tag stays in `rust`.
         region: o.get("region").and_then(server_list::region),
+        list_id: None,
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust,
