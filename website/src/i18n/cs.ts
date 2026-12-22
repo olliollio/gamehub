@@ -130,7 +130,7 @@ export const cs: Text = {
     virusScan: 'Antivirová kontrola',
     cleanHead: 'Nic nenašly',
     flagged: '{count} z {of} skenerů ho označuje: {names}. Stav k {date}.',
-    flaggedNames: 'Arctic Wolf, SecureAge a engine strojového učení od Sophosu',
+    flaggedNames: 'Arctic Wolf, DeepInstinct, SecureAge a engine strojového učení od Sophosu',
     scanDate: '22. prosinci 2026',
     report: 'Celá zpráva VirusTotal pro {version}',
     reportPending: 'Zpráva VirusTotal pro tuto verzi brzy přibude.',
