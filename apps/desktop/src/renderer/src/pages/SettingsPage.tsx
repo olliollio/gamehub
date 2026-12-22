@@ -440,7 +440,7 @@ function PathRow({ label, value, ok, onPick }: { label: string; value: string | 
       <span className="w-16 text-sm text-muted">{label}</span>
       <code className="min-w-0 flex-1 truncate rounded-md border border-line bg-field px-3 py-2 text-xs">{value ?? t('Not found')}</code>
       {ok === undefined ? null : ok ? <Badge tone="good">{t('Found')}</Badge> : <Badge tone="bad">{t('Missing')}</Badge>}
-      <Button onClick={onPick}>{t('Browse')}</Button>
+      <Button className="shrink-0 whitespace-nowrap" onClick={onPick}>{t('Choose folder…')}</Button>
     </div>
   );
 }
