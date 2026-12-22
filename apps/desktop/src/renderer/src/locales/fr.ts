@@ -364,7 +364,6 @@ export const fr: Dictionary = {
   "{n} more played servers are hidden by your search and filters.": { one: "{n} autre serveur joué est masqué par votre recherche et vos filtres.", other: "{n} autres serveurs joués sont masqués par votre recherche et vos filtres." },
   "{n} more played servers are hidden by your search.": { one: "{n} autre serveur joué est masqué par votre recherche.", other: "{n} autres serveurs joués sont masqués par votre recherche." },
   "{n} more played servers are hidden by your filters.": { one: "{n} autre serveur joué est masqué par vos filtres.", other: "{n} autres serveurs joués sont masqués par vos filtres." },
-  "Show more ({n} left)": "Afficher plus ({n} restants)",
   "Click or refresh to try again.": "Cliquez ou actualisez pour réessayer.",
   "Did not answer": "Pas de réponse",
   "Mods of this server are downloading": "Les mods de ce serveur se téléchargent",

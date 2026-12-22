@@ -34,6 +34,8 @@ import { LastPlayedCell, LastPlayedLine, PLAYED_COLUMN, PLAYED_NARROW, PLAYED_WI
 import { byLastPlayed } from '../lib/last-played';
 import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
+import { latestRows, useRowLimit } from '../lib/useRowLimit';
+import { LoadMore } from '../components/LoadMore';
 
 type Scope = 'all' | 'favorites' | 'played' | 'friends' | 'direct';
 /** Window event that switches Browse to the Favorites tab, e.g. after the DZSA import. */
@@ -47,7 +49,6 @@ type Perspective = 'all' | '1PP' | '3PP';
 type SortKey = 'fav' | 'name' | 'played' | 'map' | 'time' | 'ping' | 'mods' | 'players';
 type Sort = { key: SortKey; dir: 1 | -1 };
 
-const PAGE = 150;
 /** Live details younger than this are shown again without asking the server. */
 const DETAILS_FRESH_MS = 15_000;
 /** Live details up to this age are shown at once on a click, while a fresh query runs behind them. */
@@ -168,7 +169,6 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
   const [sort, setSort] = scope === 'played' ? [playedSort, setPlayedSort] : [listSort, setListSort];
   const rowGlide = useHoverGlide<HTMLDivElement>();
   const reduceMotion = useReducedMotion();
-  const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<ServerDetails | null>(null);
   /** The server in the details column right now, also after an await. */
   const selectedRef = useRef(selected);
@@ -469,13 +469,14 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
     [matching, favoriteSet, recentSet, unlisted, friends],
   );
 
-  useEffect(() => setLimit(PAGE), [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, scope, freshWipe, roleplay, pvp, showSuspect, sort]);
+  // The chosen mods, not `requiredIdSets`: those are made anew when mod lists come in, which must not send the user back to the top.
+  const { limit, showMore, scroller } = useRowLimit([search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredMods, scope, freshWipe, roleplay, pvp, showSuspect, sort]);
 
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
   useEffect(() => {
     if (!active || !visibleKey || !pingRunning) return;
-    const timer = setTimeout(() => void api.prioritizePings(filtered.slice(0, limit).map((s) => s.address)), 200);
+    const timer = setTimeout(() => void api.prioritizePings(latestRows(filtered, limit).map((s) => s.address)), 200);
     return () => clearTimeout(timer);
   }, [active, visibleKey, limit, pingRunning]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -954,7 +955,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
                 <SortHeader label={t('Players')} k="players" sort={sort} onSort={toggleSort} align="right" />
                 <span />
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+              <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
               {scope === 'friends' && <FriendsNote game="DayZ" view={friends} elsewhere={friendsElsewhere} onEnable={async () => onSettings(await api.updateSettings({ showFriends: true }))} />}
               {!list ? (
                 <div className="flex items-center gap-2 p-5 text-muted">{loading ? <><Spinner /> {t('Loading servers…')}</> : t('No server list.')}</div>
@@ -1038,13 +1039,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
                 )}
                 </div>
               )}
-              {filtered.length > limit && (
-                <div className="p-3 text-center">
-                  <Button variant="ghost" onClick={() => setLimit((l) => l + PAGE)}>
-                    {t('Show more ({n} left)', { n: filtered.length - limit })}
-                  </Button>
-                </div>
-              )}
+              {filtered.length > limit && <LoadMore limit={limit} onMore={showMore} />}
               </div>
               </>
               )}
@@ -1174,7 +1169,8 @@ const ServerRow = memo(function ServerRow({
 }) {
   const reduceMotion = useReducedMotion();
   return (
-    <li key={s.address}>
+    // Rows outside the view are not laid out or painted, so a list scrolled far down stays smooth.
+    <li key={s.address} className="[content-visibility:auto] [contain-intrinsic-block-size:auto_57px]">
       <div
         role="button"
         tabIndex={0}

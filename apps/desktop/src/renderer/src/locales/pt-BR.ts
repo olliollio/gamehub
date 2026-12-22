@@ -364,7 +364,6 @@ export const ptBR: Dictionary = {
   "{n} more played servers are hidden by your search and filters.": { one: "Mais {n} servidor jogado está oculto pela busca e pelos filtros.", other: "Mais {n} servidores jogados estão ocultos pela busca e pelos filtros." },
   "{n} more played servers are hidden by your search.": { one: "Mais {n} servidor jogado está oculto pela busca.", other: "Mais {n} servidores jogados estão ocultos pela busca." },
   "{n} more played servers are hidden by your filters.": { one: "Mais {n} servidor jogado está oculto pelos filtros.", other: "Mais {n} servidores jogados estão ocultos pelos filtros." },
-  "Show more ({n} left)": "Mostrar mais (faltam {n})",
   "Click or refresh to try again.": "Clique ou atualize para tentar de novo.",
   "Did not answer": "Não respondeu",
   "Mods of this server are downloading": "Os mods deste servidor estão sendo baixados",
