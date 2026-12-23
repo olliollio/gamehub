@@ -31,22 +31,35 @@
   }
 }
 
+/*
+ * The player's accent colour (Settings, lib/accent.ts sets these on <html>): hue, strength per mode, and whether
+ * surfaces and text take on a touch of it (--tint 1) or are neutral grey (0). These are the defaults, GameHub green.
+ */
+:root {
+  --accent-hue: 115.7;
+  --accent-chroma-dark: 0.132;
+  --accent-chroma-light: 0.1224;
+  --tint: 1;
+}
+
 @theme {
-  --color-bg: #0e0f0d;
-  --color-panel: #171914;
-  --color-panel-2: #1f221b;
-  --color-line: #2c3026;
-  --color-ink: #e7e5dc;
-  --color-muted: #9a9b8c;
-  --color-accent: #b5c45a;
-  --color-accent-ink: #14160f;
+  /* Lightness and strength are fixed, only the hue follows the accent: contrast stays the same with every colour.
+     The small offsets keep GameHub green exactly as Olli tuned it. */
+  --color-bg: oklch(0.166 calc(0.0044 * var(--tint)) calc(var(--accent-hue) + 13));
+  --color-panel: oklch(0.209 calc(0.0101 * var(--tint)) calc(var(--accent-hue) + 10));
+  --color-panel-2: oklch(0.246 calc(0.0136 * var(--tint)) calc(var(--accent-hue) + 10));
+  --color-line: oklch(0.302 calc(0.0184 * var(--tint)) calc(var(--accent-hue) + 10));
+  --color-ink: oklch(0.921 calc(0.0122 * var(--tint)) calc(var(--accent-hue) - 20));
+  --color-muted: oklch(0.684 calc(0.0215 * var(--tint)) calc(var(--accent-hue) - 6));
+  --color-accent: oklch(0.787 var(--accent-chroma-dark) var(--accent-hue));
+  --color-accent-ink: oklch(0.194 calc(0.1 * var(--accent-chroma-dark)) var(--accent-hue));
   /* Discord button in the server details: Discord's own blurple, so it is recognised at a glance. */
   --color-discord: #5865f2;
   --color-discord-ink: #ffffff;
-  /* Launch screen (components/LaunchScreen.tsx), Olli's design. It stays dark in light mode too, so its colours do not follow the mode. */
-  --color-launch: #b5c45a;
-  --color-launch-dim: color-mix(in srgb, var(--color-launch) 68%, #0e0f0d); /* buttons at rest */
-  --color-launch-ink: #14160f; /* text on both */
+  /* Launch screen (components/LaunchScreen.tsx), Olli's design. It stays dark in light mode too, so its colours do not follow the mode, only the accent. */
+  --color-launch: oklch(0.787 var(--accent-chroma-dark) var(--accent-hue));
+  --color-launch-dim: color-mix(in srgb, var(--color-launch) 68%, #0e0e0e); /* buttons at rest */
+  --color-launch-ink: oklch(0.194 calc(0.1 * var(--accent-chroma-dark)) var(--accent-hue)); /* text on both */
   --color-launch-text: #d6d6d0;
   --color-launch-track: rgb(0 0 0 / 0.4); /* empty part of bar and ring */
   --color-warn: #e0a33a;
@@ -82,7 +95,7 @@
   /* Boxes (Card, dialogs, panels inside boxes): no visible frame, corners from cut-box below. */
   --color-box-line: transparent; /* border-box-line: a theme can bring frames back */
   /* Text fields (search, address, notes) */
-  --color-field: #080907; /* bg-field: a touch darker than the page */
+  --color-field: oklch(0.137 calc(0.0052 * var(--tint)) calc(var(--accent-hue) + 13)); /* bg-field: a touch darker than the page */
   /* Row under the pointer in lists (useHoverGlide in components/HoverGlide.tsx); it glides from row to row. */
   --color-row-hover: var(--color-panel-2);
   /* Close buttons (CloseButton in components/ui.tsx): a visible button at rest, accent when pointed at. */
@@ -131,15 +144,17 @@
 /*
  * Light mode (Olli, 2026-12-02). lib/theme.ts sets data-mode="light" on <html>. Only base surfaces,
  * text, status colours and shadows change here; everything built from them (chips, dropdowns,
- * switches, close buttons...) follows by itself. The game theme below adjusts its accent.
+ * switches, close buttons...) follows by itself.
  */
 :root[data-mode='light'] {
-  --color-bg: #e9e8e0;
-  --color-panel: #f7f6f0;
-  --color-panel-2: #ecebe3;
-  --color-line: #d6d5ca;
-  --color-ink: #1c1e18;
-  --color-muted: #63655a;
+  --color-bg: oklch(0.93 calc(0.0107 * var(--tint)) calc(var(--accent-hue) - 15));
+  --color-panel: oklch(0.972 calc(0.008 * var(--tint)) calc(var(--accent-hue) - 17));
+  --color-panel-2: oklch(0.939 calc(0.0107 * var(--tint)) calc(var(--accent-hue) - 15));
+  --color-line: oklch(0.871 calc(0.0149 * var(--tint)) calc(var(--accent-hue) - 14));
+  --color-ink: oklch(0.231 calc(0.0116 * var(--tint)) calc(var(--accent-hue) + 6));
+  --color-muted: oklch(0.502 calc(0.0172 * var(--tint)) var(--accent-hue));
+  --color-accent: oklch(0.537 var(--accent-chroma-light) var(--accent-hue)); /* darker: readable on light surfaces */
+  --color-accent-ink: #ffffff;
   --color-field: #ffffff;
   --color-warn: #a86a12;
   --color-bad: #c03a2b;
@@ -151,15 +166,6 @@
   --shadow-tile-lift: 0 8px 16px -10px rgb(28 30 24 / 0.35);
   --color-start-tile: var(--color-panel);
   --shadow-start-tile: 0 14px 22px -10px rgb(28 30 24 / 0.45);
-}
-
-/*
- * Game themes: data-game on <html> (lib/theme.ts). Each game sets its accent, fonts and effects,
- * for dark (default) and light. DayZ's dark accent is the default in @theme above.
- */
-:root[data-game='dayz'][data-mode='light'] {
-  --color-accent: #5c7a12; /* darker green: readable on light surfaces */
-  --color-accent-ink: #ffffff;
 }
 
 html,
@@ -245,7 +251,58 @@ textarea {
    (always dark) and start screen (`grunge-dark`: dark mode only, light mode keeps its plain light page). */
 .grunge,
 :root:not([data-mode='light']) .grunge-dark {
-  background: #0e0f0d url('./assets/launch-bg.webp') center / cover;
+  background: #0e0e0e url('./assets/launch-bg.webp') center / cover;
+}
+/* GameHub green keeps its own dark shade in light mode. */
+:root[data-mode='light']:not([data-recolor]) {
+  --color-accent: #5c7a12;
+}
+
+/* Another accent than green: the picture keeps its light and dark and takes on the hue of the accent. */
+:root[data-recolor] .grunge,
+:root[data-recolor]:not([data-mode='light']) .grunge-dark {
+  background:
+    linear-gradient(var(--color-launch) 0 0),
+    #0e0e0e url('./assets/launch-bg.webp') center / cover;
+  background-blend-mode: hue, normal;
+}
+
+/* Settings → Accent color: a colour field shows its own accent (variables set inline), the slider every hue. */
+.accent-field {
+  background: oklch(0.787 var(--accent-chroma-dark) var(--accent-hue));
+}
+:root[data-mode='light'] .accent-field {
+  background: oklch(0.537 var(--accent-chroma-light) var(--accent-hue));
+}
+.hue-slider {
+  height: 0.625rem;
+  appearance: none;
+  cursor: pointer;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    oklch(0.7 0.13 0),
+    oklch(0.7 0.13 45),
+    oklch(0.7 0.13 90),
+    oklch(0.7 0.13 135),
+    oklch(0.7 0.13 180),
+    oklch(0.7 0.13 225),
+    oklch(0.7 0.13 270),
+    oklch(0.7 0.13 315),
+    oklch(0.7 0.13 359)
+  );
+}
+.hue-slider::-webkit-slider-thumb {
+  width: 1.25rem;
+  height: 1.25rem;
+  appearance: none;
+  border: 3px solid var(--color-ink);
+  border-radius: 9999px;
+  background: var(--color-accent);
+}
+.hue-slider:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 6px;
 }
 
 /* On a panel (bg-panel: Browse search panel, Card) dropdown buttons and chips get a lighter
