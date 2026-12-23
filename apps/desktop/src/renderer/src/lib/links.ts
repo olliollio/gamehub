@@ -37,6 +37,13 @@ export function linksIn(text: string | null | undefined): string[] {
   return [...new Set(linkParts(text).flatMap((p) => p.url ?? []))];
 }
 
+/** The server's website, unless its description links it too or it is a Discord invite (the button next to Join opens that). */
+export function websiteToShow(website: string | null | undefined, text: string | null | undefined): string | null {
+  if (!website || discordInviteIn(website)) return null;
+  const same = (url: string) => (isWebLink(url) ? new URL(url).href : url).replace(/^https?:\/\/(?:www\.)?|\/$/g, '');
+  return linksIn(text).some((url) => same(url) === same(website)) ? null : website;
+}
+
 /**
  * The first Discord invite code in a server's text (discord.gg/abc, discord.com/invite/abc), for the
  * Discord button next to Join when the server list knows none (same pattern as dayz-core's).
