@@ -1,6 +1,6 @@
 //! Server lists of the other games: from LauncherDB's public feed (`/v1/servers?game=<game>`), with
-//! the GameHub service (`/v1/games/<game>/servers`) as the fallback. 7 Days to Die's world settings
-//! (day, XP, loot, blood moon) come from the service, as the feed lacks them. Fetched with ETag revalidation.
+//! the GameHub service (`/v1/games/<game>/servers`) as the fallback. Fetched with ETag
+//! revalidation.
 
 use crate::server_list::{api_base_url, list_primary_url, share_base_url, BrowseList};
 use serde_json::Value;

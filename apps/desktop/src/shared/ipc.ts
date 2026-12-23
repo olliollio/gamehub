@@ -330,7 +330,7 @@ export interface BrowseServer {
 
 /** Player counts of a server over time (LauncherDB), oldest first. */
 export interface PlayerHistory {
-  /** Every check (about every 2 hours) of the last 7 days. */
+  /** Every check (every 30 minutes to 2 hours) of the last 7 days. */
   points: PlayerHistoryPoint[];
   /** One row per day (UTC), as far back as LauncherDB has been watching. */
   daily: PlayerHistoryDay[];
