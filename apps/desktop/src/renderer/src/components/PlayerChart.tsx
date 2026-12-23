@@ -1,10 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { ChevronRight } from 'lucide-react';
 import type { GameId, PlayerHistory } from '../../../shared/ipc';
 import { api } from '../lib/api';
+import { useFold } from '../lib/folds';
 import { locale, msg, t } from '../lib/i18n';
 import { PLAYER_RANGES, checkSeries, daySeries, playerSummary, scaleTop, timeAxis, type PlayerRange } from '../lib/player-history';
-import { getPlayerChart, setPlayerChart } from '../lib/prefs';
+import { getPlayerRange, setPlayerRange } from '../lib/prefs';
+import { Fold } from './Fold';
 
 const RANGE_LABEL: Record<PlayerRange, string> = { '24h': msg('24 h'), '7d': msg('7 days'), '30d': msg('30 days') };
 
@@ -18,17 +19,16 @@ type State = { status: 'loading' } | { status: 'none' } | { status: 'failed'; er
 
 /**
  * Players on this server over time, in the server details of every game LauncherDB keeps a history
- * for: 24 hours and 7 days as a line, 30 days as each day's peak. Folds in like the note.
+ * for: 24 hours and 7 days as a line, 30 days as each day's peak.
  */
 export function PlayerChart({ game, listId }: { game: GameId; listId: number }) {
-  const [prefs, setPrefs] = useState(getPlayerChart);
+  const [range, setRange] = useState(getPlayerRange);
+  const open = useFold('players');
   const [state, setState] = useState<State>({ status: 'loading' });
-  const { open, range } = prefs;
 
-  function change(patch: Partial<typeof prefs>) {
-    const next = { ...prefs, ...patch };
-    setPrefs(next);
-    setPlayerChart(next);
+  function choose(next: PlayerRange) {
+    setRange(next);
+    setPlayerRange(next);
   }
 
   // Folded in: nothing is asked for until it is opened.
@@ -53,57 +53,48 @@ export function PlayerChart({ game, listId }: { game: GameId; listId: number }) 
   const summary = history && playerSummary(history);
 
   return (
-    <section className="border-b border-line px-5 py-3.5" aria-label={t('Players over time')}>
-      <div className="flex min-h-6 items-center gap-2">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => change({ open: !open })}
-          className="flex flex-1 items-center gap-2 text-xs tracking-wide text-muted uppercase hover:text-ink"
-        >
-          <ChevronRight className={`size-4 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden />
-          {t('Players over time')}
-        </button>
-        {open && (
-          <div role="group" aria-label={t('Time range')} className="flex gap-1">
-            {PLAYER_RANGES.map((r) => (
-              <button
-                key={r}
-                type="button"
-                aria-pressed={range === r}
-                onClick={() => change({ range: r })}
-                className={`rounded px-1.5 py-0.5 font-ui text-[11px] whitespace-nowrap transition-colors ${range === r ? 'bg-chip-on text-chip-text-on' : 'text-muted hover:text-ink'}`}
-              >
-                {t(RANGE_LABEL[r])}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      {open && (
-        <div className="mt-2">
-          {/* Same height while loading and without numbers, so the mod list below does not jump. */}
-          <div style={{ height: HEIGHT }}>
-            {history ? (
-              <Plot history={history} range={range} />
-            ) : (
-              <p className="flex h-full items-center justify-center text-center text-xs text-muted">
-                {state.status === 'none' ? t('No player history for this server yet.') : state.status === 'failed' ? t(state.error) : null}
-              </p>
-            )}
-          </div>
-          <dl className="mt-2 flex min-h-4 flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-muted">
-            {summary && (
-              <>
-                <Stat label={t('Peak 24 h')} value={summary.peakDay} />
-                <Stat label={t('Average 7 days')} value={summary.averageWeek} />
-                <Stat label={t('Peak 7 days')} value={summary.peakWeek} />
-              </>
-            )}
-          </dl>
+    <Fold
+      id="players"
+      title={t('Players over time')}
+      className="border-b border-line"
+      aside={
+        <div role="group" aria-label={t('Time range')} className="flex gap-1">
+          {PLAYER_RANGES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={range === r}
+              onClick={() => choose(r)}
+              className={`rounded px-1.5 py-0.5 font-ui text-[11px] whitespace-nowrap transition-colors ${range === r ? 'bg-chip-on text-chip-text-on' : 'text-muted hover:text-ink'}`}
+            >
+              {t(RANGE_LABEL[r])}
+            </button>
+          ))}
         </div>
-      )}
-    </section>
+      }
+    >
+      <div className="-mt-1.5 px-5 pb-3.5">
+        {/* Same height while loading and without numbers, so the mod list below does not jump. */}
+        <div style={{ height: HEIGHT }}>
+          {history ? (
+            <Plot history={history} range={range} />
+          ) : (
+            <p className="flex h-full items-center justify-center text-center text-xs text-muted">
+              {state.status === 'none' ? t('No player history for this server yet.') : state.status === 'failed' ? t(state.error) : null}
+            </p>
+          )}
+        </div>
+        <dl className="mt-2 flex min-h-4 flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-muted">
+          {summary && (
+            <>
+              <Stat label={t('Peak 24 h')} value={summary.peakDay} />
+              <Stat label={t('Average 7 days')} value={summary.averageWeek} />
+              <Stat label={t('Peak 7 days')} value={summary.peakWeek} />
+            </>
+          )}
+        </dl>
+      </div>
+    </Fold>
   );
 }
 

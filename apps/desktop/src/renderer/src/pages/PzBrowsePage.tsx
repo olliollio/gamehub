@@ -10,6 +10,7 @@ import { Dropdown } from '../components/Dropdown';
 import type { ActiveFilter } from '../components/SearchBar';
 import { PuzzleUpright } from '../components/icons';
 import { isWhitelistByName } from '../lib/access';
+import { Fold } from '../components/Fold';
 import { ServerDescription } from '../components/ServerPanel';
 import { discordInviteIn } from '../lib/links';
 import { daysSince, isFreshWipe, listedWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
@@ -214,11 +215,7 @@ function PzPanel(props: PanelProps) {
   const fromText = discordInviteIn(r?.description);
   const address = key(server);
   const [password, setPassword] = useState('');
-  const [showMods, setShowMods] = useState(false);
-  useEffect(() => {
-    setPassword('');
-    setShowMods(false);
-  }, [address]);
+  useEffect(() => setPassword(''), [address]);
 
   const wipe = listedWipe(r?.wipeDate) ?? (listed ? wipeOf(listed) : null);
   const unknown = t('unknown');
@@ -263,21 +260,15 @@ function PzPanel(props: PanelProps) {
     >
       <ServerDescription text={r?.description} />
       {mods.length > 0 && (
-        <div className="border-t border-line px-5 py-4 text-sm">
-          <button type="button" className="flex w-full items-center justify-between text-left hover:text-accent" aria-expanded={showMods} onClick={() => setShowMods((v) => !v)}>
-            <span className="font-semibold">{t('Mods ({n})', { n: mods.length })}</span>
-            <span className="text-xs text-muted">{showMods ? t('Hide') : t('Show')}</span>
-          </button>
-          {showMods && (
-            <ul className="mt-2 space-y-1 font-mono text-[13px] text-muted select-text">
-              {mods.map((m, i) => (
-                <li key={`${m}-${i}`} className="truncate" title={m}>
-                  {m}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <Fold id="pzMods" title={t('Mods ({n})', { n: mods.length })} className="border-t border-line">
+          <ul className="space-y-1 px-5 pb-4 font-mono text-[13px] text-muted select-text">
+            {mods.map((m, i) => (
+              <li key={`${m}-${i}`} className="truncate" title={m}>
+                {m}
+              </li>
+            ))}
+          </ul>
+        </Fold>
       )}
     </DetailsPanel>
   );

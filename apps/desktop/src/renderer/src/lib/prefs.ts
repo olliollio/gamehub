@@ -114,24 +114,19 @@ export function setWorldsKeepDays(days: number): void {
 
 const PLAYER_CHART_KEY = 'gamehub.playerChart';
 
-/** Player chart in the server details: the time range chosen last, and whether it is folded in. */
-export interface PlayerChartPrefs {
-  range: PlayerRange;
-  open: boolean;
-}
-
-export function getPlayerChart(): PlayerChartPrefs {
+/** Player chart in the server details: the time range chosen last. */
+export function getPlayerRange(): PlayerRange {
   try {
-    const [range, state] = (localStorage.getItem(PLAYER_CHART_KEY) ?? '').split(',');
-    return { range: PLAYER_RANGES.find((r) => r === range) ?? '24h', open: state !== 'closed' };
+    const [range] = (localStorage.getItem(PLAYER_CHART_KEY) ?? '').split(',');
+    return PLAYER_RANGES.find((r) => r === range) ?? '24h';
   } catch {
-    return { range: '24h', open: true };
+    return '24h';
   }
 }
 
-export function setPlayerChart({ range, open }: PlayerChartPrefs): void {
+export function setPlayerRange(range: PlayerRange): void {
   try {
-    localStorage.setItem(PLAYER_CHART_KEY, `${range},${open ? 'open' : 'closed'}`);
+    localStorage.setItem(PLAYER_CHART_KEY, range);
   } catch {
     // Not stored: the next server starts with the default again.
   }

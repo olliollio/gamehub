@@ -4,6 +4,7 @@ import { BadgeCheck, Copy, Gauge, Info, MapPin, Play, RefreshCw, RotateCcw, Sear
 import type { BrowseServer, ListSource, SavedServer, ServerDetails, ServerDiscord } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
+import { Fold } from './Fold';
 import { PlayerChart } from './PlayerChart';
 import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { isWhitelistByName } from '../lib/access';
@@ -837,7 +838,7 @@ export function DetailsPanel({
   /** The game says the server has a whitelist (Project Zomboid); else the name tells. */
   whitelist?: boolean | null;
   facts: Fact[];
-  /** Above the facts (Rust: map picture). */
+  /** Above the facts, folds in with them (Rust: map picture). */
   top?: ReactNode;
   /** Below the facts (description, mod names). */
   children?: ReactNode;
@@ -936,20 +937,22 @@ export function DetailsPanel({
           </div>
         </header>
         {listed?.listId !== undefined && <PlayerChart game={game} listId={listed.listId} />}
-        {top}
         {facts.length > 0 && (
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2.5 p-5 text-sm">
-            {facts.map(([name, value, help]) => (
-              <div key={name} className="contents">
-                <dt className="text-muted" title={help}>
-                  {name}
-                </dt>
-                <dd className="truncate font-mono text-[13px]" title={typeof value === 'string' ? value : undefined}>
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <Fold id="info" title={t('Server info')}>
+            {top}
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2.5 px-5 pb-5 text-sm">
+              {facts.map(([name, value, help]) => (
+                <div key={name} className="contents">
+                  <dt className="text-muted" title={help}>
+                    {name}
+                  </dt>
+                  <dd className="truncate font-mono text-[13px]" title={typeof value === 'string' ? value : undefined}>
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Fold>
         )}
         {children}
         <div className="border-t border-line px-5 py-4">

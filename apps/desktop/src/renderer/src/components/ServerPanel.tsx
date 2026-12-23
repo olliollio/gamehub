@@ -13,6 +13,7 @@ import { cancelServerDownload, endJoining, endLaunch, getLaunchState, onNotice, 
 import { ipDataCredit, regionLabel } from '../lib/regions';
 import { useHoverGlide } from './HoverGlide';
 import { ModThumb } from './ModThumb';
+import { Fold, FoldButton } from './Fold';
 import { PlayerChart } from './PlayerChart';
 import { Badge, Button, Card, CloseButton, HoldToConfirmButton, Input, Notice, Spinner, StarIcon } from './ui';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
@@ -564,24 +565,24 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       </header>
       {listId !== undefined && <PlayerChart game="dayz" listId={listId} />}
 
-      <div>
+      <Fold id="mods" title={mods.length > 0 ? t('Mods ({n})', { n: mods.length }) : t('Mods')}>
         {server.modListUnavailable ? (
-          <p className="p-5 text-muted">
+          <p className="px-5 pb-5 text-muted">
             {t('This server does not share its mod list, so GameHub cannot check or download its mods. You can still join; if a mod is missing, DayZ will tell you.')}
           </p>
         ) : mods.length === 0 && server.preview ? (
-          <p className="flex items-center gap-2 p-5 text-muted">
+          <p className="flex items-center gap-2 px-5 pb-5 text-muted">
             <Spinner /> {t('Loading the mod list…')}
           </p>
         ) : mods.length === 0 ? (
-          <p className="p-5 text-muted">{t('This server runs without mods.')}</p>
+          <p className="px-5 pb-5 text-muted">{t('This server runs without mods.')}</p>
         ) : (
           <div ref={modGlide.ref} {...modGlide.handlers} className="relative">
           {modGlide.highlight}
           <table className="w-full text-sm">
             <thead className="sticky top-0 z-20 bg-panel text-left font-ui shadow-[0_1px_0_var(--color-line)] text-[11px] uppercase tracking-wide text-muted">
               <tr>
-                <SortHeader label={t('Mod ({n})', { n: mods.length })} className="px-4 py-2" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
+                <SortHeader label={t('Mod')} className="px-4 py-2" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
                 <SortHeader label={t('Size')} active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
                 <SortHeader label={t('Status')} className="px-4 py-2" align="right" active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
               </tr>
@@ -618,7 +619,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           </table>
           </div>
         )}
-      </div>
+      </Fold>
       {onSaveNote && (
         <div className="border-t border-line px-5 py-4">
           <NoteField key={`${server.host}:${server.port}`} note={note} onSave={onSaveNote} collapsible />
@@ -935,18 +936,15 @@ export function NoteField({ note, onSave, collapsible = false }: { note: string;
   return (
     <div>
       {collapsible ? (
-        <button
-          type="button"
-          aria-expanded={open}
+        <FoldButton
+          open={open}
           onClick={() => {
             setFocusOnOpen(!open);
             setOpen(!open);
           }}
-          className="flex w-full items-center gap-2 text-xs uppercase tracking-wide text-muted hover:text-ink"
         >
-          <ChevronRight className={`size-4 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden />
           {title}
-        </button>
+        </FoldButton>
       ) : (
         <span className="mb-1 flex items-center gap-2 text-xs uppercase tracking-wide text-muted">{title}</span>
       )}
