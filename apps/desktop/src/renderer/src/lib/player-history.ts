@@ -16,8 +16,10 @@ export interface CheckSeries {
   points: PlayerHistoryPoint[];
   /** Runs of answered checks; the line breaks between them (server offline, checks missing). */
   runs: PlayerHistoryPoint[][];
-  /** Last and next answered check around a single unanswered one: more likely a lost reply than an outage. */
+  /** Last and next answered check around every break, for the dashed line over it. */
   bridges: [PlayerHistoryPoint, PlayerHistoryPoint][];
+  /** Stretches without any check on record (LauncherDB did not see the server at all). */
+  unseen: { from: number; to: number }[];
   /** Nothing was recorded from `from` until here; null when the range is covered. */
   missingUntil: number | null;
 }
@@ -30,17 +32,18 @@ export function checkSeries(points: PlayerHistoryPoint[], range: '24h' | '7d'): 
   const from = to - (range === '24h' ? DAY : 7 * DAY);
   const shown = points.filter((p) => p.t >= from);
   const runs: PlayerHistoryPoint[][] = [];
-  const bridges: CheckSeries['bridges'] = [];
+  const unseen: CheckSeries['unseen'] = [];
   shown.forEach((p, i) => {
-    if (!p.online) return;
     const before = shown[i - 1];
-    if (before?.online && p.t - before.t <= GAP) return void runs.at(-1)!.push(p);
-    const earlier = shown[i - 2];
-    if (before && !before.online && earlier?.online && p.t - earlier.t <= GAP) bridges.push([earlier, p]);
-    runs.push([p]);
+    const apart = before !== undefined && p.t - before.t > GAP;
+    if (apart) unseen.push({ from: before.t, to: p.t });
+    if (!p.online) return;
+    if (before?.online && !apart) runs.at(-1)!.push(p);
+    else runs.push([p]);
   });
+  const bridges = runs.slice(1).map((run, i): [PlayerHistoryPoint, PlayerHistoryPoint] => [runs[i]!.at(-1)!, run[0]!]);
   const first = shown[0]!.t;
-  return { from, to, points: shown, runs, bridges, missingUntil: first - from > GAP ? first : null };
+  return { from, to, points: shown, runs, bridges, unseen, missingUntil: first - from > GAP ? first : null };
 }
 
 export interface TimeAxis {

@@ -258,7 +258,7 @@ interface View {
   grid: number[];
   areas: string[];
   lines: string[];
-  /** Dashed, over a single check without an answer. */
+  /** Dashed, over the time without numbers. */
   bridges: string[];
   /** One per stop (30 days). */
   bars: string[];
@@ -266,6 +266,10 @@ interface View {
   stops: Stop[];
 }
 
+/** Stops in a stretch without checks, about as dense as the checks themselves. */
+const UNSEEN_STEP = 2 * 3_600_000;
+
+const moment = (time: number) => new Date(time).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const players = (n: number) => t('{n} players', { n });
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -296,12 +300,14 @@ function checkView(history: PlayerHistory, range: '24h' | '7d', width: number): 
       const text = label(axis.labels[i]!);
       return at < 26 ? { x: 0, text, anchor: 'start' } : at > width - 26 ? { x: width, text, anchor: 'end' } : { x: at, text, anchor: 'middle' };
     }),
-    stops: s.points.map((p) => ({
-      x: x(p.t),
-      y: p.online ? y(p.players) : null,
-      value: p.online ? players(p.players) : t('No answer'),
-      when: new Date(p.t).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }),
-    })),
+    stops: [
+      ...s.points.map((p) => ({ x: x(p.t), y: p.online ? y(p.players) : null, value: p.online ? players(p.players) : t('No answer'), when: moment(p.t) })),
+      // Nothing on record: pointing anywhere in there tells from when until when.
+      ...s.unseen.flatMap(({ from, to }) => {
+        const n = Math.floor((to - from) / UNSEEN_STEP);
+        return Array.from({ length: n - 1 }, (_, i) => ({ x: x(from + ((i + 1) * (to - from)) / n), y: null, value: t('No data'), when: `${moment(from)} – ${moment(to)}` }));
+      }),
+    ].sort((a, b) => a.x - b.x),
   };
 }
 
