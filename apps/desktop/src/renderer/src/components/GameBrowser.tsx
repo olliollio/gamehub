@@ -116,7 +116,7 @@ export function ColumnHeader<K extends string>({ from, align = 'right', ...rest 
 export function PingValue({ ms }: { ms: number | null | undefined }) {
   if (ms === undefined) return <span className="text-muted/50">…</span>;
   if (ms === null) return <span className="text-muted">–</span>;
-  const tone = ms <= 60 ? 'text-good' : ms <= 120 ? 'text-ink' : ms <= 200 ? 'text-warn' : 'text-bad';
+  const tone = ms <= 60 ? 'text-good' : ms <= 120 ? 'text-muted' : ms <= 200 ? 'text-warn' : 'text-bad';
   return <span className={`font-mono text-[13px] tabular-nums ${tone}`}>{ms} ms</span>;
 }
 
