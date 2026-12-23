@@ -25,7 +25,7 @@ import { pvpMode, type PvpMode } from '../lib/pvp-mode';
 import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
 import { LockMark } from '../components/LockMark';
 import { QueueMark } from '../components/QueueMark';
-import { SlotWatchMark, slotWatchMenuItem } from '../components/SlotAlerts';
+import { SlotWatchMark, slotNoticeTestItem, slotWatchMenuItem } from '../components/SlotAlerts';
 import { getPinFilters, getShowSuspect, setPinFilters, setShowSuspect } from '../lib/prefs';
 import { DEFAULT_MAX_PING, useSavedFilter } from '../lib/saved-filters';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
@@ -681,6 +681,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
       { label: t('Join server'), icon: Play, onSelect: () => void open(s.address, s.queryPort).then((ok) => ok && setAutoJoin(s.address)) },
       { label: t('Show details'), icon: Info, onSelect: () => void open(s.address, s.queryPort) },
       slotWatchMenuItem('dayz', s),
+      slotNoticeTestItem('dayz', s),
       'separator',
       { label: favorite ? t('Remove from favorites') : t('Add to favorites'), icon: favorite ? StarOff : Star, onSelect: () => void toggleFavorite(s) },
       { label: t('Copy address'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.address) },
