@@ -25,7 +25,7 @@
   text-box: trim-both cap alphabetic;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--color-launch-title);
+  color: var(--color-launch);
   text-shadow: 0 3px 8px rgb(0 0 0 / 0.35);
 }
 .launch-name {
@@ -106,7 +106,7 @@
 .launch-ring-time {
   font: 700 calc(56 * var(--u)) / 1 var(--font-brand);
   text-box: trim-both cap alphabetic;
-  color: var(--color-launch-title);
+  color: var(--color-launch);
 }
 .launch-ring-size {
   margin-top: calc(18 * var(--u));
