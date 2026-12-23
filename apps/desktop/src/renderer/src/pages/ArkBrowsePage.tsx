@@ -225,7 +225,7 @@ const ArkRow = memo(function ArkRow(props: RowProps) {
       <span className={`truncate text-[13px] ${MEDIUM_UP}`} title={s.map || undefined}>
         {s.map || '–'}
       </span>
-      <span className={`text-right font-mono text-[13px] ${WIDE_ONLY} ${r?.pve === false ? 'text-warn' : ''}`} title={modeHelp(r)}>
+      <span className={`text-right font-mono text-[13px] text-muted ${WIDE_ONLY}`} title={modeHelp(r)}>
         {mode ?? '–'}
       </span>
       <span className={`text-right font-mono text-[13px] tabular-nums ${WIDE_ONLY} ${newWorld ? 'text-good' : 'text-muted'}`} title={t(DAY_HELP)}>

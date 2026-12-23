@@ -207,7 +207,7 @@ const SevenDaysRow = memo(function SevenDaysRow(props: RowProps) {
       <span className={`text-right font-mono text-[13px] tabular-nums ${MEDIUM_UP} ${fresh ? 'text-good' : 'text-muted'}`} title={fresh ? t('Fresh world') : undefined}>
         {r?.day ?? '–'}
       </span>
-      <span className={`text-right font-mono text-[13px] ${WIDE_ONLY} ${r?.killingMode ? 'text-warn' : ''}`} title={killingName(r?.killingMode) ?? undefined}>
+      <span className={`text-right font-mono text-[13px] text-muted ${WIDE_ONLY}`} title={killingName(r?.killingMode) ?? undefined}>
         {modeShort(r) ?? '–'}
       </span>
       <span className={`text-right font-mono text-[13px] tabular-nums ${WIDE_ONLY}`}>{percent(r?.xp) ?? '–'}</span>

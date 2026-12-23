@@ -199,7 +199,7 @@ const PzRow = memo(function PzRow(props: RowProps) {
         </>
       }
     >
-      <span className={`text-right font-mono text-[13px] ${MEDIUM_UP} ${r?.pvp ? 'text-warn' : ''}`}>{modeShort(r) ?? '–'}</span>
+      <span className={`text-right font-mono text-[13px] text-muted ${MEDIUM_UP}`}>{modeShort(r) ?? '–'}</span>
       <span className={`text-right font-mono text-[13px] tabular-nums ${WIDE_ONLY}`}>{modsShort(r) ?? '–'}</span>
       <span className={`text-right font-mono text-[13px] tabular-nums ${WIDE_ONLY} ${fresh ? 'text-good' : 'text-muted'}`} title={wipe ? wipeLabel(wipe) : undefined}>
         {wipeShort(wipe) ?? '–'}
