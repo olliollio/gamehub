@@ -646,7 +646,7 @@ export const ptBR: Dictionary = {
   "Easy Anti-Cheat. With EAC on, the game must start with EAC too.": "Easy Anti-Cheat. Com o EAC ligado, o jogo também precisa iniciar com EAC.",
   "7 Days to Die needs nothing from GameHub. GameHub hands the address to Steam, which starts the game and connects.": "7 Days to Die não precisa de nada do GameHub. O GameHub passa o endereço para a Steam, que inicia o jogo e conecta.",
   "This server needs mods on your PC. GameHub cannot install them for 7 Days to Die: see the server's website or Discord.": "Este servidor precisa de mods no seu PC. O GameHub não consegue instalá-los para 7 Days to Die: veja o site ou o Discord do servidor.",
-  "Which game do you play today?": "Qual jogo você vai jogar hoje?",
+  "What do you play today?": "O que você vai jogar hoje?",
   "Remember my choice": "Lembrar minha escolha",
   "Next time GameHub opens this game right away. You can change it in Settings.": "Na próxima vez, o GameHub abre este jogo direto. Você pode mudar isso nas Configurações.",
   "The game GameHub opens with. \"Ask every time\" shows the game choice at every start.": "O jogo com que o GameHub abre. “Perguntar sempre” mostra a escolha do jogo a cada início.",

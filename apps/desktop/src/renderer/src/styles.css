@@ -62,9 +62,10 @@
   --color-tile-text: color-mix(in srgb, var(--color-ink) 82%, var(--color-muted));
   --shadow-tile-glow: 0 0 22px -4px color-mix(in srgb, var(--color-accent) 55%, transparent);
   --shadow-tile-lift: 0 8px 18px -10px rgb(0 0 0 / 0.8);
-  /* Game tiles of the start screen: see-through, so they stand out everywhere on the grunge picture behind them. */
-  --color-start-tile: rgb(231 229 220 / 0.07);
-  --color-start-tile-hover: rgb(231 229 220 / 0.12);
+  /* Game tiles of the start screen: a dark glass on the grunge picture behind them (Olli's draft, 2026-12-23);
+     the pointed-at one is filled with the accent and lifts well off the page. */
+  --color-start-tile: rgb(0 0 0 / 0.4);
+  --shadow-start-tile: 0 14px 22px -8px rgb(0 0 0 / 0.6);
   --color-nav-indicator: var(--color-panel-2); /* gliding pill behind the active item */
   --color-nav-indicator-line: var(--color-box-line); /* thin edge of that pill */
   --color-nav-text: var(--color-muted);
@@ -154,7 +155,7 @@
   --shadow-tile-glow: 0 0 18px -4px color-mix(in srgb, var(--color-accent) 45%, transparent);
   --shadow-tile-lift: 0 8px 16px -10px rgb(28 30 24 / 0.35);
   --color-start-tile: var(--color-panel);
-  --color-start-tile-hover: var(--color-panel-2);
+  --shadow-start-tile: 0 14px 22px -10px rgb(28 30 24 / 0.45);
 }
 
 /*
