@@ -14,11 +14,11 @@ describe('checkSeries', () => {
     expect(s.missingUntil).toBeNull();
   });
 
-  it('bridges a single check without an answer, not two in a row', () => {
-    const one = checkSeries([check(24, 5), check(4, 10), check(2, null), check(0, 20)], '24h')!;
-    expect(one.bridges.map((b) => b.map((p) => p.players))).toEqual([[10, 20]]);
-    const two = checkSeries([check(24, 5), check(4, 10), check(3, null), check(2, null), check(0, 20)], '24h')!;
-    expect(two.bridges).toEqual([]);
+  it('bridges every break', () => {
+    const offline = checkSeries([check(24, 5), check(22, 7), check(4, 10), check(3, null), check(2, null), check(0, 20)], '24h')!;
+    expect(offline.bridges.map((b) => b.map((p) => p.players))).toEqual([[7, 10], [10, 20]]);
+    // Only the 18 hours without any check are unseen; the unanswered checks have their own place.
+    expect(offline.unseen).toEqual([{ from: NOW - 22 * HOUR, to: NOW - 4 * HOUR }]);
   });
 
   it('breaks the line where checks are missing', () => {
