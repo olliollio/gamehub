@@ -10,6 +10,10 @@ import { Button } from './ui';
 const ASK_MS = 25_000;
 const ASK_LIST_MS = 60_000;
 
+function notify(w: SlotWatch, s: { players: number; maxPlayers: number }): Promise<void> {
+  return api.showNotification(t('A slot is free'), t('{name}: {players}/{max} players. Click here to join.', { name: w.name, players: s.players, max: s.maxPlayers }), { game: w.game, address: w.address });
+}
+
 /** Asks the watched servers and shows a Windows notice once a slot is free; a click on it joins. Shows nothing itself. */
 export function SlotAlerts() {
   const watches = useSlotWatches();
@@ -22,8 +26,7 @@ export function SlotAlerts() {
       // No answer (restarting?): keep asking. Stopped meanwhile: no notice.
       if (!result.ok || isFull(result.value) || !isWatched(w.address)) return;
       unwatchSlot(w.address);
-      const { players, maxPlayers } = result.value;
-      await api.showNotification(t('A slot is free'), t('{name}: {players}/{max} players. Click here to join.', { name: w.name, players, max: maxPlayers }), { game: w.game, address: w.address });
+      await notify(w, result.value);
     };
     const tick = () => {
       const now = Date.now();
@@ -51,6 +54,11 @@ export function slotWatchMenuItem(game: GameId, s: Parameters<typeof slotWatchOf
   const watch = slotWatchOf(game, s);
   const on = isWatched(watch.address);
   return (on || isFull(s)) && { label: on ? t('Stop watching for a free slot') : t('Tell me when a slot is free'), icon: on ? BellOff : Bell, onSelect: () => toggleSlotWatch(watch) };
+}
+
+/** Right-click entry of the development app only: the notice for this server after 3 seconds, without waiting for a slot. */
+export function slotNoticeTestItem(game: GameId, s: Parameters<typeof slotWatchOf>[1] & { players: number; maxPlayers: number }) {
+  return import.meta.env.DEV && { label: 'Dev: "slot is free" in 3 s', icon: BellRing, onSelect: () => void setTimeout(() => void notify(slotWatchOf(game, s), s), 3000) };
 }
 
 /** Above Join on a full server: "Tell me when a slot is free", then what GameHub is doing and Stop. */

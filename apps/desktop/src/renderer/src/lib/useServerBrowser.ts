@@ -10,7 +10,7 @@ import { byLastPlayed } from './last-played';
 import { searchFor } from './search';
 import { latestRows, useRowLimit } from './useRowLimit';
 import { showContextMenu } from '../components/ContextMenu';
-import { slotWatchMenuItem } from '../components/SlotAlerts';
+import { slotNoticeTestItem, slotWatchMenuItem } from '../components/SlotAlerts';
 import { OPEN_SERVER_EVENT, takePendingOpen } from './server-downloads';
 
 /**
@@ -437,6 +437,7 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
       { label: t('Join server'), icon: Play, onSelect: () => void open(s.address, s.queryPort).then((ok) => ok && setAutoJoin(s.address)) },
       { label: t('Show details'), icon: Info, onSelect: () => void open(s.address, s.queryPort) },
       slotWatchMenuItem(game, s),
+      slotNoticeTestItem(game, s),
       'separator',
       { label: favorite ? t('Remove from favorites') : t('Add to favorites'), icon: favorite ? StarOff : Star, onSelect: () => void toggleFavorite(s) },
       { label: t('Copy address'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.address) },
