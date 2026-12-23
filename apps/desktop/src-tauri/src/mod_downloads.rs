@@ -1,7 +1,10 @@
 //! Download queue for Workshop mods. GameHub decides what Steam fetches and in which order: an
 //! item is only subscribed/requested when it reaches the front, so skip, reorder and priority
 //! mean something. Call `tick()` about once a second while `busy()` is true.
-//! Same behaviour as packages/dayz-core/src/mod-downloads.ts.
+//!
+//! Steam gets one mod at a time. Every request is a high-priority one, and Steam suspends the running
+//! download for it: with two at once, the second always pushed the first aside, so the first mod of a
+//! server started over after every other mod and came last (Olli, 2026-12-23).
 
 use crate::steam_ugc::{state as ugc_state, Ugc};
 use crate::workshop_local::is_workshop_id;
@@ -121,7 +124,6 @@ struct Tracking {
 pub struct DownloadQueue {
     items: Vec<DownloadItem>,
     tracking: HashMap<String, Tracking>,
-    max_active: usize,
     timing: Timing,
     /// Mods GameHub subscribed itself (they were not subscribed before). Only these may be
     /// unsubscribed again when the player undoes a cancelled join.
@@ -133,7 +135,7 @@ pub type Finished = Vec<DownloadItem>;
 
 impl DownloadQueue {
     pub fn new(timing: Timing) -> Self {
-        DownloadQueue { items: Vec::new(), tracking: HashMap::new(), max_active: 2, timing, subscribed_here: HashSet::new() }
+        DownloadQueue { items: Vec::new(), tracking: HashMap::new(), timing, subscribed_here: HashSet::new() }
     }
 
     pub fn busy(&self) -> bool {
@@ -282,15 +284,14 @@ impl DownloadQueue {
     pub fn plan_starts(&mut self, client: &dyn Ugc, now: u64) -> Vec<(String, bool)> {
         self.preempt_for_priority();
         let any_priority_open = self.items.iter().any(|i| i.priority && i.state.open());
-        let mut active = self.items.iter().filter(|i| i.state == DownloadState::Downloading).count();
+        let mut active = self.items.iter().any(|i| i.state == DownloadState::Downloading);
         let mut waiting: Vec<usize> = (0..self.items.len()).filter(|p| self.items[*p].state == DownloadState::Queued && (self.items[*p].priority || !any_priority_open)).collect();
         waiting.sort_by_key(|p| !self.items[*p].priority);
         let mut starts = Vec::new();
         for p in waiting {
-            if active >= self.max_active {
+            if active {
                 break;
             }
-            active += 1;
             let item = &mut self.items[p];
             item.state = DownloadState::Downloading;
             item.started_at.get_or_insert(now);
@@ -299,8 +300,13 @@ impl DownloadQueue {
                 self.finish(p, DownloadState::Failed, Some("Not a valid Workshop id.".into()), now);
                 continue;
             };
+            active = true;
             let mut needs_subscribe = false;
-            if !self.tracking.contains_key(&id) {
+            if let Some(t) = self.tracking.get_mut(&id) {
+                // Goes on after a pause: the time it waited is not time without progress.
+                t.last_progress_at = now;
+                t.last_bytes_at = now;
+            } else {
                 let st = client.state(num);
                 let baseline = client.install_info(num).map(|i| i.timestamp).unwrap_or(0);
                 self.items[p].kind = Some(if st & ugc_state::INSTALLED != 0 { Kind::Update } else { Kind::Install });
@@ -502,13 +508,14 @@ impl DownloadQueue {
     }
 }
 
-/// One full step against a client: start what fits (subscribing where needed), then poll.
+/// One full step against a client: poll, then start the next mod (subscribing where needed) without a gap.
 pub async fn tick(queue: &std::sync::Mutex<DownloadQueue>, client: Option<&dyn Ugc>, now: impl Fn() -> u64) -> Finished {
     let lock = || queue.lock().unwrap_or_else(|e| e.into_inner());
     let Some(client) = client else {
         lock().fail_all_without_steam(now());
         return Vec::new();
     };
+    let finished = lock().poll_all(client, now());
     let starts = lock().plan_starts(client, now());
     for (id, needs_subscribe) in starts {
         let err = if needs_subscribe {
@@ -525,9 +532,10 @@ pub async fn tick(queue: &std::sync::Mutex<DownloadQueue>, client: Option<&dyn U
         } else {
             None
         };
+        log::info!("[Downloads] {id} started");
         lock().started(client, &id, err, now());
     }
-    lock().poll_all(client, now())
+    finished
 }
 
 #[cfg(test)]
@@ -546,13 +554,15 @@ mod tests {
         requested: bool,
     }
 
-    /// Minimal Steam: a requested item downloads `rate` bytes per advance() and then installs.
+    /// Minimal Steam: a requested item downloads `rate` bytes per advance() and then installs. Like the
+    /// real client it fetches one item at a time, and a new high-priority request suspends the running one.
     #[derive(Default)]
     struct FakeSteam {
         items: Mutex<HashMap<u64, FakeItem>>,
         order: Mutex<Vec<u64>>,
         subscribed: Mutex<Vec<u64>>,
         requests: Mutex<Vec<u64>>,
+        suspended: Mutex<Vec<u64>>,
         clock: Mutex<u64>,
     }
 
@@ -595,9 +605,15 @@ mod tests {
         fn unsubscribe(&self, _id: u64) -> BoxFuture {
             Box::pin(async { Ok(()) })
         }
-        fn download(&self, id: u64, _high: bool) -> bool {
+        fn download(&self, id: u64, high: bool) -> bool {
             self.requests.lock().unwrap().push(id);
             let mut items = self.items.lock().unwrap();
+            if high {
+                self.suspended.lock().unwrap().extend(items.iter().filter(|(other, i)| **other != id && i.requested).map(|(other, _)| *other));
+                let mut order = self.order.lock().unwrap();
+                order.retain(|o| *o != id);
+                order.insert(0, id);
+            }
             let it = items.get_mut(&id).unwrap();
             if it.rate > 0 && (it.state & ugc_state::INSTALLED == 0 || it.state & ugc_state::NEEDS_UPDATE != 0) {
                 it.requested = true;
@@ -680,9 +696,9 @@ mod tests {
         }
         s.enqueue(&["111", "222", "333"], false);
         s.tick().await;
-        // Two handed to Steam, the third still waits in GameHub's queue.
-        assert_eq!(*s.steam.subscribed.lock().unwrap(), vec![111, 222]);
-        assert_eq!(s.queue.lock().unwrap().snapshot().queued, 1);
+        // One handed to Steam, the others still wait in GameHub's queue.
+        assert_eq!(*s.steam.subscribed.lock().unwrap(), vec![111]);
+        assert_eq!(s.queue.lock().unwrap().snapshot().queued, 2);
         s.steam.advance();
         s.tick().await;
         let first = s.item("111").unwrap();
@@ -692,6 +708,26 @@ mod tests {
         assert_eq!(s.finished(), vec!["111", "222", "333"]);
         assert!(!s.queue.lock().unwrap().busy());
         assert_eq!(s.item("333").unwrap().kind, Some(Kind::Install));
+        // No mod was ever pushed aside by the next one.
+        assert!(s.steam.suspended.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_mod_paused_for_a_join_does_not_fail_when_it_goes_on() {
+        let s = Setup::new(Timing { fail_after_no_progress_ms: 5000, ..Timing::default() });
+        s.steam.add(1, |i| i.total = 2000);
+        s.steam.add(9, |i| i.total = 5000);
+        s.enqueue(&["1"], false);
+        s.run(1).await;
+        s.enqueue(&["9"], true);
+        // The join's mod takes longer than a mod may go without progress; then Steam needs a moment to go on.
+        s.steam.items.lock().unwrap().get_mut(&1).unwrap().rate = 0;
+        s.run(13).await;
+        assert_eq!(s.finished(), vec!["9"]);
+        assert_eq!(s.item("1").unwrap().state, DownloadState::Downloading);
+        s.steam.items.lock().unwrap().get_mut(&1).unwrap().rate = 500;
+        s.run(5).await;
+        assert_eq!(s.finished(), vec!["9", "1"]);
     }
 
     #[tokio::test]
@@ -765,7 +801,7 @@ mod tests {
         let ids = |s: &Setup| s.queue.lock().unwrap().snapshot().items.iter().map(|i| i.workshop_id.clone()).collect::<Vec<_>>();
         let now = s.steam.now();
         s.queue.lock().unwrap().act(Action::Prioritize, Some("40"), now);
-        assert_eq!(ids(&s), vec!["10", "20", "40", "30"]);
+        assert_eq!(ids(&s), vec!["10", "40", "20", "30"]);
         s.queue.lock().unwrap().act(Action::Skip, Some("10"), now);
         assert_eq!(s.item("10").unwrap().state, DownloadState::Skipped);
         s.queue.lock().unwrap().act(Action::Remove, Some("30"), now);
@@ -773,7 +809,7 @@ mod tests {
         s.queue.lock().unwrap().act(Action::ClearFinished, None, now);
         assert!(s.item("10").is_none());
         s.queue.lock().unwrap().act(Action::ClearQueue, None, now);
-        assert_eq!(ids(&s), vec!["20"]);
+        assert!(ids(&s).is_empty());
     }
 
     #[tokio::test]
