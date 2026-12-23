@@ -20,7 +20,7 @@ import { SortHeader, nextSort, type SortState } from './SortHeader';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
 import { locale, msg, t } from '../lib/i18n';
 import { isWhitelistByName } from '../lib/access';
-import { linksIn } from '../lib/links';
+import { isWebLink, linkParts, linksIn } from '../lib/links';
 
 interface Props {
   server: ServerDetails;
@@ -1010,18 +1010,38 @@ export function DiscordButton({ code, name }: { code: string; name?: string | nu
 
 /**
  * A server's own description (Project Zomboid, 7 Days to Die): selectable text, full height (the
- * details column scrolls), and every link in it, plus the server's website, on a row with a copy button.
+ * details column scrolls), its links clickable; every link, plus the server's website, also on a row
+ * with a copy button.
  */
 export function ServerDescription({ text, website }: { text?: string | null; website?: string | null }) {
   const links = [...new Set([...(website ? [website] : []), ...linksIn(text)])];
   if (!text && links.length === 0) return null;
   return (
     <div className="space-y-2 border-t border-line px-5 py-4 text-sm">
-      {text && <p className="whitespace-pre-line break-words text-muted select-text">{text}</p>}
+      {text && <p className="whitespace-pre-line break-words text-muted select-text">{linkParts(text).map((p, i) => (p.url ? <WebLink key={i} url={p.url} text={p.text} /> : p.text))}</p>}
       {links.map((url) => (
         <CopyLink key={url} url={url} />
       ))}
     </div>
+  );
+}
+
+/** A link the server's owner wrote: opens in the browser. Pointing at it shows the real address. */
+function WebLink({ url, text }: { url: string; text: string }) {
+  if (!isWebLink(url)) return text;
+  const open = () => void api.openServerLink(url);
+  return (
+    // Not an <a>: a middle click would load the page inside GameHub. Not a <button>: its text could not be selected.
+    <span
+      role="link"
+      tabIndex={0}
+      title={new URL(url).href}
+      onClick={() => window.getSelection()?.isCollapsed !== false && open()}
+      onKeyDown={(e) => e.key === 'Enter' && open()}
+      className="cursor-pointer break-all underline decoration-muted/50 underline-offset-2 outline-none hover:text-accent hover:decoration-accent focus-visible:text-accent focus-visible:decoration-accent"
+    >
+      {text}
+    </span>
   );
 }
 
@@ -1034,8 +1054,8 @@ function CopyLink({ url }: { url: string }) {
   }, [copied]);
   return (
     <p className="flex items-center gap-2 text-xs text-muted">
-      <span className="min-w-0 truncate font-mono select-text" title={url}>
-        {url}
+      <span className="min-w-0 truncate font-mono select-text">
+        <WebLink url={url} text={url} />
       </span>
       <button
         type="button"

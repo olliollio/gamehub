@@ -1,9 +1,40 @@
-/** Links in a server's description (Discord invites, websites), so they can be copied with one click. */
+/** A piece of a server's text; `url` when it is a link. */
+export interface TextPart {
+  text: string;
+  url?: string;
+}
+
+/** A web page on a real host name, without a user name in front that could pass for the site (the backend checks the same). */
+export function isWebLink(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}
+
+/** Splits a server's description at its links (Discord invites, websites), so they can be clicked. */
+export function linkParts(text: string | null | undefined): TextPart[] {
+  const all = text ?? '';
+  const parts: TextPart[] = [];
+  let done = 0;
+  for (const m of all.matchAll(/\b(?:https?:\/\/|www\.|discord\.gg\/|discord\.com\/invite\/)[^\s<>"'`]+/gi)) {
+    // Without trailing punctuation, and always with https://, so "discord.gg/x" and "https://discord.gg/x" are the same link.
+    const shown = m[0].replace(/[).,;:!?\]}>»“”]+$/, '');
+    const url = /^https?:\/\//i.test(shown) ? shown : `https://${shown}`;
+    if (!isWebLink(url)) continue;
+    if (m.index > done) parts.push({ text: all.slice(done, m.index) });
+    parts.push({ text: shown, url });
+    done = m.index + shown.length;
+  }
+  if (done < all.length) parts.push({ text: all.slice(done) });
+  return parts;
+}
+
+/** The links in a server's description, once each. */
 export function linksIn(text: string | null | undefined): string[] {
-  const found = (text ?? '').match(/\b(?:https?:\/\/|www\.|discord\.gg\/|discord\.com\/invite\/)[^\s<>"'`]+/gi) ?? [];
-  // Without trailing punctuation, and always with https://, so "discord.gg/x" and "https://discord.gg/x" count once.
-  const clean = found.map((u) => u.replace(/[).,;:!?\]}>»“”]+$/, '')).map((u) => (/^https?:\/\//i.test(u) ? u : `https://${u}`));
-  return [...new Set(clean)];
+  return [...new Set(linkParts(text).flatMap((p) => p.url ?? []))];
 }
 
 /**

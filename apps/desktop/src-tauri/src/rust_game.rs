@@ -112,8 +112,9 @@ pub fn about_from_rules(rules: &[(Vec<u8>, Vec<u8>)]) -> (Option<String>, Option
     (description, website)
 }
 
-/// An http(s) link the server names as its website (shown as text to copy, never opened or loaded).
-fn web_url(raw: &str) -> Option<String> {
+/// An http(s) link a server names (website, links in its description), checked: a real host name, no
+/// user name in front that could pass for the site. Opens in the browser on a click, never by itself.
+pub fn web_url(raw: &str) -> Option<String> {
     let t = raw.trim();
     if t.is_empty() || t.len() > 300 || t.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return None;
@@ -522,6 +523,15 @@ mod tests {
         let real_breaks = rules(&[("description_00", "Line one\r\n\n\n\nLine two <3"), ("url", "javascript:alert(1)")]);
         assert_eq!(about_from_rules(&real_breaks), (Some("Line one\n\nLine two <3".to_string()), None));
         assert_eq!(about_from_rules(&rules(&[("fps", "60"), ("url", "")])), (None, None));
+    }
+
+    #[test]
+    fn opens_only_web_links() {
+        assert_eq!(web_url("https://discord.gg/abc").as_deref(), Some("https://discord.gg/abc"));
+        assert_eq!(web_url("http://example.org/rules").as_deref(), Some("http://example.org/rules"));
+        for bad in ["file:///C:/Windows/System32/calc.exe", "steam://run/108600", "ms-settings://a.b", "javascript:alert(1)", "https://steamcommunity.com@evil.example/x", "https://localhost/x", ""] {
+            assert_eq!(web_url(bad), None, "{bad}");
+        }
     }
 
     #[test]

@@ -683,7 +683,7 @@ fn remove_recent(state: State<'_, AppState>, address: String, game: Option<Strin
     state.settings().remove_recent(&address, game.as_deref().unwrap_or("dayz"))
 }
 
-/// Only Steam and Discord pages ever open from GameHub, with ids checked here.
+/// Opens a Workshop page; the id is checked here, as for the other fixed pages below.
 #[tauri::command]
 fn open_workshop_page(app: tauri::AppHandle, workshop_id: String) {
     if !workshop_id.is_empty() && workshop_id.len() <= 20 && workshop_id.bytes().all(|b| b.is_ascii_digit()) {
@@ -771,6 +771,15 @@ fn is_rustmaps_url(url: &str) -> bool {
 #[tauri::command]
 fn open_rust_map(app: tauri::AppHandle, url: String) {
     if let Some(u) = rust_game::https_url(&url).filter(|u| is_rustmaps_url(u)) {
+        let _ = app.opener().open_url(u, None::<&str>);
+    }
+}
+
+/// Opens a link from a server's description or its website in the browser, after a click on it. The
+/// text comes from the server's owner, so only web pages: no files, programs or other apps' links.
+#[tauri::command]
+fn open_server_link(app: tauri::AppHandle, url: String) {
+    if let Some(u) = rust_game::web_url(&url) {
         let _ = app.opener().open_url(u, None::<&str>);
     }
 }
@@ -2795,6 +2804,7 @@ pub fn run() {
             get_rust_map,
             get_player_history,
             open_rust_map,
+            open_server_link,
             get_players_online,
             list_servers,
             get_mod_list_updates,

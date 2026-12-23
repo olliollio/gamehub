@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linksIn } from '../src/renderer/src/lib/links';
+import { linkParts, linksIn } from '../src/renderer/src/lib/links';
 
 describe('linksIn', () => {
   it('finds Discord invites and websites, without trailing punctuation, once each', () => {
@@ -9,6 +9,22 @@ describe('linksIn', () => {
   it('is empty without text', () => {
     expect(linksIn(null)).toEqual([]);
     expect(linksIn('No links here.')).toEqual([]);
+  });
+});
+
+describe('linkParts', () => {
+  it('keeps the text around the links', () => {
+    expect(linkParts('Rules: www.a.example/x.\nDiscord (discord.gg/abc)')).toEqual([
+      { text: 'Rules: ' },
+      { text: 'www.a.example/x', url: 'https://www.a.example/x' },
+      { text: '.\nDiscord (' },
+      { text: 'discord.gg/abc', url: 'https://discord.gg/abc' },
+      { text: ')' },
+    ]);
+  });
+  it('leaves out addresses that pass for another site or are none', () => {
+    const text = 'https://steamcommunity.com@evil.example/x https://localhost/ https://%%';
+    expect(linkParts(text)).toEqual([{ text }]);
   });
 });
 

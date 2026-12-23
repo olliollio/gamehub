@@ -479,6 +479,8 @@ export interface GameHubApi {
   getRustMap(size: number, seed: number): Promise<RustMapPreview | null>;
   /** Opens a map's page on RustMaps.com in the browser. */
   openRustMap(url: string): Promise<void>;
+  /** Opens a link from a server's description, or its website, in the browser (web pages only). */
+  openServerLink(url: string): Promise<void>;
   // --- DayZ mod manager ---
   /** Every installed or subscribed mod with update, download and usage state. */
   getModOverview(): Promise<ModOverview>;
@@ -612,6 +614,7 @@ export const API_METHODS = [
   'getPlayerHistory',
   'getRustMap',
   'openRustMap',
+  'openServerLink',
   'getModOverview',
   'getDownloadQueue',
   'controlDownloads',
