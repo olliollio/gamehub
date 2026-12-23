@@ -903,4 +903,5 @@ export const cs: Dictionary = {
   "{n} players": { one: "{n} hráč", few: "{n} hráči", many: "{n} hráče", other: "{n} hráčů" },
   "No data": "Žádná data",
   "Peak {peak} · average {average}": "Maximum {peak} · průměr {average}",
+  "No answer": "Bez odpovědi",
 };

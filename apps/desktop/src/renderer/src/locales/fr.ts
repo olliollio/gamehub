@@ -903,4 +903,5 @@ export const fr: Dictionary = {
   "{n} players": { one: "{n} joueur", other: "{n} joueurs" },
   "No data": "Aucune donnée",
   "Peak {peak} · average {average}": "Pic {peak} · moyenne {average}",
+  "No answer": "Pas de réponse",
 };

@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import type { GameId, PlayerHistory } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
-import { PLAYER_RANGES, checkSeries, daySeries, playerSummary, scaleTop, type PlayerRange } from '../lib/player-history';
+import { PLAYER_RANGES, checkSeries, daySeries, playerSummary, scaleTop, timeAxis, type PlayerRange } from '../lib/player-history';
 import { getPlayerChart, setPlayerChart } from '../lib/prefs';
 
 const RANGE_LABEL: Record<PlayerRange, string> = { '24h': msg('24 h'), '7d': msg('7 days'), '30d': msg('30 days') };
@@ -119,7 +119,7 @@ function Stat({ label, value }: { label: string; value: number | null }) {
 /** One place the pointer or the arrow keys can stop at. */
 interface Stop {
   x: number;
-  /** Null: nothing to mark there (server offline, no numbers for the day). */
+  /** Null: nothing to mark there (no answer, no numbers for the day). */
   y: number | null;
   value: string;
   when: string;
@@ -184,6 +184,9 @@ function Plot({ history, range }: { history: PlayerHistory; range: PlayerRange }
           </defs>
           <line x1={0} x2={width} y1={TOP + 0.5} y2={TOP + 0.5} className="stroke-line" />
           <line x1={0} x2={width} y1={BASE + 0.5} y2={BASE + 0.5} className="stroke-line" />
+          {view.grid.map((x) => (
+            <line key={x} x1={x} x2={x} y1={TOP} y2={BASE} className="stroke-line/60" />
+          ))}
           <text x={0} y={TOP - 4} className="fill-muted font-mono text-[10px]">
             {view.top.toLocaleString(locale())}
           </text>
@@ -211,6 +214,9 @@ function Plot({ history, range }: { history: PlayerHistory; range: PlayerRange }
           ))}
           {view.lines.map((d, i) => (
             <path key={i} d={d} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="stroke-accent" />
+          ))}
+          {view.bridges.map((d, i) => (
+            <path key={i} d={d} fill="none" strokeWidth={1.5} strokeDasharray="3 4" className="stroke-accent/60" />
           ))}
           {view.bars.map((b, i) => (
             <path key={i} d={b} className={at === null || at === i ? 'fill-accent' : 'fill-accent/50'} />
@@ -248,8 +254,12 @@ interface View {
   top: number;
   /** Width at the start for which nothing was recorded yet. */
   missing: number;
+  /** Upright lines at round times. */
+  grid: number[];
   areas: string[];
   lines: string[];
+  /** Dashed, over a single check without an answer. */
+  bridges: string[];
   /** One per stop (30 days). */
   bars: string[];
   labels: { x: number; text: string; anchor: 'start' | 'middle' | 'end' }[];
@@ -271,24 +281,26 @@ function checkView(history: PlayerHistory, range: '24h' | '7d', width: number): 
     return run.length === 1 ? `${d}h0.01` : d; // a single check still shows, as a dot
   });
   const areas = s.runs.filter((run) => run.length > 1).map((run) => `${run.map((p, i) => `${i ? 'L' : 'M'}${x(p.t)} ${y(p.players)}`).join('')}L${x(run.at(-1)!.t)} ${BASE}L${x(run[0]!.t)} ${BASE}Z`);
-  const clock: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
-  const label = (time: number) => new Date(time).toLocaleString(locale(), range === '24h' ? clock : { weekday: 'short', day: 'numeric' });
+  const axis = timeAxis(s.from, s.to, range);
+  const label = (time: number) => new Date(time).toLocaleString(locale(), range === '24h' ? { hour: 'numeric', minute: '2-digit' } : { weekday: 'short' });
   return {
     top,
     missing: s.missingUntil === null ? 0 : x(s.missingUntil),
+    grid: axis.lines.map(x),
     areas,
     lines,
+    bridges: s.bridges.map(([a, b]) => `M${x(a.t)} ${y(a.players)}L${x(b.t)} ${y(b.players)}`),
     bars: [],
-    labels: [
-      { x: 0, text: label(s.from), anchor: 'start' },
-      { x: width / 2, text: label((s.from + s.to) / 2), anchor: 'middle' },
-      { x: width, text: label(s.to), anchor: 'end' },
-    ],
+    // Close to an edge the text starts or ends there instead of being cut off.
+    labels: axis.labels.map(x).map((at, i) => {
+      const text = label(axis.labels[i]!);
+      return at < 26 ? { x: 0, text, anchor: 'start' } : at > width - 26 ? { x: width, text, anchor: 'end' } : { x: at, text, anchor: 'middle' };
+    }),
     stops: s.points.map((p) => ({
       x: x(p.t),
       y: p.online ? y(p.players) : null,
-      value: p.online ? players(p.players) : t('Offline'),
-      when: new Date(p.t).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', ...clock }),
+      value: p.online ? players(p.players) : t('No answer'),
+      when: new Date(p.t).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }),
     })),
   };
 }
@@ -306,8 +318,10 @@ function dayView(history: PlayerHistory, width: number): View | null {
   return {
     top,
     missing: r1(s.missing * slot),
+    grid: [],
     areas: [],
     lines: [],
+    bridges: [],
     bars: s.days.map((d, i) => {
       if (!d.peak) return '';
       const left = r1(i * slot + 1);
