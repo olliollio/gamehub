@@ -86,6 +86,12 @@ export const cs: Text = {
         tags: ['Oblíbené', 'Import z DZSA', '9 jazyků', 'Světlý / Tmavý'],
         alt: 'GameHub ve světlém vzhledu se servery SCUM: oblíbené mají hvězdičku a nabídka pravého tlačítka nabízí připojit se, zobrazit detaily, odebrat server z oblíbených nebo zkopírovat jeho adresu.',
       },
+      {
+        title: 'Tvoje barva.',
+        text: 'Vyber si barvu zvýraznění a celý GameHub se přizpůsobí, od tlačítek po graf hráčů. Vezmi jednu z osmi barev nebo jakýkoli odstín mezi nimi. Dej hře vlastní barvu, nebo zapni oficiální barvy her: DayZ červeně, SCUM oranžově, ARK zeleně.',
+        tags: ['Barva zvýraznění', 'Barva pro každou hru', 'Oficiální barvy her'],
+        alt: 'GameHub rozdělený na pět šikmých pruhů, každý v jiné barvě zvýraznění: zelené, modré, fialové, oranžové a červené.',
+      },
     ],
   },
   stats: {
