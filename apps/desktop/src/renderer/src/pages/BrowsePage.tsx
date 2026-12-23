@@ -40,6 +40,7 @@ import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
 import { latestRows, useRowLimit } from '../lib/useRowLimit';
 import { LoadMore } from '../components/LoadMore';
+import { Turn } from '../components/Turn';
 
 type Scope = 'all' | 'favorites' | 'played' | 'friends' | 'direct';
 /** Window event that switches Browse to the Favorites tab, e.g. after the DZSA import. */
@@ -1308,9 +1309,9 @@ const ServerRow = memo(function ServerRow({
           }}
           className="flex h-7 w-7 items-center justify-center cut-button text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 hover:bg-bg/60 hover:text-accent focus-visible:opacity-100 disabled:text-accent disabled:opacity-100"
         >
-          <span className={refreshing ? 'animate-spin' : ''}>
+          <Turn on={refreshing}>
             <RefreshIcon size={15} />
-          </span>
+          </Turn>
         </button>
       </div>
     </li>

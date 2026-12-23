@@ -25,6 +25,7 @@ import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wip
 import { locale, msg, t } from '../lib/i18n';
 import { isWhitelistByName } from '../lib/access';
 import { isWebLink, linkParts, websiteToShow } from '../lib/links';
+import { Turn } from './Turn';
 
 interface Props {
   server: ServerDetails;
@@ -520,7 +521,9 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             aria-busy={updating}
             className={`${TOOL_BUTTON} bg-close text-close-text`}
           >
-            <RefreshCw className={`size-4 ${updating ? 'animate-spin text-accent' : ''}`} aria-hidden />
+            <Turn on={updating} accent>
+              <RefreshCw className="size-4" aria-hidden />
+            </Turn>
           </button>
           <ShareButton address={`${server.host}:${server.port}`} />
           {onClose && (

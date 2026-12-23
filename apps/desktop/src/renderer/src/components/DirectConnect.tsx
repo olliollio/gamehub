@@ -6,6 +6,7 @@ import { Badge, Button, Input, Notice, Spinner } from './ui';
 import { getScanLan } from '../lib/prefs';
 import { useHoverGlide } from './HoverGlide';
 import { locale, t } from '../lib/i18n';
+import { Turn } from './Turn';
 
 const HEAD = 'font-ui text-[11px] tracking-wider text-muted uppercase';
 
@@ -124,7 +125,9 @@ export function DirectConnect({
                 aria-label={t('Search again')}
                 className="flex size-7 items-center justify-center cut-button text-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:cursor-default"
               >
-                <RefreshCw className={`size-3.5 ${scanning ? 'animate-spin' : ''}`} aria-hidden />
+                <Turn on={scanning}>
+                  <RefreshCw className="size-3.5" aria-hidden />
+                </Turn>
               </button>
             </div>
             {servers.length === 0 ? (

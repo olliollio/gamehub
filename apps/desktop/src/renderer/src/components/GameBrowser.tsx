@@ -29,6 +29,7 @@ import { OfflinePanel } from './OfflinePanel';
 import { DirectConnect } from './DirectConnect';
 import { FriendsMark, FriendsNote } from './Friends';
 import { LastPlayedCell, LastPlayedLine, PLAYED_COLUMN, PLAYED_NARROW, PLAYED_WIDE } from './LastPlayed';
+import { Turn } from './Turn';
 
 /**
  * The look the server browsers of Rust, 7 Days to Die, SCUM, Project Zomboid and ARK share
@@ -696,7 +697,9 @@ export function ServerRow({
           }}
           className="flex h-7 w-7 items-center justify-center cut-button text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 hover:bg-bg/60 hover:text-accent focus-visible:opacity-100 disabled:text-accent disabled:opacity-100"
         >
-          <RefreshCw className={`size-[15px] ${refreshing ? 'animate-spin' : ''}`} strokeWidth={2.2} aria-hidden />
+          <Turn on={refreshing}>
+            <RefreshCw className="size-[15px]" strokeWidth={2.2} aria-hidden />
+          </Turn>
         </button>
       </div>
     </li>
@@ -917,7 +920,9 @@ export function DetailsPanel({
               aria-busy={updating}
               className={`${TOOL_BUTTON} bg-close text-close-text`}
             >
-              <RefreshCw className={`size-4 ${updating ? 'animate-spin text-accent' : ''}`} aria-hidden />
+              <Turn on={updating} accent>
+                <RefreshCw className="size-4" aria-hidden />
+              </Turn>
             </button>
             <ShareButton address={address} game={game} />
             <CloseButton onClick={onClose} className="ml-auto" />

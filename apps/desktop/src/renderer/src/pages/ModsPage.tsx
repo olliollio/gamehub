@@ -13,6 +13,7 @@ import { ListTabs, type ListTab } from '../components/ListTabs';
 import { ArrowDownToLine, ChevronRight, Copy, Eraser, ExternalLink, FolderOpen, RefreshCw, RotateCw, ShieldCheck, Trash2, Wrench } from 'lucide-react';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 import { locale, t } from '../lib/i18n';
+import { Turn } from '../components/Turn';
 
 type Filter = 'all' | 'attention' | 'recent' | 'unused90' | 'never' | 'favorites';
 type SortKey = 'name' | 'status' | 'size' | 'lastUsed' | 'updated';
@@ -253,7 +254,9 @@ export function ModsPage() {
           <ArrowDownToLine className="size-4" aria-hidden />
         </Button>
         <Button variant="secondary" className="px-2.5!" onClick={load} disabled={loading} title={t('Reload mods')} aria-label={t('Reload mods')}>
-          <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
+          <Turn on={loading}>
+            <RefreshCw className="size-4" aria-hidden />
+          </Turn>
         </Button>
       </div>
 
