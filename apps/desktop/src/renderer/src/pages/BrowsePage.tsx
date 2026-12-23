@@ -20,6 +20,7 @@ import { ModPicker, normalizeModName, type ModChoice } from '../components/ModPi
 import { SortArrows } from '../components/SortHeader';
 import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
 import { isRoleplay } from '../lib/roleplay';
+import { searchFor } from '../lib/search';
 import { pvpMode, type PvpMode } from '../lib/pvp-mode';
 import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
 import { LockMark } from '../components/LockMark';
@@ -368,9 +369,9 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
 
   /** Servers that pass the filters, before the All / Favourites / Played tab is applied. */
   const matching = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const found = searchFor(search);
     const result = (list?.servers ?? []).filter((s) => {
-      if (q && !s.name.toLowerCase().includes(q) && !s.address.includes(q)) return false;
+      if (found && !found(s)) return false;
       if (map !== 'all' && mapId(s.map) !== map) return false;
       if (perspective !== 'all' && s.perspective !== perspective) return false;
       if (hideFull && s.players >= s.maxPlayers) return false;
@@ -448,8 +449,8 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
   const unlisted = useMemo(() => {
     if (!list) return { favorites: [], played: [] };
     const listed = new Set(list.servers.map((s) => s.address));
-    const q = search.trim().toLowerCase();
-    const keep = (s: SavedServer) => !listed.has(key(s)) && (!q || (s.name ?? '').toLowerCase().includes(q) || key(s).includes(q));
+    const found = searchFor(search);
+    const keep = (s: SavedServer) => !listed.has(key(s)) && (!found || found({ name: s.name ?? '', address: key(s) }));
     return { favorites: settings.favorites.filter(keep), played: byLastPlayed(settings.recent.filter(keep), playedSort.key === 'played' ? playedSort.dir : -1) };
   }, [list, search, settings.favorites, settings.recent, playedSort]);
   const unlistedHere = scope === 'favorites' ? unlisted.favorites : scope === 'played' ? unlisted.played : [];
