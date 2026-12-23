@@ -1,13 +1,18 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_ACCENT, toLinearSrgb } from '../src/renderer/src/lib/accent';
 import { WINDOW_BACKGROUND } from '../src/shared/theme';
 
 const css = readFileSync(path.join(__dirname, '../src/renderer/src/styles.css'), 'utf8');
 
 describe('theme', () => {
   it('window background matches the --color-bg token', () => {
-    expect(css.match(/--color-bg:\s*(#[0-9a-fA-F]{3,8})/)?.[1]?.toLowerCase()).toBe(WINDOW_BACKGROUND.toLowerCase());
+    const [, lightness, chroma, offset] = css.match(/--color-bg: oklch\(([\d.]+) calc\(([\d.]+) \* var\(--tint\)\) calc\(var\(--accent-hue\) \+ (\d+)\)\)/)!.map(Number);
+    const rgb = toLinearSrgb(lightness!, chroma!, DEFAULT_ACCENT + offset!).map((c) => Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)));
+    expect(`#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`).toBe(WINDOW_BACKGROUND);
+    const conf = JSON.parse(readFileSync(path.join(__dirname, '../src-tauri/tauri.conf.json'), 'utf8'));
+    expect(conf.app.windows[0].backgroundColor).toBe(WINDOW_BACKGROUND);
   });
 
   it('components use theme tokens instead of fixed colours', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Compass, Earth, Settings as SettingsIcon } from 'lucide-react';
 import { PuzzleUpright } from './components/icons';
 import { OPEN_REQUEST_EVENT, type GameId, type GameMeta, type Settings } from '../../shared/ipc';
@@ -98,8 +98,10 @@ export function App() {
     void api.installedGames().then(setInstalled, () => setInstalled([]));
   }, []);
 
-  // Game theme follows the selected game (accent, fonts, effects); dark/light is separate (lib/theme.ts).
-  useEffect(() => setGameTheme(game ?? 'dayz'), [game]);
+  // The accent colour follows the selected game; in Settings the open tab, so a change there shows at once.
+  // Before the paint, so a game with its own colour never flashes in the general one.
+  const colorsOf = page === 'settings' && game ? (settingsTab === 'general' ? null : settingsTab) : game;
+  useLayoutEffect(() => setGameTheme(colorsOf), [colorsOf]);
 
   useEffect(() => {
     void api.getSettings().then((s) => {

@@ -100,7 +100,7 @@
   transform: scale(0.8);
 }
 .launch-ring-arc {
-  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--color-launch) 55%, #3f8f00));
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--color-launch) 55%, oklch(0.58 calc(1.35 * var(--accent-chroma-dark)) calc(var(--accent-hue) + 20))));
   transition: stroke-dashoffset 0.9s linear;
 }
 .launch-ring-time {

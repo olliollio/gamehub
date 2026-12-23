@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { Badge, Button, Card, Input, SwitchRow } from '../components/ui';
 import { ProfileField } from '../components/ProfileField';
 import { ThemePicker } from '../components/ThemePicker';
+import { AccentCard, GameAccentCard } from '../components/AccentPicker';
 import { SetupCheck } from '../components/SetupCheck';
 import { UpdateCard } from '../components/AppUpdate';
 import { DzsaImportButton } from '../components/DzsaImport';
@@ -100,6 +101,8 @@ function GeneralTab({ settings, onSettings, env }: TabProps) {
         </div>
         <ThemePicker />
       </Card>
+
+      <AccentCard />
 
       <Card className="p-5">
         <div className="flex items-center justify-between gap-4">
@@ -285,6 +288,8 @@ function DayzTab({ settings, onSettings, env, refreshEnv, onOpenMods }: TabProps
           </Button>
         </div>
       </Card>
+
+      <GameAccentCard game="dayz" />
     </>
   );
 }
@@ -335,6 +340,8 @@ function OtherGameTab({ settings, onSettings, env, refreshEnv, game }: TabProps 
       )}
 
       {game === '7dtd' && <SevenDaysWorldsCard />}
+
+      <GameAccentCard key={game} game={game} />
     </>
   );
 }
