@@ -86,6 +86,12 @@ export const de: Text = {
         tags: ['Favoriten', 'DZSA-Import', '9 Sprachen', 'Hell / Dunkel'],
         alt: 'GameHub im hellen Design mit SCUM-Servern: Favoriten haben einen Stern, und ein Rechtsklick-Menü bietet Beitreten, Details zeigen, aus den Favoriten entfernen und Adresse kopieren.',
       },
+      {
+        title: 'Deine Farbe.',
+        text: 'Wähl eine Akzentfarbe, und ganz GameHub zieht mit, von den Knöpfen bis zum Spielerverlauf. Nimm eine von acht Farben oder jeden Ton dazwischen. Gib einem Spiel seine eigene Farbe, oder schalte die offiziellen Spielfarben ein: DayZ in Rot, SCUM in Orange, ARK in Grün.',
+        tags: ['Akzentfarbe', 'Farbe pro Spiel', 'Offizielle Spielfarben'],
+        alt: 'GameHub in fünf schrägen Streifen, jeder in einer anderen Akzentfarbe: Grün, Blau, Violett, Orange und Rot.',
+      },
     ],
   },
   stats: {

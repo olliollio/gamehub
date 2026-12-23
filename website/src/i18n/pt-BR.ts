@@ -86,6 +86,12 @@ export const ptBR: Text = {
         tags: ['Favoritos', 'Importar do DZSA', '9 idiomas', 'Claro / Escuro'],
         alt: 'GameHub no tema claro com servidores de SCUM: os favoritos têm uma estrela, e um menu de botão direito oferece entrar, ver detalhes, remover o servidor dos favoritos ou copiar o endereço.',
       },
+      {
+        title: 'Sua cor.',
+        text: 'Escolha uma cor de destaque e todo o GameHub acompanha, dos botões ao gráfico de jogadores. Use uma das oito cores ou qualquer tom entre elas. Dê a um jogo sua própria cor, ou ative as cores oficiais dos jogos: DayZ em vermelho, SCUM em laranja, ARK em verde.',
+        tags: ['Cor de destaque', 'Cor por jogo', 'Cores oficiais'],
+        alt: 'GameHub cortado em cinco faixas diagonais, cada uma com uma cor de destaque diferente: verde, azul, violeta, laranja e vermelho.',
+      },
     ],
   },
   stats: {
