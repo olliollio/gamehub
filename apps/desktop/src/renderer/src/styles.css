@@ -69,7 +69,6 @@
   --color-discord-ink: #ffffff;
   /* Launch screen (components/LaunchScreen.tsx), Olli's design. It stays dark in light mode too, so its colours do not follow the mode, only the accent. */
   --color-launch: var(--accent-dark);
-  --color-launch-title: var(--accent-text-dark);
   --color-launch-dim: color-mix(in srgb, var(--color-launch) 68%, #0e0e0e); /* buttons at rest */
   --color-launch-ink: var(--accent-ink-dark); /* text on both */
   --color-launch-text: #d6d6d0;
