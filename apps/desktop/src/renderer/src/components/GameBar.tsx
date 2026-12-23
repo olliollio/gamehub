@@ -183,7 +183,10 @@ export function GameBar({ games, value, onChange, right, still = false }: { game
                   style={fade(i)}
                   className={`gh-tile-in min-w-28 flex-col gap-[9px] ${tileLook(active)}`}
                 >
-                  <GameLogo game={g} />
+                  {/* As tall as a name on two lines, so the player counts of all tiles sit on one line (Olli, 2026-12-23). */}
+                  <span className={`flex items-center ${online === undefined ? '' : 'h-[31px]'}`}>
+                    <GameLogo game={g} />
+                  </span>
                   {online !== undefined && <PlayersLine n={online} active={active} />}
                 </button>
               );
