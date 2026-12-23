@@ -37,7 +37,7 @@ export function summarise(ids: string[], items: DownloadQueueItem[], seen: Reado
     else got += Math.min(item?.bytesDone ?? 0, size);
   }
   const loading = ids.flatMap((id) => byId.get(id) ?? []).filter((i) => i.state === 'downloading');
-  // Steam marks several mods as "downloading" at once, most still at 0 bytes: the one with bytes coming in wins.
+  // GameHub gives Steam one mod at a time; should there be more, the one with bytes coming in wins.
   const now = loading.find((i) => i.bytesDone > 0 && i.bytesDone < i.bytesTotal) ?? loading[0];
   return {
     share: total > 0 ? got / total : 0,
