@@ -59,7 +59,8 @@ export function StartScreen({ games, onPick }: { games: GameMeta[]; onPick: (gam
             );
           })}
         </div>
-        <div className="gh-start-in flex flex-col items-center gap-1.5" style={{ '--i': games.length + 1 } as CSSProperties}>
+        {/* Set 50 px lower without moving the rest (Olli, 2026-12-23); less in a low window, where it would not fit. */}
+        <div className="gh-start-in relative top-[clamp(16px,100vh-624px,50px)] flex flex-col items-center gap-1.5" style={{ '--i': games.length + 1 } as CSSProperties}>
           <div className="flex items-center gap-2.5 text-sm text-ink">
             <Checkbox label={t('Remember my choice')} checked={remember} onChange={setRemember} />
             {/* The checkbox is a label of its own; the text toggles it too. */}
