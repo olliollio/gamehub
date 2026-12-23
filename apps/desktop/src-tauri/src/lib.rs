@@ -97,8 +97,6 @@ pub(crate) struct AppState {
     rust_browse: Mutex<Option<BrowseList>>,
     /// 7 Days to Die's list, likewise apart.
     sevendays_list: tokio::sync::Mutex<game_list::GameListClient>,
-    /// The GameHub service's list, for the world settings the other one lacks.
-    sevendays_settings: tokio::sync::Mutex<game_list::GameListClient>,
     sevendays_browse: Mutex<Option<BrowseList>>,
     /// SCUM's list, likewise apart.
     scum_list: tokio::sync::Mutex<game_list::GameListClient>,
@@ -397,27 +395,12 @@ fn browse_of<'a>(state: &'a AppState, game: Option<&str>) -> &'a Mutex<Option<Br
     }
 }
 
-/// 7 Days to Die's list with the world settings (day, XP, loot …) of the GameHub service, which
-/// LauncherDB's feed does not have. A slow or missing service never holds the list up: then the
-/// settings of the last list stay.
-async fn fetch_sevendays_list(state: &AppState) -> Result<BrowseList, String> {
-    let settings = async { tokio::time::timeout(Duration::from_secs(5), async { state.sevendays_settings.lock().await.fetch().await }).await };
-    let (list, settings) = tokio::join!(async { state.sevendays_list.lock().await.fetch().await }, settings);
-    let mut list = list?;
-    if let Ok(Ok(settings)) = &settings {
-        sevendays::add_settings(&mut list, settings);
-    } else if let Some(last) = state.sevendays_browse.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-        sevendays::add_settings(&mut list, last);
-    }
-    Ok(list)
-}
-
 #[tauri::command]
 async fn list_servers(app: tauri::AppHandle, state: State<'_, AppState>, game: String) -> Result<ApiResult<BrowseList>, ()> {
     if game == "rust" || game == "7dtd" || game == "scum" || game == "pz" || game == "asa" {
         let result = match game.as_str() {
             "rust" => state.rust_list.lock().await.fetch().await,
-            "7dtd" => fetch_sevendays_list(&state).await,
+            "7dtd" => state.sevendays_list.lock().await.fetch().await,
             "pz" => state.pz_list.lock().await.fetch().await,
             "asa" => state.asa_list.lock().await.fetch().await,
             _ => state.scum_list.lock().await.fetch().await,
@@ -2739,7 +2722,6 @@ pub fn run() {
                 rust_list: tokio::sync::Mutex::new(game_list::GameListClient::new("rust", "Rust", rust_game::parse_list).from_launcherdb()),
                 rust_browse: Mutex::new(None),
                 sevendays_list: tokio::sync::Mutex::new(game_list::GameListClient::new("7dtd", "7 Days to Die", sevendays::parse_list).from_launcherdb()),
-                sevendays_settings: tokio::sync::Mutex::new(game_list::GameListClient::new("7dtd", "7 Days to Die settings", sevendays::parse_list)),
                 sevendays_browse: Mutex::new(None),
                 scum_list: tokio::sync::Mutex::new(game_list::GameListClient::new("scum", "SCUM", scum::parse_list).from_launcherdb()),
                 scum_browse: Mutex::new(None),

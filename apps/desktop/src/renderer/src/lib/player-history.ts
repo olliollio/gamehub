@@ -6,7 +6,7 @@ export type PlayerRange = (typeof PLAYER_RANGES)[number];
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-/** LauncherDB checks every 2 hours; longer without a check than this is a gap in the line. */
+/** LauncherDB checks every 30 minutes to 2 hours; longer without a check than this is a gap in the line. */
 const GAP = 5 * HOUR;
 
 /** The checks of one range, ready to draw. */

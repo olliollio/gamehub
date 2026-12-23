@@ -321,7 +321,8 @@ fn row(v: &Value) -> Option<BrowseServer> {
     })
 }
 
-/// LauncherDB's feed names only who may kill whom and EAC, straight on the server entry.
+/// A server whose Steam entry LauncherDB could not read has no `sevenDays`; who may kill whom and EAC
+/// may still stand straight on the server entry.
 fn with_feed_fields(info: Option<SevenDaysInfo>, o: &serde_json::Map<String, Value>) -> Option<SevenDaysInfo> {
     let killing_mode = match o.get("pvpMode").and_then(Value::as_str) {
         Some("no_killing") => Some(0),
@@ -338,31 +339,6 @@ fn with_feed_fields(info: Option<SevenDaysInfo>, o: &serde_json::Map<String, Val
     info.killing_mode = info.killing_mode.or(killing_mode);
     info.eac = info.eac.or(eac);
     Some(info)
-}
-
-/// Adds the settings LauncherDB's feed lacks (day, XP, loot, blood moon …) from a list that has
-/// them: the GameHub service's, which reads them from Steam for servers with players.
-pub fn add_settings(list: &mut BrowseList, from: &BrowseList) {
-    let known: HashMap<&str, &SevenDaysInfo> = from.servers.iter().filter_map(|s| s.seven_days.as_ref().map(|i| (s.address.as_str(), i))).collect();
-    for s in &mut list.servers {
-        let Some(k) = known.get(s.address.as_str()) else { continue };
-        let own = s.seven_days.take().unwrap_or_default();
-        s.seven_days = Some(SevenDaysInfo {
-            day: own.day.or(k.day),
-            hour: own.hour.or(k.hour),
-            killing_mode: own.killing_mode.or(k.killing_mode),
-            blood_moon_every: own.blood_moon_every.or(k.blood_moon_every),
-            xp: own.xp.or(k.xp),
-            loot: own.loot.or(k.loot),
-            day_length: own.day_length.or(k.day_length),
-            world_size: own.world_size.or(k.world_size),
-            land_claims: own.land_claims.or(k.land_claims),
-            max_zombies: own.max_zombies.or(k.max_zombies),
-            eac: own.eac.or(k.eac),
-            password: own.password.or(k.password),
-            ..own
-        });
-    }
 }
 
 /// LauncherDB's `/v1/servers?game=7dtd` or `/v1/games/7dtd/servers` → browse rows; entries that do not check out are left out.
@@ -455,30 +431,27 @@ mod tests {
     }
 
     #[test]
-    fn reads_launcherdb_and_adds_the_settings() {
-        let mut list = parse_list(&serde_json::json!({
+    fn reads_launcherdb_feed() {
+        let list = parse_list(&serde_json::json!({
             "game": "7dtd", "generatedAt": 1, "source": "LauncherDB",
             "servers": [
                 {"id": 5904, "address": "109.195.37.13:26900", "queryPort": 26900, "name": "A", "map": "Navezgane", "players": 37, "maxPlayers": 200, "version": "01.03.50", "region": "ru",
-                 "passwordProtected": true, "discord": {"code": "abc", "name": "A", "members": 5, "online": 1}, "difficulty": -1, "pvpMode": "strangers_only", "eac": false, "crossplay": false, "modded": true},
+                 "passwordProtected": true, "discord": {"code": "abc", "name": "A", "members": 5, "online": 1}, "difficulty": -1, "pvpMode": "no_killing", "eac": false, "crossplay": false, "modded": true,
+                 "sevenDays": {"xp": 300, "day": 18, "eac": false, "hour": 13, "loot": null, "password": false, "dayLength": 120, "worldSize": 16384, "landClaims": 3, "maxZombies": 500, "killingMode": 0, "bloodMoonEvery": 7}},
                 {"id": 5905, "address": "109.195.37.14:26900", "queryPort": 26900, "name": "B", "map": "", "players": 0, "maxPlayers": 8, "version": "01.02.06", "region": null,
-                 "passwordProtected": false, "difficulty": null, "pvpMode": null, "eac": null, "modded": null}
+                 "passwordProtected": false, "pvpMode": "strangers_only", "eac": true, "modded": false},
+                {"id": 5906, "address": "109.195.37.15:26900", "queryPort": 26900, "name": "C", "map": "", "players": 0, "maxPlayers": 8, "version": "", "pvpMode": null, "eac": null, "modded": null}
             ]
         }))
         .unwrap();
-        let service = parse_list(&serde_json::json!({
-            "game": "7dtd",
-            "servers": [{"address": "109.195.37.13:26900", "queryPort": 26900, "name": "A", "map": "", "players": 37, "maxPlayers": 200, "version": "3.5",
-                "sevenDays": {"day": 12, "hour": 4, "killingMode": 0, "xp": 200, "loot": 100, "bloodMoonEvery": 7, "eac": true}}]
-        }))
-        .unwrap();
-        assert_eq!((list.servers[0].list_id, list.servers[0].version.as_str(), list.servers[0].modded, list.servers[0].password_protected), (Some(5904), "3.5", true, Some(true)));
-        assert!(list.servers[1].seven_days.is_none());
-        add_settings(&mut list, &service);
-        let info = list.servers[0].seven_days.as_ref().unwrap();
-        // The feed's own fields win, the rest comes from the service.
-        assert_eq!((info.killing_mode, info.eac, info.day, info.xp, info.blood_moon_every), (Some(2), Some(false), Some(12), Some(200), Some(7)));
-        assert!(list.servers[1].seven_days.is_none());
+        let a = &list.servers[0];
+        assert_eq!((a.list_id, a.version.as_str(), a.modded, a.password_protected), (Some(5904), "3.5", true, Some(true)));
+        let info = a.seven_days.as_ref().unwrap();
+        assert_eq!((info.killing_mode, info.eac, info.day, info.xp, info.loot, info.blood_moon_every), (Some(0), Some(false), Some(18), Some(300), None, Some(7)));
+        // Without `sevenDays`: what the entry itself says.
+        let info = list.servers[1].seven_days.as_ref().unwrap();
+        assert_eq!((info.killing_mode, info.eac, info.day), (Some(2), Some(true), None));
+        assert!(list.servers[2].seven_days.is_none());
     }
 
     #[test]
