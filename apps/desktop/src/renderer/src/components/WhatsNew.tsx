@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Sparkles, X } from 'lucide-react';
 import type { WhatsNew as Notes } from '../../../shared/ipc';
 import { api } from '../lib/api';
+import { Notice } from './Notice';
 import { Button } from './ui';
 import { t } from '../lib/i18n';
 
@@ -14,21 +14,29 @@ export function WhatsNew() {
   }, []);
 
   if (!notes) return null;
+  const close = () => setNotes(null);
   return (
-    <div role="status" className="fixed right-5 bottom-5 z-40 w-[380px] cut-box border border-box-line bg-panel p-4 shadow-2xl">
-      <div className="flex items-start gap-3">
-        <Sparkles className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-medium">{t("What's new in GameHub {version}", { version: notes.version })}</div>
-          <p className="mt-1.5 max-h-56 overflow-y-auto text-xs leading-relaxed whitespace-pre-line text-muted">{notes.notes}</p>
-          <div className="mt-3">
-            <Button onClick={() => setNotes(null)}>{t('Got it')}</Button>
-          </div>
-        </div>
-        <button type="button" onClick={() => setNotes(null)} aria-label={t('Close')} className="text-muted hover:text-ink">
-          <X className="size-4" aria-hidden />
-        </button>
+    <Notice title={t("What's new in GameHub {version}", { version: notes.version })} onClose={close}>
+      <div className="max-h-72 space-y-2 overflow-y-auto text-[13px] leading-relaxed text-ink">
+        {notes.notes
+          .split('\n')
+          .filter((line) => line.trim())
+          .map((line, i) =>
+            /^[-*] /.test(line) ? (
+              <div key={i} className="flex gap-2.5">
+                <span className="mt-[0.5em] size-1.5 shrink-0 bg-accent" aria-hidden />
+                <p className="min-w-0">{line.slice(2)}</p>
+              </div>
+            ) : (
+              <p key={i}>{line}</p>
+            ),
+          )}
       </div>
-    </div>
+      <div className="mt-5">
+        <Button variant="primary" onClick={close}>
+          {t('Got it')}
+        </Button>
+      </div>
+    </Notice>
   );
 }

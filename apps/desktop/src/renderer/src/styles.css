@@ -352,3 +352,23 @@ textarea {
     display: none;
   }
 }
+
+/* GameHub's own news bottom right (components/Notice.tsx). The shadows sit on the outer box: they follow the cut corners. */
+.notice {
+  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--color-accent) 40%, transparent)) drop-shadow(0 14px 24px rgb(0 0 0 / 0.45));
+  animation: notice-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+:root[data-mode='light'] .notice {
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--color-accent) 30%, transparent)) drop-shadow(0 12px 20px rgb(28 30 24 / 0.25));
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateX(3rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    animation: none;
+  }
+}

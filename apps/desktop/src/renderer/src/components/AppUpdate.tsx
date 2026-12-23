@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
 import { UPDATE_STATUS_EVENT, type UpdateStatus } from '../../../shared/ipc';
 import { api } from '../lib/api';
-import { Badge, Button, Card, CloseButton, Spinner } from './ui';
+import { Notice } from './Notice';
+import { Badge, Button, Card, Spinner } from './ui';
 import { locale, t } from '../lib/i18n';
 
 /** Update status: read when the app reports a change, and polled as a fallback (faster while busy). */
@@ -38,7 +38,7 @@ export function UpdateHint({ onOpen, compact = false }: { onOpen: () => void; co
         type="button"
         onClick={onOpen}
         title={t('GameHub {version} installs when you restart.', { version: status.version ?? '' })}
-        className="flex h-10 items-center cut-button bg-accent/10 px-3 font-ui text-[11px] tracking-wider text-accent uppercase transition-colors hover:bg-accent/20"
+        className="flex h-10 items-center cut-button bg-accent px-3 font-ui text-[11px] font-semibold tracking-wider text-accent-ink uppercase transition hover:brightness-110"
       >
         {t('Update ready')}
       </button>
@@ -84,28 +84,21 @@ export function UpdatePrompt() {
 
   if (status.state !== 'ready' || later === version) return null;
   return (
-    <div role="status" className="fixed right-5 bottom-5 z-40 w-[380px] cut-box border border-accent/50 bg-panel p-4 shadow-2xl">
-      <div className="flex items-start gap-3">
-        <Sparkles className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-medium">{t('GameHub {version} is ready', { version })}</div>
-          <p className="mt-1.5 text-xs leading-relaxed text-muted">{t('Restart now to install it. Otherwise it installs the next time you close GameHub.')}</p>
-          <div className="mt-3 flex items-center gap-2">
-            <Button
-              variant="primary"
-              onClick={async () => {
-                setRestarting(true);
-                if (!(await api.installUpdate())) setRestarting(false);
-              }}
-            >
-              {t('Restart now')}
-            </Button>
-            <Button onClick={() => setLater(version)}>{t('Later')}</Button>
-          </div>
-        </div>
-        <CloseButton onClick={() => setLater(version)} />
+    <Notice title={t('GameHub {version} is ready', { version })} onClose={() => setLater(version)}>
+      <p className="text-[13px] leading-relaxed text-ink">{t('Restart now to install it. Otherwise it installs the next time you close GameHub.')}</p>
+      <div className="mt-5 flex items-center gap-2">
+        <Button
+          variant="primary"
+          onClick={async () => {
+            setRestarting(true);
+            if (!(await api.installUpdate())) setRestarting(false);
+          }}
+        >
+          {t('Restart now')}
+        </Button>
+        <Button onClick={() => setLater(version)}>{t('Later')}</Button>
       </div>
-    </div>
+    </Notice>
   );
 }
 
