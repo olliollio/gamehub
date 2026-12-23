@@ -213,10 +213,10 @@ function Plot({ history, range }: { history: PlayerHistory; range: PlayerRange }
             <path key={i} d={d} className="fill-accent/10" />
           ))}
           {view.lines.map((d, i) => (
-            <path key={i} d={d} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="stroke-accent" />
+            <path key={i} d={d} fill="none" strokeWidth={1.25} strokeLinecap="round" strokeLinejoin="round" className="stroke-accent" />
           ))}
           {view.bridges.map((d, i) => (
-            <path key={i} d={d} fill="none" strokeWidth={1.5} strokeDasharray="3 4" className="stroke-accent/60" />
+            <path key={i} d={d} fill="none" strokeWidth={1.25} strokeDasharray="3 4" className="stroke-accent/60" />
           ))}
           {view.bars.map((b, i) => (
             <path key={i} d={b} className={at === null || at === i ? 'fill-accent' : 'fill-accent/50'} />
