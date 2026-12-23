@@ -25,7 +25,7 @@ export const fr: Text = {
     lines: ['Trouvez.', 'Chargez.', 'Jouez.'],
     lead: 'Tous les serveurs peuplés de DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid et ARK dans une seule application. GameHub montre ce qu’il faut à un serveur et combien de temps il faut avant de pouvoir le rejoindre, récupère les mods DayZ via Steam et vous met en jeu en un clic.',
     seeHow: 'Voir comment ça marche',
-    alt: 'Navigateur de serveurs GameHub : en haut les cinq jeux avec leurs joueurs en ligne, une barre de recherche, les onglets Tous les serveurs, Favoris, Joués, Amis et Connexion directe, la liste des serveurs DayZ et les détails du serveur choisi avec ses mods.',
+    alt: 'Navigateur de serveurs GameHub : en haut les six jeux avec leurs joueurs en ligne, une barre de recherche, les onglets Tous les serveurs, Favoris, Joués, Amis et Connexion directe, la liste des serveurs DayZ et les détails du serveur choisi avec l’évolution du nombre de joueurs et les mods encore à télécharger.',
   },
   downloadButton: {
     label: 'Télécharger pour Windows',
@@ -48,7 +48,7 @@ export const fr: Text = {
         title: 'Six jeux. Une appli.',
         text: 'DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid et ARK. Choisissez votre jeu au démarrage de GameHub, ou laissez-le ouvrir directement votre jeu. La barre du haut montre combien de joueurs sont sur chaque jeu en ce moment, et un clic suffit pour changer.',
         tags: ['6 jeux', 'Joueurs par jeu', 'Mémoriser mon choix'],
-        alt: 'Écran de démarrage qui demande « À quel jeu jouez-vous aujourd’hui ? » avec DayZ, Rust, 7 Days to Die, SCUM et Project Zomboid.',
+        alt: 'Écran de démarrage qui demande « À quoi jouez-vous aujourd’hui ? » avec DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid et ARK: Survival Ascended.',
       },
       {
         title: 'Des filtres pour chaque jeu.',
@@ -60,7 +60,7 @@ export const fr: Text = {
         title: 'Connaissez le serveur d’abord.',
         text: 'Ouvrez un serveur et voyez ce qui compte dans son jeu avant de le rejoindre : le jour et la prochaine lune de sang dans 7 Days to Die, la carte avec sa seed et sa taille dans Rust, l’heure en jeu dans SCUM, le dernier wipe et les mods dans Project Zomboid, le jour en jeu, le cluster et les plateformes dans ARK, les mods et les DLC dans DayZ.',
         tags: ['Détails du serveur', 'Lune de sang', 'Aperçu de carte', 'Heure en jeu', 'Dernier wipe'],
-        alt: 'Liste des serveurs 7 Days to Die avec le jour où en est chaque monde, l’XP et le butin. Le serveur choisi en est au jour 545, en PvE, avec une lune de sang tous les 7 jours, la prochaine au jour 546.',
+        alt: 'Liste des serveurs 7 Days to Die avec le jour où en est chaque monde, l’XP et le butin. Le serveur choisi en est au jour 1 145, en PvE, avec une lune de sang tous les 7 jours, la prochaine au jour 1 148.',
       },
       {
         title: 'Les mods DayZ, réglés.',
@@ -72,7 +72,7 @@ export const fr: Text = {
         title: 'Un clic pour rejoindre.',
         text: 'Appuyez sur Rejoindre et GameHub transmet le serveur à Steam, qui lance le jeu et vous connecte. SCUM et ARK ne peuvent pas être envoyés sur un serveur depuis l’extérieur : là, GameHub lance le jeu et copie pour vous l’adresse ou la commande de console. Dans DayZ, il va plus loin : juste avant de rejoindre, il interroge à nouveau le serveur pour savoir si ses mods ont changé, s’il demande un mot de passe et si vous possédez le DLC requis, et Télécharger et rejoindre lance le jeu dès que les mods sont prêts.',
         tags: ['Rejoindre', 'Télécharger et rejoindre', 'Vérif. DLC', 'Mot de passe'],
-        alt: 'Liste des serveurs Project Zomboid avec le mode, les mods, le dernier wipe, le ping et les joueurs. Le serveur choisi indique PvP, 1 mod, ouvert à tous, un wipe il y a un mois, et un bouton Rejoindre.',
+        alt: 'Liste des serveurs Project Zomboid avec le mode, les mods, le dernier wipe, le ping et les joueurs. Le serveur choisi indique PvP, 12 mods, ouvert à tous, un wipe il y a 9 jours, et un bouton Rejoindre.',
       },
       {
         title: 'Jouez avec vos amis.',
