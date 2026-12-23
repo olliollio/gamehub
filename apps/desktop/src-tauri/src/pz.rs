@@ -211,10 +211,12 @@ pub fn parse_address(address: &str) -> Option<(String, u16)> {
 
 // --- live queries ---
 
-/// Text markup of the in-game browser ("<RGB:1,0,0>", "<SIZE:large>", "<LINE>" …) taken out.
+/// Text markup of the in-game browser ("<RGB:1,0,0>", "<SIZE:large>", "<LINE>" …) taken out; a
+/// literal `\n` (as server.ini stores line breaks) becomes a line break.
 fn clean_description(text: &str) -> String {
+    let text = text.replace("\\r\\n", "\n").replace("\\n", "\n");
     let mut out = String::new();
-    let mut rest = text;
+    let mut rest = text.as_str();
     while let Some(start) = rest.find('<') {
         out.push_str(&rest[..start]);
         let after = &rest[start..];
@@ -443,6 +445,7 @@ mod tests {
         assert_eq!(info.wipe_date.as_deref(), Some("2026-12-09"));
         assert_eq!((ymd(0), ymd(20_801), ymd(-1)), ("1970-01-01".into(), "2026-12-14".to_string(), "1969-12-31".to_string()));
         assert_eq!(clean_description("a < b and <c> stays"), "a < b and stays");
+        assert_eq!(clean_description("No password.\\nPvP\\r\\n4x XP"), "No password.\nPvP\n4x XP");
     }
 
     #[test]

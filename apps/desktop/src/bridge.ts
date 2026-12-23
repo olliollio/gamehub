@@ -37,6 +37,7 @@ const api: GameHubApi = {
   getPlayerHistory: (game, id) => invoke('get_player_history', { game, id }),
   getRustMap: (size, seed) => invoke('get_rust_map', { size, seed }),
   openRustMap: (url) => invoke('open_rust_map', { url }),
+  openServerLink: (url) => invoke('open_server_link', { url }),
   refreshServer: (address, queryPort, game) => invoke('refresh_server', { address, queryPort, game: game ?? null }),
   queryServer: (address, queryPort, game) => invoke('query_server', { address, queryPort: queryPort ?? null, game: game ?? null }),
   queryServers: (servers) => invoke('query_servers', { servers }),
