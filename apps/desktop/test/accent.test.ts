@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACCENT_LIGHTNESS, DEFAULT_ACCENT, accentVars, getAccent, getGameAccent, parseAccent, setAccent, setTintSurfaces, showAccentOf, strongestChroma } from '../src/renderer/src/lib/accent';
+import { GAME_IDS } from '@gamehub/games';
+import { OFFICIAL_COLORS } from '../src/shared/theme';
+import { DEFAULT_ACCENT, accentVars, getAccent, getGameAccent, hexToOklch, parseAccent, setAccent, setTintSurfaces, showAccentOf, strongestChroma, toLinearSrgb } from '../src/renderer/src/lib/accent';
 
 const css = readFileSync(path.join(__dirname, '../src/renderer/src/styles.css'), 'utf8');
 const style = new Map<string, string>();
@@ -57,21 +59,59 @@ describe('accent colour', () => {
     expect(style.get('--tint')).toBe('1');
     setAccent(null, 'gray');
     expect(style.get('--tint')).toBe('0');
-    expect(accentVars('gray')['--accent-chroma-dark']).toBe('0');
+    expect(accentVars('gray')['--accent-dark']).toBe('oklch(0.787 0.0000 0.0)');
   });
 
   it('ignores broken stored values', () => {
     for (const bad of [null, '', 'red', '-5', '400', 'NaN']) expect(parseAccent(bad)).toBeNull();
   });
 
-  it('styles.css has the same lightness and default colour', () => {
+  it('official: every game in its brand colour, GameHub green while no game is picked', () => {
+    setAccent(null, 'official');
+    expect(attrs.get('data-recolor')).toBe(false);
+    expect(style.get('--accent-hue')).toBe(String(DEFAULT_ACCENT));
+    for (const id of GAME_IDS) {
+      showAccentOf(id);
+      expect(style.get('--accent-dark')).toBe(OFFICIAL_COLORS[id]);
+    }
+    setAccent('rust', 230);
+    showAccentOf('rust');
+    expect(style.get('--accent-hue')).toBe('230');
+    showAccentOf('rust', true); // Settings → General shows the colour of the whole app
+    expect(style.get('--accent-dark')).toBe(OFFICIAL_COLORS.rust);
+  });
+
+  it('red and orange accents leave "all good" to the status green', () => {
+    for (const [accent, warm] of [[25, true], [60, true], [358, true], [DEFAULT_ACCENT, false], [345, false], ['gray', false]] as const) {
+      setAccent(null, accent);
+      expect(attrs.get('data-warm'), String(accent)).toBe(warm);
+    }
+  });
+
+  it('text in a brand colour and lettering on it are readable in both modes', () => {
+    const luminance = (rgb: number[]) => 0.2126 * rgb[0]! + 0.7152 * rgb[1]! + 0.0722 * rgb[2]!;
+    const of = (color: string) => {
+      const { lightness, chroma, hue } = color.startsWith('#') ? hexToOklch(color) : (([l, c, h]) => ({ lightness: l!, chroma: c!, hue: h! }))(color.match(/[\d.]+/g)!.map(Number));
+      return luminance(toLinearSrgb(lightness, chroma, hue));
+    };
+    const contrast = (a: string, b: string) => {
+      const [dark, light] = [of(a), of(b)].sort((x, y) => x - y);
+      return (light! + 0.05) / (dark! + 0.05);
+    };
+    for (const id of GAME_IDS) {
+      const vars = accentVars('official', id);
+      expect(contrast(vars['--accent-text-dark']!, 'oklch(0.246 0 0)'), id).toBeGreaterThan(4.5);
+      expect(contrast(vars['--accent-text-light']!, 'oklch(0.972 0 0)'), id).toBeGreaterThan(4.3);
+      expect(contrast(vars['--accent-ink-dark']!, vars['--accent-dark']!), id).toBeGreaterThan(4.5);
+    }
+  });
+
+  it('styles.css starts with the same default colour', () => {
     const vars = accentVars(DEFAULT_ACCENT);
-    expect(css).toContain(`--color-accent: oklch(${ACCENT_LIGHTNESS.dark} var(--accent-chroma-dark)`);
-    expect(css).toContain(`--color-accent: oklch(${ACCENT_LIGHTNESS.light} var(--accent-chroma-light)`);
-    for (const name of Object.keys(vars)) expect(Number(css.match(new RegExp(`${name}: ([\\d.]+);`))?.[1])).toBeCloseTo(Number(vars[name]), 3);
+    for (const name of Object.keys(vars)) expect(css).toContain(`${name}: ${vars[name]};`);
   });
 
   it('every hue stays a real colour', () => {
-    for (let hue = 0; hue < 360; hue += 5) for (const l of Object.values(ACCENT_LIGHTNESS)) expect(strongestChroma(l, hue)).toBeGreaterThan(0.08);
+    for (let hue = 0; hue < 360; hue += 5) for (const l of [0.787, 0.537]) expect(strongestChroma(l, hue)).toBeGreaterThan(0.08);
   });
 });

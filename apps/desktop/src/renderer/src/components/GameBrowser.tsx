@@ -124,7 +124,7 @@ export function PingValue({ ms }: { ms: number | null | undefined }) {
 export function FillBar({ players, max }: { players: number; max: number }) {
   if (max <= 0) return null;
   const share = Math.min(1, players / max);
-  const tone = share >= 1 ? 'bg-bad' : share >= 0.9 ? 'bg-warn' : 'bg-accent/70';
+  const tone = share >= 1 ? 'bg-bad' : share >= 0.9 ? 'bg-warn' : 'bg-fine/70';
   return (
     <span className="mt-1 ml-auto block h-1 w-full max-w-16 overflow-hidden rounded-full bg-line" aria-hidden>
       <span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.max(share * 100, players > 0 ? 4 : 0)}%` }} />

@@ -629,7 +629,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
 
       {/* Always visible (Olli, 2026-12-01): mod status on its own line, then the buttons. */}
       <footer className="shrink-0 space-y-3 border-t border-line p-5">
-        <div className="min-w-0 font-ui text-[13px] text-accent">
+        <div className="min-w-0 font-ui text-[13px] text-fine">
           {inFlight.length > 0 ? (
             <div className="space-y-2">
               <div className="flex items-baseline gap-2">

@@ -921,4 +921,7 @@ export const cs: Dictionary = {
   "Gives backgrounds and text a touch of the accent color. Off: neutral gray.": "Dodá pozadí a textu nádech barvy zvýraznění. Vypnuto: neutrální šedá.",
   "Own accent color for {game}": "Vlastní barva zvýraznění pro {game}",
   "Off: the color from the General tab.": "Vypnuto: barva z karty „Obecné“.",
+  "Official color": "Oficiální barva",
+  "Official game colors": "Oficiální barvy her",
+  "Every game in its own color": "Každá hra ve své vlastní barvě",
 };

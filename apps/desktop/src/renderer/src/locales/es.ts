@@ -921,4 +921,7 @@ export const es: Dictionary = {
   "Gives backgrounds and text a touch of the accent color. Off: neutral gray.": "Da a los fondos y al texto un toque del color de acento. Desactivado: gris neutro.",
   "Own accent color for {game}": "Color de acento propio para {game}",
   "Off: the color from the General tab.": "Desactivado: el color de la pestaña «General».",
+  "Official color": "Color oficial",
+  "Official game colors": "Colores oficiales de los juegos",
+  "Every game in its own color": "Cada juego con su propio color",
 };

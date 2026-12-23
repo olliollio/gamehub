@@ -100,8 +100,10 @@ export function App() {
 
   // The accent colour follows the selected game; in Settings the open tab, so a change there shows at once.
   // Before the paint, so a game with its own colour never flashes in the general one.
-  const colorsOf = page === 'settings' && game ? (settingsTab === 'general' ? null : settingsTab) : game;
-  useLayoutEffect(() => setGameTheme(colorsOf), [colorsOf]);
+  const inSettings = page === 'settings' && game !== null;
+  const general = inSettings && settingsTab === 'general';
+  const colorsOf = inSettings && settingsTab !== 'general' ? settingsTab : game;
+  useLayoutEffect(() => setGameTheme(colorsOf, general), [colorsOf, general]);
 
   useEffect(() => {
     void api.getSettings().then((s) => {

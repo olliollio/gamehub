@@ -32,13 +32,18 @@
 }
 
 /*
- * The player's accent colour (Settings, lib/accent.ts sets these on <html>): hue, strength per mode, and whether
- * surfaces and text take on a touch of it (--tint 1) or are neutral grey (0). These are the defaults, GameHub green.
+ * The player's accent colour (Settings, lib/accent.ts sets these on <html>), per mode: the colour itself, a shade
+ * of it for text and thin lines, and the lettering on it. Its hue also tints surfaces and text (--tint 1) or not (0).
+ * These are the defaults, GameHub green.
  */
 :root {
   --accent-hue: 115.7;
-  --accent-chroma-dark: 0.132;
-  --accent-chroma-light: 0.1224;
+  --accent-dark: oklch(0.787 0.1320 115.7);
+  --accent-text-dark: oklch(0.787 0.1320 115.7);
+  --accent-ink-dark: oklch(0.194 0.0132 115.7);
+  --accent-light: oklch(0.537 0.1224 115.7);
+  --accent-text-light: oklch(0.537 0.1224 115.7);
+  --accent-ink-light: oklch(1 0 0);
   --tint: 1;
 }
 
@@ -51,15 +56,22 @@
   --color-line: oklch(0.302 calc(0.0184 * var(--tint)) calc(var(--accent-hue) + 10));
   --color-ink: oklch(0.921 calc(0.0122 * var(--tint)) calc(var(--accent-hue) - 20));
   --color-muted: oklch(0.684 calc(0.0215 * var(--tint)) calc(var(--accent-hue) - 6));
-  --color-accent: oklch(0.787 var(--accent-chroma-dark) var(--accent-hue));
-  --color-accent-ink: oklch(0.194 calc(0.1 * var(--accent-chroma-dark)) var(--accent-hue));
+  --color-accent: var(--accent-dark);
+  --color-accent-ink: var(--accent-ink-dark);
+  --color-accent-text: var(--accent-text-dark);
+  /* "All good" next to orange and red: room on a server, mods ready. The accent, but green when the accent is red or orange itself. */
+  --color-fine: var(--color-accent-text);
+  /* text-accent and stroke-accent (small text, chart lines) take the readable shade, everything else the colour itself. */
+  --text-color-accent: var(--color-accent-text);
+  --stroke-accent: var(--color-accent-text);
   /* Discord button in the server details: Discord's own blurple, so it is recognised at a glance. */
   --color-discord: #5865f2;
   --color-discord-ink: #ffffff;
   /* Launch screen (components/LaunchScreen.tsx), Olli's design. It stays dark in light mode too, so its colours do not follow the mode, only the accent. */
-  --color-launch: oklch(0.787 var(--accent-chroma-dark) var(--accent-hue));
+  --color-launch: var(--accent-dark);
+  --color-launch-title: var(--accent-text-dark);
   --color-launch-dim: color-mix(in srgb, var(--color-launch) 68%, #0e0e0e); /* buttons at rest */
-  --color-launch-ink: oklch(0.194 calc(0.1 * var(--accent-chroma-dark)) var(--accent-hue)); /* text on both */
+  --color-launch-ink: var(--accent-ink-dark); /* text on both */
   --color-launch-text: #d6d6d0;
   --color-launch-track: rgb(0 0 0 / 0.4); /* empty part of bar and ring */
   --color-warn: #e0a33a;
@@ -83,7 +95,7 @@
   --color-nav-indicator-line: var(--color-box-line); /* thin edge of that pill */
   --color-nav-text: var(--color-muted);
   --color-nav-text-active: var(--color-ink);
-  --color-nav-icon-active: var(--color-accent);
+  --color-nav-icon-active: var(--color-accent-text);
   --spacing-nav-icon: 1.125rem; /* size-nav-icon */
   --spacing-nav-item-x: 0.75rem; /* px-nav-item-x */
   --spacing-nav-item-y: 0.5625rem; /* py-nav-item-y */
@@ -114,7 +126,7 @@
   --color-chip-hover: var(--color-dropdown-trigger-open); /* off, pointed at: same as a dropdown button */
   --color-chip-text: var(--color-muted);
   --color-chip-on: color-mix(in srgb, var(--color-accent) 16%, transparent); /* on */
-  --color-chip-text-on: var(--color-accent);
+  --color-chip-text-on: var(--color-accent-text);
   --radius-chip: 9999px; /* rounded-chip */
   /* Dropdowns (components/Dropdown.tsx). */
   --color-dropdown-trigger: var(--color-panel); /* closed button */
@@ -122,7 +134,7 @@
   --color-dropdown: var(--color-panel); /* the menu that folds out */
   --color-dropdown-line: var(--color-line);
   --color-dropdown-highlight: var(--color-panel-2); /* gliding highlight behind the pointed item */
-  --color-dropdown-selected: var(--color-accent);
+  --color-dropdown-selected: var(--color-accent-text);
   --shadow-dropdown: 0 18px 40px -12px rgb(0 0 0 / 0.75), 0 4px 12px -4px rgb(0 0 0 / 0.5); /* shadow-dropdown */
   /* Panel lying over the list (server details in a narrow window). Used as shadow-(--shadow-overlay), so light mode can swap it. */
   --shadow-overlay: -16px 0 36px -14px rgb(0 0 0 / 0.55);
@@ -153,8 +165,9 @@
   --color-line: oklch(0.871 calc(0.0149 * var(--tint)) calc(var(--accent-hue) - 14));
   --color-ink: oklch(0.231 calc(0.0116 * var(--tint)) calc(var(--accent-hue) + 6));
   --color-muted: oklch(0.502 calc(0.0172 * var(--tint)) var(--accent-hue));
-  --color-accent: oklch(0.537 var(--accent-chroma-light) var(--accent-hue)); /* darker: readable on light surfaces */
-  --color-accent-ink: #ffffff;
+  --color-accent: var(--accent-light); /* darker: readable on light surfaces */
+  --color-accent-ink: var(--accent-ink-light);
+  --color-accent-text: var(--accent-text-light);
   --color-field: #ffffff;
   --color-warn: #a86a12;
   --color-bad: #c03a2b;
@@ -256,6 +269,11 @@ textarea {
 /* GameHub green keeps its own dark shade in light mode. */
 :root[data-mode='light']:not([data-recolor]) {
   --color-accent: #5c7a12;
+  --color-accent-text: #5c7a12;
+}
+
+:root[data-warm] {
+  --color-fine: var(--color-good);
 }
 
 /* Another accent than green: the picture keeps its light and dark and takes on the hue of the accent. */
@@ -269,10 +287,12 @@ textarea {
 
 /* Settings → Accent color: a colour field shows its own accent (variables set inline), the slider every hue. */
 .accent-field {
-  background: oklch(0.787 var(--accent-chroma-dark) var(--accent-hue));
+  background: var(--accent-dark);
+  color: var(--accent-ink-dark);
 }
 :root[data-mode='light'] .accent-field {
-  background: oklch(0.537 var(--accent-chroma-light) var(--accent-hue));
+  background: var(--accent-light);
+  color: var(--accent-ink-light);
 }
 .hue-slider {
   height: 0.625rem;

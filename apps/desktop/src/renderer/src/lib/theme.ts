@@ -55,9 +55,9 @@ function applyMode(): void {
   document.documentElement.style.colorScheme = resolvedMode();
 }
 
-/** Colours of one game; null = those of the whole app (start screen, Settings → General). */
-export function setGameTheme(game: string | null): void {
-  showAccentOf(game);
+/** Colours of one game (null: no game picked yet); `general` shows those of the whole app instead (Settings → General). */
+export function setGameTheme(game: string | null, general = false): void {
+  showAccentOf(game, general);
 }
 
 /** Call once before the first render, so the app never flashes in the wrong mode. */

@@ -25,7 +25,7 @@
   text-box: trim-both cap alphabetic;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--color-launch);
+  color: var(--color-launch-title);
   text-shadow: 0 3px 8px rgb(0 0 0 / 0.35);
 }
 .launch-name {
@@ -100,13 +100,13 @@
   transform: scale(0.8);
 }
 .launch-ring-arc {
-  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--color-launch) 55%, oklch(0.58 calc(1.35 * var(--accent-chroma-dark)) calc(var(--accent-hue) + 20))));
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--color-launch) 55%, oklch(from var(--color-launch) 0.58 calc(c * 1.35) calc(h + 20))));
   transition: stroke-dashoffset 0.9s linear;
 }
 .launch-ring-time {
   font: 700 calc(56 * var(--u)) / 1 var(--font-brand);
   text-box: trim-both cap alphabetic;
-  color: var(--color-launch);
+  color: var(--color-launch-title);
 }
 .launch-ring-size {
   margin-top: calc(18 * var(--u));
