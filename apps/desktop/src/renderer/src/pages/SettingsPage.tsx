@@ -27,7 +27,7 @@ import { t } from '../lib/i18n';
 
 /**
  * Settings tabs (Olli, 2026-12-18): "General" for what all games share, then one tab per game.
- * The page opens on the tab of the game chosen in the top bar.
+ * The page opens on General (Olli, 2026-12-23); a hint opens the tab that solves its problem.
  */
 export type SettingsTab = 'general' | GameId;
 
@@ -64,7 +64,7 @@ export function SettingsPage({ settings, onSettings, tab, onTab, onOpenMods }: P
       <div className="max-w-[66rem] p-5">
         <h1 className="text-lg font-semibold">{t('Settings')}</h1>
         <ListTabs className="mt-4" tabs={tabs} value={tab} onChange={onTab} label={t('Settings')} />
-        {/* The first card closes up with the active tab while the first tab is chosen (as on Browse). */}
+        {/* The first card has no cut corner at the top left, the tabs sit on it (as on Browse). */}
         <div key={tab} className="space-y-5 [&>*:first-child]:rounded-tl-none">
           {tab === 'general' && <GeneralTab {...shared} />}
           {tab === 'dayz' && <DayzTab {...shared} onOpenMods={onOpenMods} />}
