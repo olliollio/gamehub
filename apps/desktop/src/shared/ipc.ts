@@ -322,6 +322,10 @@ export interface BrowseServer {
   region?: ServerRegion | null;
   /** LauncherDB's number for the server (unique within a game); absent when the list came from elsewhere. */
   listId?: number;
+  /** Minutes between two restarts, as LauncherDB worked it out; absent when unknown. */
+  restartEveryMin?: number;
+  /** The next restart (Unix ms) as of when the list was made (lib/restart.ts counts on); absent when unknown. */
+  nextRestartAt?: number;
   /** Paid DLCs the server needs (`frostline`, `badlands`). */
   dlcs?: string[];
   /** Mods this server runs in an older version than the Workshop's (LauncherDB only). */
@@ -448,7 +452,7 @@ export interface GameHubApi {
   /** Steam friends playing `game` (DayZ when left out), once the player turned friends on. Read locally from Steam. */
   getFriends(game?: GameId): Promise<FriendsView>;
   /** Server a `gamehub://connect/…` link asked to open (and its game), once; null when there is none. */
-  takeOpenRequest(): Promise<{ game: GameId; address: string } | null>;
+  takeOpenRequest(): Promise<{ game: GameId; address: string; join: boolean } | null>;
   /** Web link to a server of `game` (DayZ when left out) that shows as a card in Discord; null for an address that cannot be shared. */
   shareLink(address: string, game?: GameId): Promise<string | null>;
   /** Mods of the last game that looked damaged when DayZ closed, once; empty when all were fine. */
@@ -468,7 +472,7 @@ export interface GameHubApi {
   /** Opens a server's Discord invite (https://discord.gg/<code>) in the browser or Discord app. */
   openDiscordInvite(code: string): Promise<void>;
   /** A Windows notice (wipe alerts), worded by the interface. */
-  showNotification(title: string, body: string): Promise<void>;
+  showNotification(title: string, body: string, join?: { game: GameId; address: string }): Promise<void>;
   /** Opens the Steam store page of a DayZ DLC (`frostline`, `badlands`). */
   openDlcStorePage(dlc: string): Promise<void>;
   /** Opens the website of the IP data behind server regions (IPinfo for LauncherDB lists, else DB-IP). */

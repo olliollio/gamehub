@@ -39,7 +39,7 @@ mod workshop_api;
 mod workshop_local;
 
 use ping::{PingSnapshot, PingStatus, PingSweeper};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use server_list::{BrowseList, ListClient};
 use settings::{SavedServer, Settings, SettingsPatch, SettingsStore};
@@ -234,12 +234,14 @@ impl AppState {
 /// Games a shared link can name (`gamehub://connect/rust/1.2.3.4:28015`); DayZ links name none.
 const LINK_GAMES: [&str; 5] = ["rust", "7dtd", "scum", "pz", "asa"];
 
-/// What a share link asks to open.
+/// What a share link or a click on a Windows notice asks to open.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct OpenRequest {
     game: String,
     address: String,
+    /// Join it once it is open: only from GameHub's own notice "a slot is free", never from a link.
+    join: bool,
 }
 
 /// Game and `1.2.3.4:2302` from a share link (`gamehub://connect/1.2.3.4:2302` for DayZ,
@@ -252,13 +254,18 @@ fn link_address(url: &str) -> Option<OpenRequest> {
     };
     let (host, port) = parse_address(rest)?;
     host.parse::<std::net::Ipv4Addr>().ok()?;
-    Some(OpenRequest { game, address: format!("{host}:{port}") })
+    Some(OpenRequest { game, address: format!("{host}:{port}"), join: false })
+}
+
+/// The server a clicked notice is about (what `show_notification` stored with it); checked like a link.
+fn notice_target(game: &str, address: &str) -> Option<OpenRequest> {
+    let link = if game == "dayz" { format!("gamehub://connect/{address}") } else { format!("gamehub://connect/{game}/{address}") };
+    link_address(&link).map(|request| OpenRequest { join: true, ..request })
 }
 
 /// Keeps the address for the interface and tells it to look (it asks with `take_open_request`).
-fn request_open(app: &tauri::AppHandle, url: &str) {
-    let Some(request) = link_address(url) else { return };
-    log::info!("[Link] open {} {}", request.game, request.address);
+fn request_open(app: &tauri::AppHandle, request: OpenRequest) {
+    log::info!("[Link] {} {} {}", if request.join { "join" } else { "open" }, request.game, request.address);
     if let Some(state) = app.try_state::<AppState>() {
         *state.open_request.lock().unwrap_or_else(|e| e.into_inner()) = Some(request);
     }
@@ -706,14 +713,46 @@ fn open_discord_invite(app: tauri::AppHandle, code: String) {
     }
 }
 
-/// A Windows notice (wipe alerts): text from the interface, which words it in the player's language.
+/// Server a notice is about: a click on the notice joins it.
+#[derive(Deserialize)]
+struct NoticeServer {
+    game: String,
+    address: String,
+}
+
+/// A Windows notice (wipe alerts, free slots): text from the interface, which words it in the
+/// player's language. With `join`, a click on it opens that server in GameHub and joins.
 #[tauri::command]
-fn show_notification(app: tauri::AppHandle, title: String, body: String) {
+fn show_notification(app: tauri::AppHandle, title: String, body: String, join: Option<NoticeServer>) {
     use tauri_plugin_notification::NotificationExt;
     let title: String = title.chars().take(120).collect();
     let body: String = body.chars().take(400).collect();
-    if let Err(e) = app.notification().builder().title(title).body(body).show() {
+    let mut notice = app.notification().builder().title(title).body(body);
+    if let Some(target) = join.and_then(|s| notice_target(&s.game, &s.address)) {
+        notice = notice.extra(NOTICE_GAME, target.game).extra(NOTICE_ADDRESS, target.address);
+    }
+    if let Err(e) = notice.show() {
         log::warn!("[Notice] {e}");
+    }
+}
+
+const NOTICE_GAME: &str = "game";
+const NOTICE_ADDRESS: &str = "address";
+
+/// A click on a notice that names a server joins it. Windows reports the click while the notice is on
+/// screen, no longer once it moved to the notification center.
+fn open_clicked_notices(app: &tauri::AppHandle) {
+    use tauri_plugin_notification::NotificationExt;
+    let handle = app.clone();
+    let listening = app.notification().on_action(move |action| {
+        let Some(extra) = action.notification().map(|n| n.extra()).filter(|_| action.action_id() == "tap") else { return };
+        let text = |key: &str| extra.get(key).and_then(serde_json::Value::as_str);
+        if let Some(request) = text(NOTICE_GAME).zip(text(NOTICE_ADDRESS)).and_then(|(game, address)| notice_target(game, address)) {
+            request_open(&handle, request);
+        }
+    });
+    if let Err(e) = listening {
+        log::warn!("[Notice] clicks are not reported: {e}");
     }
 }
 
@@ -1197,6 +1236,7 @@ async fn refresh_rust_server(state: &AppState, address: &str, query_port: u16) -
         dlcs: Vec::new(),
         region: previous.as_ref().and_then(|p| p.region.clone()),
         list_id: previous.as_ref().and_then(|p| p.list_id),
+        restart: previous.as_ref().map(|p| p.restart).unwrap_or_default(),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: Some(tags.info),
@@ -1321,6 +1361,7 @@ async fn refresh_sevendays_server(state: &AppState, address: &str, query_port: u
         dlcs: Vec::new(),
         region: previous.as_ref().and_then(|p| p.region.clone()),
         list_id: previous.as_ref().and_then(|p| p.list_id),
+        restart: previous.as_ref().map(|p| p.restart).unwrap_or_default(),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: None,
@@ -1613,6 +1654,7 @@ async fn refresh_pz_server(state: &AppState, address: &str, query_port: u16) -> 
         dlcs: Vec::new(),
         region: previous.as_ref().and_then(|p| p.region.clone()),
         list_id: previous.as_ref().and_then(|p| p.list_id),
+        restart: previous.as_ref().map(|p| p.restart).unwrap_or_default(),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust: None,
@@ -1794,6 +1836,7 @@ async fn refresh_server(state: State<'_, AppState>, address: String, query_port:
         suspect: previous.as_ref().map(|p| p.suspect.clone()).unwrap_or_default(),
         region: previous.as_ref().and_then(|p| p.region.clone()),
         list_id: previous.as_ref().and_then(|p| p.list_id),
+        restart: previous.as_ref().map(|p| p.restart).unwrap_or_default(),
         // Still flagged only while the server runs that mod at all; clears with LauncherDB's next list.
         mods_outdated: previous
             .as_ref()
@@ -2773,15 +2816,16 @@ pub fn run() {
             }
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
-                for url in event.urls() {
-                    request_open(&handle, url.as_str());
+                for request in event.urls().iter().filter_map(|url| link_address(url.as_str())) {
+                    request_open(&handle, request);
                 }
             });
             if let Ok(Some(urls)) = app.deep_link().get_current() {
-                for url in urls {
-                    request_open(app.handle(), url.as_str());
+                for request in urls.iter().filter_map(|url| link_address(url.as_str())) {
+                    request_open(app.handle(), request);
                 }
             }
+            open_clicked_notices(app.handle());
             watch_game(app.handle().clone());
             send_mod_reports(app.handle().clone());
             wipe_alerts::start(app.handle().clone());
@@ -2913,6 +2957,11 @@ mod link_tests {
         assert_eq!(link_address("gamehub://connect/evil.example:2302"), None);
         assert_eq!(link_address("gamehub://other/1.2.3.4:2302"), None);
         assert_eq!(link_address("https://x/1.2.3.4:2302"), None);
+        // A link only opens a server; the notice about a free slot joins it.
+        assert!(!link_address("gamehub://connect/1.2.3.4:2302").unwrap().join);
+        assert_eq!(notice_target("rust", "1.2.3.4:28015"), Some(OpenRequest { game: "rust".into(), address: "1.2.3.4:28015".into(), join: true }));
+        assert_eq!(notice_target("dayz", "1.2.3.4:2302").map(|r| r.game), Some("dayz".into()));
+        assert_eq!(notice_target("minecraft", "1.2.3.4:25565"), None);
     }
 
     #[test]

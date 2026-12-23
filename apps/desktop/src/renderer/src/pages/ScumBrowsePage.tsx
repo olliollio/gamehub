@@ -10,6 +10,7 @@ import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
 import { Dropdown } from '../components/Dropdown';
 import type { ActiveFilter } from '../components/SearchBar';
 import { isFreshWipe, listedWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
+import { useSavedFilter } from '../lib/saved-filters';
 import { key, useServerBrowser, type SortValue } from '../lib/useServerBrowser';
 import {
   ColumnHeader,
@@ -78,8 +79,8 @@ function sortValue(s: BrowseServer, k: SortKey): SortValue {
 }
 
 export function ScumBrowsePage({ settings, onSettings, active = true }: { settings: Settings; onSettings: (s: Settings) => void; /** On screen (this game chosen, Browse open). */ active?: boolean }) {
-  const [filter, setFilter] = useState<ScumFilter>(DEFAULT_SCUM_FILTER);
-  const [freshWipe, setFreshWipe] = useState(false);
+  const [filter, setFilter] = useSavedFilter<ScumFilter>('scum', 'filter', DEFAULT_SCUM_FILTER);
+  const [freshWipe, setFreshWipe] = useSavedFilter('scum', 'freshWipe', false);
   const set = <K extends keyof ScumFilter>(k: K) => (v: ScumFilter[K]) => setFilter((f) => ({ ...f, [k]: v }));
   const matches = useCallback(
     (s: BrowseServer) => (!freshWipe || isFreshWipe(wipeOf(s))) && matchesScumFilter({ info: s.scum, region: s.region, version: s.version }, filter),

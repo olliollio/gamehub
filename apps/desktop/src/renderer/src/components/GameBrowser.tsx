@@ -6,9 +6,13 @@ import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
 import { Fold } from './Fold';
 import { PlayerChart } from './PlayerChart';
+import { RestartAsk, RestartBadge } from './Restart';
+import { SlotWatchButton, SlotWatchMark } from './SlotAlerts';
 import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { isWhitelistByName } from '../lib/access';
 import { endLaunch, onNotice, startLaunch } from '../lib/launch';
+import { restartSoon } from '../lib/restart';
+import { unwatchSlot } from '../lib/slot-watch';
 import { key, type CommonSortKey, type RowActions, type ServerBrowser, type Sort } from '../lib/useServerBrowser';
 import { Badge, Button, Card, Chip, CloseButton, Notice, Spinner, StarIcon } from './ui';
 import { Dropdown, type DropdownOption } from './Dropdown';
@@ -227,7 +231,7 @@ export function FilterPanel<K extends string>({
     <div className="flex flex-col gap-filter-gap">
       <div className={`flex flex-wrap items-center gap-2 ${b.pinFilters ? '' : 'pr-9'}`}>
         {dropdowns}
-        <Dropdown label={t('Ping')} icon={Gauge} className="min-w-40 max-w-72" value={String(b.maxPing)} onChange={(v) => b.setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
+        <Dropdown label={t('Ping')} icon={Gauge} className="min-w-40 max-w-72" value={String(b.maxPing)} onChange={(v) => b.setMaxPing(Number(v))} options={opts(PING_LIMITS)} footer={t('Favorites, played servers and servers without a ping always stay in the list.')} />
         <Dropdown label={t('Players')} icon={Users} className="min-w-40 max-w-72" value={String(b.minPlayers)} onChange={(v) => b.setMinPlayers(Number(v))} options={opts(players)} />
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
@@ -235,7 +239,7 @@ export function FilterPanel<K extends string>({
         {password && <Chip label={t('No password')} title={t('Hide servers that need a password')} checked={b.noPassword} onChange={b.setNoPassword} />}
         {chips}
         {active && (
-          <Button variant="secondary" className="ml-auto" onClick={onReset} title={t('Set all filters back to their defaults')}>
+          <Button variant="secondary" className="ml-auto" onClick={onReset} title={t('Turn all filters off')}>
             <Trash2 className="size-4" aria-hidden />
             {t('Clear all')}
           </Button>
@@ -663,6 +667,7 @@ export function ServerRow({
               </span>
             )}
             {friends && <FriendsMark names={friends} />}
+            <SlotWatchMark address={s.address} />
             {nameMarks}
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
@@ -851,11 +856,19 @@ export function DetailsPanel({
   const address = key(server);
   const [joining, setJoining] = useState(false);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
-  useEffect(() => setMessage(null), [address]);
-
-  async function runJoin() {
-    setJoining(true);
+  /** The server is about to restart: ask before joining. */
+  const [askRestart, setAskRestart] = useState(false);
+  useEffect(() => {
     setMessage(null);
+    setAskRestart(false);
+  }, [address]);
+
+  async function runJoin(restartConfirmed = false) {
+    setMessage(null);
+    const ask = !restartConfirmed && restartSoon(listed) !== null;
+    setAskRestart(ask);
+    if (ask) return;
+    setJoining(true);
     // Already running: the game only gets the new server, there is no start to show (and none to cancel).
     const running = (await api.getGameStatus(game).catch(() => null))?.running ?? false;
     const start = { game, address, name: server.name };
@@ -865,6 +878,7 @@ export function DetailsPanel({
     setMessage(result.message ?? null);
     if (!result.ok) return endLaunch();
     if (!running) startLaunch({ ...start, phase: 'starting', hint: result.hint });
+    unwatchSlot(address);
     onJoined();
   }
   useEffect(() => onNotice(address, (notice) => notice.kind === 'message' && setMessage({ tone: notice.tone, text: notice.text })), [address]);
@@ -927,6 +941,7 @@ export function DetailsPanel({
               ) : null}
               {region && <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit(listSource)}`}>{regionLabel(region)}</Badge>}
               {badges}
+              <RestartBadge plan={listed} />
               {server.passwordProtected && <Badge tone="warn">{t('Password')}</Badge>}
               {hasWhitelist && (
                 <Badge tone="warn" title={whitelist ? undefined : t('Whitelist (going by the server name)')}>
@@ -963,6 +978,8 @@ export function DetailsPanel({
         {footer}
         {unreachable && !updating && <Notice tone="warn">{t(unreachable)} {t('These details may be out of date, and joining may fail. Refresh to try again.')}</Notice>}
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
+        {askRestart && <RestartAsk plan={listed} onCancel={() => setAskRestart(false)} onJoin={() => void runJoin(true)} />}
+        <SlotWatchButton game={game} server={server} />
         <div className="flex gap-2">
           <Button variant="primary" className="flex-1 whitespace-nowrap" disabled={joining} onClick={() => void runJoin()}>
             {joining ? <Spinner /> : <Play className="size-4" aria-hidden />}

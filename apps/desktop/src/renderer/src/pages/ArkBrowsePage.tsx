@@ -12,6 +12,7 @@ import type { ActiveFilter } from '../components/SearchBar';
 import { PuzzleUpright } from '../components/icons';
 import { TOOL_BUTTON } from '../components/ServerPanel';
 import { isFreshWipe, parseWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
+import { useSavedFilter } from '../lib/saved-filters';
 import { key, useServerBrowser, type SortValue } from '../lib/useServerBrowser';
 import {
   ColumnHeader,
@@ -90,8 +91,8 @@ function sortValue(s: BrowseServer, k: SortKey): SortValue {
 const searchAlso = (s: BrowseServer) => s.map;
 
 export function ArkBrowsePage({ settings, onSettings, active = true }: { settings: Settings; onSettings: (s: Settings) => void; /** On screen (this game chosen, Browse open). */ active?: boolean }) {
-  const [filter, setFilter] = useState<ArkFilter>(DEFAULT_ARK_FILTER);
-  const [freshWipe, setFreshWipe] = useState(false);
+  const [filter, setFilter] = useSavedFilter<ArkFilter>('asa', 'filter', DEFAULT_ARK_FILTER);
+  const [freshWipe, setFreshWipe] = useSavedFilter('asa', 'freshWipe', false);
   const set = <K extends keyof ArkFilter>(k: K) => (v: ArkFilter[K]) => setFilter((f) => ({ ...f, [k]: v }));
   const matches = useCallback(
     (s: BrowseServer) => (!freshWipe || isFresh(s.ark, parseWipe(s.name))) && matchesArkFilter({ info: s.ark, map: s.map, region: s.region, version: s.version }, filter),

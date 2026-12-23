@@ -4,11 +4,13 @@ import type { BrowseList, BrowseServer, GameId, SavedServer, ServerDetails, Sett
 import { api } from './api';
 import { t } from './i18n';
 import { getPinFilters, setPinFilters } from './prefs';
+import { DEFAULT_MAX_PING, useSavedFilter } from './saved-filters';
 import { useSteamFriends } from './friends';
 import { byLastPlayed } from './last-played';
 import { searchFor } from './search';
 import { latestRows, useRowLimit } from './useRowLimit';
 import { showContextMenu } from '../components/ContextMenu';
+import { slotWatchMenuItem } from '../components/SlotAlerts';
 import { OPEN_SERVER_EVENT, takePendingOpen } from './server-downloads';
 
 /**
@@ -98,10 +100,10 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
   const [pingRunning, setPingRunning] = useState(false);
   const pingVersion = useRef<number | undefined>(undefined);
   const [search, setSearch] = useState('');
-  const [maxPing, setMaxPing] = useState(0);
-  const [minPlayers, setMinPlayers] = useState(0);
-  const [hideFull, setHideFull] = useState(false);
-  const [noPassword, setNoPassword] = useState(false);
+  const [maxPing, setMaxPing] = useSavedFilter(game, 'maxPing', DEFAULT_MAX_PING);
+  const [minPlayers, setMinPlayers] = useSavedFilter(game, 'minPlayers', 0);
+  const [hideFull, setHideFull] = useSavedFilter(game, 'hideFull', false);
+  const [noPassword, setNoPassword] = useSavedFilter(game, 'noPassword', false);
   const [scope, setScope] = useState<Scope>('all');
   /** Steam friends playing this game (once turned on in Settings), refreshed every half minute while on screen. */
   const { friends, friendsOn } = useSteamFriends(game, settings.showFriends, active);
@@ -216,10 +218,8 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
       if (hideFull && s.players >= s.maxPlayers) return false;
       if (noPassword && s.passwordProtected) return false;
       if (minPlayers > 0 && s.players < minPlayers) return false;
-      if (maxPing > 0) {
-        const ms = filterPings?.[s.address];
-        if (ms === undefined || ms === null || ms > maxPing) return false;
-      }
+      // Not measured (yet): stays in the list. Neither do saved servers and friends' servers go because of their ping.
+      if (maxPing > 0 && (filterPings?.[s.address] ?? 0) > maxPing && !favoriteSet.has(s.address) && !recentSet.has(s.address) && !friendsOn.has(s.address)) return false;
       return matches(s);
     });
     const value = (s: BrowseServer): SortValue => {
@@ -247,7 +247,7 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
       if (va === null || vb === null) return va === vb ? b.players - a.players : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir || b.players - a.players;
     });
-  }, [list, search, searchAlso, matches, hideFull, noPassword, minPlayers, maxPing, filterPings, sort, favoriteSet, lastPlayed, silent]);
+  }, [list, search, searchAlso, matches, hideFull, noPassword, minPlayers, maxPing, filterPings, sort, favoriteSet, recentSet, friendsOn, lastPlayed, silent]);
 
   const filtered = useMemo(
     () =>
@@ -436,6 +436,7 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
     showContextMenu(e, [
       { label: t('Join server'), icon: Play, onSelect: () => void open(s.address, s.queryPort).then((ok) => ok && setAutoJoin(s.address)) },
       { label: t('Show details'), icon: Info, onSelect: () => void open(s.address, s.queryPort) },
+      slotWatchMenuItem(game, s),
       'separator',
       { label: favorite ? t('Remove from favorites') : t('Add to favorites'), icon: favorite ? StarOff : Star, onSelect: () => void toggleFavorite(s) },
       { label: t('Copy address'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.address) },
@@ -456,15 +457,15 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
     void refreshOne(s, true);
   }
 
-  // A shared link (gamehub://connect/<game>/<ip:port>) for this game: opens the server.
+  // A shared link (gamehub://connect/<game>/<ip:port>) for this game opens the server, a clicked "slot is free" notice joins it.
   const openRef = useRef(open);
   openRef.current = open;
   useEffect(() => {
     const take = () => {
-      const address = takePendingOpen(game);
-      if (address) {
+      const request = takePendingOpen(game);
+      if (request) {
         setScope('all');
-        void openRef.current(address);
+        void openRef.current(request.address).then((ok) => ok && request.join && setAutoJoin(key(ok)));
       }
     };
     take();

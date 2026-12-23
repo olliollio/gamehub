@@ -14,6 +14,7 @@ import { Fold } from '../components/Fold';
 import { ServerDescription } from '../components/ServerPanel';
 import { discordInviteIn } from '../lib/links';
 import { daysSince, isFreshWipe, listedWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
+import { useSavedFilter } from '../lib/saved-filters';
 import { key, useServerBrowser, type SortValue } from '../lib/useServerBrowser';
 import {
   ColumnHeader,
@@ -84,8 +85,8 @@ function sortValue(s: BrowseServer, k: SortKey): SortValue {
 }
 
 export function PzBrowsePage({ settings, onSettings, active = true }: { settings: Settings; onSettings: (s: Settings) => void; /** On screen (this game chosen, Browse open). */ active?: boolean }) {
-  const [filter, setFilter] = useState<PzFilter>(DEFAULT_PZ_FILTER);
-  const [freshWipe, setFreshWipe] = useState(false);
+  const [filter, setFilter] = useSavedFilter<PzFilter>('pz', 'filter', DEFAULT_PZ_FILTER);
+  const [freshWipe, setFreshWipe] = useSavedFilter('pz', 'freshWipe', false);
   const set = <K extends keyof PzFilter>(k: K) => (v: PzFilter[K]) => setFilter((f) => ({ ...f, [k]: v }));
   const matches = useCallback(
     (s: BrowseServer) => (!freshWipe || isFreshWipe(wipeOf(s))) && matchesPzFilter({ info: s.pz, region: s.region, version: s.version }, filter),
