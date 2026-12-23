@@ -7,6 +7,7 @@ import { msg, t } from '../lib/i18n';
 import { Button, Card, Checkbox, HoldToConfirmButton, HoldToDeleteButton, Notice, Spinner } from '../components/ui';
 import { useHoverGlide } from '../components/HoverGlide';
 import { getWorldsKeepDays } from '../lib/prefs';
+import { Turn } from '../components/Turn';
 
 const DAY = 86_400_000;
 
@@ -80,7 +81,9 @@ export function SevenDaysWorldsPage({ settings }: { settings: Settings }) {
           {t('Clean up')}
         </Button>
         <Button variant="secondary" className="px-2.5!" onClick={() => void load()} disabled={loading} title={t('Reload worlds')} aria-label={t('Reload worlds')}>
-          <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
+          <Turn on={loading}>
+            <RefreshCw className="size-4" aria-hidden />
+          </Turn>
         </Button>
       </div>
 
