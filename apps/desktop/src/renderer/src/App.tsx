@@ -58,8 +58,8 @@ const NAV: Array<NavItem<Page>> = [
 
 export function App() {
   const [page, setPage] = useState<Page>('browse');
-  /** Tab Settings shows: the chosen game's when opened from the menu, else the tab that fixes a problem. */
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>('dayz');
+  /** Tab Settings shows: General when opened from the menu, else the tab that fixes a problem. */
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('general');
   const openSettings = (tab: SettingsTab) => {
     setSettingsTab(tab);
     setPage('settings');
@@ -105,7 +105,7 @@ export function App() {
     void api.getSettings().then((s) => {
       setSettings(s);
       // Without a DayZ folder, DayZ opens on Settings (folders). Picked on the start screen: see its onPick below.
-      if (!s.dayzPath && decidedGame() === 'dayz') setPage('settings');
+      if (!s.dayzPath && decidedGame() === 'dayz') openSettings('dayz');
     });
   }, []);
 
@@ -167,7 +167,8 @@ export function App() {
           games={offered}
           onPick={(g) => {
             setGame(g);
-            setPage(g === 'dayz' && !settings.dayzPath ? 'settings' : 'browse');
+            if (g === 'dayz' && !settings.dayzPath) openSettings('dayz');
+            else setPage('browse');
           }}
         />
         <ThemeWelcome />
@@ -202,7 +203,7 @@ export function App() {
           iconOnly
           items={NAV.filter((n) => n.id === 'browse' || n.id === 'settings' || (n.id === 'mods' && game === 'dayz') || (n.id === 'worlds' && game === '7dtd')).map((n) => ({ ...n, label: t(n.label) }))}
           active={page}
-          onSelect={(p) => (p === 'settings' ? openSettings(game) : setPage(p))}
+          onSelect={(p) => (p === 'settings' ? openSettings('general') : setPage(p))}
         />
       </nav>
       <div className="min-w-0 flex-1 overflow-hidden">
