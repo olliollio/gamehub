@@ -2400,6 +2400,12 @@ fn open_sevendays_worlds_folder(app: tauri::AppHandle) {
     }
 }
 
+/// Steam's own download settings, with its speed limit. Steam fetches the mods and offers apps no way to limit it.
+#[tauri::command]
+fn open_steam_download_settings(app: tauri::AppHandle) {
+    let _ = app.opener().open_url("steam://settings/downloads", None::<&str>);
+}
+
 /// Folder with GameHub's own log files (tauri-plugin-log writes them there).
 #[tauri::command]
 fn open_log_folder(app: tauri::AppHandle) {
@@ -2865,6 +2871,7 @@ pub fn run() {
             list_profiles,
             clone_profile,
             open_profiles_folder,
+            open_steam_download_settings,
             open_log_folder,
             open_sevendays_worlds_folder,
             discover_local_servers,

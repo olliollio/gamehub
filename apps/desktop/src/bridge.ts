@@ -75,6 +75,7 @@ const api: GameHubApi = {
   listProfiles: () => invoke('list_profiles'),
   cloneProfile: (sourceName, newName) => invoke('clone_profile', { sourceName, newName }),
   openProfilesFolder: () => invoke('open_profiles_folder'),
+  openSteamDownloadSettings: () => invoke('open_steam_download_settings'),
   openLogFolder: () => invoke('open_log_folder'),
   openSevenDaysWorldsFolder: () => invoke('open_sevendays_worlds_folder'),
   discoverLocalServers: (includeLan) => invoke('discover_local_servers', { includeLan }),

@@ -904,4 +904,6 @@ export const uk: Dictionary = {
   "No data": "Немає даних",
   "Peak {peak} · average {average}": "Пік {peak} · середнє {average}",
   "No answer": "Немає відповіді",
+  "Opens Steam's download settings. The limit there counts for everything Steam downloads.": "Відкриває налаштування завантажень Steam. Обмеження діє на все, що завантажує Steam.",
+  "Limit speed in Steam": "Обмежити швидкість у Steam",
 };

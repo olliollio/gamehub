@@ -22,7 +22,7 @@ import {
 import { Dropdown } from '../components/Dropdown';
 import { GAME_IDS, GAMES } from '@gamehub/games';
 import { requestCheckAllMods } from '../lib/mod-format';
-import { FileSearch, FolderOpen } from 'lucide-react';
+import { FileSearch, FolderOpen, Gauge } from 'lucide-react';
 import { t } from '../lib/i18n';
 
 /**
@@ -127,8 +127,12 @@ function GeneralTab({ settings, onSettings, env }: TabProps) {
           const dir = await api.pickFolder(t('Select your Steam folder'));
           if (dir) onSettings(await api.updateSettings({ steamPath: dir }));
         }} />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button onClick={async () => onSettings(await api.detectPaths())}>{t('Detect automatically')}</Button>
+          <Button title={t("Opens Steam's download settings. The limit there counts for everything Steam downloads.")} onClick={() => void api.openSteamDownloadSettings()}>
+            <Gauge className="size-4" aria-hidden />
+            {t('Limit speed in Steam')}
+          </Button>
           <SteamClientState env={env} />
         </div>
       </Card>

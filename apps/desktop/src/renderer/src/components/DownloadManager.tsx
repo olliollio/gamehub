@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowUpToLine, ListX, RotateCw, SkipForward, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpToLine, Gauge, ListX, RotateCw, SkipForward, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { DownloadQueueAction, DownloadQueueItem, DownloadQueueView } from '../../../shared/ipc';
 import { api, formatBytes } from '../lib/api';
@@ -344,6 +344,19 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
             </div>
           )}
         </div>
+
+        {/* Steam fetches the mods and lets no other app limit the speed: straight to its own setting. */}
+        <footer className="border-t border-line px-5 py-3">
+          <button
+            type="button"
+            className="cut-button -ml-2 flex items-center gap-2 px-2 py-1.5 font-ui text-[13px] text-muted outline-none transition-colors hover:bg-panel-2 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/60"
+            title={t("Opens Steam's download settings. The limit there counts for everything Steam downloads.")}
+            onClick={() => void api.openSteamDownloadSettings()}
+          >
+            <Gauge className="size-4" aria-hidden />
+            {t('Limit speed in Steam')}
+          </button>
+        </footer>
       </aside>
     </div>
   );
