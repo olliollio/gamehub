@@ -71,7 +71,6 @@
   --color-nav-text: var(--color-muted);
   --color-nav-text-active: var(--color-ink);
   --color-nav-icon-active: var(--color-accent);
-  --radius-nav: 0.375rem; /* rounded-nav */
   --spacing-nav-icon: 1.125rem; /* size-nav-icon */
   --spacing-nav-item-x: 0.75rem; /* px-nav-item-x */
   --spacing-nav-item-y: 0.5625rem; /* py-nav-item-y */
@@ -80,9 +79,8 @@
   --spacing-nav-icon-lg: 1.875rem; /* size-nav-icon-lg: its icon */
   /* Height of the server list's column titles; the details toolbar next to it uses the same, so both lines meet. */
   --spacing-list-head: 3rem; /* h-list-head */
-  /* Boxes (Card, dialogs, panels inside boxes): no visible frame, small corners. */
+  /* Boxes (Card, dialogs, panels inside boxes): no visible frame, corners from cut-box below. */
   --color-box-line: transparent; /* border-box-line: a theme can bring frames back */
-  --radius-box: 0.375rem; /* rounded-box */
   /* Text fields (search, address, notes) */
   --color-field: #080907; /* bg-field: a touch darker than the page */
   /* Row under the pointer in lists (useHoverGlide in components/HoverGlide.tsx); it glides from row to row. */
@@ -112,9 +110,6 @@
   --color-dropdown-line: var(--color-line);
   --color-dropdown-highlight: var(--color-panel-2); /* gliding highlight behind the pointed item */
   --color-dropdown-selected: var(--color-accent);
-  --radius-dropdown-trigger: 0.375rem; /* rounded-dropdown-trigger */
-  --radius-dropdown: 0.5rem; /* rounded-dropdown */
-  --radius-dropdown-item: 0.25rem; /* rounded-dropdown-item */
   --shadow-dropdown: 0 18px 40px -12px rgb(0 0 0 / 0.75), 0 4px 12px -4px rgb(0 0 0 / 0.5); /* shadow-dropdown */
   /* Panel lying over the list (server details in a narrow window). Used as shadow-(--shadow-overlay), so light mode can swap it. */
   --shadow-overlay: -16px 0 36px -14px rgb(0 0 0 / 0.55);
@@ -186,6 +181,47 @@ body {
 input,
 textarea {
   user-select: text;
+}
+
+/*
+ * The look of the corners: cut off straight at the top left and bottom right, square at the other
+ * two, so the boxes match the angles of Oxanium and the logo. Small badges and chips keep their
+ * round corners. Unlike clip-path, corner-shape also bends borders, shadows and focus rings; a
+ * WebView2 older than version 139 does not know it and shows plain round corners instead.
+ */
+:root {
+  --cut-tile: 12px; /* cut-tile: big tiles on the start screen */
+  --cut-box: 9px; /* cut-box: boxes, menus, dialogs, search bar, game tiles; cut-tab: tabs */
+  --cut-button: 5px; /* cut-button: buttons, fields, small boxes */
+}
+@utility cut-tile {
+  border-radius: 0.5rem;
+  @supports (corner-shape: bevel) {
+    border-radius: var(--cut-tile) 0;
+    corner-shape: bevel;
+  }
+}
+@utility cut-box {
+  border-radius: 0.375rem;
+  @supports (corner-shape: bevel) {
+    border-radius: var(--cut-box) 0;
+    corner-shape: bevel;
+  }
+}
+@utility cut-button {
+  border-radius: 0.375rem;
+  @supports (corner-shape: bevel) {
+    border-radius: var(--cut-button) 0;
+    corner-shape: bevel;
+  }
+}
+/* Only the top left: the bottom of a tab stands on the box below. */
+@utility cut-tab {
+  border-radius: 0.375rem 0.375rem 0 0;
+  @supports (corner-shape: bevel) {
+    border-radius: var(--cut-box) 0 0;
+    corner-shape: bevel;
+  }
 }
 
 /* Thin scrollbars (Olli, 2026-12-02); a bit brighter when pointed at. */

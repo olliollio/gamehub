@@ -102,7 +102,7 @@ export function ModPicker({ value, onChange, mods }: { value: string[]; onChange
             <span className="flex-1">
               {t('{n} chosen · servers need all of them', { n: value.length })}
             </span>
-            <button type="button" onClick={() => onChange([])} className="rounded-dropdown-item px-1.5 py-0.5 hover:bg-dropdown-highlight hover:text-ink">
+            <button type="button" onClick={() => onChange([])} className="cut-button px-1.5 py-0.5 hover:bg-dropdown-highlight hover:text-ink">
               {t('Clear')}
             </button>
           </div>

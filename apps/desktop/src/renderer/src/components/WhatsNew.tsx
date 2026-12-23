@@ -15,7 +15,7 @@ export function WhatsNew() {
 
   if (!notes) return null;
   return (
-    <div role="status" className="fixed right-5 bottom-5 z-40 w-[380px] rounded-box border border-box-line bg-panel p-4 shadow-2xl">
+    <div role="status" className="fixed right-5 bottom-5 z-40 w-[380px] cut-box border border-box-line bg-panel p-4 shadow-2xl">
       <div className="flex items-start gap-3">
         <Sparkles className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
         <div className="min-w-0 flex-1">

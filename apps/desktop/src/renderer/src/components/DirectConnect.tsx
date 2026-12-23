@@ -122,7 +122,7 @@ export function DirectConnect({
                       : t('Search again')
                 }
                 aria-label={t('Search again')}
-                className="flex size-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:cursor-default"
+                className="flex size-7 items-center justify-center cut-button text-muted transition-colors hover:bg-panel-2 hover:text-ink disabled:cursor-default"
               >
                 <RefreshCw className={`size-3.5 ${scanning ? 'animate-spin' : ''}`} aria-hidden />
               </button>
@@ -154,7 +154,7 @@ export function DirectConnect({
 function FoundServer({ server, onJoin }: { server: ServerDetails; onJoin: () => void }) {
   const missing = server.mods.filter((m) => m.status !== 'installed').length;
   return (
-    <div className="mt-3 flex items-center gap-3 rounded-md border border-line bg-panel-2 px-3 py-2.5">
+    <div className="mt-3 flex items-center gap-3 cut-button border border-line bg-panel-2 px-3 py-2.5">
       <span className="h-2 w-2 shrink-0 rounded-full bg-good" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm" title={server.name}>

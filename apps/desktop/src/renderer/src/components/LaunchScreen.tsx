@@ -156,14 +156,14 @@ function Stage({ launch, download }: { launch: Launch | null; download: ServerDo
         <div className="launch-label">{starting ? <StartLabel launch={launch} /> : <PreparingLabel preparing={now} />}</div>
         <div className="launch-buttons">
           {phase === 'exited' ? (
-            <button type="button" className="launch-button px-6" onClick={endLaunch}>
+            <button type="button" className="launch-button cut-button px-6" onClick={endLaunch}>
               {t('Close')}
             </button>
           ) : (
             phase !== 'running' && <HoldToCancel disabled={cancelling} onCancel={() => void cancel()} />
           )}
           {!starting && address && (
-            <button type="button" className="launch-button px-6" onClick={() => minimiseLaunch(address)}>
+            <button type="button" className="launch-button cut-button px-6" onClick={() => minimiseLaunch(address)}>
               {t('Keep browsing')}
             </button>
           )}
@@ -227,7 +227,7 @@ function StartBar({ launch }: { launch: Launch }) {
 function HoldToCancel({ onCancel, disabled }: { onCancel: () => void; disabled: boolean }) {
   const { holding, handlers } = useHold(onCancel, CANCEL_HOLD_MS, disabled);
   return (
-    <button type="button" className="launch-button touch-none px-6 select-none" title={t('Hold to cancel')} disabled={disabled} {...handlers}>
+    <button type="button" className="launch-button cut-button touch-none px-6 select-none" title={t('Hold to cancel')} disabled={disabled} {...handlers}>
       <span aria-hidden className="absolute inset-y-0 left-0 bg-launch ease-linear" style={{ width: holding || disabled ? '100%' : '0%', transition: `width ${holding ? CANCEL_HOLD_MS : 150}ms` }} />
       <span className="relative">{disabled ? t('Cancelling…') : t('Cancel')}</span>
     </button>

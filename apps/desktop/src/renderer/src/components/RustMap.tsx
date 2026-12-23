@@ -95,7 +95,7 @@ export function RustMapPicture({ world }: { world: RustWorld | undefined }) {
   if (shown === 'generating') {
     return (
       <div className="px-5 pb-4">
-        <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-lg bg-panel-2 p-6 text-center text-sm text-muted">
+        <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 cut-box bg-panel-2 p-6 text-center text-sm text-muted">
           <Spinner />
           {t('RustMaps.com is drawing this map. It shows up here in a minute or two.')}
         </div>
@@ -112,7 +112,7 @@ export function RustMapPicture({ world }: { world: RustWorld | undefined }) {
         title={t('Show larger')}
         aria-label={t('Show the map larger')}
         tabIndex={loaded ? 0 : -1}
-        className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-lg bg-panel-2 focus-visible:outline-2 focus-visible:outline-accent"
+        className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden cut-box bg-panel-2 focus-visible:outline-2 focus-visible:outline-accent"
       >
         <img
           ref={img}
@@ -178,7 +178,7 @@ function MapLightbox({ src, onClose }: { src: string | null; onClose: () => void
             animate={{ scale: 1 }}
             exit={{ scale: reduce ? 1 : 0.96 }}
             transition={{ duration: reduce ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="max-h-full max-w-full rounded-lg object-contain shadow-2xl"
+            className="max-h-full max-w-full cut-box object-contain shadow-2xl"
           />
         </motion.div>
       )}

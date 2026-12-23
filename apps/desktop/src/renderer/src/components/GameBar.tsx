@@ -84,7 +84,7 @@ function shortName(game: GameMeta): string {
 
 /** Fill, glow and hover of a game tile; the chosen game is filled with the accent (Olli, 2026-12-18, variant B). */
 function tileLook(active: boolean): string {
-  return `flex h-[68px] shrink-0 items-center justify-center rounded-box px-5 transition-[background-color,color,box-shadow,translate] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${
+  return `flex h-[68px] shrink-0 items-center justify-center cut-box px-5 transition-[background-color,color,box-shadow,translate] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${
     active
       ? 'bg-accent text-accent-ink shadow-(--shadow-tile-glow)'
       : 'bg-panel text-tile-text hover:bg-panel-2 hover:text-ink hover:shadow-(--shadow-tile-lift) motion-safe:hover:-translate-y-0.5'
@@ -163,7 +163,7 @@ export function GameBar({ games, value, onChange, right, still = false }: { game
                     aria-label={`${name}, ${t('Coming soon')}`}
                     title={t('Coming soon')}
                     style={fade(i)}
-                    className="gh-tile-in flex h-[68px] min-w-28 shrink-0 items-center justify-center rounded-box bg-panel px-5 text-muted opacity-45 outline-none"
+                    className="gh-tile-in flex h-[68px] min-w-28 shrink-0 items-center justify-center cut-box bg-panel px-5 text-muted opacity-45 outline-none"
                   >
                     <GameLogo game={GAMES[id]} />
                   </button>

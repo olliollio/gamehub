@@ -31,7 +31,7 @@ export function ThemePicker({ onPick }: { onPick?: (mode: ThemeMode) => void }) 
               setMode(o.id);
               onPick?.(o.id);
             }}
-            className={`rounded-box p-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none ${
+            className={`cut-box p-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none ${
               on ? 'bg-chip-on' : 'bg-panel-2 hover:bg-line'
             }`}
           >
@@ -52,7 +52,7 @@ export function ThemePicker({ onPick }: { onPick?: (mode: ThemeMode) => void }) 
 function Sketch({ mode }: { mode: ThemeMode }) {
   if (mode === 'system') {
     return (
-      <div className="relative aspect-[16/10] overflow-hidden rounded-md">
+      <div className="relative aspect-[16/10] overflow-hidden cut-button">
         <div className="absolute inset-0">
           <Window c={SKETCH.light} />
         </div>
@@ -63,7 +63,7 @@ function Sketch({ mode }: { mode: ThemeMode }) {
     );
   }
   return (
-    <div className="aspect-[16/10] overflow-hidden rounded-md">
+    <div className="aspect-[16/10] overflow-hidden cut-button">
       <Window c={SKETCH[mode]} />
     </div>
   );
@@ -96,7 +96,7 @@ export function ThemeWelcome() {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50 p-5">
-      <div role="dialog" aria-modal="true" aria-label={t('Choose your look')} className="w-[520px] max-w-full rounded-box bg-panel p-6 shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label={t('Choose your look')} className="w-[520px] max-w-full cut-box bg-panel p-6 shadow-2xl">
         <h2 className="font-display text-xl font-semibold">{t('Welcome to GameHub')}</h2>
         <p className="mt-1 text-sm text-muted">{t('Pick your look. You can change it any time in Settings → Theme.')}</p>
         <div className="mt-5">

@@ -44,7 +44,7 @@ export function StartScreen({ games, onPick }: { games: GameMeta[]; onPick: (gam
                 style={{ '--i': i + 1 } as CSSProperties}
                 className={`gh-start-in group h-[118px] w-[284px] outline-none ${games.length === 4 ? 'max-w-[calc((100%-1.625rem)/2)]' : 'max-w-[calc((100%-3.25rem)/3)]'}`}
               >
-                <span className="flex size-full flex-col items-center rounded-lg bg-start-tile text-ink transition-[background-color,color,box-shadow,translate] duration-200 ease-out group-hover:bg-accent group-hover:text-accent-ink group-hover:shadow-(--shadow-start-tile) group-focus-visible:bg-accent group-focus-visible:text-accent-ink group-focus-visible:shadow-(--shadow-start-tile) motion-safe:group-hover:-translate-y-3.5 motion-safe:group-focus-visible:-translate-y-3.5">
+                <span className="flex size-full flex-col items-center cut-tile bg-start-tile text-ink transition-[background-color,color,box-shadow,translate] duration-200 ease-out group-hover:bg-accent group-hover:text-accent-ink group-hover:shadow-(--shadow-start-tile) group-focus-visible:bg-accent group-focus-visible:text-accent-ink group-focus-visible:shadow-(--shadow-start-tile) motion-safe:group-hover:-translate-y-3.5 motion-safe:group-focus-visible:-translate-y-3.5">
                   {/* In the middle of the tile until the player count comes in below it. */}
                   <span className={`flex shrink-0 items-center motion-safe:transition-[height] motion-safe:duration-300 ${online === undefined ? 'h-full' : 'h-[88px]'}`}>
                     <GameLogo game={g} big />

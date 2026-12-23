@@ -128,8 +128,8 @@ export function DownloadDock({ compact = false }: { compact?: boolean }) {
               aria-label={tip}
               className={
                 busy
-                  ? 'flex h-10 items-center gap-2.5 rounded-md bg-accent/10 px-3 font-mono text-[13px] text-ink tabular-nums shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_35%,transparent)] transition-colors hover:bg-accent/15'
-                  : 'relative flex size-10 items-center justify-center rounded-md bg-panel text-muted transition-colors hover:bg-panel-2 hover:text-ink'
+                  ? 'flex h-10 items-center gap-2.5 cut-button bg-accent/10 px-3 font-mono text-[13px] text-ink tabular-nums shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_35%,transparent)] transition-colors hover:bg-accent/15'
+                  : 'relative flex size-10 items-center justify-center cut-button bg-panel text-muted transition-colors hover:bg-panel-2 hover:text-ink'
               }
             >
               <ArrowDownToLine className={`size-4 ${busy ? 'text-accent' : ''}`} strokeWidth={2.25} aria-hidden />
@@ -161,8 +161,8 @@ export function DownloadDock({ compact = false }: { compact?: boolean }) {
           onClick={() => setOpen(true)}
           className={
             open_.length > 0
-              ? 'group mb-3 w-full rounded-box bg-accent/10 p-3 text-left shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_35%,transparent)] transition-colors hover:bg-accent/15'
-              : 'mb-3 w-full rounded-box border border-box-line bg-panel-2 px-3 py-2 text-left text-xs hover:bg-line'
+              ? 'group mb-3 w-full cut-box bg-accent/10 p-3 text-left shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_35%,transparent)] transition-colors hover:bg-accent/15'
+              : 'mb-3 w-full cut-box border border-box-line bg-panel-2 px-3 py-2 text-left text-xs hover:bg-line'
           }
           title={t('Open the download manager')}
         >
@@ -272,7 +272,7 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
           )}
 
           {active.map((item) => (
-            <div key={item.workshopId} className="rounded-box bg-accent/10 p-3 shadow-[inset_3px_0_0_var(--color-accent)]">
+            <div key={item.workshopId} className="cut-box bg-accent/10 p-3 shadow-[inset_3px_0_0_var(--color-accent)]">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <ItemTitle item={item} server={serverOf.get(item.workshopId)} />
@@ -365,7 +365,7 @@ function ServerCard({ download, items, onShow }: { download: ServerDownload; ite
       type="button"
       onClick={onShow}
       title={t('Show details')}
-      className="block w-full rounded-box bg-panel-2 p-3 text-left transition-colors hover:bg-line"
+      className="block w-full cut-box bg-panel-2 p-3 text-left transition-colors hover:bg-line"
     >
       <div className="flex min-w-0 items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-medium" title={download.name}>
@@ -431,7 +431,7 @@ function IconButton({ title, onClick, children }: { title: string; onClick: () =
       title={title}
       aria-label={title}
       onClick={onClick}
-      className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-ink"
+      className="flex size-8 shrink-0 items-center justify-center cut-button text-muted transition-colors hover:bg-panel-2 hover:text-ink"
     >
       {children}
     </button>

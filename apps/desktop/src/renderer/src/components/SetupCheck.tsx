@@ -112,7 +112,7 @@ export function SetupCheck({ game, env, onRefreshEnv }: { game: GameId; env: Env
       {problems.length > 0 && (
         <ul className="space-y-2">
           {problems.map((p) => (
-            <li key={p.code} className={`rounded-md border px-3 py-2 text-sm ${p.severity === 'error' ? 'border-bad/40 bg-bad/10' : 'border-warn/40 bg-warn/10'}`}>
+            <li key={p.code} className={`cut-button border px-3 py-2 text-sm ${p.severity === 'error' ? 'border-bad/40 bg-bad/10' : 'border-warn/40 bg-warn/10'}`}>
               <div className={p.severity === 'error' ? 'text-bad' : 'text-warn'}>{t(p.title)}</div>
               <div className="mt-0.5 text-muted">{t(p.fix)}</div>
             </li>
@@ -142,7 +142,7 @@ export function SetupHint({ onOpen, game, compact = false }: { onOpen: (tab: 'ge
         type="button"
         onClick={open}
         title={`${t(first.title)}. ${t(first.fix)}`}
-        className="flex h-10 items-center rounded-md bg-bad/10 px-3 font-ui text-[11px] tracking-wider text-bad uppercase transition-colors hover:bg-bad/20"
+        className="flex h-10 items-center cut-button bg-bad/10 px-3 font-ui text-[11px] tracking-wider text-bad uppercase transition-colors hover:bg-bad/20"
       >
         {t("Can't play yet")}
       </button>
@@ -152,7 +152,7 @@ export function SetupHint({ onOpen, game, compact = false }: { onOpen: (tab: 'ge
     <button
       type="button"
       onClick={open}
-      className="mb-3 w-full rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-left text-xs text-bad hover:border-bad"
+      className="mb-3 w-full cut-button border border-bad/40 bg-bad/10 px-3 py-2 text-left text-xs text-bad hover:border-bad"
       title={t(first.fix)}
     >
       <div className="font-medium">{t("Can't play yet")}</div>

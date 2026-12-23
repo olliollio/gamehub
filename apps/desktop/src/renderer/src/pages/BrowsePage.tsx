@@ -875,7 +875,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
             disabled={loading}
             title={t('Reload server list')}
             aria-label={t('Reload server list')}
-            className="flex w-14 shrink-0 items-center justify-center rounded-md bg-panel text-muted transition-colors hover:bg-chip-on hover:text-chip-text-on disabled:opacity-50"
+            className="flex w-14 shrink-0 items-center justify-center cut-box bg-panel text-muted transition-colors hover:bg-chip-on hover:text-chip-text-on disabled:opacity-50"
           >
             {loading ? <Spinner /> : <RefreshIcon />}
           </button>
@@ -923,7 +923,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
         {/* Wide enough: list and details side by side. Narrow: the details lie over the list as a panel, so the list keeps its width. */}
         <div className="@container/cols relative flex min-h-0 flex-1 gap-5">
           <div className="@container flex min-w-0 flex-1 flex-col">
-            <Card className={`flex min-h-0 flex-1 flex-col overflow-hidden ${scope === 'all' ? 'rounded-tl-none' : ''} ${scope === 'played' ? PLAYED_COLUMN : ''}`}>
+            <Card className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-tl-none ${scope === 'played' ? PLAYED_COLUMN : ''}`}>
               {scope === 'direct' ? (
                 <DirectConnect
                   loading={opening !== null}
@@ -1065,7 +1065,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
               initial="enter"
               animate="center"
               exit="exit"
-              className="absolute inset-y-0 right-0 z-20 flex w-[min(26rem,92%)] flex-col rounded-box shadow-(--shadow-overlay) @5xl/cols:static @5xl/cols:w-[clamp(360px,45%,480px)] @5xl/cols:shrink-0 @5xl/cols:shadow-none"
+              className="absolute inset-y-0 right-0 z-20 flex w-[min(26rem,92%)] flex-col cut-box shadow-(--shadow-overlay) @5xl/cols:static @5xl/cols:w-[clamp(360px,45%,480px)] @5xl/cols:shrink-0 @5xl/cols:shadow-none"
             >
               {selected ? (
               <ServerPanel
@@ -1222,7 +1222,7 @@ const ServerRow = memo(function ServerRow({
             e.stopPropagation();
             actions.favorite(s);
           }}
-          className={`flex h-7 w-7 items-center justify-center rounded hover:bg-bg/60 ${favorite ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
+          className={`flex h-7 w-7 items-center justify-center cut-button hover:bg-bg/60 ${favorite ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
         >
           <StarIcon />
         </button>
@@ -1301,7 +1301,7 @@ const ServerRow = memo(function ServerRow({
             e.stopPropagation();
             actions.refresh(s);
           }}
-          className="flex h-7 w-7 items-center justify-center rounded text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 hover:bg-bg/60 hover:text-accent focus-visible:opacity-100 disabled:text-accent disabled:opacity-100"
+          className="flex h-7 w-7 items-center justify-center cut-button text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 hover:bg-bg/60 hover:text-accent focus-visible:opacity-100 disabled:text-accent disabled:opacity-100"
         >
           <span className={refreshing ? 'animate-spin' : ''}>
             <RefreshIcon size={15} />
@@ -1434,7 +1434,7 @@ function UnlistedRow({
             e.stopPropagation();
             onToggleFavorite();
           }}
-          className={`flex h-7 w-7 items-center justify-center rounded hover:bg-bg/60 ${favorite ? 'text-accent/50' : 'text-muted/30 hover:text-muted'}`}
+          className={`flex h-7 w-7 items-center justify-center cut-button hover:bg-bg/60 ${favorite ? 'text-accent/50' : 'text-muted/30 hover:text-muted'}`}
         >
           <StarIcon />
         </button>

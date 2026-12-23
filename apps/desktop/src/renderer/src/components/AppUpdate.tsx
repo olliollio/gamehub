@@ -38,7 +38,7 @@ export function UpdateHint({ onOpen, compact = false }: { onOpen: () => void; co
         type="button"
         onClick={onOpen}
         title={t('GameHub {version} installs when you restart.', { version: status.version ?? '' })}
-        className="flex h-10 items-center rounded-md bg-accent/10 px-3 font-ui text-[11px] tracking-wider text-accent uppercase transition-colors hover:bg-accent/20"
+        className="flex h-10 items-center cut-button bg-accent/10 px-3 font-ui text-[11px] tracking-wider text-accent uppercase transition-colors hover:bg-accent/20"
       >
         {t('Update ready')}
       </button>
@@ -48,7 +48,7 @@ export function UpdateHint({ onOpen, compact = false }: { onOpen: () => void; co
     <button
       type="button"
       onClick={onOpen}
-      className="mb-3 w-full rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-left text-xs text-accent hover:border-accent"
+      className="mb-3 w-full cut-button border border-accent/40 bg-accent/10 px-3 py-2 text-left text-xs text-accent hover:border-accent"
     >
       <div className="font-medium">{t('Update ready')}</div>
       <div className="mt-0.5 text-muted">{t('GameHub {version} installs when you restart.', { version: status.version ?? '' })}</div>
@@ -71,7 +71,7 @@ export function UpdatePrompt() {
   if (status.state === 'installing' || restarting) {
     return (
       <div role="dialog" aria-modal="true" aria-label={t('Updating GameHub to {version}…', { version })} className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/60 backdrop-blur-[3px]">
-        <div className="w-[420px] rounded-xl border border-accent/50 bg-bg/90 p-8 text-center shadow-2xl">
+        <div className="w-[420px] cut-box border border-accent/50 bg-bg/90 p-8 text-center shadow-2xl">
           <div className="text-xl font-semibold text-accent">{t('Updating GameHub to {version}…', { version })}</div>
           <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-accent/20">
             <div className="launch-bar h-full w-1/3 rounded-full bg-accent" />
@@ -84,7 +84,7 @@ export function UpdatePrompt() {
 
   if (status.state !== 'ready' || later === version) return null;
   return (
-    <div role="status" className="fixed right-5 bottom-5 z-40 w-[380px] rounded-box border border-accent/50 bg-panel p-4 shadow-2xl">
+    <div role="status" className="fixed right-5 bottom-5 z-40 w-[380px] cut-box border border-accent/50 bg-panel p-4 shadow-2xl">
       <div className="flex items-start gap-3">
         <Sparkles className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
         <div className="min-w-0 flex-1">

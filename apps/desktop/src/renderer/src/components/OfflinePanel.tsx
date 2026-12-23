@@ -44,7 +44,7 @@ export function OfflinePanel({
             type="button"
             onClick={onToggleFavorite}
             title={isFavorite ? t('Remove from favorites') : t('Add to favorites')}
-            className={`-ml-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded hover:bg-bg/60 ${isFavorite ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
+            className={`-ml-1.5 flex h-7 w-7 shrink-0 items-center justify-center cut-button hover:bg-bg/60 ${isFavorite ? 'text-accent' : 'text-muted/40 hover:text-muted'}`}
           >
             <StarIcon />
           </button>

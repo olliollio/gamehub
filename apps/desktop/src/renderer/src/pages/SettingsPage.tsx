@@ -65,7 +65,7 @@ export function SettingsPage({ settings, onSettings, tab, onTab, onOpenMods }: P
         <h1 className="text-lg font-semibold">{t('Settings')}</h1>
         <ListTabs className="mt-4" tabs={tabs} value={tab} onChange={onTab} label={t('Settings')} />
         {/* The first card closes up with the active tab while the first tab is chosen (as on Browse). */}
-        <div key={tab} className={`space-y-5 ${tab === 'general' ? '[&>*:first-child]:rounded-tl-none' : ''}`}>
+        <div key={tab} className="space-y-5 [&>*:first-child]:rounded-tl-none">
           {tab === 'general' && <GeneralTab {...shared} />}
           {tab === 'dayz' && <DayzTab {...shared} onOpenMods={onOpenMods} />}
           {(tab === 'rust' || tab === '7dtd' || tab === 'scum' || tab === 'pz' || tab === 'asa') && <OtherGameTab {...shared} game={tab} />}
@@ -350,7 +350,7 @@ function SevenDaysWorldsCard() {
       </div>
       <div className="flex items-center gap-3">
         <span className="w-16 text-sm text-muted">{t('Folder')}</span>
-        <code className="min-w-0 flex-1 truncate rounded-md border border-line bg-field px-3 py-2 text-xs" title={folder ?? undefined}>
+        <code className="min-w-0 flex-1 truncate cut-button border border-line bg-field px-3 py-2 text-xs" title={folder ?? undefined}>
           {folder === undefined ? '…' : (folder ?? t('Not found'))}
         </code>
         <Button disabled={!folder} onClick={() => void api.openSevenDaysWorldsFolder()}>
@@ -438,7 +438,7 @@ function PathRow({ label, value, ok, onPick }: { label: string; value: string | 
   return (
     <div className="flex items-center gap-3">
       <span className="w-16 text-sm text-muted">{label}</span>
-      <code className="min-w-0 flex-1 truncate rounded-md border border-line bg-field px-3 py-2 text-xs">{value ?? t('Not found')}</code>
+      <code className="min-w-0 flex-1 truncate cut-button border border-line bg-field px-3 py-2 text-xs">{value ?? t('Not found')}</code>
       {ok === undefined ? null : ok ? <Badge tone="good">{t('Found')}</Badge> : <Badge tone="bad">{t('Missing')}</Badge>}
       <Button className="shrink-0 whitespace-nowrap" onClick={onPick}>{t('Choose folder…')}</Button>
     </div>

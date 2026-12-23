@@ -39,7 +39,7 @@ export function DamagedMods() {
 
   const names = mods.slice(0, 3).map((m) => m.name).join(', ') + (mods.length > 3 ? ` ${t('and {n} more', { n: mods.length - 3 })}` : '');
   return (
-    <div role="status" className="fixed right-5 bottom-5 z-40 w-[360px] rounded-box border border-box-line bg-panel p-4 shadow-2xl">
+    <div role="status" className="fixed right-5 bottom-5 z-40 w-[360px] cut-box border border-box-line bg-panel p-4 shadow-2xl">
       <div className="flex items-start gap-3">
         <Wrench className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
         <div className="min-w-0 flex-1">

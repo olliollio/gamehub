@@ -64,7 +64,7 @@ export function DropdownTrigger({
       title={title}
       aria-haspopup="listbox"
       aria-expanded={open}
-      className={`flex items-center gap-2 rounded-dropdown-trigger border px-2.5 py-filter-y text-left text-sm outline-none transition-colors focus-visible:border-accent ${
+      className={`flex items-center gap-2 cut-button border px-2.5 py-filter-y text-left text-sm outline-none transition-colors focus-visible:border-accent ${
         open ? 'border-box-line bg-dropdown-trigger-open' : 'border-box-line bg-dropdown-trigger hover:bg-dropdown-trigger-open'
       } ${highlighted ? 'text-ink' : 'text-ink/90'} ${className}`}
     >
@@ -153,7 +153,7 @@ export function DropdownPanel({
                 transition={FOLD}
                 style={{ ...pos, transformOrigin: align === 'left' ? 'top left' : 'top right' }}
                 onKeyDown={onKeyDown}
-                className={`fixed z-[90] overflow-hidden rounded-dropdown border border-box-line bg-dropdown shadow-(--shadow-dropdown) ${className}`}
+                className={`fixed z-[90] overflow-hidden cut-box border border-box-line bg-dropdown shadow-(--shadow-dropdown) ${className}`}
               >
                 <LayoutGroup id={group}>{children}</LayoutGroup>
               </motion.div>
@@ -198,10 +198,10 @@ export function DropdownItem({
         tabIndex={-1}
         onMouseMove={active ? undefined : onPoint}
         onClick={onSelect}
-        className={`relative flex w-full items-center gap-2.5 rounded-dropdown-item px-2.5 py-2 text-left text-sm outline-none ${selected ? 'text-dropdown-selected' : active ? 'text-ink' : 'text-ink/80'}`}
+        className={`relative flex w-full items-center gap-2.5 cut-button px-2.5 py-2 text-left text-sm outline-none ${selected ? 'text-dropdown-selected' : active ? 'text-ink' : 'text-ink/80'}`}
       >
         {/* The highlight glides across other items: -z-10 keeps it under every text (the panel is the stacking context). */}
-        {active && <motion.span layoutId="dropdown-highlight" transition={GLIDE} className="absolute inset-0 -z-10 rounded-dropdown-item bg-dropdown-highlight" aria-hidden />}
+        {active && <motion.span layoutId="dropdown-highlight" transition={GLIDE} className="absolute inset-0 -z-10 cut-button bg-dropdown-highlight" aria-hidden />}
         {Icon && <Icon className={`relative size-4 shrink-0 ${selected ? '' : 'text-muted'}`} aria-hidden />}
         <span className="relative min-w-0 flex-1 truncate">{label}</span>
         {meta !== undefined && <span className="relative shrink-0 pl-3 text-xs text-muted tabular-nums">{meta}</span>}
@@ -229,7 +229,7 @@ export function DropdownSearch({ inputRef, value, onChange, placeholder }: { inp
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-dropdown-item border border-line bg-field px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
+        className="w-full cut-button border border-line bg-field px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent"
       />
     </div>
   );
