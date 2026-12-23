@@ -47,7 +47,9 @@ const points = t.points;
   .card {
     position: relative;
     padding: 28px 26px 32px;
-    border-radius: var(--radius-lg);
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
     background: var(--panel);
     overflow: hidden;
     transition:

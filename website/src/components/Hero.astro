@@ -104,7 +104,9 @@ const chars = Math.max(...lines.map((l) => [...l].length));
     gap: 18px;
     margin: 0;
     padding: 10px 16px;
-    border-radius: 999px;
+    border-radius: var(--cut-button);
+    corner-shape: bevel;
+    clip-path: var(--clip-button);
     background: rgb(23 25 20 / 0.8);
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -188,7 +190,9 @@ const chars = Math.max(...lines.map((l) => [...l].length));
     perspective: 1600px;
   }
   .shot {
-    border-radius: var(--radius-lg);
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
     overflow: hidden;
     background: var(--panel);
     box-shadow:

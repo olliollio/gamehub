@@ -138,7 +138,9 @@ const facts = t.facts;
   }
   .panel {
     padding: 30px 28px 32px;
-    border-radius: var(--radius-lg);
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
     background: var(--panel);
   }
   h3 {
@@ -188,7 +190,9 @@ const facts = t.facts;
     align-items: center;
     gap: 6px;
     padding: 6px 10px;
-    border-radius: var(--radius);
+    border-radius: var(--cut-small);
+    corner-shape: bevel;
+    clip-path: var(--clip-small);
     background: var(--panel-2);
     font: 500 12px/1 var(--font-ui);
     letter-spacing: 0.02em;
@@ -202,7 +206,9 @@ const facts = t.facts;
   }
   .why {
     margin-top: 6px;
-    border-radius: var(--radius);
+    border-radius: var(--cut-small);
+    corner-shape: bevel;
+    clip-path: var(--clip-small);
     background: var(--panel-2);
   }
   .why summary {
@@ -252,7 +258,9 @@ const facts = t.facts;
   }
   .how code {
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: var(--cut-small);
+    corner-shape: bevel;
+    clip-path: var(--clip-small);
     background: var(--panel-2);
     color: var(--ink);
     font: 500 13px/1.6 var(--font-ui);
