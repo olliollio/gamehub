@@ -94,7 +94,7 @@ export function RustMapPicture({ world }: { world: RustWorld | undefined }) {
   if (!shown || status === 'failed') return null;
   if (shown === 'generating') {
     return (
-      <div className="px-5 pt-5">
+      <div className="px-5 pb-4">
         <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-lg bg-panel-2 p-6 text-center text-sm text-muted">
           <Spinner />
           {t('RustMaps.com is drawing this map. It shows up here in a minute or two.')}
@@ -105,7 +105,7 @@ export function RustMapPicture({ world }: { world: RustWorld | undefined }) {
   const loaded = status === 'loaded';
   // Until the picture is there, nothing takes up room: no empty box when a host is slow or dead.
   return (
-    <div className={loaded ? 'px-5 pt-5' : 'h-0 overflow-hidden'} aria-hidden={!loaded}>
+    <div className={loaded ? 'px-5 pb-4' : 'h-0 overflow-hidden'} aria-hidden={!loaded}>
       <button
         type="button"
         onClick={() => setLarge(true)}
