@@ -19,7 +19,7 @@ export function GameLogo({ game, big = false }: { game: GameMeta; big?: boolean 
   const lines = TWO_LINES[game.id];
   if (lines) {
     return (
-      <span className={`flex flex-col items-center font-brand leading-none font-bold tracking-wider uppercase ${big ? 'gap-2.5 text-[28px]' : 'gap-1.5 text-[18px]'}`}>
+      <span className={`flex flex-col items-center font-brand gap-1.5 leading-none font-bold uppercase ${big ? 'text-[36px]' : 'text-[18px] tracking-wider'}`}>
         {lines.map((l) => (
           <span key={l} className="[text-box:trim-both_cap_alphabetic]">
             {l}
@@ -28,7 +28,7 @@ export function GameLogo({ game, big = false }: { game: GameMeta; big?: boolean 
       </span>
     );
   }
-  return <span className={`font-brand leading-none font-bold tracking-wider uppercase [text-box:trim-both_cap_alphabetic] ${big ? 'text-[36px]' : 'text-[22px]'}`}>{game.name}</span>;
+  return <span className={`font-brand leading-none font-bold uppercase [text-box:trim-both_cap_alphabetic] ${big ? 'text-[40px]' : 'text-[22px] tracking-wider'}`}>{game.name}</span>;
 }
 
 /** Long names set on two smaller lines, so the tile stays about as wide as the others (Olli, 2026-12-18). */
@@ -38,10 +38,10 @@ const TWO_LINES: Partial<Record<GameId, [string, string]>> = { '7dtd': ['7 Days'
 const PLAYERS_EVERY_MS = 5 * 60_000;
 
 /**
- * Players online per game for the tiles. Fetched when the bar appears and every few minutes while the
+ * Players online per game for the tiles, here and on the start screen. Fetched when they appear and every few minutes while the
  * window is visible; an empty answer (offline, a game running) keeps the last numbers.
  */
-function usePlayersOnline(): Partial<Record<GameId, number>> {
+export function usePlayersOnline(): Partial<Record<GameId, number>> {
   const [players, setPlayers] = useState<Partial<Record<GameId, number>>>({});
   useEffect(() => {
     let alive = true;
