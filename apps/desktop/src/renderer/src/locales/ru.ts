@@ -921,4 +921,7 @@ export const ru: Dictionary = {
   "Gives backgrounds and text a touch of the accent color. Off: neutral gray.": "Придаёт фону и тексту лёгкий оттенок акцентного цвета. Выкл.: нейтральный серый.",
   "Own accent color for {game}": "Свой акцентный цвет для {game}",
   "Off: the color from the General tab.": "Выкл.: цвет с вкладки «Общие».",
+  "Official color": "Официальный цвет",
+  "Official game colors": "Официальные цвета игр",
+  "Every game in its own color": "Каждая игра в своём цвете",
 };

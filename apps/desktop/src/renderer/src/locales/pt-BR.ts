@@ -921,4 +921,7 @@ export const ptBR: Dictionary = {
   "Gives backgrounds and text a touch of the accent color. Off: neutral gray.": "Dá aos fundos e ao texto um toque da cor de destaque. Desligado: cinza neutro.",
   "Own accent color for {game}": "Cor de destaque própria para {game}",
   "Off: the color from the General tab.": "Desligado: a cor da aba “Geral”.",
+  "Official color": "Cor oficial",
+  "Official game colors": "Cores oficiais dos jogos",
+  "Every game in its own color": "Cada jogo com sua própria cor",
 };
