@@ -93,7 +93,9 @@ section[id] {
   gap: 12px;
   padding: 18px 28px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--cut-button);
+  corner-shape: bevel;
+  clip-path: var(--clip-button);
   background: var(--btn-bg);
   color: var(--btn-ink);
   font: 600 15px/1 var(--font-ui);
@@ -146,6 +148,7 @@ section[id] {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+  clip-path: none !important; /* a clipped corner would cut the outline off too */
 }
 
 /* Film grain over the whole page, a touch of "survival" texture. */

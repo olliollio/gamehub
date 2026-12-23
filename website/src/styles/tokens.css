@@ -21,9 +21,41 @@
   --font-display: 'Oxanium Variable', 'Inter Variable', system-ui, sans-serif;
   --font-ui: 'JetBrains Mono Variable', 'Cascadia Mono', Consolas, monospace;
 
-  --radius: 0.375rem;
-  --radius-lg: 0.75rem;
+  /*
+   * Cut corners top left and bottom right, as in the launcher. An element takes all three lines:
+   * border-radius: var(--cut-box); corner-shape: bevel; clip-path: var(--clip-box);
+   * Browsers without corner-shape (Firefox, Safari) get square corners plus the clip-path, which looks the same
+   * but also cuts off the soft shadow around the element.
+   */
+  --size-box: 14px; /* boxes, cards, screenshots */
+  --size-button: 8px; /* buttons, language menu */
+  --size-small: 5px; /* tags, inline code */
+  --cut-box: 0;
+  --cut-button: 0;
+  --cut-small: 0;
+  --cut-top: 0; /* only the top left or bottom right corner: a box made of table cells */
+  --cut-bottom: 0;
+  --clip-box: polygon(var(--size-box) 0, 100% 0, 100% calc(100% - var(--size-box)), calc(100% - var(--size-box)) 100%, 0 100%, 0 var(--size-box));
+  --clip-button: polygon(var(--size-button) 0, 100% 0, 100% calc(100% - var(--size-button)), calc(100% - var(--size-button)) 100%, 0 100%, 0 var(--size-button));
+  --clip-small: polygon(var(--size-small) 0, 100% 0, 100% calc(100% - var(--size-small)), calc(100% - var(--size-small)) 100%, 0 100%, 0 var(--size-small));
+  --clip-top: polygon(var(--size-box) 0, 100% 0, 100% 100%, 0 100%, 0 var(--size-box));
+  --clip-bottom: polygon(0 0, 100% 0, 100% calc(100% - var(--size-box)), calc(100% - var(--size-box)) 100%, 0 100%);
   --gutter: clamp(16px, 4vw, 56px);
   --nav-h: 84px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@supports (corner-shape: bevel) {
+  :root {
+    --cut-box: var(--size-box) 0;
+    --cut-button: var(--size-button) 0;
+    --cut-small: var(--size-small) 0;
+    --cut-top: var(--size-box) 0 0 0;
+    --cut-bottom: 0 0 var(--size-box) 0;
+    --clip-box: none;
+    --clip-button: none;
+    --clip-small: none;
+    --clip-top: none;
+    --clip-bottom: none;
+  }
 }

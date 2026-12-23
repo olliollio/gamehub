@@ -108,13 +108,17 @@ const features = t.items.map((item, i) => ({ ...item, img: images[i]! }));
   }
   .tags li {
     padding: 7px 12px;
-    border-radius: var(--radius);
+    border-radius: var(--cut-small);
+    corner-shape: bevel;
+    clip-path: var(--clip-small);
     background: var(--panel-2);
     font: 500 12px/1 var(--font-ui);
     letter-spacing: 0.04em;
   }
   .frame {
-    border-radius: var(--radius-lg);
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
     overflow: hidden;
     background: var(--panel);
     box-shadow:

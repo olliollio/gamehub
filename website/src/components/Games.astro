@@ -225,7 +225,9 @@ const games = GAMES.map((game) => ({ ...game, ...g.items[game.key], alt: t.gameP
     letter-spacing: 0.06em;
     text-transform: uppercase;
     padding: 7px 10px;
-    border-radius: var(--radius);
+    border-radius: var(--cut-small);
+    corner-shape: bevel;
+    clip-path: var(--clip-small);
     background: var(--accent);
     color: var(--accent-ink);
   }
@@ -259,7 +261,9 @@ const games = GAMES.map((game) => ({ ...game, ...g.items[game.key], alt: t.gameP
   }
   .frame {
     display: block;
-    border-radius: var(--radius-lg);
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
     overflow: hidden;
     background: var(--panel);
     box-shadow:
@@ -284,7 +288,9 @@ const games = GAMES.map((game) => ({ ...game, ...g.items[game.key], alt: t.gameP
     width: min(84%, 620px);
     padding: clamp(24px, 2.8vw, 40px);
     border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
     background: rgb(30 32 27 / 0.82);
     backdrop-filter: blur(10px);
     box-shadow: 0 30px 70px -20px rgb(0 0 0 / 0.8);
@@ -344,7 +350,9 @@ const games = GAMES.map((game) => ({ ...game, ...g.items[game.key], alt: t.gameP
   }
   .tags li {
     padding: 7px 12px;
-    border-radius: var(--radius);
+    border-radius: var(--cut-small);
+    corner-shape: bevel;
+    clip-path: var(--clip-small);
     background: var(--panel-2);
     font: 500 12px/1 var(--font-ui);
     letter-spacing: 0.04em;

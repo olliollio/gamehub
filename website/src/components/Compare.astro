@@ -164,7 +164,9 @@ const words: Record<string, string> = t.words;
   }
   thead .us {
     border-top: 3px solid var(--accent);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-radius: var(--cut-top);
+    corner-shape: bevel;
+    clip-path: var(--clip-top);
   }
   thead .us .col-name {
     color: var(--ink);
@@ -173,7 +175,9 @@ const words: Record<string, string> = t.words;
     color: var(--accent);
   }
   tbody tr:last-child .us {
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    border-radius: var(--cut-bottom);
+    corner-shape: bevel;
+    clip-path: var(--clip-bottom);
   }
   tbody tr:hover th,
   tbody tr:hover td:not(.us) {
