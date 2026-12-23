@@ -857,6 +857,7 @@ export const uk: Dictionary = {
   "No update information on the server yet.": "На сервері поки немає інформації про оновлення.",
   "The downloaded update was damaged and has been discarded.": "Завантажене оновлення було пошкоджене й видалене.",
   "Default server name: most likely a private test server": "Стандартна назва сервера: найімовірніше, приватний тестовий сервер",
+  "Test server, going by its name": "Тестовий сервер, судячи з назви",
   "Named like an official server, but it is a private server": "Названо як офіційний сервер, але це приватний сервер",
   "Most players have been online for over a day without a break: likely bots": "Більшість гравців онлайн понад добу без перерви: імовірно, боти",
   "Enter a server address like {address}.": "Введіть адресу сервера, наприклад {address}.",

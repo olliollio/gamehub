@@ -857,6 +857,7 @@ export const de: Dictionary = {
   "No update information on the server yet.": "Auf dem Server gibt es noch keine Update-Informationen.",
   "The downloaded update was damaged and has been discarded.": "Das geladene Update war beschädigt und wurde verworfen.",
   "Default server name: most likely a private test server": "Standard-Servername: höchstwahrscheinlich ein privater Testserver",
+  "Test server, going by its name": "Testserver, laut Servername",
   "Named like an official server, but it is a private server": "Heißt wie ein offizieller Server, ist aber ein privater Server",
   "Most players have been online for over a day without a break: likely bots": "Die meisten Spieler sind seit über einem Tag ohne Pause online: wahrscheinlich Bots",
   "Enter a server address like {address}.": "Gib eine Serveradresse ein, z. B. {address}.",

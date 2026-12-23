@@ -857,6 +857,7 @@ export const ru: Dictionary = {
   "No update information on the server yet.": "На сервере пока нет информации об обновлении.",
   "The downloaded update was damaged and has been discarded.": "Скачанное обновление было повреждено и удалено.",
   "Default server name: most likely a private test server": "Стандартное имя сервера: скорее всего, частный тестовый сервер",
+  "Test server, going by its name": "Тестовый сервер, судя по названию",
   "Named like an official server, but it is a private server": "Назван как официальный сервер, но это частный сервер",
   "Most players have been online for over a day without a break: likely bots": "Большинство игроков онлайн больше суток без перерыва: вероятно, боты",
   "Enter a server address like {address}.": "Введите адрес сервера, например {address}.",

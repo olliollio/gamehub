@@ -88,6 +88,7 @@ export const BACKEND_TEXTS: string[] = [
   msg('The downloaded update was damaged and has been discarded.'),
   // Why a server looks fake (GameHub service and the app's own player check)
   msg('Default server name: most likely a private test server'),
+  msg('Test server, going by its name'),
   msg('Named like an official server, but it is a private server'),
   msg('Most players have been online for over a day without a break: likely bots'),
 ];

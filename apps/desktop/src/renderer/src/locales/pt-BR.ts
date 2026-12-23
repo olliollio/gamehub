@@ -857,6 +857,7 @@ export const ptBR: Dictionary = {
   "No update information on the server yet.": "Ainda não há informações de atualização no servidor.",
   "The downloaded update was damaged and has been discarded.": "A atualização baixada estava danificada e foi descartada.",
   "Default server name: most likely a private test server": "Nome de servidor padrão: muito provavelmente um servidor de testes privado",
+  "Test server, going by its name": "Servidor de testes, pelo nome",
   "Named like an official server, but it is a private server": "Tem nome de servidor oficial, mas é um servidor privado",
   "Most players have been online for over a day without a break: likely bots": "A maioria dos jogadores está online há mais de um dia sem pausa: provavelmente bots",
   "Enter a server address like {address}.": "Digite um endereço de servidor, por exemplo {address}.",
