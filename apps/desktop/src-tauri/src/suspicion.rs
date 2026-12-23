@@ -36,6 +36,24 @@ fn is_default_name(name: &str, normalized: &str) -> bool {
     DEFAULT_NAMES.contains(&normalized) || lower.starts_with("nitrado.net gameserver") || lower.starts_with("hosted by ") || lower.contains("[название проекта]")
 }
 
+/// From this many players on, a "test" server is one people play on: it stays in the list.
+const TEST_PLAYED: u32 = 5;
+
+/// Says "test" in its name as a word of its own: "Zenitka[Test]", "My_TestServer 2", "ТЕСТ", "testing".
+/// Playtests are open to everyone, and "Fittest" or "AbsoluteStalkerRP" only contain the letters.
+fn is_test_name(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    let mut before = "";
+    for word in lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()) {
+        let bare = word.trim_end_matches(|c: char| c.is_ascii_digit());
+        if before != "play" && !word.contains("playtest") && (matches!(bare, "test" | "tests" | "testing" | "тест") || word.contains("testserver")) {
+            return true;
+        }
+        before = word;
+    }
+    false
+}
+
 /// What follows the official pattern `3761 | EUROPE - DE` in a name; None when it does not start like that.
 fn after_official_name(name: &str) -> Option<&str> {
     let (number, rest) = name.split_once(" | ")?;
@@ -72,6 +90,9 @@ pub fn find_suspicious(servers: &[Listed]) -> Vec<Vec<String>> {
         }
         if poses_as_official(s) {
             out[i].push("Named like an official server, but it is a private server".to_string());
+        }
+        if s.players < TEST_PLAYED && is_test_name(s.name) {
+            out[i].push("Test server, going by its name".to_string());
         }
         by_host.entry((s.ip, normalized.chars().filter(|c| !c.is_numeric()).collect())).or_default().push(i);
         if normalized.chars().count() >= 6 {
@@ -168,6 +189,20 @@ mod tests {
         assert!(!flagged(Listed { official: true, ..modded("8152 | EUROPE - DE | X") }));
         assert!(!flagged(listed("1.1.1.1", "2024 | Größe - ÄÖ")));
         assert!(flagged(Listed { players: 90, ..listed("1.1.1.1", "Full house") }));
+    }
+
+    #[test]
+    fn test_servers_by_name() {
+        for name in ["Zomerset (test)", "Zenitka[Test]", "My_Test_Server", "BarnOwlTestServer", "AM TEST2", "Тест ПВЕ", "Aussie TESTING | Chernarus", "Isolation test"] {
+            assert!(is_test_name(name), "{name}");
+        }
+        for name in ["OFFICIAL MOON PLAYTEST US1 - 1PP", "Laidlaw Island | Official Playtest Server | EU", "Eden XL | Dev Play Test", "SURVIVAL OF THE FITTEST", "Fittest Server", "AbsoluteStalkerRP", "Latest & Greatest"] {
+            assert!(!is_test_name(name), "{name}");
+        }
+        let test = |players| Listed { players, ..listed("1.1.1.1", "Forpost-3 PVE TEST") };
+        assert_eq!(find_suspicious(&[test(4)])[0], vec!["Test server, going by its name"]);
+        // People play on it: no reason to hide it.
+        assert!(find_suspicious(&[test(5)])[0].is_empty());
     }
 
     #[test]
