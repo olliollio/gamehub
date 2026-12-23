@@ -903,4 +903,5 @@ export const ptBR: Dictionary = {
   "{n} players": { one: "{n} jogador", other: "{n} jogadores" },
   "No data": "Sem dados",
   "Peak {peak} · average {average}": "Pico {peak} · média {average}",
+  "No answer": "Sem resposta",
 };

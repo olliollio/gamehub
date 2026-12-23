@@ -16,6 +16,8 @@ export interface CheckSeries {
   points: PlayerHistoryPoint[];
   /** Runs of answered checks; the line breaks between them (server offline, checks missing). */
   runs: PlayerHistoryPoint[][];
+  /** Last and next answered check around a single unanswered one: more likely a lost reply than an outage. */
+  bridges: [PlayerHistoryPoint, PlayerHistoryPoint][];
   /** Nothing was recorded from `from` until here; null when the range is covered. */
   missingUntil: number | null;
 }
@@ -28,16 +30,46 @@ export function checkSeries(points: PlayerHistoryPoint[], range: '24h' | '7d'): 
   const from = to - (range === '24h' ? DAY : 7 * DAY);
   const shown = points.filter((p) => p.t >= from);
   const runs: PlayerHistoryPoint[][] = [];
-  let before: PlayerHistoryPoint | null = null;
-  for (const p of shown) {
-    if (p.online) {
-      if (before?.online && p.t - before.t <= GAP) runs.at(-1)!.push(p);
-      else runs.push([p]);
-    }
-    before = p;
-  }
+  const bridges: CheckSeries['bridges'] = [];
+  shown.forEach((p, i) => {
+    if (!p.online) return;
+    const before = shown[i - 1];
+    if (before?.online && p.t - before.t <= GAP) return void runs.at(-1)!.push(p);
+    const earlier = shown[i - 2];
+    if (before && !before.online && earlier?.online && p.t - earlier.t <= GAP) bridges.push([earlier, p]);
+    runs.push([p]);
+  });
   const first = shown[0]!.t;
-  return { from, to, points: shown, runs, missingUntil: first - from > GAP ? first : null };
+  return { from, to, points: shown, runs, bridges, missingUntil: first - from > GAP ? first : null };
+}
+
+export interface TimeAxis {
+  /** Where the plot gets a fine upright line: every 6 hours, or midnight. */
+  lines: number[];
+  /** Where a time or a day is written: at the lines, or in the middle of each day. */
+  labels: number[];
+}
+
+/** Round times for the axis, in the player's time zone: 0, 6, 12 and 18 o'clock, or whole days. */
+export function timeAxis(from: number, to: number, range: '24h' | '7d'): TimeAxis {
+  const hours = range === '24h' ? 6 : 24;
+  const d = new Date(from);
+  d.setHours(Math.floor(d.getHours() / hours) * hours, 0, 0, 0);
+  // Stepped by the clock, not by milliseconds: stays round when the clocks change.
+  const steps: number[] = [];
+  while (d.getTime() < to) {
+    steps.push(d.getTime());
+    d.setHours(d.getHours() + hours);
+  }
+  steps.push(d.getTime());
+  const lines = steps.filter((s) => s > from && s < to);
+  if (range === '24h') return { lines, labels: lines };
+  // A day cut off at the edge is named only when at least half of it shows.
+  const labels = steps.slice(1).flatMap((end, i) => {
+    const [a, b] = [Math.max(from, steps[i]!), Math.min(to, end)];
+    return b - a >= DAY / 2 ? [(a + b) / 2] : [];
+  });
+  return { lines, labels };
 }
 
 /** A day of the 30-day chart; without numbers when nothing was recorded. */

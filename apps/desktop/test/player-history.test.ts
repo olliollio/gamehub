@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerHistoryPoint } from '../src/shared/ipc';
-import { checkSeries, daySeries, playerSummary, scaleTop } from '../src/renderer/src/lib/player-history';
+import { checkSeries, daySeries, playerSummary, scaleTop, timeAxis } from '../src/renderer/src/lib/player-history';
 
 const HOUR = 3_600_000;
 const NOW = Date.UTC(2026, 11, 22, 12);
@@ -14,6 +14,13 @@ describe('checkSeries', () => {
     expect(s.missingUntil).toBeNull();
   });
 
+  it('bridges a single check without an answer, not two in a row', () => {
+    const one = checkSeries([check(24, 5), check(4, 10), check(2, null), check(0, 20)], '24h')!;
+    expect(one.bridges.map((b) => b.map((p) => p.players))).toEqual([[10, 20]]);
+    const two = checkSeries([check(24, 5), check(4, 10), check(3, null), check(2, null), check(0, 20)], '24h')!;
+    expect(two.bridges).toEqual([]);
+  });
+
   it('breaks the line where checks are missing', () => {
     const s = checkSeries([check(12, 1), check(10, 2), check(2, 3), check(0, 4)], '24h')!;
     expect(s.runs.map((r) => r.length)).toEqual([2, 2]);
@@ -24,6 +31,19 @@ describe('checkSeries', () => {
     expect(checkSeries(points, '7d')!.missingUntil).toBe(NOW - 48 * HOUR);
     expect(checkSeries(points, '24h')!.points).toHaveLength(2);
     expect(checkSeries([], '24h')).toBeNull();
+  });
+});
+
+describe('timeAxis', () => {
+  it('marks round hours, or days', () => {
+    const to = new Date(2026, 11, 23, 9, 52).getTime();
+    const day = timeAxis(to - 24 * HOUR, to, '24h');
+    expect(day.lines.map((l) => new Date(l).getHours())).toEqual([12, 18, 0, 6]);
+    expect(day.labels).toEqual(day.lines);
+    const week = timeAxis(to - 7 * 24 * HOUR, to, '7d');
+    expect(week.lines.map((l) => new Date(l).getDate())).toEqual([17, 18, 19, 20, 21, 22, 23]);
+    // 16 Dec from 09:52 is named, 23 Dec until 09:52 is not.
+    expect(week.labels.map((l) => new Date(l).getDate())).toEqual([16, 17, 18, 19, 20, 21, 22]);
   });
 });
 
