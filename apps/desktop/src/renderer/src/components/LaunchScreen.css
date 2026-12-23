@@ -51,7 +51,7 @@
 }
 .launch-buttons {
   display: flex;
-  gap: calc(23 * var(--u));
+  gap: calc(16 * var(--u));
   margin-top: calc(200 * var(--u));
 }
 .launch[data-starting] .launch-buttons {
@@ -59,14 +59,24 @@
 }
 .launch-button {
   position: relative;
-  min-width: calc(232 * var(--u));
-  height: max(42px, calc(64 * var(--u)));
+  height: max(38px, calc(53 * var(--u)));
+  padding: 0 max(11px, calc(13 * var(--u))) 0 max(13px, calc(16 * var(--u)));
   overflow: hidden;
-  font: 500 max(14px, calc(24 * var(--u))) / 1 var(--font-ui);
+  font: 500 max(13px, calc(18 * var(--u))) / 1 var(--font-ui);
   white-space: nowrap;
   color: var(--color-launch-ink);
   background: var(--color-launch-dim);
   transition: background-color 0.15s;
+}
+.launch-button-face {
+  position: relative; /* above the light green of a held Cancel */
+  display: flex;
+  align-items: center;
+  gap: max(16px, calc(24 * var(--u)));
+}
+.launch-button svg {
+  width: max(16px, calc(20 * var(--u)));
+  height: auto;
 }
 .launch-button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--color-launch-dim) 80%, var(--color-launch));

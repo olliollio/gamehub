@@ -1,4 +1,5 @@
 import './LaunchScreen.css';
+import { CircleX, Globe, type LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { GameId } from '../../../shared/ipc';
@@ -156,15 +157,15 @@ function Stage({ launch, download }: { launch: Launch | null; download: ServerDo
         <div className="launch-label">{starting ? <StartLabel launch={launch} /> : <PreparingLabel preparing={now} />}</div>
         <div className="launch-buttons">
           {phase === 'exited' ? (
-            <button type="button" className="launch-button cut-button px-6" onClick={endLaunch}>
-              {t('Close')}
+            <button type="button" className="launch-button cut-box" onClick={endLaunch}>
+              <ButtonFace label={t('Close')} icon={CircleX} />
             </button>
           ) : (
             phase !== 'running' && <HoldToCancel disabled={cancelling} onCancel={() => void cancel()} />
           )}
           {!starting && address && (
-            <button type="button" className="launch-button cut-button px-6" onClick={() => minimiseLaunch(address)}>
-              {t('Keep browsing')}
+            <button type="button" className="launch-button cut-box" onClick={() => minimiseLaunch(address)}>
+              <ButtonFace label={t('Keep browsing')} icon={Globe} />
             </button>
           )}
         </div>
@@ -223,13 +224,23 @@ function StartBar({ launch }: { launch: Launch }) {
   return <div className="transition-[width] duration-500 ease-linear" style={{ width: `${share * 100}%`, opacity: launch.phase === 'exited' ? 0.4 : 1 }} />;
 }
 
+/** Text on the left, icon on the right (Olli's design, 2026-12-23). */
+function ButtonFace({ label, icon: Icon }: { label: string; icon: LucideIcon }) {
+  return (
+    <span className="launch-button-face">
+      {label}
+      <Icon aria-hidden />
+    </span>
+  );
+}
+
 /** Cancel, held so a stray click never throws away a long download: the light green fills it from the left. */
 function HoldToCancel({ onCancel, disabled }: { onCancel: () => void; disabled: boolean }) {
   const { holding, handlers } = useHold(onCancel, CANCEL_HOLD_MS, disabled);
   return (
-    <button type="button" className="launch-button cut-button touch-none px-6 select-none" title={t('Hold to cancel')} disabled={disabled} {...handlers}>
+    <button type="button" className="launch-button cut-box touch-none select-none" title={t('Hold to cancel')} disabled={disabled} {...handlers}>
       <span aria-hidden className="absolute inset-y-0 left-0 bg-launch ease-linear" style={{ width: holding || disabled ? '100%' : '0%', transition: `width ${holding ? CANCEL_HOLD_MS : 150}ms` }} />
-      <span className="relative">{disabled ? t('Cancelling…') : t('Cancel')}</span>
+      <ButtonFace label={disabled ? t('Cancelling…') : t('Cancel')} icon={CircleX} />
     </button>
   );
 }
