@@ -20,7 +20,7 @@ import { SortHeader, nextSort, type SortState } from './SortHeader';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
 import { locale, msg, t } from '../lib/i18n';
 import { isWhitelistByName } from '../lib/access';
-import { isWebLink, linkParts, linksIn } from '../lib/links';
+import { isWebLink, linkParts, websiteToShow } from '../lib/links';
 
 interface Props {
   server: ServerDetails;
@@ -1010,18 +1010,16 @@ export function DiscordButton({ code, name }: { code: string; name?: string | nu
 
 /**
  * A server's own description (Project Zomboid, 7 Days to Die): selectable text, full height (the
- * details column scrolls), its links clickable; every link, plus the server's website, also on a row
- * with a copy button.
+ * details column scrolls), its links clickable. The server's website gets a row of its own with a copy
+ * button, unless the text or the Discord button already has it (Olli, 2026-12-23).
  */
 export function ServerDescription({ text, website }: { text?: string | null; website?: string | null }) {
-  const links = [...new Set([...(website ? [website] : []), ...linksIn(text)])];
-  if (!text && links.length === 0) return null;
+  const site = websiteToShow(website, text);
+  if (!text && !site) return null;
   return (
     <div className="space-y-2 border-t border-line px-5 py-4 text-sm">
       {text && <p className="whitespace-pre-line break-words text-muted select-text">{linkParts(text).map((p, i) => (p.url ? <WebLink key={i} url={p.url} text={p.text} /> : p.text))}</p>}
-      {links.map((url) => (
-        <CopyLink key={url} url={url} />
-      ))}
+      {site && <CopyLink url={site} />}
     </div>
   );
 }
@@ -1038,7 +1036,7 @@ function WebLink({ url, text }: { url: string; text: string }) {
       title={new URL(url).href}
       onClick={() => window.getSelection()?.isCollapsed !== false && open()}
       onKeyDown={(e) => e.key === 'Enter' && open()}
-      className="cursor-pointer break-all underline decoration-muted/50 underline-offset-2 outline-none hover:text-accent hover:decoration-accent focus-visible:text-accent focus-visible:decoration-accent"
+      className="cursor-pointer wrap-anywhere underline decoration-muted/50 underline-offset-2 outline-none hover:text-accent hover:decoration-accent focus-visible:text-accent focus-visible:decoration-accent"
     >
       {text}
     </span>

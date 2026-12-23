@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linkParts, linksIn } from '../src/renderer/src/lib/links';
+import { linkParts, linksIn, websiteToShow } from '../src/renderer/src/lib/links';
 
 describe('linksIn', () => {
   it('finds Discord invites and websites, without trailing punctuation, once each', () => {
@@ -25,6 +25,16 @@ describe('linkParts', () => {
   it('leaves out addresses that pass for another site or are none', () => {
     const text = 'https://steamcommunity.com@evil.example/x https://localhost/ https://%%';
     expect(linkParts(text)).toEqual([{ text }]);
+  });
+});
+
+describe('websiteToShow', () => {
+  it('shows the website only where nothing else links it', () => {
+    expect(websiteToShow('https://a.example/', 'Join us at discord.gg/abc')).toBe('https://a.example/');
+    expect(websiteToShow('https://a.example/', 'Shop: www.a.example')).toBeNull();
+    expect(websiteToShow('https://a.example/rules', 'Shop: a.example, https://a.example')).toBe('https://a.example/rules');
+    expect(websiteToShow('https://discord.gg/abc', null)).toBeNull();
+    expect(websiteToShow(null, 'www.a.example')).toBeNull();
   });
 });
 
