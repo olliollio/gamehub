@@ -187,7 +187,7 @@ const ScumRow = memo(function ScumRow(props: RowProps) {
         </>
       }
     >
-      <span className={`text-right font-mono text-[13px] ${MEDIUM_UP} ${r?.playstyle && r.playstyle !== 'pve' ? 'text-warn' : ''}`} title={r?.playstyle ? t(PLAYSTYLE_HELP[r.playstyle]) : undefined}>
+      <span className={`text-right font-mono text-[13px] text-muted ${MEDIUM_UP}`} title={r?.playstyle ? t(PLAYSTYLE_HELP[r.playstyle]) : undefined}>
         {playstyleShort(r?.playstyle) ?? '–'}
       </span>
       <span className={`text-right font-mono text-[13px] tabular-nums text-muted ${WIDE_ONLY}`} title={t(TIME_HELP)}>
