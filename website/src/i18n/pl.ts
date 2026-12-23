@@ -136,7 +136,7 @@ export const pl: Text = {
     virusScan: 'Skan antywirusowy',
     cleanHead: 'Nic nie wykryły',
     flagged: '{count} z {of} skanerów go oznacza: {names}. Stan na {date}.',
-    flaggedNames: 'Arctic Wolf, DeepInstinct i SecureAge',
+    flaggedNames: 'Arctic Wolf, SecureAge i Trapmine',
     scanDate: '23 grudnia 2026',
     report: 'Pełny raport VirusTotal dla {version}',
     reportPending: 'Raport VirusTotal dla tej wersji pojawi się wkrótce.',
