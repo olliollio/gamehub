@@ -23,6 +23,7 @@ import type { ActiveFilter } from '../components/SearchBar';
 import { ServerDescription } from '../components/ServerPanel';
 import { discordInviteIn } from '../lib/links';
 import { RustMapPicture } from '../components/RustMap';
+import { useSavedFilter } from '../lib/saved-filters';
 import { useServerBrowser, type SortValue } from '../lib/useServerBrowser';
 import {
   ColumnHeader,
@@ -157,8 +158,8 @@ function mergeRefreshed(cur: ServerDetails, row: BrowseServer): ServerDetails {
 }
 
 export function RustBrowsePage({ settings, onSettings, active = true }: { settings: Settings; onSettings: (s: Settings) => void; /** On screen (this game chosen, Browse open). */ active?: boolean }) {
-  const [filter, setFilter] = useState<RustFilter>(DEFAULT_RUST_FILTER);
-  const [noQueue, setNoQueue] = useState(false);
+  const [filter, setFilter] = useSavedFilter<RustFilter>('rust', 'filter', DEFAULT_RUST_FILTER);
+  const [noQueue, setNoQueue] = useSavedFilter('rust', 'noQueue', false);
   const set = <K extends keyof RustFilter>(k: K) => (v: RustFilter[K]) => setFilter((f) => ({ ...f, [k]: v }));
   const [geo, setGeo] = useState(false);
   const matches = useCallback(

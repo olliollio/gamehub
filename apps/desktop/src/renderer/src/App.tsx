@@ -9,6 +9,7 @@ import { DownloadDock } from './components/DownloadManager';
 import { DzsaImport } from './components/DzsaImport';
 import { DamagedMods } from './components/DamagedMods';
 import { WipeAlerts } from './components/WipeAlerts';
+import { SlotAlerts } from './components/SlotAlerts';
 import { WhatsNew } from './components/WhatsNew';
 import { SetupHint } from './components/SetupCheck';
 import { UpdateHint, UpdatePrompt } from './components/AppUpdate';
@@ -134,7 +135,7 @@ export function App() {
         if (!live || !request) return;
         setGame(request.game);
         setPage('browse');
-        requestOpenServer(request.address, request.game);
+        requestOpenServer(request.address, request.game, request.join);
       }, () => undefined);
     take();
     window.addEventListener(OPEN_REQUEST_EVENT, take);
@@ -257,6 +258,7 @@ export function App() {
       <ThemeWelcome />
       <DamagedMods />
       <WipeAlerts />
+      <SlotAlerts />
       <WhatsNew />
       <UpdatePrompt />
       <ContextMenuHost />

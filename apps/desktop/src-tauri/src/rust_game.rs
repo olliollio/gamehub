@@ -359,6 +359,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
         // By IP address, like the other games; Rust's own region tag stays in `rust`.
         region: o.get("region").and_then(server_list::region),
         list_id: server_list::list_id(o.get("id")),
+        restart: server_list::restart_plan(o.get("restartEveryMin"), o.get("nextRestartAt")),
         mods_checked_at: None,
         mods_outdated: Vec::new(),
         rust,

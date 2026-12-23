@@ -25,7 +25,9 @@ import { pvpMode, type PvpMode } from '../lib/pvp-mode';
 import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
 import { LockMark } from '../components/LockMark';
 import { QueueMark } from '../components/QueueMark';
+import { SlotWatchMark, slotWatchMenuItem } from '../components/SlotAlerts';
 import { getPinFilters, getShowSuspect, setPinFilters, setShowSuspect } from '../lib/prefs';
+import { DEFAULT_MAX_PING, useSavedFilter } from '../lib/saved-filters';
 import { SearchBar, type ActiveFilter } from '../components/SearchBar';
 import { useHoverGlide } from '../components/HoverGlide';
 import { DirectConnect } from '../components/DirectConnect';
@@ -119,27 +121,27 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
   /** Average mod download speed on this PC (bytes/s), null until a first download was measured. */
   const [speed, setSpeed] = useState<number | null>(null);
   const [search, setSearch] = useState('');
-  const [map, setMap] = useState('all');
-  const [perspective, setPerspective] = useState<Perspective>('all');
-  const [mods, setMods] = useState<ModFilter>('all');
+  const [map, setMap] = useSavedFilter('dayz', 'map', 'all');
+  const [perspective, setPerspective] = useSavedFilter<Perspective>('dayz', 'perspective', 'all');
+  const [mods, setMods] = useSavedFilter<ModFilter>('dayz', 'mods', 'all');
   /** Only servers whose mods are all installed already: join without any download. */
-  const [haveMods, setHaveMods] = useState(false);
-  const [maxPing, setMaxPing] = useState(0);
-  const [hideFull, setHideFull] = useState(false);
-  const [hidePassword, setHidePassword] = useState(false);
-  const [minPlayers, setMinPlayers] = useState(0);
+  const [haveMods, setHaveMods] = useSavedFilter('dayz', 'haveMods', false);
+  const [maxPing, setMaxPing] = useSavedFilter('dayz', 'maxPing', DEFAULT_MAX_PING);
+  const [hideFull, setHideFull] = useSavedFilter('dayz', 'hideFull', false);
+  const [hidePassword, setHidePassword] = useSavedFilter('dayz', 'hidePassword', false);
+  const [minPlayers, setMinPlayers] = useSavedFilter('dayz', 'minPlayers', 0);
   /** Where the server stands (by its IP address, from the server list). */
-  const [region, setRegion] = useState<'all' | ServerRegion>('all');
+  const [region, setRegion] = useSavedFilter<'all' | ServerRegion>('dayz', 'region', 'all');
   /** "Needs mod": Workshop ids or name fragments; a server must have every one of them. */
-  const [requiredMods, setRequiredMods] = useState<string[]>([]);
+  const [requiredMods, setRequiredMods] = useSavedFilter<string[]>('dayz', 'requiredMods', []);
   /** Tabs above the list: every server, only favourites, only servers joined before, or join by address. Not a filter: "Clear all" keeps it. */
   const [scope, setScope] = useState<Scope>('all');
   /** Only servers whose name says they were wiped within the last week. */
-  const [freshWipe, setFreshWipe] = useState(false);
+  const [freshWipe, setFreshWipe] = useSavedFilter('dayz', 'freshWipe', false);
   /** Only roleplay servers, going by the name (RP, Roleplay, Semi-RP …). */
-  const [roleplay, setRoleplay] = useState(false);
+  const [roleplay, setRoleplay] = useSavedFilter('dayz', 'roleplay', false);
   /** PvP, PvE or both, going by the name (DayZ has no setting for it in the server list). */
-  const [pvp, setPvp] = useState<'any' | PvpMode>('any');
+  const [pvp, setPvp] = useSavedFilter<'any' | PvpMode>('dayz', 'pvp', 'any');
   /** Servers that look fake (bots, copied names, test servers) are hidden from "All servers" unless this is on. */
   const [showSuspect, setShowSuspectState] = useState(getShowSuspect);
   const changeShowSuspect = (on: boolean) => {
@@ -384,10 +386,8 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
       if (pvp !== 'any' && pvpMode(s.name) !== pvp) return false;
       // Unknown mod lists count as "might need a download" and stay out.
       if (haveMods && s.missingMods !== 0) return false;
-      if (maxPing > 0) {
-        const p = filterPingOf?.(s);
-        if (p === undefined || p === null || p > maxPing) return false;
-      }
+      // Not measured (yet): stays in the list. Neither do saved servers and friends' servers go because of their ping.
+      if (maxPing > 0 && (filterPingOf?.(s) ?? 0) > maxPing && !favoriteSet.has(s.address) && !recentSet.has(s.address) && !friendsOn.has(s.address)) return false;
       if (mods === 'vanilla') return s.modCount === 0;
       if (mods === 'modded') return (s.modCount ?? (s.modded ? 1 : 0)) > 0;
       return true;
@@ -427,7 +427,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
       if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     });
-  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, freshWipe, roleplay, pvp, wipes, favoriteSet, lastPlayed, filterPingOf, sort, silent, downloadingSet]);
+  }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, freshWipe, roleplay, pvp, wipes, favoriteSet, recentSet, friendsOn, lastPlayed, filterPingOf, sort, silent, downloadingSet]);
 
   // Suspicious servers only leave "All servers": a favourite or a played server stays in its tab, with its badge.
   const filtered = useMemo(
@@ -680,6 +680,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
     showContextMenu(e, [
       { label: t('Join server'), icon: Play, onSelect: () => void open(s.address, s.queryPort).then((ok) => ok && setAutoJoin(s.address)) },
       { label: t('Show details'), icon: Info, onSelect: () => void open(s.address, s.queryPort) },
+      slotWatchMenuItem('dayz', s),
       'separator',
       { label: favorite ? t('Remove from favorites') : t('Add to favorites'), icon: favorite ? StarOff : Star, onSelect: () => void toggleFavorite(s) },
       { label: t('Copy address'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.address) },
@@ -696,8 +697,9 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
 
   useEffect(() => {
     const openShared = () => {
-      const address = takePendingOpen();
-      if (address) void latest.current.open(address);
+      const request = takePendingOpen();
+      // From the "slot is free" notice: joins as soon as the details are open.
+      if (request) void latest.current.open(request.address).then((ok) => ok && request.join && setAutoJoin(key(ok)));
     };
     // A request made before this page mounted (DayZ was not picked yet) is waiting.
     openShared();
@@ -827,7 +829,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
             </button>
           }
         />
-        <Dropdown label={t('Ping')} className="min-w-40 max-w-72" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} />
+        <Dropdown label={t('Ping')} className="min-w-40 max-w-72" icon={Gauge} value={String(maxPing)} onChange={(v) => setMaxPing(Number(v))} options={opts(PING_LIMITS)} footer={t('Favorites, played servers and servers without a ping always stay in the list.')} />
         <Dropdown label={t('Players')} className="min-w-40 max-w-72" icon={Users} value={String(minPlayers)} onChange={(v) => setMinPlayers(Number(v))} options={opts(MIN_PLAYERS)} />
       </div>
       {/* Quick filters: one click each. Favourites / played are the tabs above the list, 1PP is in the Perspective dropdown. */}
@@ -844,7 +846,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
           onChange={changeShowSuspect}
         />
         {filtersActive && (
-          <Button variant="secondary" className="ml-auto" onClick={resetFilters} title={t('Set all filters back to their defaults')}>
+          <Button variant="secondary" className="ml-auto" onClick={resetFilters} title={t('Turn all filters off')}>
             <Trash2 className="size-4" aria-hidden />
             {t('Clear all')}
           </Button>
@@ -1079,6 +1081,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
                 unreachable={unreachable[key(selected)]}
                 region={list?.servers.find((s) => s.address === key(selected))?.region}
                 listId={list?.servers.find((s) => s.address === key(selected))?.listId}
+                restart={list?.servers.find((s) => s.address === key(selected))}
                 listSource={list?.source}
                 autoJoin={autoJoin === key(selected)}
                 onAutoJoin={() => setAutoJoin(null)}
@@ -1240,6 +1243,7 @@ const ServerRow = memo(function ServerRow({
             <LockMark name={s.name} password={s.passwordProtected} />
             {s.suspect?.length ? <SuspectIcon reasons={s.suspect} /> : null}
             {friends && <FriendsMark names={friends} />}
+            <SlotWatchMark address={s.address} />
             {download !== null && (
               // Narrow list without the Mods column: the progress sits next to the name instead.
               <span className="inline-flex shrink-0 items-center gap-1 font-ui text-[11px] text-accent tabular-nums @3xl:hidden" title={t('Mods of this server are downloading')}>

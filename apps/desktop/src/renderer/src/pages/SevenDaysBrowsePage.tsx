@@ -10,6 +10,7 @@ import { Dropdown } from '../components/Dropdown';
 import type { ActiveFilter } from '../components/SearchBar';
 import { ServerDescription } from '../components/ServerPanel';
 import { discordInviteIn } from '../lib/links';
+import { useSavedFilter } from '../lib/saved-filters';
 import { useServerBrowser, type SortValue } from '../lib/useServerBrowser';
 import {
   ColumnHeader,
@@ -98,7 +99,7 @@ function sortValue(s: BrowseServer, k: SortKey): SortValue {
 }
 
 export function SevenDaysBrowsePage({ settings, onSettings, active = true }: { settings: Settings; onSettings: (s: Settings) => void; /** On screen (this game chosen, Browse open). */ active?: boolean }) {
-  const [filter, setFilter] = useState<SevenDaysFilter>(DEFAULT_SEVEN_DAYS_FILTER);
+  const [filter, setFilter] = useSavedFilter<SevenDaysFilter>('7dtd', 'filter', DEFAULT_SEVEN_DAYS_FILTER);
   const set = <K extends keyof SevenDaysFilter>(k: K) => (v: SevenDaysFilter[K]) => setFilter((f) => ({ ...f, [k]: v }));
   const matches = useCallback((s: BrowseServer) => matchesSevenDaysFilter({ info: s.sevenDays, region: s.region, version: s.version }, filter), [filter]);
   const b = useServerBrowser<SortKey>({

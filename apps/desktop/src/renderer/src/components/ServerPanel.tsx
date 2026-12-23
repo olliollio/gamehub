@@ -15,8 +15,12 @@ import { useHoverGlide } from './HoverGlide';
 import { ModThumb } from './ModThumb';
 import { Fold, FoldButton } from './Fold';
 import { PlayerChart } from './PlayerChart';
+import { RestartAsk, RestartBadge } from './Restart';
+import { SlotWatchButton } from './SlotAlerts';
 import { Badge, Button, Card, CloseButton, HoldToConfirmButton, Input, Notice, Spinner, StarIcon } from './ui';
 import { SortHeader, nextSort, type SortState } from './SortHeader';
+import { restartSoon, type RestartPlan } from '../lib/restart';
+import { unwatchSlot } from '../lib/slot-watch';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
 import { locale, msg, t } from '../lib/i18n';
 import { isWhitelistByName } from '../lib/access';
@@ -47,6 +51,8 @@ interface Props {
   region?: string | null;
   /** LauncherDB's number for the server (from the server list): its player history. */
   listId?: number;
+  /** When the server restarts (from the server list). */
+  restart?: RestartPlan;
   /** Who sent the server list: decides the IP data credit next to the region. */
   listSource?: ListSource;
   /** Open "Remove this server's mods" once shown (from the list's right-click menu); onRemoveRequest confirms it. */
@@ -88,7 +94,7 @@ function queuedProgress(ids: string[]): Record<string, DownloadProgress> {
   return Object.fromEntries(ids.map((id) => [id, { workshopId: id, state: 'queued' as const, bytesDone: 0, bytesTotal: 0 }]));
 }
 
-export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region, listId, listSource, removeRequest = false, onRemoveRequest, onModsRemoved, keepMods }: Props) {
+export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region, listId, restart, listSource, removeRequest = false, onRemoveRequest, onModsRemoved, keepMods }: Props) {
   const address = `${server.host}:${server.port}`;
   // A download started for this server earlier (then the player looked at other servers) carries on
   // here: its progress, its Cancel button and a join that waits for it.
@@ -108,6 +114,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   const [askVersion, setAskVersion] = useState(false);
   /** The server needs a DLC this Steam account does not own: say so before DayZ refuses the join. */
   const [askDlc, setAskDlc] = useState(false);
+  /** The server is about to restart: ask before joining. */
+  const [askRestart, setAskRestart] = useState(false);
   /** The server set a password after the details opened: show the field. */
   const [passwordNow, setPasswordNow] = useState(false);
   /** Join was pressed while mods were missing: join by itself once the downloads are done. */
@@ -145,6 +153,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     setAskClose(false);
     setAskVersion(false);
     setAskDlc(false);
+    setAskRestart(false);
     setPasswordNow(false);
     setJoinQueuedState(running?.join ?? false);
     setJoinAfterCheck(false);
@@ -327,7 +336,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
   }
 
   /** Join button: joins right away when every mod is there, else downloads first and joins after. */
-  async function requestJoin(versionConfirmed = false, dlcConfirmed = false, afterCheck = false) {
+  async function requestJoin(versionConfirmed = false, dlcConfirmed = false, afterCheck = false, restartConfirmed = false) {
     if (joining || launching || closing || joinQueued || (joinAfterCheck && !afterCheck)) return;
     setMessage(null);
     // Mods, DLCs and version come from the server list until the server answers (a second or two):
@@ -338,6 +347,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     }
     setAskVersion(false);
     setAskDlc(false);
+    setAskRestart(false);
     if (server.versionMismatch && !versionConfirmed) {
       endJoining();
       setAskVersion(true);
@@ -346,6 +356,12 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
     if (missingDlcs.length > 0 && !dlcConfirmed) {
       endJoining();
       setAskDlc(true);
+      return;
+    }
+    // With mods to download first, the restart is most likely over by the time of the join.
+    if (ready && !restartConfirmed && restartSoon(restart) !== null) {
+      endJoining();
+      setAskRestart(true);
       return;
     }
     if (ready) return join(false, true);
@@ -450,6 +466,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       return setMessage({ tone: 'bad', text: t(result.error) });
     }
     setMessage({ tone: 'good', text: t('DayZ is starting with {n} mods.', { n: result.value.launchedMods }) });
+    unwatchSlot(address);
     onJoined();
   }
 
@@ -535,7 +552,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           )}
           {server.passwordProtected && <Badge tone="warn">{t('Password')}</Badge>}
           {isWhitelistByName(server.name) && <Badge tone="warn" title={t('Whitelist (going by the server name)')}>{t('Whitelist')}</Badge>}
-          <WipeBadges name={server.name} />
+          <WipeBadge name={server.name} />
+          <RestartBadge plan={restart} hoursByName={parseRestartHours(server.name)} />
           {server.dlcs?.map((d) => (
             <Badge
               key={d.id}
@@ -742,6 +760,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             </div>
           </div>
         )}
+        {askRestart && <RestartAsk plan={restart} onCancel={() => setAskRestart(false)} onJoin={() => void requestJoin(true, true, false, true)} />}
         {askClose && (
           <div className="flex items-center gap-3 cut-button border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
             <span className="min-w-0 flex-1 text-warn">{t('DayZ is already running. Close it and join this server?')}</span>
@@ -753,6 +772,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             </Button>
           </div>
         )}
+        <SlotWatchButton game="dayz" server={server} />
         {needsPassword && (
           <Input type="password" placeholder={t('Server password')} value={password} onChange={(e) => setPassword(e.target.value)} />
         )}
@@ -870,19 +890,14 @@ function RemoveServerModsDialog({ mods, size, busy, onCancel, onConfirm }: { mod
   );
 }
 
-/** Wipe and restart hints from the server name, e.g. "Wiped 2 days ago", "Restarts every 4 h". */
-function WipeBadges({ name }: { name: string }) {
+/** Wipe hint from the server name, e.g. "Wiped 2 days ago". */
+function WipeBadge({ name }: { name: string }) {
   const wipe = parseWipe(name);
-  const restart = parseRestartHours(name);
+  if (!wipe) return null;
   return (
-    <>
-      {wipe && (
-        <span title={wipe.kind === 'date' ? t('Wiped on {date}, going by the server name', { date: new Date(wipe.at).toLocaleDateString(locale()) }) : t('Going by the server name')}>
-          <Badge tone={isFreshWipe(wipe) ? 'good' : 'muted'}>{wipeLabel(wipe)}</Badge>
-        </span>
-      )}
-      {restart && <Badge>{t('Restarts every {n} h', { n: restart })}</Badge>}
-    </>
+    <span title={wipe.kind === 'date' ? t('Wiped on {date}, going by the server name', { date: new Date(wipe.at).toLocaleDateString(locale()) }) : t('Going by the server name')}>
+      <Badge tone={isFreshWipe(wipe) ? 'good' : 'muted'}>{wipeLabel(wipe)}</Badge>
+    </span>
   );
 }
 

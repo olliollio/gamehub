@@ -277,6 +277,7 @@ mod tests {
             dlcs: vec![],
             region: None,
             list_id: None,
+            restart: Default::default(),
             mods_checked_at: checked,
             mods_outdated: vec![],
             rust: None,

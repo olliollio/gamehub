@@ -97,6 +97,9 @@ pub struct BrowseServer {
     /// LauncherDB's number for the server, unique within a game: asks for its player history.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub list_id: Option<u64>,
+    /// Restart times LauncherDB worked out for the server (`restartEveryMin`, `nextRestartAt`).
+    #[serde(flatten)]
+    pub restart: RestartPlan,
     /// When the service last read or confirmed the mod list (Unix ms); decides background re-reads.
     #[serde(skip)]
     pub mods_checked_at: Option<f64>,
@@ -173,6 +176,11 @@ struct PublicServer {
     mods_incomplete: Value,
     #[serde(default)]
     mods_outdated: Value,
+    /// LauncherDB: minutes between restarts and the next one (Unix ms), where it knows them.
+    #[serde(default)]
+    restart_every_min: Value,
+    #[serde(default)]
+    next_restart_at: Value,
 }
 
 /// Short texts from the service: at most a few, each cut to one line.
@@ -210,6 +218,26 @@ pub fn discord_of(v: Option<&Value>) -> Option<Discord> {
 /// LauncherDB's server number.
 pub fn list_id(v: Option<&Value>) -> Option<u64> {
     v.and_then(Value::as_u64).filter(|id| *id > 0)
+}
+
+/// When a server restarts, as LauncherDB worked it out from its checks. Either value may be unknown.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestartPlan {
+    /// Minutes between two restarts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub restart_every_min: Option<u32>,
+    /// The next restart (Unix ms) at the time of the list; the interface counts on from it when the list is older.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_restart_at: Option<f64>,
+}
+
+/// Reads a restart plan; values that make no sense (under 10 minutes, over a week, no real time) are left out.
+pub fn restart_plan(every_min: Option<&Value>, next_at: Option<&Value>) -> RestartPlan {
+    RestartPlan {
+        restart_every_min: every_min.and_then(Value::as_u64).filter(|m| (10..=10_080).contains(m)).map(|m| m as u32),
+        next_restart_at: next_at.and_then(Value::as_f64).filter(|t| (1.0e12..1.0e13).contains(t)),
+    }
 }
 
 pub struct ServerList {
@@ -370,6 +398,7 @@ impl ServerList {
                     dlcs: dlc_ids(&s.dlcs),
                     region: region(&s.region),
                     list_id: list_id(Some(&s.id)),
+                    restart: restart_plan(Some(&s.restart_every_min), Some(&s.next_restart_at)),
                     mods_checked_at: s.mods_checked_at.as_f64().filter(|t| t.is_finite() && *t > 0.0),
                     mods_outdated: outdated_ids(&s.mods_outdated, s.mod_ids.as_ref()),
                     rust: None,
@@ -607,7 +636,7 @@ mod tests {
             "source": "LauncherDB",
             "attribution": "IP address data powered by IPinfo",
             "servers": [
-                {"id": 9171, "trust": 90, "address":"1.2.3.4:2302","queryPort":27016,"name":"A","map":"chernarusplus","players":5,"maxPlayers":60,"queue":0,"perspective":"1PP","battlEye":true,"passwordProtected":false,"version":"1.28","modded":true,"modIds":["11","12"],"modsCheckedAt":5,"modsIncomplete":false,"region":"us-east","discord":{"code":"abc","name":null},"dlcs":[],"lastPopulated":1,"modsOutdated":["12","99"]},
+                {"id": 9171, "trust": 90, "address":"1.2.3.4:2302","queryPort":27016,"name":"A","map":"chernarusplus","players":5,"maxPlayers":60,"queue":0,"perspective":"1PP","battlEye":true,"passwordProtected":false,"version":"1.28","modded":true,"modIds":["11","12"],"modsCheckedAt":5,"modsIncomplete":false,"region":"us-east","discord":{"code":"abc","name":null},"dlcs":[],"lastPopulated":1,"modsOutdated":["12","99"],"restartEveryMin":240,"nextRestartAt":1798095300000u64},
                 {"address":"5.6.7.8:2302","queryPort":27016,"name":"B","map":"enoch","players":0,"maxPlayers":60,"version":"1.28","modded":true,"modIds":[],"modsIncomplete":true},
                 {"address":"5.6.7.9:2302","queryPort":27016,"name":"EXAMPLE NAME","map":"enoch","players":0,"maxPlayers":60,"version":"1.28","modded":false,"modIds":[],"modsIncomplete":false}
             ],
@@ -623,6 +652,12 @@ mod tests {
         assert_eq!((a.mod_count, a.missing_mods, a.missing_bytes), (Some(2), Some(1), Some(20)));
         assert_eq!(a.mods_outdated, vec!["12".to_string()]);
         assert_eq!((a.list_id, browse.servers[1].list_id), (Some(9171), None));
+        assert_eq!(a.restart, RestartPlan { restart_every_min: Some(240), next_restart_at: Some(1_798_095_300_000.0) });
+        assert_eq!(browse.servers[1].restart, RestartPlan::default());
+        // The interface gets the two values next to the others, and nothing where they are unknown.
+        let row = serde_json::to_value(a).unwrap();
+        assert_eq!((row["restartEveryMin"].as_u64(), row["nextRestartAt"].as_f64()), (Some(240), Some(1_798_095_300_000.0)));
+        assert!(serde_json::to_value(&browse.servers[1]).unwrap().get("nextRestartAt").is_none());
         assert_eq!(a.discord.as_ref().map(|d| (d.code.as_str(), d.name.clone())), Some(("abc", None)));
         // Modded, list not read yet: unknown, never "ready".
         assert_eq!((browse.servers[1].mod_ids.clone(), browse.servers[1].missing_mods), (None, None));
@@ -631,5 +666,15 @@ mod tests {
         // LauncherDB sends no `suspect`: the app's own rules fill it.
         assert!(a.suspect.is_empty());
         assert_eq!(browse.servers[2].suspect, vec!["Default server name: most likely a private test server".to_string()]);
+    }
+
+    #[test]
+    fn drops_restart_times_that_make_no_sense() {
+        let plan = |every: Value, next: Value| restart_plan(Some(&every), Some(&next));
+        assert_eq!(plan(0.into(), 0.into()), RestartPlan::default());
+        assert_eq!(plan(100_000.into(), 1_798_095_300u64.into()), RestartPlan::default());
+        assert_eq!(plan("240".into(), Value::Null), RestartPlan::default());
+        // Project Zomboid: only the interval is known.
+        assert_eq!(restart_plan(Some(&360.into()), None), RestartPlan { restart_every_min: Some(360), next_restart_at: None });
     }
 }
