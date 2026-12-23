@@ -67,7 +67,11 @@ export function StartScreen({ games, onPick }: { games: GameMeta[]; onPick: (gam
               {t('Remember my choice')}
             </span>
           </div>
-          <p className="font-ui text-[11px] text-muted">{t('Next time GameHub opens this game right away. You can change it in Settings.')}</p>
+          <p className="text-center font-ui text-[11px] leading-relaxed text-muted">
+            {t('Next time GameHub opens this game right away.')}
+            <br />
+            {t('You can change it in Settings.')}
+          </p>
         </div>
       </div>
     </div>
