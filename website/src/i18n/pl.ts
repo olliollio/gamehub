@@ -25,7 +25,7 @@ export const pl: Text = {
     lines: ['Znajdź.', 'Pobierz.', 'Graj.'],
     lead: 'Każdy serwer z graczami w DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid i ARK w jednej aplikacji. GameHub pokazuje, czego potrzebuje serwer i ile czasu zostało, zanim dołączysz, pobiera mody do DayZ przez Steam i wrzuca cię do gry jednym kliknięciem.',
     seeHow: 'Zobacz, jak to działa',
-    alt: 'Przeglądarka serwerów GameHub: u góry pięć gier z liczbą graczy online, pasek wyszukiwania, karty Wszystkie serwery, Ulubione, Grane, Znajomi i Połączenie bezpośrednie, lista serwerów DayZ i szczegóły wybranego serwera z jego modami.',
+    alt: 'Przeglądarka serwerów GameHub: u góry sześć gier z liczbą graczy online, pasek wyszukiwania, karty Wszystkie serwery, Ulubione, Grane, Znajomi i Połączenie bezpośrednie, lista serwerów DayZ i szczegóły wybranego serwera z historią liczby graczy i modami, które trzeba jeszcze pobrać.',
   },
   downloadButton: {
     label: 'Pobierz na Windows',
@@ -48,7 +48,7 @@ export const pl: Text = {
         title: 'Sześć gier. Jedna aplikacja.',
         text: 'DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid i ARK. Wybierz grę, gdy GameHub się uruchamia, albo pozwól mu od razu otworzyć twoją grę. Górny pasek pokazuje, ile osób gra teraz w każdą z gier, a przełączasz jednym kliknięciem.',
         tags: ['6 gier', 'Gracze na grę', 'Zapamiętaj mój wybór'],
-        alt: 'Ekran startowy z pytaniem „W którą grę grasz dzisiaj?” i grami DayZ, Rust, 7 Days to Die, SCUM i Project Zomboid.',
+        alt: 'Ekran startowy z pytaniem „W co dzisiaj grasz?” i grami DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid i ARK: Survival Ascended.',
       },
       {
         title: 'Filtry do każdej gry.',
@@ -60,7 +60,7 @@ export const pl: Text = {
         title: 'Najpierw poznaj serwer.',
         text: 'Otwórz serwer i zanim dołączysz, zobacz, co liczy się w jego grze: dzień i następny krwawy księżyc w 7 Days to Die, mapę z seedem i rozmiarem w Rust, porę dnia w SCUM, ostatni wipe i mody w Project Zomboid, dzień w grze, klaster i platformy w ARK, mody i DLC w DayZ.',
         tags: ['Szczegóły serwera', 'Krwawy księżyc', 'Podgląd mapy', 'Pora dnia', 'Ostatni wipe'],
-        alt: 'Lista serwerów 7 Days to Die z dniem, w którym jest każdy świat, XP i lootem. Wybrany serwer jest w dniu 545, PvE, z krwawym księżycem co 7 dni, następny w dniu 546.',
+        alt: 'Lista serwerów 7 Days to Die z dniem, w którym jest każdy świat, XP i lootem. Wybrany serwer jest w dniu 1145, PvE, z krwawym księżycem co 7 dni, następny w dniu 1148.',
       },
       {
         title: 'Mody DayZ, załatwione.',
@@ -72,7 +72,7 @@ export const pl: Text = {
         title: 'Dołącz jednym kliknięciem.',
         text: 'Naciśnij Dołącz, a GameHub przekaże serwer Steamowi, który uruchomi grę i cię połączy. SCUM i ARK nie da się skierować na serwer z zewnątrz: tam GameHub uruchamia grę i kopiuje dla ciebie adres albo komendę konsoli. W DayZ idzie dalej: tuż przed dołączeniem jeszcze raz pyta serwer, czy zmieniły się jego mody, czy chce hasła i czy masz wymagane DLC, a Pobierz i dołącz uruchamia grę, gdy tylko mody będą gotowe.',
         tags: ['Dołącz', 'Pobierz i dołącz', 'Sprawdzanie DLC', 'Hasło'],
-        alt: 'Lista serwerów Project Zomboid z trybem, modami, ostatnim wipe’em, pingiem i graczami. Wybrany serwer pokazuje PvP, 1 mod, otwarty dla wszystkich, wipe miesiąc temu i przycisk Dołącz.',
+        alt: 'Lista serwerów Project Zomboid z trybem, modami, ostatnim wipe’em, pingiem i graczami. Wybrany serwer pokazuje PvP, 12 modów, otwarty dla wszystkich, wipe 9 dni temu i przycisk Dołącz.',
       },
       {
         title: 'Graj ze znajomymi.',

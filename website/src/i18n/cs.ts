@@ -25,7 +25,7 @@ export const cs: Text = {
     lines: ['Najdi.', 'Stáhni.', 'Hraj.'],
     lead: 'Všechny servery DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid a ARK s hráči v jedné aplikaci. GameHub ukáže, co server potřebuje a jak dlouho potrvá, než se připojíš, stáhne mody pro DayZ přes Steam a jedním kliknutím tě dostane do hry.',
     seeHow: 'Podívej se, jak to funguje',
-    alt: 'Prohlížeč serverů GameHub: nahoře pět her s počtem hráčů online, vyhledávání, karty Všechny servery, Oblíbené, Hrané, Přátelé a Přímé připojení, seznam serverů DayZ a detail vybraného serveru s jeho mody.',
+    alt: 'Prohlížeč serverů GameHub: nahoře šest her s počtem hráčů online, vyhledávání, karty Všechny servery, Oblíbené, Hrané, Přátelé a Přímé připojení, seznam serverů DayZ a detail vybraného serveru s vývojem počtu hráčů a mody, které je ještě potřeba stáhnout.',
   },
   downloadButton: {
     label: 'Stáhnout pro Windows',
@@ -48,7 +48,7 @@ export const cs: Text = {
         title: 'Šest her. Jedna aplikace.',
         text: 'DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid a ARK. Vyber si hru, když se GameHub spustí, nebo ho nech rovnou otevřít tvou hru. Horní lišta ukazuje, kolik lidí právě hraje kterou hru, a jedním kliknutím přepneš.',
         tags: ['6 her', 'Hráči podle her', 'Zapamatovat volbu'],
-        alt: 'Úvodní obrazovka s otázkou „Jakou hru dnes hraješ?“ a hrami DayZ, Rust, 7 Days to Die, SCUM a Project Zomboid.',
+        alt: 'Úvodní obrazovka s otázkou „Co dnes hraješ?“ a hrami DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid a ARK: Survival Ascended.',
       },
       {
         title: 'Filtry pro každou hru.',
@@ -60,7 +60,7 @@ export const cs: Text = {
         title: 'Poznej server předem.',
         text: 'Otevři server a ještě před připojením uvidíš, co v jeho hře rozhoduje: den a příští krvavý měsíc v 7 Days to Die, mapu se seedem a velikostí v Rustu, denní dobu ve SCUM, poslední wipe a mody v Project Zomboid, herní den, cluster a platformy v ARK, mody a DLC v DayZ.',
         tags: ['Detail serveru', 'Krvavý měsíc', 'Náhled mapy', 'Denní doba', 'Poslední wipe'],
-        alt: 'Seznam serverů 7 Days to Die se dnem, na kterém je každý svět, XP a lootem. Vybraný server je na dni 545, PvE, s krvavým měsícem každých 7 dní, příští na dni 546.',
+        alt: 'Seznam serverů 7 Days to Die se dnem, na kterém je každý svět, XP a lootem. Vybraný server je na dni 1145, PvE, s krvavým měsícem každých 7 dní, příští na dni 1148.',
       },
       {
         title: 'Mody pro DayZ? Vyřešeno.',
@@ -72,7 +72,7 @@ export const cs: Text = {
         title: 'Připoj se jedním kliknutím.',
         text: 'Stiskni Připojit a GameHub předá server Steamu, který spustí hru a připojí tě. SCUM a ARK nejde na server poslat zvenku: tam GameHub spustí hru a zkopíruje ti adresu nebo příkaz do konzole. V DayZ jde dál: těsně před připojením se serveru znovu zeptá, jestli se změnily jeho mody, jestli chce heslo a jestli vlastníš potřebné DLC, a Stáhnout a připojit spustí hru, jakmile jsou mody připravené.',
         tags: ['Připojit', 'Stáhnout a připojit', 'Kontrola DLC', 'Heslo'],
-        alt: 'Seznam serverů Project Zomboid s režimem, mody, posledním wipem, pingem a hráči. Vybraný server ukazuje PvP, 1 mod, otevřený všem, wipe před měsícem a tlačítko Připojit.',
+        alt: 'Seznam serverů Project Zomboid s režimem, mody, posledním wipem, pingem a hráči. Vybraný server ukazuje PvP, 12 modů, otevřený všem, wipe před 9 dny a tlačítko Připojit.',
       },
       {
         title: 'Hraj s přáteli.',

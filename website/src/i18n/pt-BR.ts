@@ -25,7 +25,7 @@ export const ptBR: Text = {
     lines: ['Encontre.', 'Baixe.', 'Jogue.'],
     lead: 'Todos os servidores com jogadores de DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid e ARK em um só app. O GameHub mostra do que um servidor precisa e quanto falta para você entrar, baixa os mods de DayZ pela Steam e coloca você no jogo com um clique.',
     seeHow: 'Veja como funciona',
-    alt: 'Navegador de servidores do GameHub: no topo os cinco jogos com seus jogadores online, barra de busca, abas Todos os servidores, Favoritos, Jogados, Amigos e Conexão direta, a lista de servidores de DayZ e os detalhes do servidor escolhido com seus mods.',
+    alt: 'Navegador de servidores do GameHub: no topo os seis jogos com seus jogadores online, barra de busca, abas Todos os servidores, Favoritos, Jogados, Amigos e Conexão direta, a lista de servidores de DayZ e os detalhes do servidor escolhido com o histórico de jogadores e os mods que ainda faltam baixar.',
   },
   downloadButton: {
     label: 'Baixar para Windows',
@@ -48,7 +48,7 @@ export const ptBR: Text = {
         title: 'Seis jogos. Um app.',
         text: 'DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid e ARK. Escolha seu jogo quando o GameHub abrir, ou deixe ele abrir seu jogo direto. A barra superior mostra quanta gente está jogando cada jogo agora, e um clique troca.',
         tags: ['6 jogos', 'Jogadores por jogo', 'Lembrar minha escolha'],
-        alt: 'Tela inicial perguntando “Qual jogo você vai jogar hoje?” com DayZ, Rust, 7 Days to Die, SCUM e Project Zomboid.',
+        alt: 'Tela inicial perguntando “O que você vai jogar hoje?” com DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid e ARK: Survival Ascended.',
       },
       {
         title: 'Filtros para cada jogo.',
@@ -60,7 +60,7 @@ export const ptBR: Text = {
         title: 'Conheça o servidor antes.',
         text: 'Abra um servidor e veja o que importa no jogo dele antes de entrar: o dia e a próxima lua de sangue no 7 Days to Die, o mapa com seed e tamanho no Rust, a hora no jogo no SCUM, o último wipe e os mods no Project Zomboid, o dia no jogo, o cluster e as plataformas no ARK, os mods e as DLCs no DayZ.',
         tags: ['Detalhes do servidor', 'Lua de sangue', 'Prévia do mapa', 'Hora no jogo', 'Último wipe'],
-        alt: 'Lista de servidores de 7 Days to Die com o dia em que cada mundo está, XP e loot. O servidor escolhido está no dia 545, PvE, com lua de sangue a cada 7 dias, a próxima no dia 546.',
+        alt: 'Lista de servidores de 7 Days to Die com o dia em que cada mundo está, XP e loot. O servidor escolhido está no dia 1.145, PvE, com lua de sangue a cada 7 dias, a próxima no dia 1.148.',
       },
       {
         title: 'Mods de DayZ, resolvidos.',
@@ -72,7 +72,7 @@ export const ptBR: Text = {
         title: 'Um clique para entrar.',
         text: 'Clique em Entrar no servidor e o GameHub passa ele para a Steam, que abre o jogo e conecta você. SCUM e ARK não podem ser mandados para um servidor de fora: neles o GameHub abre o jogo e copia o endereço ou o comando de console para você. No DayZ ele vai além: logo antes de entrar, consulta o servidor de novo para ver se os mods mudaram, se ele pede senha e se você tem a DLC necessária, e Baixar e entrar abre o jogo assim que os mods estiverem prontos.',
         tags: ['Entrar no servidor', 'Baixar e entrar', 'Checagem de DLC', 'Senha'],
-        alt: 'Lista de servidores de Project Zomboid com modo, mods, último wipe, ping e jogadores. O servidor escolhido mostra PvP, 1 mod, aberto a todos, wipe há um mês e um botão Entrar no servidor.',
+        alt: 'Lista de servidores de Project Zomboid com modo, mods, último wipe, ping e jogadores. O servidor escolhido mostra PvP, 12 mods, aberto a todos, wipe há 9 dias e um botão Entrar no servidor.',
       },
       {
         title: 'Jogue com amigos.',

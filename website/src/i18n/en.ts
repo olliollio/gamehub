@@ -30,7 +30,7 @@ export const en = {
     lines: ['Find it.', 'Load it.', 'Play it.'],
     lead: 'Every populated server of DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid and ARK in one app. GameHub shows what a server needs and how long until you can join, gets DayZ mods through Steam and puts you in the game with one click.',
     seeHow: 'See how it works',
-    alt: 'GameHub server browser: the five games with their players online at the top, a search bar, tabs for all servers, favourites, played servers, friends and direct connect, the DayZ server list and the details of the selected server with its mods.',
+    alt: 'GameHub server browser: the six games with their players online at the top, a search bar, tabs for all servers, favourites, played servers, friends and direct connect, the DayZ server list and the details of the selected server with its player numbers over time and the mods still to download.',
   },
   downloadButton: {
     label: 'Download for Windows',
@@ -55,7 +55,7 @@ export const en = {
         title: 'Six games. One app.',
         text: 'DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid and ARK. Pick your game when GameHub starts, or let it open your game right away. The top bar shows how many people play each game right now, and one click switches.',
         tags: ['6 games', 'Players per game', 'Remember my choice'],
-        alt: 'Start screen asking "Which game do you play today?" with DayZ, Rust, 7 Days to Die, SCUM and Project Zomboid.',
+        alt: 'Start screen asking "What do you play today?" with DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid and ARK: Survival Ascended.',
       },
       {
         title: 'Filters for every game.',
@@ -67,7 +67,7 @@ export const en = {
         title: 'Know the server first.',
         text: 'Open a server and see what matters in its game before you join: the day and the next blood moon in 7 Days to Die, the map with seed and size in Rust, the time of day in SCUM, the last wipe and the mods in Project Zomboid, the in-game day, cluster and platforms in ARK, the mods and DLC in DayZ.',
         tags: ['Server details', 'Blood moon', 'Map preview', 'Time of day', 'Last wipe'],
-        alt: '7 Days to Die server list with the day each world is on, XP and loot. The selected server is on day 545, PvE, with a blood moon every 7 days, the next one on day 546.',
+        alt: '7 Days to Die server list with the day each world is on, XP and loot. The selected server is on day 1,145, PvE, with a blood moon every 7 days, the next one on day 1,148.',
       },
       {
         title: 'DayZ mods, handled.',
@@ -79,7 +79,7 @@ export const en = {
         title: 'One click to join.',
         text: 'Press Join and GameHub hands the server to Steam, which starts the game and connects you. SCUM and ARK cannot be sent to a server from outside, so there GameHub starts the game and copies the address or console command for you. In DayZ it goes further: right before joining it asks the server again whether its mods changed, whether it wants a password and whether you own the DLC it needs, and Download & join starts the game the moment the mods are ready.',
         tags: ['Join server', 'Download & join', 'DLC check', 'Password'],
-        alt: 'Project Zomboid server list with mode, mods, last wipe, ping and players. The selected server shows PvP, 1 mod, open to everyone, wiped a month ago, and a Join server button.',
+        alt: 'Project Zomboid server list with mode, mods, last wipe, ping and players. The selected server shows PvP, 12 mods, open to everyone, wiped 9 days ago, and a Join server button.',
       },
       {
         title: 'Play with friends.',
