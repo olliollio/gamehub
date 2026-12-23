@@ -498,6 +498,8 @@ export interface GameHubApi {
   /** Copies a profile (keybinds, presets, options) under a new name. */
   cloneProfile(sourceName: string, newName: string): Promise<Result<ProfilesView>>;
   openProfilesFolder(): Promise<void>;
+  /** Opens Steam's download settings, where the player can limit the speed (for everything Steam loads). */
+  openSteamDownloadSettings(): Promise<void>;
   /** Opens the folder with GameHub's own log files (for bug reports). */
   openLogFolder(): Promise<void>;
   /** Opens the folder where 7 Days to Die keeps worlds downloaded from servers. */
@@ -628,6 +630,7 @@ export const API_METHODS = [
   'listProfiles',
   'cloneProfile',
   'openProfilesFolder',
+  'openSteamDownloadSettings',
   'openLogFolder',
   'openSevenDaysWorldsFolder',
   'discoverLocalServers',

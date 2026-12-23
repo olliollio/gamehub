@@ -904,4 +904,6 @@ export const ru: Dictionary = {
   "No data": "Нет данных",
   "Peak {peak} · average {average}": "Пик {peak} · среднее {average}",
   "No answer": "Нет ответа",
+  "Opens Steam's download settings. The limit there counts for everything Steam downloads.": "Открывает настройки загрузок Steam. Ограничение действует на всё, что загружает Steam.",
+  "Limit speed in Steam": "Ограничить скорость в Steam",
 };

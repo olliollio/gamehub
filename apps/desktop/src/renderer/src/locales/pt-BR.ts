@@ -904,4 +904,6 @@ export const ptBR: Dictionary = {
   "No data": "Sem dados",
   "Peak {peak} · average {average}": "Pico {peak} · média {average}",
   "No answer": "Sem resposta",
+  "Opens Steam's download settings. The limit there counts for everything Steam downloads.": "Abre as configurações de download da Steam. O limite vale para tudo o que a Steam baixa.",
+  "Limit speed in Steam": "Limitar a velocidade na Steam",
 };
