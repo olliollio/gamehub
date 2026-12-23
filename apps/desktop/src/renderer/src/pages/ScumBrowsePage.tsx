@@ -37,7 +37,9 @@ import {
  * are not in Steam's list and do not answer A2S, so everything comes from the list (LauncherDB:
  * official, in-game time, region; play style, wipe date, loot and tags where the server name says
  * so); other wipes are read from server names, as in DayZ. SCUM cannot be told to join a server
- * from outside: Join starts SCUM and copies the address for the player to paste under "Multiplay".
+ * from outside: Join starts SCUM and copies the server name for the player to paste into the search
+ * under "Multiplay" (Olli 2026-12-23: pasting the address into the IP field timed out, the name
+ * search joined the same server). The address stays one click away for the IP field.
  */
 
 type SortKey = 'mode' | 'time';
@@ -198,26 +200,31 @@ const ScumRow = memo(function ScumRow(props: RowProps) {
   );
 });
 
+const NAME_HINT = msg('Server name copied. In SCUM, open Multiplay, click the search field, paste with Ctrl+V and join the server from the list.');
 const PASTE_HINT = msg('Address copied. In SCUM, open Multiplay, click the IP field at the top left, paste with Ctrl+V and press Enter.');
 
-/** Details column of a SCUM server: everything the list knows; Join starts SCUM and copies the address. */
+/** Details column of a SCUM server: everything the list knows; Join starts SCUM and copies the server name. */
 function ScumPanel(props: PanelProps) {
   const { server, listed } = props;
   const r = server.scum;
   const address = key(server);
-  /** The address went to the clipboard with the last Join: the steps to paste it stay in view. */
-  const [copied, setCopied] = useState(false);
-  useEffect(() => setCopied(false), [address]);
+  /** What the last Join put on the clipboard: the steps to paste it stay in view. */
+  const [copied, setCopied] = useState<'name' | 'address' | null>(null);
+  useEffect(() => setCopied(null), [address]);
+  // A server known only by its address (direct connect, gone from the list) is joined by address.
+  const name = server.name.trim();
+  const byName = name !== '' && name !== address;
 
   async function join() {
-    const copiedNow = await navigator.clipboard.writeText(address).then(
+    const copiedNow = await navigator.clipboard.writeText(byName ? name : address).then(
       () => true,
       () => false,
     );
     const result = await api.joinServer({ host: server.host, port: server.port, queryPort: server.queryPort, name: server.name, modIds: [] }, 'scum');
     if (!result.ok) return { ok: false, message: { tone: 'bad' as const, text: t(result.error) } };
-    setCopied(copiedNow);
-    return { ok: true, hint: copiedNow ? PASTE_HINT : undefined, message: copiedNow ? undefined : { tone: 'bad' as const, text: t('The address could not be copied. Copy it with the button next to it.') } };
+    setCopied(copiedNow ? (byName ? 'name' : 'address') : null);
+    const hint = byName ? NAME_HINT : PASTE_HINT;
+    return { ok: true, hint: copiedNow ? hint : undefined, message: copiedNow ? undefined : { tone: 'bad' as const, text: t("The server name could not be copied. Type it into SCUM's search, or paste the address into the IP field.") } };
   }
 
   const wipe = listed ? wipeOf(listed) : wipeOf(server);
@@ -249,10 +256,10 @@ function ScumPanel(props: PanelProps) {
           {copied ? (
             <Notice tone="good">
               <ClipboardCheck className="mr-1 inline size-4 align-[-3px]" aria-hidden />
-              {t(PASTE_HINT)}
+              {t(copied === 'name' ? NAME_HINT : PASTE_HINT)}
             </Notice>
           ) : (
-            <p className="text-xs text-muted">{t('SCUM cannot be told to join a server from outside the game. Join starts SCUM and copies the address: paste it under Multiplay.')}</p>
+            <p className="text-xs text-muted">{t('SCUM cannot be told to join a server from outside the game. Join starts SCUM and copies the server name: paste it into the search under Multiplay. The address also works in the IP field there.')}</p>
           )}
           {server.passwordProtected && <p className="text-xs text-muted">{t('This server needs a password. SCUM asks for it when you join.')}</p>}
         </>
