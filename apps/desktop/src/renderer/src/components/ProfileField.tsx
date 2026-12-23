@@ -91,7 +91,7 @@ export function ProfileField({ value, onChange }: { value: string; onChange: (na
       <p className="text-xs text-muted">{t('Other players see this name. Changing it here is safer than in-game, because DayZ keeps keybinds per profile.')}</p>
 
       {copySource && (
-        <div className="rounded-box border border-box-line bg-panel-2 p-3">
+        <div className="cut-box border border-box-line bg-panel-2 p-3">
           <div className="text-sm">
             {t('Copy {profile} under a new name', { profile: copySource.name })}
           </div>

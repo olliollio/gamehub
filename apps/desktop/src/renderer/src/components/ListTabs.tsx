@@ -13,7 +13,7 @@ export type ListTab<T extends string> = {
 /**
  * Tabs that sit right on top of a list box (Browse: All servers · Favorites …, Mods: All mods ·
  * Needs attention …). The active tab merges into the box below and has an accent line on top.
- * Give the box `rounded-tl-none` while the first tab is active, so the corner closes up.
+ * Give the box `rounded-tl-none`: a cut corner there would leave a notch under the first tab.
  *
  * Narrow window: the tabs get a bit smaller, and if they still don't fit they scroll sideways
  * (mouse wheel works too); the edge that hides tabs fades out.
@@ -85,7 +85,7 @@ export function ListTabs<T extends string>({
             aria-selected={active}
             title={tab.title}
             onClick={() => onChange(tab.id)}
-            className={`shrink-0 whitespace-nowrap rounded-t-box px-3.5 py-2 font-brand text-[13px] font-semibold tracking-wider uppercase transition-colors xl:px-5 xl:py-2.5 xl:text-[15px] ${
+            className={`shrink-0 whitespace-nowrap cut-tab px-3.5 py-2 font-brand text-[13px] font-semibold tracking-wider uppercase transition-colors xl:px-5 xl:py-2.5 xl:text-[15px] ${
               active ? 'bg-panel text-ink shadow-[inset_0_2px_0_var(--color-accent)]' : 'bg-panel/40 text-muted hover:bg-panel/70 hover:text-ink'
             }`}
           >

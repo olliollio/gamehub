@@ -44,7 +44,7 @@ export function LanguagePicker() {
         aria-label={`${t('Language')}: ${current.name}`}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex h-10 items-center gap-2 rounded-md px-3 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
+        className={`flex h-10 items-center gap-2 cut-button px-3 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
           open ? 'bg-panel-2 text-ink' : 'bg-panel text-muted hover:bg-panel-2 hover:text-ink'
         }`}
       >

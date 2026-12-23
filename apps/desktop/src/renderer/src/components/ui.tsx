@@ -16,7 +16,7 @@ export function Button({ variant = 'secondary', className = '', ...props }: Butt
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 font-ui text-[13px] transition disabled:cursor-not-allowed disabled:opacity-40 ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 cut-button px-3.5 py-2 font-ui text-[13px] transition disabled:cursor-not-allowed disabled:opacity-40 ${variants[variant]} ${className}`}
       {...props}
     />
   );
@@ -25,14 +25,14 @@ export function Button({ variant = 'secondary', className = '', ...props }: Butt
 export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`w-full rounded-md border border-line bg-field px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent ${className}`}
+      className={`w-full cut-button border border-line bg-field px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent ${className}`}
       {...props}
     />
   );
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`on-panel rounded-box border border-box-line bg-panel ${className}`}>{children}</section>;
+  return <section className={`on-panel cut-box border border-box-line bg-panel ${className}`}>{children}</section>;
 }
 
 type Tone = 'good' | 'warn' | 'bad' | 'muted' | 'accent';
@@ -61,7 +61,7 @@ export function Badge({ tone = 'muted', title, children }: { tone?: Tone; title?
 }
 
 export function Notice({ tone = 'warn', children }: { tone?: Tone; children: ReactNode }) {
-  return <div className={`rounded-md border px-3 py-2 font-ui text-[13px] ${tones[tone]}`}>{children}</div>;
+  return <div className={`cut-button border px-3 py-2 font-ui text-[13px] ${tones[tone]}`}>{children}</div>;
 }
 
 export function Spinner() {
@@ -194,7 +194,7 @@ export function CloseButton({
       onClick={onClick}
       title={title}
       aria-label={title}
-      className={`flex shrink-0 items-center justify-center rounded-md bg-close text-close-text transition-colors hover:bg-close-hover hover:text-close-text-hover focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none ${CLOSE_SIZES[size]} ${className}`}
+      className={`flex shrink-0 items-center justify-center cut-button bg-close text-close-text transition-colors hover:bg-close-hover hover:text-close-text-hover focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none ${CLOSE_SIZES[size]} ${className}`}
     >
       <X className={size === 'lg' ? 'size-5' : 'size-4'} aria-hidden />
     </button>
@@ -258,7 +258,7 @@ export function HoldToDeleteButton({ onConfirm, title, label }: { onConfirm: () 
       title={title}
       aria-label={label}
       {...handlers}
-      className={`relative flex size-8 shrink-0 touch-none items-center justify-center overflow-hidden rounded-md bg-panel-2 transition-colors select-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none ${
+      className={`relative flex size-8 shrink-0 touch-none items-center justify-center overflow-hidden cut-button bg-panel-2 transition-colors select-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none ${
         holding ? 'text-bad' : 'text-muted hover:text-bad'
       }`}
     >
@@ -296,7 +296,7 @@ export function HoldToConfirmButton({
       title={title}
       disabled={disabled}
       {...handlers}
-      className="relative inline-flex touch-none items-center justify-center gap-2 overflow-hidden rounded-md bg-bad/25 px-3.5 py-2 font-ui text-[13px] text-ink transition select-none hover:bg-bad/35 focus-visible:ring-2 focus-visible:ring-bad/60 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+      className="relative inline-flex touch-none items-center justify-center gap-2 overflow-hidden cut-button bg-bad/25 px-3.5 py-2 font-ui text-[13px] text-ink transition select-none hover:bg-bad/35 focus-visible:ring-2 focus-visible:ring-bad/60 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
     >
       <span
         aria-hidden

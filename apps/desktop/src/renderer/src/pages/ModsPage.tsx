@@ -304,7 +304,7 @@ export function ModsPage() {
       )}
 
       {selectedRows.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-box border border-box-line bg-panel-2 px-4 py-2 font-ui text-[13px]">
+        <div className="flex flex-wrap items-center gap-2 cut-box border border-box-line bg-panel-2 px-4 py-2 font-ui text-[13px]">
           <span className="mr-2">
             {t('{n} selected', { n: selectedRows.length })} · {formatBytes(selectedRows.reduce((s, r) => s + r.size, 0))}
           </span>
@@ -324,7 +324,7 @@ export function ModsPage() {
       <div className="flex min-h-0 flex-1 flex-col">
         <ListTabs tabs={filterTabs} value={filter} onChange={setFilter} label={t('Which mods')} />
         {/* Narrow window: less important columns hide (container width), Actions stays pinned on the right. */}
-        <Card className={`@container min-h-0 flex-1 overflow-auto ${filter === 'all' ? 'rounded-tl-none' : ''}`}>
+        <Card className="@container min-h-0 flex-1 overflow-auto rounded-tl-none">
           {(filter === 'unused90' || filter === 'never') && overview && (
             <p className="border-b border-line/60 px-4 py-2.5 text-xs text-muted">
               {t('GameHub counts joins through GameHub since {date}. Mods you used with another launcher count as never used here.', { date: new Date(overview.usageSince).toLocaleDateString(locale()) })}
@@ -597,7 +597,7 @@ function CleanUpDialog({ rows, steamReady, onCancel, onConfirm }: { rows: Row[];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={onCancel}>
-      <div className="w-[500px] max-w-full rounded-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Clean up mods')}>
+      <div className="w-[500px] max-w-full cut-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Clean up mods')}>
         <h2 className="text-lg font-semibold">{t('Clean up mods')}</h2>
         <p className="mt-2 text-sm text-muted">
           {t("Removes the mods you don't need right now. Steam deletes their files when you close GameHub, and GameHub downloads a mod again when a server needs it.")}
@@ -616,7 +616,7 @@ function CleanUpDialog({ rows, steamReady, onCancel, onConfirm }: { rows: Row[];
             {t('Keep maps')} <span className="font-ui text-[12px] text-muted">{mapCount}</span>
           </label>
         </div>
-        <div className="mt-4 rounded-md bg-panel-2 px-4 py-3">
+        <div className="mt-4 cut-button bg-panel-2 px-4 py-3">
           <div className="font-mono text-2xl font-semibold tabular-nums">
             {formatBytes(size)} <span className="text-sm font-normal text-muted">{t('freed')}</span>
           </div>
@@ -667,7 +667,7 @@ function ConfirmUnsubscribe({ rows, onCancel, onConfirm }: { rows: Row[]; onCanc
   const favs = rows.filter((r) => r.requiredByFavorites.length > 0);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={onCancel}>
-      <div className="w-[460px] max-w-full rounded-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Unsubscribe')}>
+      <div className="w-[460px] max-w-full cut-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Unsubscribe')}>
         <h2 className="text-lg font-semibold">
           {t('Unsubscribe from {n} mods?', { n: rows.length })}
         </h2>

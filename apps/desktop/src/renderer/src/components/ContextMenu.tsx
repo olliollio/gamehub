@@ -142,7 +142,7 @@ export function ContextMenuHost() {
             exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.1 } }}
             transition={FOLD}
             style={{ left: pos?.x ?? menu.x, top: pos?.y ?? menu.y, visibility: pos ? 'visible' : 'hidden', transformOrigin: 'top left' }}
-            className="fixed z-[100] min-w-52 overflow-hidden rounded-dropdown border border-box-line bg-dropdown p-1 shadow-(--shadow-dropdown) outline-none"
+            className="fixed z-[100] min-w-52 overflow-hidden cut-box border border-box-line bg-dropdown p-1 shadow-(--shadow-dropdown) outline-none"
           >
             {items.map((item, i) =>
               item === 'separator' ? (
@@ -157,11 +157,11 @@ export function ContextMenuHost() {
                   onMouseMove={() => active !== i && !item.disabled && setActive(i)}
                   onMouseLeave={() => setActive(-1)}
                   onClick={() => pick(item)}
-                  className={`relative flex w-full items-center gap-2.5 rounded-dropdown-item px-2.5 py-2 text-left text-sm outline-none disabled:opacity-40 ${
+                  className={`relative flex w-full items-center gap-2.5 cut-button px-2.5 py-2 text-left text-sm outline-none disabled:opacity-40 ${
                     item.danger ? 'text-bad' : active === i ? 'text-ink' : 'text-ink/80'
                   }`}
                 >
-                  {active === i && <motion.span layoutId="context-highlight" transition={GLIDE} className="absolute inset-0 -z-10 rounded-dropdown-item bg-dropdown-highlight" aria-hidden />}
+                  {active === i && <motion.span layoutId="context-highlight" transition={GLIDE} className="absolute inset-0 -z-10 cut-button bg-dropdown-highlight" aria-hidden />}
                   {item.icon && <item.icon className={`relative size-4 shrink-0 ${item.danger ? '' : 'text-muted'}`} aria-hidden />}
                   <span className="relative min-w-0 flex-1 truncate">{item.label}</span>
                 </button>

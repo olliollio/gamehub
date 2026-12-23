@@ -88,7 +88,7 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
 
   return (
     <div role="dialog" aria-modal="true" aria-label={t('Import from DZSA Launcher')} className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/60 backdrop-blur-[2px]">
-      <div className="w-[500px] rounded-box border border-box-line bg-panel p-7 shadow-2xl">
+      <div className="w-[500px] cut-box border border-box-line bg-panel p-7 shadow-2xl">
         {!result && !preview.found ? (
           <>
             <div className="text-xs uppercase tracking-wide text-accent">{t('Import')}</div>
@@ -115,11 +115,11 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
               {t('DZSA Launcher itself stays unchanged.')}
             </p>
             <ul className="mt-5 space-y-2">
-              <li className="flex items-center justify-between rounded-box border border-box-line bg-bg px-4 py-2.5 text-sm">
+              <li className="flex items-center justify-between cut-box border border-box-line bg-bg px-4 py-2.5 text-sm">
                 <span>{t('Favorite servers')}</span>
                 <span className="font-semibold tabular-nums text-accent">{preview.favourites}</span>
               </li>
-              <li className="flex items-center justify-between rounded-box border border-box-line bg-bg px-4 py-2.5 text-sm">
+              <li className="flex items-center justify-between cut-box border border-box-line bg-bg px-4 py-2.5 text-sm">
                 <span>{t('Recently played servers')}</span>
                 <span className="font-semibold tabular-nums text-accent">{preview.recent}</span>
               </li>
@@ -175,7 +175,7 @@ export function DzsaImport({ onImported, onShowServers }: { onImported: () => vo
 
 function ResultRow({ label, added, known }: { label: string; added: number; known: number }) {
   return (
-    <li className="flex items-center justify-between gap-4 rounded-box border border-box-line bg-bg px-4 py-2.5 text-sm">
+    <li className="flex items-center justify-between gap-4 cut-box border border-box-line bg-bg px-4 py-2.5 text-sm">
       <span>{label}</span>
       <span className="font-ui text-[12px] text-muted">
         <span className={`font-semibold tabular-nums ${added > 0 ? 'text-accent' : ''}`}>{t('{n} new', { n: added })}</span>

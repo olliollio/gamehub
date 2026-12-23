@@ -81,7 +81,7 @@ const statusRank: Record<ServerMod['status'], number> = { missing: 0, outdated: 
 /** Icon buttons in the header (refresh, close): square tile, accent on hover. */
 /** Small icon buttons in the details toolbar. */
 /** Toolbar buttons of the details column: same look as its close button (visible at rest, accent when pointed at). */
-export const TOOL_BUTTON = 'flex size-8 items-center justify-center rounded-md transition-colors hover:bg-close-hover hover:text-close-text-hover';
+export const TOOL_BUTTON = 'flex size-8 items-center justify-center cut-button transition-colors hover:bg-close-hover hover:text-close-text-hover';
 
 /** Mods of a download that is still running for this server: shown as queued until Steam reports on them. */
 function queuedProgress(ids: string[]): Record<string, DownloadProgress> {
@@ -482,7 +482,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       <div className="min-h-0 flex-1 overflow-y-auto">
       {/* Toolbar over the name (Olli, 2026-12-01): favourite and refresh left, close right; name and info get the full width. */}
       <header className="relative border-b border-line">
-        <span data-flash aria-hidden className="pointer-events-none absolute inset-0 rounded-t-box bg-accent/15 opacity-0" />
+        <span data-flash aria-hidden className="pointer-events-none absolute inset-0 cut-tab bg-accent/15 opacity-0" />
         {/* Same height and bottom line as the server list's column titles next to it. */}
         <div className="relative flex h-list-head items-center gap-1.5 border-b border-line px-3.5">
           <button
@@ -707,7 +707,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           </Notice>
         )}
         {askVersion && (
-          <div className="space-y-2 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
+          <div className="space-y-2 cut-button border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
             <p className="text-warn">
               {t('This server runs DayZ {server}, your game is {client}. DayZ will most likely refuse the connection (version mismatch).', { server: server.version, client: server.clientVersion ?? '' })}{' '}
               {compareVersions(server.version, server.clientVersion) > 0 ? t('Update DayZ in Steam first.') : t('The server has not updated to your version yet.')}
@@ -723,7 +723,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           </div>
         )}
         {askDlc && (
-          <div className="space-y-2 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
+          <div className="space-y-2 cut-button border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
             <p className="text-warn">
               {t(missingDlcs.length > 1 ? msg('This server needs {dlcs}. Your Steam account does not own them, so DayZ will refuse the join.') : msg('This server needs {dlcs}. Your Steam account does not own it, so DayZ will refuse the join.'), { dlcs: missingDlcs.map((d) => d.name).join(` ${t('and')} `) })}
             </p>
@@ -743,7 +743,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           </div>
         )}
         {askClose && (
-          <div className="flex items-center gap-3 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
+          <div className="flex items-center gap-3 cut-button border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
             <span className="min-w-0 flex-1 text-warn">{t('DayZ is already running. Close it and join this server?')}</span>
             <Button variant="ghost" className="shrink-0" onClick={() => setAskClose(false)}>
               {t('Cancel')}
@@ -790,7 +790,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               onClick={() => setAskRemove(true)}
               title={`${t("Remove this server's mods…")} ${t('{n} mods', { n: removable.length })} · ${formatBytes(removableSize)}`}
               aria-label={t("Remove this server's mods…")}
-              className="flex size-9 shrink-0 items-center justify-center rounded-md bg-panel-2 text-muted transition hover:bg-bad/20 hover:text-bad"
+              className="flex size-9 shrink-0 items-center justify-center cut-button bg-panel-2 text-muted transition hover:bg-bad/20 hover:text-bad"
             >
               <Trash2 className="size-4" aria-hidden />
             </button>
@@ -802,7 +802,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               onClick={() => api.openDiscordInvite(server.discord!.code)}
               title={`Discord${server.discord.name ? `: ${server.discord.name}` : ''} (discord.gg/${server.discord.code})`}
               aria-label={server.discord.name ? t("Open the server's Discord, {name}", { name: server.discord.name }) : t("Open the server's Discord")}
-              className="flex size-9 shrink-0 items-center justify-center rounded-md bg-discord text-discord-ink transition hover:brightness-110"
+              className="flex size-9 shrink-0 items-center justify-center cut-button bg-discord text-discord-ink transition hover:brightness-110"
             >
               <DiscordLogo className="size-5" aria-hidden />
             </button>
@@ -830,12 +830,12 @@ function RemoveServerModsDialog({ mods, size, busy, onCancel, onConfirm }: { mod
   }, [onCancel]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={onCancel}>
-      <div className="w-[460px] max-w-full rounded-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t("Remove this server's mods…")}>
+      <div className="w-[460px] max-w-full cut-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t("Remove this server's mods…")}>
         <h2 className="text-lg font-semibold">{t("Remove this server's mods?")}</h2>
         <p className="mt-2 text-sm text-muted">
           {t('GameHub downloaded these mods for this server, and none of your favorites or played servers needs them. Mods you had before stay. Steam deletes the files when you close GameHub.')}
         </p>
-        <div className="mt-4 rounded-md bg-panel-2 px-4 py-3">
+        <div className="mt-4 cut-button bg-panel-2 px-4 py-3">
           <div className="font-mono text-2xl font-semibold tabular-nums">
             {formatBytes(size)} <span className="text-sm font-normal text-muted">{t('freed')}</span>
           </div>
@@ -958,7 +958,7 @@ export function NoteField({ note, onSave, collapsible = false }: { note: string;
           onChange={(e) => setText(e.target.value)}
           onBlur={save}
           placeholder={t('Only you see this, e.g. base near Zelenogorsk, good admins')}
-          className={`${collapsible ? 'mt-2 ' : ''}w-full resize-none rounded-md border border-line bg-field px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent`}
+          className={`${collapsible ? 'mt-2 ' : ''}w-full resize-none cut-button border border-line bg-field px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-accent`}
         />
       )}
     </div>
@@ -1001,7 +1001,7 @@ export function DiscordButton({ code, name }: { code: string; name?: string | nu
       onClick={() => api.openDiscordInvite(code)}
       title={`Discord${name ? `: ${name}` : ''} (discord.gg/${code})`}
       aria-label={name ? t("Open the server's Discord, {name}", { name }) : t("Open the server's Discord")}
-      className="flex size-9 shrink-0 items-center justify-center rounded-md bg-discord text-discord-ink transition hover:brightness-110"
+      className="flex size-9 shrink-0 items-center justify-center cut-button bg-discord text-discord-ink transition hover:brightness-110"
     >
       <DiscordLogo className="size-5" aria-hidden />
     </button>

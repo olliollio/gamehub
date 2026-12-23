@@ -185,7 +185,7 @@ function CleanUpWorlds({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={onCancel}>
-      <div className="w-[500px] max-w-full rounded-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Clean up worlds')}>
+      <div className="w-[500px] max-w-full cut-box border border-box-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Clean up worlds')}>
         <h2 className="text-lg font-semibold">{t('Clean up worlds')}</h2>
         <p className="mt-2 text-sm text-muted">{t('Deletes the worlds you choose. 7 Days to Die downloads a world again when you join its server.')}</p>
         <div className="mt-4 flex flex-col gap-2.5 text-sm">
@@ -198,7 +198,7 @@ function CleanUpWorlds({
             {t('Keep worlds used in the last {n} days', { n: keepDays })} <span className="font-ui text-[12px] text-muted">{worlds.filter(recent).length}</span>
           </label>
         </div>
-        <div className="mt-4 rounded-md bg-panel-2 px-4 py-3">
+        <div className="mt-4 cut-button bg-panel-2 px-4 py-3">
           <div className="font-mono text-2xl font-semibold tabular-nums">
             {formatBytes(size)} <span className="text-sm font-normal text-muted">{t('freed')}</span>
           </div>

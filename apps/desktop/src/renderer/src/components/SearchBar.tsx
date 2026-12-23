@@ -77,7 +77,7 @@ export function SearchBar({
       {/* The buttons stretch to the field's height. */}
       <div className="flex items-stretch gap-3">
         <div
-          className={`flex min-h-14 min-w-0 flex-1 cursor-text flex-wrap items-center gap-2 rounded-md border bg-field py-2 pr-3 pl-4 transition-colors ${
+          className={`flex min-h-14 min-w-0 flex-1 cursor-text flex-wrap items-center gap-2 cut-box border bg-field py-2 pr-3 pl-4 transition-colors ${
             panelOpen ? 'border-accent' : 'border-line hover:border-muted/60'
           }`}
           onMouseDown={(e) => {
@@ -131,7 +131,7 @@ export function SearchBar({
           }}
           aria-pressed={pinned}
           title={pinned ? t('Unpin filters: show them only when the search is open') : t('Pin filters: always show them under the search')}
-          className={`flex shrink-0 items-center gap-1.5 rounded-md px-4 font-ui text-[12px] transition-colors ${
+          className={`flex shrink-0 items-center gap-1.5 cut-box px-4 font-ui text-[12px] transition-colors ${
             pinned ? 'bg-chip-on text-chip-text-on' : 'bg-panel text-muted hover:text-ink'
           }`}
         >
@@ -155,7 +155,7 @@ export function SearchBar({
             role="region"
             aria-label={t('Filters')}
           >
-            <div className="on-panel relative mt-2 rounded-box border border-box-line bg-panel p-4">
+            <div className="on-panel relative mt-2 cut-box border border-box-line bg-panel p-4">
               <CloseButton onClick={close} title={t('Close filters (Esc)')} size="sm" className="absolute top-3 right-3 z-10" />
               {filters}
             </div>

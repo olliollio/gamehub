@@ -62,7 +62,6 @@
   min-width: calc(232 * var(--u));
   height: max(42px, calc(64 * var(--u)));
   overflow: hidden;
-  border-radius: 4px;
   font: 500 max(14px, calc(24 * var(--u))) / 1 var(--font-ui);
   white-space: nowrap;
   color: var(--color-launch-ink);

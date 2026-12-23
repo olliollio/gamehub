@@ -25,7 +25,7 @@ export function LaunchPill({ download, preparing }: { download: ServerDownload; 
       type="button"
       onClick={() => minimiseLaunch(null)}
       title={download.name}
-      className="flex h-10 items-center gap-2.5 rounded-md bg-panel-2 px-3 font-mono text-[13px] whitespace-nowrap text-ink tabular-nums transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+      className="flex h-10 items-center gap-2.5 cut-button bg-panel-2 px-3 font-mono text-[13px] whitespace-nowrap text-ink tabular-nums transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
     >
       <svg aria-hidden viewBox="0 0 24 24" className="size-5 -rotate-90">
         <circle cx="12" cy="12" r="9.5" fill="none" stroke="var(--color-line)" strokeWidth="4" />
