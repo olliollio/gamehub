@@ -242,6 +242,17 @@ textarea {
   }
 }
 
+/* Server lists with a Name column the user widened (components/NameColumn.tsx): the grid classes'
+   columns are replaced, and up to three columns left of Ping, Players and Refresh are dropped. */
+[data-name-sized] .server-columns {
+  grid-template-columns: var(--server-columns);
+}
+[data-drop] .server-columns > :nth-last-child(4),
+:is([data-drop='2'], [data-drop='3']) .server-columns > :nth-last-child(5),
+[data-drop='3'] .server-columns > :nth-last-child(6) {
+  display: none;
+}
+
 /* Thin scrollbars (Olli, 2026-12-02); a bit brighter when pointed at. */
 ::-webkit-scrollbar {
   width: 6px;

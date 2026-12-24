@@ -48,7 +48,7 @@ const DEFAULT_DIR: Record<SortKey, 1 | -1> = { mode: 1, mods: 1, wipe: 1 };
 
 /** Narrow: name, ping, players. Medium: + PvE/PvP. Wide: + mods and last wipe. */
 const GRID =
-  'grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_64px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_64px_72px_88px_72px_96px_32px] @3xl:gap-3';
+  'server-columns grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_64px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_64px_72px_88px_72px_96px_32px] @3xl:gap-3';
 
 const MOD_KINDS: Array<[PzFilter['mods'], string]> = [
   // Same words and order as DayZ's mods dropdown (Olli, 2026-12-22).

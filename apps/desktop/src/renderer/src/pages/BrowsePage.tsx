@@ -34,7 +34,8 @@ import { DirectConnect } from '../components/DirectConnect';
 import { FriendsMark, FriendsNote } from '../components/Friends';
 import { FillBar, PingValue, opts } from '../components/GameBrowser';
 import { OfflinePanel } from '../components/OfflinePanel';
-import { LastPlayedCell, LastPlayedLine, PLAYED_COLUMN, PLAYED_NARROW, PLAYED_WIDE } from '../components/LastPlayed';
+import { NameHeader, ServerListBox } from '../components/NameColumn';
+import { LastPlayedCell, LastPlayedLine, PLAYED_NARROW, PLAYED_WIDE } from '../components/LastPlayed';
 import { byLastPlayed } from '../lib/last-played';
 import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
@@ -67,7 +68,7 @@ const NO_PING_ANSWER = msg('No answer to the ping. The server may be offline or 
  * small window, the Time and Mods columns are dropped and the others shrink, so the name keeps its room.
  */
 const GRID =
-  'grid grid-cols-[28px_minmax(0,1fr)_56px_64px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_88px_56px_64px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_minmax(140px,1fr)_72px_120px_96px_32px] @3xl:gap-3 @4xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_minmax(140px,1fr)_72px_72px_120px_96px_32px]';
+  'server-columns grid grid-cols-[28px_minmax(0,1fr)_56px_64px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_88px_56px_64px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_minmax(140px,1fr)_72px_120px_96px_32px] @3xl:gap-3 @4xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_minmax(140px,1fr)_72px_72px_120px_96px_32px]';
 /** The Map column needs a medium-wide list, the Mods column a wide one, the Time column a bit more (see GRID). */
 const MEDIUM_UP = 'hidden @lg:block';
 const WIDE_ONLY = 'hidden @3xl:block';
@@ -926,8 +927,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
         {/* The list box and the detail box start at the same height: column titles live inside the list box. */}
         {/* Wide enough: list and details side by side. Narrow: the details lie over the list as a panel, so the list keeps its width. */}
         <div className="@container/cols relative flex min-h-0 flex-1 gap-5">
-          <div className="@container flex min-w-0 flex-1 flex-col">
-            <Card className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-tl-none ${scope === 'played' ? PLAYED_COLUMN : ''}`}>
+          <ServerListBox grid={GRID} played={scope === 'played'}>
               {scope === 'direct' ? (
                 <DirectConnect
                   loading={opening !== null}
@@ -944,14 +944,14 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
               {/* Both reserve the scrollbar's room, so the titles line up with the rows. */}
               <div className={`${GRID} h-list-head shrink-0 overflow-hidden border-b border-line px-4 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
                 <SortHeader label={<StarIcon />} title={t('Favorites first')} k="fav" sort={sort} onSort={toggleSort} hideArrows />
-                <span className="flex min-w-0 gap-4 overflow-hidden">
+                <NameHeader>
                   <SortHeader label={t('Name')} k="name" sort={sort} onSort={toggleSort} />
                   {scope === 'played' && (
                     <span className={PLAYED_NARROW}>
                       <SortHeader label={t('Last played')} title={t('When you last joined the server')} k="played" sort={sort} onSort={toggleSort} />
                     </span>
                   )}
-                </span>
+                </NameHeader>
                 {scope === 'played' && (
                   <span className={PLAYED_WIDE}>
                     <SortHeader label={t('Last played')} title={t('When you last joined the server')} k="played" sort={sort} onSort={toggleSort} />
@@ -1058,8 +1058,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
               </div>
               </>
               )}
-            </Card>
-          </div>
+          </ServerListBox>
           <AnimatePresence mode="wait" initial={false} custom={enterFrom}>
           {(selected || offline) && (
             <motion.div

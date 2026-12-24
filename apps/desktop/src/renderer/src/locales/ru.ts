@@ -257,6 +257,8 @@ export const ru: Dictionary = {
   "Copy report": "Копировать отчёт",
   "Can't play yet": "Играть пока нельзя",
   "Sort by {column}": "Сортировать по: {column}",
+  "Width of the name column": "Ширина столбца с названием",
+  "Drag to widen the name column, double-click to reset it": "Потяните, чтобы расширить столбец с названием; двойной щелчок сбрасывает ширину",
   "Dark": "Тёмная",
   "Default": "По умолчанию",
   "Light": "Светлая",

@@ -257,6 +257,8 @@ export const uk: Dictionary = {
   "Copy report": "Копіювати звіт",
   "Can't play yet": "Грати поки не можна",
   "Sort by {column}": "Сортувати за: {column}",
+  "Width of the name column": "Ширина стовпця з назвою",
+  "Drag to widen the name column, double-click to reset it": "Потягніть, щоб розширити стовпець із назвою; подвійне клацання скидає ширину",
   "Dark": "Темна",
   "Default": "За замовчуванням",
   "Light": "Світла",

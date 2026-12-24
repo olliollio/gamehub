@@ -56,7 +56,7 @@ const DEFAULT_DIR: Record<SortKey, 1 | -1> = { wipe: -1, team: 1, rate: 1 };
 
 /** Narrow: name, ping, players. Medium: + last wipe. Wide: + team size and gather rate. */
 const GRID =
-  'grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_72px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_80px_88px_112px_72px_96px_32px] @3xl:gap-3';
+  'server-columns grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_72px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_80px_88px_112px_72px_96px_32px] @3xl:gap-3';
 
 /** Rust's own player steps: its servers are bigger than other games'. */
 const MIN_PLAYERS: Array<[string, string]> = [

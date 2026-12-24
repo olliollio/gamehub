@@ -257,6 +257,8 @@ export const pl: Dictionary = {
   "Copy report": "Kopiuj raport",
   "Can't play yet": "Nie można jeszcze grać",
   "Sort by {column}": "Sortuj wg: {column}",
+  "Width of the name column": "Szerokość kolumny z nazwą",
+  "Drag to widen the name column, double-click to reset it": "Przeciągnij, aby poszerzyć kolumnę z nazwą; kliknij dwukrotnie, aby przywrócić",
   "Dark": "Ciemny",
   "Default": "Domyślny",
   "Light": "Jasny",

@@ -47,7 +47,7 @@ const DEFAULT_DIR: Record<SortKey, 1 | -1> = { mode: 1, time: 1 };
 
 /** Narrow: name, ping, players. Medium: + play style. Wide: + in-game time. */
 const GRID =
-  'grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_72px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_72px_64px_64px_96px_32px] @3xl:gap-3';
+  'server-columns grid grid-cols-[28px_minmax(0,1fr)_64px_80px_28px] items-center gap-2 @lg:grid-cols-[28px_minmax(0,1fr)_72px_64px_80px_28px] @3xl:grid-cols-[28px_minmax(0,4fr)_var(--played-col,)_72px_64px_64px_96px_32px] @3xl:gap-3';
 
 const KINDS: Array<[ScumFilter['kind'], string]> = [
   ['any', msg('Official + community')],

@@ -28,7 +28,8 @@ import { CopyAddress, DiscordButton, NoteField, ShareButton, TOOL_BUTTON } from 
 import { OfflinePanel } from './OfflinePanel';
 import { DirectConnect } from './DirectConnect';
 import { FriendsMark, FriendsNote } from './Friends';
-import { LastPlayedCell, LastPlayedLine, PLAYED_COLUMN, PLAYED_NARROW, PLAYED_WIDE } from './LastPlayed';
+import { NameHeader, ServerListBox } from './NameColumn';
+import { LastPlayedCell, LastPlayedLine, PLAYED_NARROW, PLAYED_WIDE } from './LastPlayed';
 import { Turn } from './Turn';
 
 /**
@@ -386,8 +387,7 @@ export function GameBrowserPage<K extends string>({
           )}
         </div>
         <div className="@container/cols relative flex min-h-0 flex-1 gap-5">
-          <div className="@container flex min-w-0 flex-1 flex-col">
-            <Card className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-tl-none ${scope === 'played' ? PLAYED_COLUMN : ''}`}>
+          <ServerListBox grid={grid} played={scope === 'played'}>
               {direct ? (
                 <DirectConnect
                   game={b.game}
@@ -401,14 +401,14 @@ export function GameBrowserPage<K extends string>({
                 <>
                   <div className={`${grid} h-list-head shrink-0 overflow-hidden border-b border-line px-4 font-ui text-[13px] text-muted [scrollbar-gutter:stable]`}>
                     <SortHeader label={<StarIcon />} title={t('Favorites first')} k="fav" sort={b.sort} onSort={b.toggleSort} hideArrows />
-                    <span className="flex min-w-0 gap-4 overflow-hidden">
+                    <NameHeader>
                       <SortHeader label={t('Name')} k="name" sort={b.sort} onSort={b.toggleSort} />
                       {scope === 'played' && (
                         <span className={PLAYED_NARROW}>
                           <SortHeader label={t('Last played')} title={t('When you last joined the server')} k="played" sort={b.sort} onSort={b.toggleSort} />
                         </span>
                       )}
-                    </span>
+                    </NameHeader>
                     {scope === 'played' && (
                       <span className={PLAYED_WIDE}>
                         <SortHeader label={t('Last played')} title={t('When you last joined the server')} k="played" sort={b.sort} onSort={b.toggleSort} />
@@ -477,8 +477,7 @@ export function GameBrowserPage<K extends string>({
                   </div>
                 </>
               )}
-            </Card>
-          </div>
+          </ServerListBox>
           <AnimatePresence mode="wait" initial={false} custom={b.enterFrom}>
             {(selected || offline) && (
               <motion.div
