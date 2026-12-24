@@ -257,6 +257,8 @@ export const es: Dictionary = {
   "Copy report": "Copiar informe",
   "Can't play yet": "Aún no puedes jugar",
   "Sort by {column}": "Ordenar por {column}",
+  "Width of the name column": "Ancho de la columna del nombre",
+  "Drag to widen the name column, double-click to reset it": "Arrastra para ensanchar la columna del nombre; doble clic para restablecerla",
   "Dark": "Oscuro",
   "Default": "Por defecto",
   "Light": "Claro",

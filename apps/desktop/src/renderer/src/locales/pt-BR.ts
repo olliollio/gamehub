@@ -257,6 +257,8 @@ export const ptBR: Dictionary = {
   "Copy report": "Copiar relatório",
   "Can't play yet": "Ainda não dá para jogar",
   "Sort by {column}": "Ordenar por {column}",
+  "Width of the name column": "Largura da coluna do nome",
+  "Drag to widen the name column, double-click to reset it": "Arraste para alargar a coluna do nome; clique duas vezes para redefinir",
   "Dark": "Escuro",
   "Default": "Padrão",
   "Light": "Claro",

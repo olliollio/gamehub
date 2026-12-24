@@ -257,6 +257,8 @@ export const cs: Dictionary = {
   "Copy report": "Kopírovat zprávu",
   "Can't play yet": "Zatím nelze hrát",
   "Sort by {column}": "Seřadit podle: {column}",
+  "Width of the name column": "Šířka sloupce s názvem",
+  "Drag to widen the name column, double-click to reset it": "Tažením sloupec s názvem rozšíříte, dvojklikem ho vrátíte zpět",
   "Dark": "Tmavý",
   "Default": "Výchozí",
   "Light": "Světlý",
