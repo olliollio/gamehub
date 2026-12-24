@@ -261,9 +261,16 @@ textarea {
 
 /* Olli's grunge picture (2560 × 1440): texture, green light in the middle and dark corners in one. Launch screen
    (always dark) and start screen (`grunge-dark`: dark mode only, light mode keeps its plain light page). */
-.grunge,
-:root:not([data-mode='light']) .grunge-dark {
+.grunge {
   background: #0e0e0e url('./assets/launch-bg.webp') center / cover;
+}
+/* Start screen without any tint (Olli, 2026-12-24): a grey layer in `saturation` takes the colour out of the
+   picture, its green light included, and keeps texture, light and dark corners. Accent colours do not reach it. */
+:root:not([data-mode='light']) .grunge-dark {
+  background:
+    linear-gradient(#808080 0 0),
+    #0e0e0e url('./assets/launch-bg.webp') center / cover;
+  background-blend-mode: saturation, normal;
 }
 /* GameHub green keeps its own dark shade in light mode. */
 :root[data-mode='light']:not([data-recolor]) {
@@ -275,9 +282,8 @@ textarea {
   --color-fine: var(--color-good);
 }
 
-/* Another accent than green: the picture keeps its light and dark and takes on the hue of the accent. */
-:root[data-recolor] .grunge,
-:root[data-recolor]:not([data-mode='light']) .grunge-dark {
+/* Another accent than green: the launch screen's picture keeps its light and dark and takes on the hue of the accent. */
+:root[data-recolor] .grunge {
   background:
     linear-gradient(var(--color-launch) 0 0),
     #0e0e0e url('./assets/launch-bg.webp') center / cover;
