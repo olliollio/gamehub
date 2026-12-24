@@ -270,13 +270,11 @@ textarea {
   background: color-mix(in srgb, var(--color-muted) 60%, transparent);
 }
 
-/* Olli's grunge picture (2560 × 1440): texture, green light in the middle and dark corners in one. Launch screen
-   (always dark) and start screen (`grunge-dark`: dark mode only, light mode keeps its plain light page). */
-.grunge {
-  background: #0e0e0e url('./assets/launch-bg.webp') center / cover;
-}
-/* Start screen without any tint (Olli, 2026-12-24): a grey layer in `saturation` takes the colour out of the
-   picture, its green light included, and keeps texture, light and dark corners. Accent colours do not reach it. */
+/* Olli's grunge picture (2560 × 1440): texture, light in the middle and dark corners in one. Launch screen
+   (always dark) and start screen (`grunge-dark`: dark mode only, light mode keeps its plain light page).
+   Without any tint (Olli, 2026-12-24): a grey layer in `saturation` takes the colour out of the picture, its
+   built-in green included, and keeps texture, light and dark; accent colours do not reach it. */
+.grunge,
 :root:not([data-mode='light']) .grunge-dark {
   background:
     linear-gradient(#808080 0 0),
@@ -291,14 +289,6 @@ textarea {
 
 :root[data-warm] {
   --color-fine: var(--color-good);
-}
-
-/* Another accent than green: the launch screen's picture keeps its light and dark and takes on the hue of the accent. */
-:root[data-recolor] .grunge {
-  background:
-    linear-gradient(var(--color-launch) 0 0),
-    #0e0e0e url('./assets/launch-bg.webp') center / cover;
-  background-blend-mode: hue, normal;
 }
 
 /* Settings → Accent color: a colour field shows its own accent (variables set inline), the slider every hue. */
