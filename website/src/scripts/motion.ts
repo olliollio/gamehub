@@ -78,7 +78,7 @@ function setupJumpLinks(lenis: Lenis | null) {
       } else {
         target.scrollIntoView();
       }
-      history.replaceState(null, '', id === '#top' ? location.pathname : id);
+      history.replaceState(null, '', id === '#top' ? location.pathname + location.search : id);
     });
   });
 }
@@ -111,17 +111,20 @@ function heroIntro() {
 }
 
 function heroScroll() {
+  if (!$('.hero')) return;
   // The launcher screenshot starts tilted back and stands up as you scroll.
-  gsap.fromTo(
-    '[data-hero-shot]',
-    { rotateX: 28, scale: 0.86, yPercent: 0 },
-    {
-      rotateX: 0,
-      scale: 1,
-      ease: 'none',
-      scrollTrigger: { trigger: '[data-hero-shot-wrap]', start: 'top 92%', end: 'top 18%', scrub: true },
-    },
-  );
+  if ($('[data-hero-shot]')) {
+    gsap.fromTo(
+      '[data-hero-shot]',
+      { rotateX: 28, scale: 0.86, yPercent: 0 },
+      {
+        rotateX: 0,
+        scale: 1,
+        ease: 'none',
+        scrollTrigger: { trigger: '[data-hero-shot-wrap]', start: 'top 92%', end: 'top 18%', scrub: true },
+      },
+    );
+  }
   // The big headline drifts up and fades a little faster than the page.
   gsap.to('[data-hero-title]', {
     yPercent: -28,

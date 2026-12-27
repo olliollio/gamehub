@@ -5,8 +5,10 @@ import { LANGUAGES, DEFAULT_LANG, langOf, pageOf, pathOf } from '../i18n';
 interface Props {
   title: string;
   description: string;
+  /** Keeps the page out of search engines. */
+  noindex?: boolean;
 }
-const { title, description } = Astro.props;
+const { title, description, noindex = false } = Astro.props;
 // The site may live in a folder (ollio.de/gamehub), so files are addressed from the base path.
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const lang = langOf(Astro.url);
@@ -24,6 +26,7 @@ const paths = Object.fromEntries(alternates.map((a) => [a.code, a.path]));
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#0e0f0d" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -49,7 +52,7 @@ const paths = Object.fromEntries(alternates.map((a) => [a.code, a.path]));
             if (hit) { pick = hit; break; }
           }
           localStorage.setItem(key, pick);
-          if (pick !== lang) location.replace(paths[pick] + location.hash);
+          if (pick !== lang) location.replace(paths[pick] + location.search + location.hash);
         }
       } catch (e) {
         // no storage: stay on this page

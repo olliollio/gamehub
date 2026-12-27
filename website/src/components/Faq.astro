@@ -1,7 +1,7 @@
 ---
 // Questions players ask before installing a launcher. Keep answers short and true for the current build.
 import Rich from './Rich.astro';
-import { textOf } from '../i18n';
+import { langOf, pathOf, textOf } from '../i18n';
 
 const t = textOf(Astro.url).faq;
 const faqs = t.items;
@@ -21,7 +21,10 @@ const faqs = t.items;
               <span>{f.q}</span>
               <i aria-hidden="true" />
             </summary>
-            <p>{f.a}</p>
+            <p>
+              {f.a}
+              {f.owners && <a href={pathOf(langOf(Astro.url), 'server-owners/')}>{f.owners}</a>}
+            </p>
           </details>
         ))
       }

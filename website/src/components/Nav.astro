@@ -75,7 +75,7 @@ const links = [
       } catch {
         // no storage: the choice holds for this visit only
       }
-      a.href = a.href.split('#')[0] + location.hash;
+      a.href = a.href.split(/[?#]/)[0] + location.search + location.hash;
     }),
   );
   document.addEventListener('click', (e) => {

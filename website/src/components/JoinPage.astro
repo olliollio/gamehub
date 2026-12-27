@@ -1,0 +1,160 @@
+---
+/*
+ * The page behind a "Join with GameHub" link (gamehubdb.io/join/rust/?server=<ip:port>): shows the
+ * server and hands it to the launcher (gamehub://), or offers the download. One page per game, the
+ * server comes from the address. Owners get the links from OwnersPage.astro. Texts: `joinPage`.
+ */
+import Base from '../layouts/Base.astro';
+import Nav from './Nav.astro';
+import DownloadButton from './DownloadButton.astro';
+import Footer from './Footer.astro';
+import { fill, langOf, pathOf, textOf } from '../i18n';
+import { GAMES, type GameKey } from '../games';
+
+interface Props {
+  game: GameKey;
+}
+const text = textOf(Astro.url);
+const t = text.joinPage;
+const game = GAMES.find((g) => g.key === Astro.props.game)!;
+const names = { game: game.name };
+---
+
+<Base title={fill(t.title, names)} description={fill(t.description, names)} noindex>
+  <Nav />
+  <main id="top" data-join data-game={game.key} data-players={text.owners.players} data-copied={text.owners.copied}>
+    <section class="wrap server" data-ok>
+      <p class="eyebrow">{fill(t.eyebrow, names)}</p>
+      <h1 data-name>{fill(t.title, names)}</h1>
+      <p class="meta facts"><span data-address></span><span data-players></span></p>
+      <div class="actions">
+        <a class="btn btn--big" data-open>{t.open}</a>
+        <button class="btn btn--ghost btn--big" type="button" data-copy>{t.copyAddress}</button>
+      </div>
+      <p class="note" data-not-windows hidden>{t.notWindows}</p>
+    </section>
+
+    <section class="wrap server" data-broken hidden>
+      <h1>{t.brokenTitle}</h1>
+      <p class="note">{t.brokenText}</p>
+    </section>
+
+    <section class="wrap get" id="download">
+      <div>
+        <h2>{t.getTitle}</h2>
+        <p>{fill(t.getText, names)}</p>
+      </div>
+      <DownloadButton />
+    </section>
+    <p class="wrap owners"><a href={pathOf(langOf(Astro.url), 'server-owners/')}>{t.owners} →</a></p>
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import { initMotion } from '../scripts/motion';
+  import { appLink, copyWith, loadServers, parseAddress } from '../scripts/server-links';
+  import type { GameKey } from '../games';
+
+  initMotion();
+
+  const root = document.querySelector<HTMLElement>('[data-join]')!;
+  const find = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const game = root.dataset.game as GameKey;
+  const address = parseAddress(new URLSearchParams(location.search).get('server'));
+
+  if (!address) {
+    find('[data-ok]').hidden = true;
+    find('[data-broken]').hidden = false;
+  } else {
+    find('[data-address]').textContent = address;
+    find<HTMLAnchorElement>('[data-open]').href = appLink(game, address);
+    const copy = find('[data-copy]');
+    copy.addEventListener('click', () => void copyWith(copy, address, root.dataset.copied!));
+    find('[data-not-windows]').hidden = /Windows/.test(navigator.userAgent);
+    // Name and players are extra: the button works without them.
+    loadServers(game)
+      .then((servers) => {
+        const server = servers.find((s) => s.address === address);
+        if (!server) return;
+        const name = server.name.trim();
+        if (name) {
+          find('[data-name]').textContent = name;
+          document.title = `${name} · GameHub`;
+        }
+        find('[data-players]').textContent = root.dataset.players!.replace('{players}', String(server.players)).replace('{max}', String(server.maxPlayers));
+      })
+      .catch(() => {});
+  }
+</script>
+
+<style>
+  .server {
+    padding-top: calc(var(--nav-h) + clamp(48px, 12vh, 140px));
+    padding-bottom: clamp(48px, 9vh, 96px);
+  }
+  h1 {
+    max-width: 24ch;
+    margin: 24px 0 0;
+    font: 700 clamp(32px, 4.6vw, 72px) / 1.1 var(--font-sans);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 28px;
+    min-height: 24px;
+    margin: 20px 0 0;
+    font-size: 16px;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: clamp(28px, 5vh, 48px);
+  }
+  .note {
+    max-width: 60ch;
+    margin: 24px 0 0;
+    color: var(--muted);
+  }
+  .get {
+    display: grid;
+    gap: 28px 64px;
+    align-items: start;
+  }
+  .get > div:first-child {
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+  }
+  @media (min-width: 900px) {
+    .get {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .get > :global(.dl) {
+      padding-top: 32px;
+    }
+  }
+  h2 {
+    margin: 0;
+    font: 700 24px/1.25 var(--font-sans);
+  }
+  .get p {
+    max-width: 56ch;
+    margin: 12px 0 0;
+    color: var(--muted);
+  }
+  .owners {
+    margin-top: clamp(48px, 9vh, 96px);
+    margin-bottom: 40px;
+    font: 14px/1.5 var(--font-ui);
+  }
+  .owners a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .owners a:hover {
+    color: var(--accent);
+  }
+</style>

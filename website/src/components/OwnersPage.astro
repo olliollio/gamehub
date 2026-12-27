@@ -1,0 +1,490 @@
+---
+/*
+ * For server owners (gamehubdb.io/server-owners/, /de/server-owners/ …): find your server and copy
+ * a "Join with GameHub" link, Discord text or website button. The links lead to JoinPage.astro.
+ * Button pictures: public/buttons/ (252 x 64 px at double size). Texts: `owners` in the language files.
+ */
+import Base from '../layouts/Base.astro';
+import Nav from './Nav.astro';
+import Rich from './Rich.astro';
+import Download from './Download.astro';
+import Footer from './Footer.astro';
+import { pathOf, textOf } from '../i18n';
+import { GAMES } from '../games';
+
+const t = textOf(Astro.url).owners;
+// Links carry no language: the page behind them opens in the visitor's own (Base.astro).
+const origin = Astro.site ? new URL(pathOf('en'), Astro.site).href : '';
+const texts = {
+  loading: t.loading, failed: t.failed, none: t.none, notListed: t.notListed, more: t.more,
+  manual: t.manual, manualNote: t.manualNote, players: t.players, copied: t.copied,
+};
+const outputs = [
+  { key: 'discord', title: t.discordTitle, text: t.discordText },
+  { key: 'website', title: t.websiteTitle, text: t.websiteText },
+  { key: 'link', title: t.linkTitle, text: t.linkText },
+];
+---
+
+<Base title={t.title} description={t.description}>
+  <Nav />
+  <main>
+    <section class="hero" id="top">
+      <div class="wrap">
+        <p class="eyebrow" data-hero-fade>{t.eyebrow}</p>
+        <h1 class="display title" data-hero-fade><Rich text={t.heading} /></h1>
+        <p class="lead" data-hero-fade>{t.lead}</p>
+      </div>
+    </section>
+
+    <section class="tool">
+      <div class="wrap" data-owners data-origin={origin} data-texts={JSON.stringify(texts)}>
+        <fieldset class="step">
+          <legend><span class="num">01</span>{t.stepGame}</legend>
+          <div class="games">
+            {
+              GAMES.map((g, i) => (
+                <label class="game">
+                  <input type="radio" name="game" value={g.key} data-slug={g.slug} checked={i === 0} />
+                  <span>{g.name}</span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+
+        <div class="step">
+          <label class="legend" for="owners-search"><span class="num">02</span>{t.stepServer}</label>
+          <input class="search" id="owners-search" type="search" placeholder={t.search} autocomplete="off" spellcheck="false" data-search />
+          <ul class="results" data-results></ul>
+          <p class="meta status" role="status" data-status></p>
+        </div>
+
+        <div class="step" data-output hidden>
+          <h2 class="legend"><span class="num">03</span>{t.stepCopy}</h2>
+          <div class="chosen">
+            <div>
+              <strong data-chosen-name></strong>
+              <span class="meta" data-chosen-address></span>
+            </div>
+            <a class="btn btn--ghost" target="_blank" rel="noopener" data-try>{t.tryLink}</a>
+          </div>
+          <div class="outs">
+            {
+              outputs.map((o) => (
+                <article class="out">
+                  <h3>{o.title}</h3>
+                  <p>{o.text}</p>
+                  {o.key === 'website' && (
+                    <div class="styles" role="radiogroup" aria-label={t.buttonStyle}>
+                      {(['green', 'dark'] as const).map((s, i) => (
+                        <label class="style">
+                          <input type="radio" name="style" value={s} checked={i === 0} />
+                          <img src={`${pathOf('en')}buttons/join-with-gamehub-${s}.png`} width="252" height="64" alt={t.styles[s]} />
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  <pre data-code={o.key} tabindex="0"></pre>
+                  <button class="btn" type="button" data-copy={o.key}>{t.copy}</button>
+                </article>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="how">
+      <div class="wrap">
+        <h2 class="display h2" data-reveal>{t.howTitle}</h2>
+        <ol class="cards">
+          {
+            t.how.map((h, i) => (
+              <li class="card" data-reveal>
+                <span class="num">{String(i + 1).padStart(2, '0')}</span>
+                <h3>{h.title}</h3>
+                <p>{h.text}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <Download />
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import { initMotion } from '../scripts/motion';
+  import { copyWith, loadServers, parseAddress, type ListedServer } from '../scripts/server-links';
+  import type { GameKey } from '../games';
+
+  initMotion();
+
+  const SHOWN = 8;
+  // GameHub can only open a SCUM or ARK server that is in the list: they do not answer by address.
+  const LISTED_ONLY: GameKey[] = ['scum', 'asa'];
+
+  const root = document.querySelector<HTMLElement>('[data-owners]')!;
+  const find = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const texts = JSON.parse(root.dataset.texts!) as Record<string, string>;
+  const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ''));
+  const search = find<HTMLInputElement>('[data-search]');
+  const results = find('[data-results]');
+  const status = find('[data-status]');
+  const output = find('[data-output]');
+  const base = root.dataset.origin || `${location.origin}/`;
+
+  let chosen: { name: string | null; address: string } | null = null;
+  let run = 0;
+
+  const gameInput = () => find<HTMLInputElement>('input[name="game"]:checked');
+  const game = () => gameInput().value as GameKey;
+
+  function row(title: string, note: string, onClick: () => void) {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    const name = document.createElement('span');
+    name.className = 'rname';
+    name.textContent = title;
+    const info = document.createElement('span');
+    info.className = 'rinfo';
+    info.textContent = note;
+    button.append(name, info);
+    button.addEventListener('click', onClick);
+    li.append(button);
+    return li;
+  }
+
+  async function update() {
+    const mine = ++run;
+    const query = search.value.trim();
+    if (!query) {
+      results.replaceChildren();
+      status.textContent = '';
+      return;
+    }
+    status.textContent = texts.loading!;
+    let servers: ListedServer[] | null = null;
+    try {
+      servers = await loadServers(game());
+    } catch {
+      // the address still works, see below
+    }
+    if (mine !== run) return; // typed on, or picked another game
+
+    const words = query.toLowerCase().split(/\s+/);
+    const hits = (servers ?? []).filter((s) => {
+      const name = s.name.toLowerCase();
+      return s.address.startsWith(query) || words.every((w) => name.includes(w));
+    });
+    const rows = hits.slice(0, SHOWN).map((s) =>
+      row(s.name.trim() || s.address, `${s.address} · ${fill(texts.players!, { players: s.players, max: s.maxPlayers })}`, () => choose(s.name.trim() || null, s.address)),
+    );
+    const address = parseAddress(query);
+    const unlisted = address !== null && !hits.some((s) => s.address === address);
+    const usable = unlisted && (servers === null || !LISTED_ONLY.includes(game()));
+    if (usable) rows.push(row(fill(texts.manual!, { address }), servers ? texts.manualNote! : '', () => choose(null, address)));
+    results.replaceChildren(...rows);
+    if (hits.length > SHOWN) status.textContent = fill(texts.more!, { n: (hits.length - SHOWN).toLocaleString(document.documentElement.lang) });
+    else if (servers === null) status.textContent = texts.failed!;
+    else if (unlisted && !usable) status.textContent = texts.notListed!;
+    else status.textContent = rows.length ? '' : texts.none!;
+  }
+
+  function choose(name: string | null, address: string) {
+    chosen = { name, address };
+    render();
+    output.scrollIntoView({ behavior: document.documentElement.classList.contains('motion') ? 'smooth' : 'auto', block: 'start' });
+  }
+
+  /** Characters Discord would read as formatting. */
+  const plain = (text: string) => text.replace(/[\\*_~`|>#[\]()]/g, '\\$&');
+
+  function snippets() {
+    const { name, address } = chosen!;
+    const link = `${base}join/${gameInput().dataset.slug}/?server=${address}`;
+    const style = find<HTMLInputElement>('input[name="style"]:checked').value;
+    return {
+      link,
+      discord: `${name ? `**${plain(name)}**\n` : ''}[Join with GameHub](${link})`,
+      website: `<a href="${link}"><img src="${base}buttons/join-with-gamehub-${style}.png" width="252" height="64" alt="Join with GameHub"></a>`,
+    };
+  }
+
+  function render() {
+    output.hidden = chosen === null;
+    if (!chosen) return;
+    const s = snippets();
+    find('[data-chosen-name]').textContent = chosen.name ?? chosen.address;
+    find('[data-chosen-address]').textContent = chosen.name ? chosen.address : '';
+    find<HTMLAnchorElement>('[data-try]').href = s.link;
+    for (const [key, text] of Object.entries(s)) find(`[data-code="${key}"]`).textContent = text;
+  }
+
+  let wait: ReturnType<typeof setTimeout> | undefined;
+  search.addEventListener('input', () => {
+    clearTimeout(wait);
+    wait = setTimeout(() => void update(), 150);
+  });
+  root.querySelectorAll('input[name="game"]').forEach((i) =>
+    i.addEventListener('change', () => {
+      chosen = null;
+      render();
+      void update();
+    }),
+  );
+  root.querySelectorAll('input[name="style"]').forEach((i) => i.addEventListener('change', render));
+  root.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (chosen) void copyWith(b, snippets()[b.dataset.copy as 'link' | 'discord' | 'website'], texts.copied!);
+    }),
+  );
+  // Back button or reload: the browser may have kept what was typed.
+  void update();
+</script>
+
+<style>
+  .hero {
+    padding: calc(var(--nav-h) + clamp(40px, 8vh, 96px)) 0 clamp(32px, 6vh, 64px);
+  }
+  .title {
+    margin-top: 24px;
+    font-size: clamp(40px, 7.4vw, 124px);
+  }
+  .lead {
+    max-width: 640px;
+    margin: clamp(24px, 4vh, 40px) 0 0;
+    font-size: clamp(18px, 1.6vw, 22px);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  :global(.motion) [data-hero-fade] {
+    opacity: 0;
+  }
+
+  .step {
+    margin: 0;
+    padding: clamp(28px, 5vh, 44px) 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: var(--nav-h);
+  }
+  legend,
+  .legend {
+    display: block;
+    margin: 0 0 20px;
+    padding: 0;
+    font: 700 24px/1.2 var(--font-sans);
+  }
+  legend {
+    float: left;
+    width: 100%;
+  }
+  legend + * {
+    clear: both;
+  }
+  .num {
+    margin-right: 14px;
+    font: 500 14px/1 var(--font-ui);
+    color: var(--accent);
+  }
+  .games {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .game input,
+  .style input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .game,
+  .style {
+    position: relative;
+    cursor: pointer;
+  }
+  .game span {
+    display: block;
+    padding: 14px 20px;
+    border-radius: var(--cut-button);
+    corner-shape: bevel;
+    clip-path: var(--clip-button);
+    background: var(--panel);
+    color: var(--muted);
+    font: 600 14px/1 var(--font-ui);
+    transition:
+      background 0.3s,
+      color 0.3s;
+  }
+  .game:hover span {
+    background: var(--panel-2);
+    color: var(--ink);
+  }
+  .game input:checked + span {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .game input:focus-visible + span,
+  .style input:focus-visible + img {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    clip-path: none;
+  }
+  .search {
+    width: 100%;
+    max-width: 860px;
+    height: 60px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: var(--cut-button);
+    corner-shape: bevel;
+    clip-path: var(--clip-button);
+    background: var(--panel);
+    color: var(--ink);
+    font: 400 17px/1 var(--font-sans);
+  }
+  .search::placeholder {
+    color: var(--muted);
+  }
+  .results {
+    max-width: 860px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Rows are made by the script, so their styles are global within the list. */
+  .results :global(button) {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    padding: 14px 20px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .results :global(button:hover) {
+    background: var(--panel);
+  }
+  .results :global(.rname) {
+    font: 500 16px/1.35 var(--font-sans);
+    overflow-wrap: anywhere;
+  }
+  .results :global(.rinfo) {
+    font: 13px/1.4 var(--font-ui);
+    color: var(--muted);
+  }
+  .status {
+    min-height: 20px;
+    margin: 14px 0 0;
+  }
+
+  .chosen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 32px;
+    margin-bottom: 24px;
+  }
+  .chosen strong {
+    display: block;
+    font-size: 20px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .outs {
+    display: grid;
+    gap: 20px;
+  }
+  @media (min-width: 1000px) {
+    .outs {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .out,
+  .card {
+    padding: 28px;
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
+    background: var(--panel);
+  }
+  .out {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  h3 {
+    margin: 0;
+    font: 700 20px/1.25 var(--font-sans);
+  }
+  .out p,
+  .card p {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .styles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+  }
+  .style img {
+    width: 189px;
+    height: 48px;
+    opacity: 0.6;
+    transition: opacity 0.3s;
+  }
+  .style:hover img,
+  .style input:checked + img {
+    opacity: 1;
+  }
+  /* A line under the chosen one, so the choice does not hang on brightness alone. */
+  .style input:checked + img {
+    box-shadow: 0 6px 0 -4px var(--accent);
+  }
+  pre {
+    width: 100%;
+    margin: 18px 0;
+    padding: 16px;
+    border-radius: var(--cut-small);
+    corner-shape: bevel;
+    clip-path: var(--clip-small);
+    background: var(--bg-deep);
+    font: 13px/1.6 var(--font-ui);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .out .btn {
+    margin-top: auto;
+  }
+
+  .how {
+    padding: clamp(80px, 14vh, 160px) 0;
+  }
+  .h2 {
+    font-size: clamp(36px, 5vw, 80px);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    margin: clamp(32px, 6vh, 64px) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .card h3 {
+    margin-top: 18px;
+  }
+</style>

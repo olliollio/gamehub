@@ -14,6 +14,7 @@ const year = new Date().getFullYear();
     <a class="logo" href="#top" aria-label={t.nav.backToTop}><Logo size={26} /><span class="word">GAME<span>HUB</span></span></a>
     <ul class="gamelinks meta" aria-label={t.nav.games}>
       {GAMES.map((g) => <li><a href={pathOf(lang, `${g.slug}/`)}>{g.name}</a></li>)}
+      <li><a href={pathOf(lang, 'server-owners/')}>{t.footer.owners}</a></li>
     </ul>
     <p class="meta">{t.footer.disclaimer}</p>
     <p class="meta">© {year} GameHub</p>
