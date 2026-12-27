@@ -8,6 +8,7 @@ import { locale, msg, t } from '../lib/i18n';
 import { REGIONS, ipDataCredit, regionLabel } from '../lib/regions';
 import { api, formatBytes } from '../lib/api';
 import { modSize, rememberModSizes } from '../lib/mod-format';
+import { linkedFirst, useLinkedServer } from '../lib/useLinkedServer';
 import { OPEN_SERVER_EVENT, SHOW_BROWSE_EVENT, endServerDownload, takePendingOpen, getServerDownload, getServerDownloads, showServer, useServerDownloads } from '../lib/server-downloads';
 import { endJoining, getLaunchState, postNotice, startLaunch } from '../lib/launch';
 import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from '../lib/eta';
@@ -434,20 +435,22 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
   }, [list, search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredIdSets, freshWipe, roleplay, pvp, wipes, favoriteSet, recentSet, friendsOn, lastPlayed, filterPingOf, sort, silent, downloadingSet]);
 
   // Suspicious servers only leave "All servers": a favourite or a played server stays in its tab, with its badge.
+  // The chosen mods, not `requiredIdSets`: those are made anew when mod lists come in, which must not send the user back to the top.
+  const resetOn = [search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredMods, scope, freshWipe, roleplay, pvp, showSuspect, sort];
+  const { linked, link } = useLinkedServer(resetOn, list);
+  const passed = useMemo(() => (showSuspect ? matching : matching.filter((s) => !s.suspect?.length)), [matching, showSuspect]);
   const filtered = useMemo(
     () =>
       scope === 'all'
-        ? showSuspect
-          ? matching
-          : matching.filter((s) => !s.suspect?.length)
+        ? linkedFirst(passed, list?.servers ?? [], linked)
         : scope === 'direct'
           ? []
           : scope === 'friends'
             ? matching.filter((s) => friendsOn.has(s.address))
             : matching.filter((s) => (scope === 'favorites' ? favoriteSet : recentSet).has(s.address)),
-    [matching, scope, favoriteSet, recentSet, showSuspect, friendsOn],
+    [matching, passed, list, linked, scope, favoriteSet, recentSet, friendsOn],
   );
-  const suspectHidden = scope === 'all' && !showSuspect ? matching.length - filtered.length : 0;
+  const suspectHidden = scope === 'all' ? matching.length - passed.length : 0;
   // Saved servers missing from the server list (offline, or not listed by Steam right now): greyed out
   // at the end of the Favorites / Played tab. Only the search applies to them, the filters need list data.
   const unlisted = useMemo(() => {
@@ -475,8 +478,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
     [matching, favoriteSet, recentSet, unlisted, friends],
   );
 
-  // The chosen mods, not `requiredIdSets`: those are made anew when mod lists come in, which must not send the user back to the top.
-  const { limit, showMore, scroller } = useRowLimit([search, map, perspective, mods, haveMods, maxPing, hideFull, hidePassword, minPlayers, region, requiredMods, scope, freshWipe, roleplay, pvp, showSuspect, sort]);
+  const { limit, showMore, scroller } = useRowLimit([...resetOn, linked]);
 
   // Tell the background sweep which servers are on screen so they get measured first.
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
@@ -703,14 +705,19 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
   useEffect(() => {
     const openShared = () => {
       const request = takePendingOpen();
+      if (!request) return;
+      if (request.link) {
+        setScope('all');
+        link(request.address);
+      }
       // From the "slot is free" notice: joins as soon as the details are open.
-      if (request) void latest.current.open(request.address).then((ok) => ok && request.join && setAutoJoin(key(ok)));
+      void latest.current.open(request.address).then((ok) => ok && request.join && setAutoJoin(key(ok)));
     };
     // A request made before this page mounted (DayZ was not picked yet) is waiting.
     openShared();
     window.addEventListener(OPEN_SERVER_EVENT, openShared);
     return () => window.removeEventListener(OPEN_SERVER_EVENT, openShared);
-  }, []);
+  }, [link]);
   const rowActions = useMemo<RowActions>(
     () => ({
       open: (s) => void latest.current.open(s.address, s.queryPort),

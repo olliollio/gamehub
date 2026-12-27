@@ -142,7 +142,7 @@ export function App() {
         if (!live || !request) return;
         setGame(request.game);
         setPage('browse');
-        requestOpenServer(request.address, request.game, request.join);
+        requestOpenServer(request.address, request.game, request.join, true);
       }, () => undefined);
     take();
     window.addEventListener(OPEN_REQUEST_EVENT, take);

@@ -172,6 +172,8 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
     },
     [filter, geo, noQueue],
   );
+  // Without `geo`: it changes when the list comes in, not by the player's choice.
+  const chosen = useMemo(() => ({ filter, noQueue }), [filter, noQueue]);
   const b = useServerBrowser<SortKey>({
     game: 'rust',
     settings,
@@ -180,6 +182,7 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
     favorites: settings.rustFavorites,
     recent: settings.rustRecent,
     matches,
+    chosen,
     sortValue,
     defaultDir: DEFAULT_DIR,
     mergeRefreshed,

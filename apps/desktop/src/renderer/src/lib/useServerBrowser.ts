@@ -12,6 +12,7 @@ import { latestRows, useRowLimit } from './useRowLimit';
 import { showContextMenu } from '../components/ContextMenu';
 import { slotNoticeTestItem, slotWatchMenuItem } from '../components/SlotAlerts';
 import { OPEN_SERVER_EVENT, takePendingOpen } from './server-downloads';
+import { linkedFirst, useLinkedServer } from './useLinkedServer';
 
 /**
  * Everything the server browsers of Rust, 7 Days to Die, SCUM, Project Zomboid and ARK share
@@ -73,6 +74,8 @@ export interface ServerBrowserOptions<K extends string> {
   recent: SavedServer[];
   /** The game's own filters; true keeps the server. Keep it stable (useCallback) so the list is not sorted again on every render. */
   matches: (s: BrowseServer) => boolean;
+  /** What the player chose, when `matches` also changes for other reasons: only a new choice sends the list back to the top. */
+  chosen?: unknown;
   /** Value of a game column for sorting; null sorts last. */
   sortValue: (s: BrowseServer, k: K) => SortValue;
   /** First direction when a column is picked. */
@@ -249,16 +252,18 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
     });
   }, [list, search, searchAlso, matches, hideFull, noPassword, minPlayers, maxPing, filterPings, sort, favoriteSet, recentSet, friendsOn, lastPlayed, silent]);
 
+  const resetOn = [search, o.chosen ?? matches, hideFull, noPassword, minPlayers, maxPing, scope, sort];
+  const { linked, link } = useLinkedServer(resetOn, list);
   const filtered = useMemo(
     () =>
       scope === 'all'
-        ? matching
+        ? linkedFirst(matching, list?.servers ?? [], linked)
         : scope === 'direct'
           ? []
           : scope === 'friends'
             ? matching.filter((s) => friendsOn.has(s.address))
             : matching.filter((s) => (scope === 'favorites' ? favoriteSet : recentSet).has(s.address)),
-    [matching, scope, favoriteSet, recentSet, friendsOn],
+    [matching, list, linked, scope, favoriteSet, recentSet, friendsOn],
   );
   // Saved servers missing from the list (offline, wiping): greyed out at the end of their tab.
   const unlisted = useMemo(() => {
@@ -283,7 +288,7 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
     return (friends?.playing ?? []).filter((f) => !f.server || !listed.has(f.server));
   }, [friends, filtered]);
 
-  const { limit, showMore, scroller } = useRowLimit([search, matches, hideFull, noPassword, minPlayers, maxPing, scope, sort]);
+  const { limit, showMore, scroller } = useRowLimit([...resetOn, linked]);
 
   // Visible rows are measured first (like the DayZ list).
   const visibleKey = filtered.slice(0, 60).map((s) => s.address).join(',');
@@ -466,13 +471,14 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
       const request = takePendingOpen(game);
       if (request) {
         setScope('all');
+        if (request.link) link(request.address);
         void openRef.current(request.address).then((ok) => ok && request.join && setAutoJoin(key(ok)));
       }
     };
     take();
     window.addEventListener(OPEN_SERVER_EVENT, take);
     return () => window.removeEventListener(OPEN_SERVER_EVENT, take);
-  }, [game]);
+  }, [game, link]);
 
   const latest = useRef({ open, serverMenu, toggleFavorite, refreshRow });
   latest.current = { open, serverMenu, toggleFavorite, refreshRow };

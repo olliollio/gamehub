@@ -23,23 +23,24 @@ export const OPEN_SERVER_EVENT = 'gamehub:open-server';
 export const SHOW_BROWSE_EVENT = 'gamehub:show-browse';
 
 /** Server waiting to be opened in Browse: a game's Browse mounts only once that game is picked, maybe after the request. */
-let pendingOpen: { game: GameId; address: string; join: boolean } | null = null;
+let pendingOpen: { game: GameId; address: string; join: boolean; link: boolean } | null = null;
 
 /**
  * Opens this server in the Browse of `game` (DayZ when left out): now if it is there, else as soon as it mounts.
- * `join`: and joins it, like the Join button.
+ * `join`: and joins it, like the Join button. `link`: it comes from outside the app (a link, a notice), so the
+ * list shows it at the top (useLinkedServer.ts).
  */
-export function requestOpenServer(address: string, game: GameId = 'dayz', join = false): void {
-  pendingOpen = { game, address, join };
+export function requestOpenServer(address: string, game: GameId = 'dayz', join = false, link = false): void {
+  pendingOpen = { game, address, join, link };
   window.dispatchEvent(new CustomEvent(OPEN_SERVER_EVENT, { detail: address }));
 }
 
 /** The server waiting to be opened in `game`'s Browse, once (Browse takes it on mount and on each request). */
-export function takePendingOpen(game: GameId = 'dayz'): { address: string; join: boolean } | null {
+export function takePendingOpen(game: GameId = 'dayz'): { address: string; join: boolean; link: boolean } | null {
   if (pendingOpen?.game !== game) return null;
-  const { address, join } = pendingOpen;
+  const { address, join, link } = pendingOpen;
   pendingOpen = null;
-  return { address, join };
+  return { address, join, link };
 }
 
 /** Shows this server in Browse, from anywhere in the app (e.g. the download manager). */
