@@ -69,6 +69,9 @@ pub struct Settings {
     /// Show which Steam friends play DayZ and where. Off until the player turns it on: it reads the
     /// friends list from the Steam client on this PC (nothing leaves the PC).
     pub show_friends: bool,
+    /// Streamer mode: the interface hides server names, addresses, notes and friends' names, the
+    /// Discord status hides the server.
+    pub streamer_mode: bool,
     /// Discord status while DayZ runs. Off until the player turns it on.
     pub discord_status: bool,
     /// The status names the server and has a "Join server" button (else: "On a server").
@@ -108,6 +111,7 @@ impl Default for Settings {
             asa_recent: Vec::new(),
             notes: BTreeMap::new(),
             show_friends: false,
+            streamer_mode: false,
             discord_status: false,
             discord_show_server: true,
             rust_extra_args: String::new(),
@@ -134,6 +138,7 @@ pub struct SettingsPatch {
     pub windowed: Option<bool>,
     pub empty_world: Option<bool>,
     pub show_friends: Option<bool>,
+    pub streamer_mode: Option<bool>,
     pub discord_status: Option<bool>,
     pub discord_show_server: Option<bool>,
     pub rust_extra_args: Option<String>,
@@ -150,6 +155,11 @@ fn nullable<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Option<Stri
 }
 
 impl Settings {
+    /// The Discord status may name the server: the player wants it, and streamer mode is off.
+    pub fn discord_names_server(&self) -> bool {
+        self.discord_show_server && !self.streamer_mode
+    }
+
     /// Applies the same limits as the Electron app's schema.
     fn sanitise(mut self) -> Self {
         self.profile_name = self.profile_name.chars().take(64).collect();
@@ -248,6 +258,9 @@ impl SettingsStore {
         }
         if let Some(v) = patch.show_friends {
             d.show_friends = v;
+        }
+        if let Some(v) = patch.streamer_mode {
+            d.streamer_mode = v;
         }
         if let Some(v) = patch.discord_status {
             d.discord_status = v;
@@ -422,6 +435,8 @@ fn salvage(raw: &[u8]) -> Settings {
     out.extra_args = field("extraArgs").and_then(|v| v.as_str().map(String::from)).unwrap_or_default();
     out.windowed = field("windowed").and_then(|v| v.as_bool()).unwrap_or(false);
     out.empty_world = field("emptyWorld").and_then(|v| v.as_bool()).unwrap_or(false);
+    // A damaged file must not show everything on a stream.
+    out.streamer_mode = field("streamerMode").and_then(|v| v.as_bool()).unwrap_or(false);
     out.favorites = list("favorites");
     out.recent = list("recent");
     out.rust_favorites = list("rustFavorites");
@@ -463,6 +478,17 @@ mod tests {
         let got = store.get();
         assert_eq!(got.recent.iter().map(|r| r.host.as_str()).collect::<Vec<_>>(), ["3.3.3.3", "1.1.1.1"]);
         assert_eq!(SettingsStore::open(&dir).get().favorites.len(), 1);
+    }
+
+    #[test]
+    fn streamer_mode_takes_the_server_out_of_the_discord_status() {
+        let dir = std::env::temp_dir().join(format!("gh-settings-streamer-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let mut store = SettingsStore::open(&dir);
+        assert!(!store.get().streamer_mode && store.get().discord_names_server());
+        store.update(SettingsPatch { streamer_mode: Some(true), ..Default::default() });
+        let got = SettingsStore::open(&dir).get();
+        assert!(got.streamer_mode && got.discord_show_server && !got.discord_names_server());
     }
 
     #[test]

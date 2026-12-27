@@ -4,6 +4,7 @@ import { DEFAULT_ARK_FILTER, arkCrossplay, arkJoinCommand, isDefaultArkFilter, m
 import type { BrowseServer, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
+import { useStreamerMode } from '../lib/streamer-mode';
 import { regionLabel } from '../lib/regions';
 import { Badge, Chip, Input, Notice } from '../components/ui';
 import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
@@ -251,6 +252,7 @@ function ArkPanel(props: PanelProps) {
     setPassword('');
   }, [address]);
   const command = arkJoinCommand(address, server.passwordProtected ? password : null);
+  const streamer = useStreamerMode();
 
   async function join() {
     const copiedNow = await navigator.clipboard.writeText(command).then(
@@ -304,8 +306,8 @@ function ArkPanel(props: PanelProps) {
             <p className="text-xs text-muted">{t('ARK cannot be told to join a server from outside the game. Join starts ARK and copies a console command: paste it in the console (Tab) on the main menu.')}</p>
           )}
           <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded bg-panel-2 px-2 py-1 font-mono text-[12px] text-muted" title={command}>
-              {server.passwordProtected && password ? arkJoinCommand(address, '•'.repeat(Math.min(password.length, 8))) : command}
+            <code className="min-w-0 flex-1 truncate rounded bg-panel-2 px-2 py-1 font-mono text-[12px] text-muted" title={streamer.on ? undefined : command}>
+              {streamer.on || (server.passwordProtected && password) ? arkJoinCommand(streamer.address(address), password ? '•'.repeat(Math.min(password.length, 8)) : null) : command}
             </code>
             <CopyCommand text={command} />
           </div>

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { Compass, Earth, Settings as SettingsIcon } from 'lucide-react';
 import { PuzzleUpright } from './components/icons';
 import { OPEN_REQUEST_EVENT, type GameId, type GameMeta, type Settings } from '../../shared/ipc';
@@ -12,6 +12,7 @@ import { WipeAlerts } from './components/WipeAlerts';
 import { SlotAlerts } from './components/SlotAlerts';
 import { WhatsNew } from './components/WhatsNew';
 import { SetupHint } from './components/SetupCheck';
+import { StreamerHint } from './components/StreamerMode';
 import { UpdateHint, UpdatePrompt } from './components/AppUpdate';
 import { SideNav, type NavItem } from './components/SideNav';
 import { CompassNeedle } from './components/NavIcons';
@@ -22,6 +23,7 @@ import { GameBar } from './components/GameBar';
 import { LanguagePicker } from './components/LanguagePicker';
 import { StartScreen } from './components/StartScreen';
 import { getStartGame } from './lib/prefs';
+import { setStreamerMode } from './lib/streamer-mode';
 import { msg, t } from './lib/i18n';
 import { BrowsePage, SHOW_FAVORITES_EVENT } from './pages/BrowsePage';
 import { SHOW_BROWSE_EVENT, requestOpenServer } from './lib/server-downloads';
@@ -65,7 +67,12 @@ export function App() {
     setSettingsTab(tab);
     setPage('settings');
   };
-  const [settings, setSettings] = useState<Settings | null>(null);
+  const [settings, setSettingsState] = useState<Settings | null>(null);
+  /** Streamer mode first: nothing may be drawn with the names still showing. */
+  const setSettings = useCallback((s: Settings) => {
+    setStreamerMode(s.streamerMode);
+    setSettingsState(s);
+  }, []);
   const [games, setGames] = useState<GameMeta[]>([]);
   const [game, setGameState] = useState<GameId | null>(decidedGame);
   /** Games Steam has installed on this PC (start screen); null while loading, empty = unknown. */
@@ -194,6 +201,7 @@ export function App() {
         }}
         right={
           <>
+            <StreamerHint onOpen={() => openSettings('general')} />
             <SetupHint compact game={game} onOpen={(tab) => openSettings(tab)} />
             <UpdateHint compact onOpen={() => openSettings('general')} />
             <DownloadDock compact />

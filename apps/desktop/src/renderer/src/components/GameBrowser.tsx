@@ -13,6 +13,7 @@ import { isWhitelistByName } from '../lib/access';
 import { endLaunch, onNotice, startLaunch } from '../lib/launch';
 import { restartSoon } from '../lib/restart';
 import { unwatchSlot } from '../lib/slot-watch';
+import { useStreamerMode } from '../lib/streamer-mode';
 import { key, type CommonSortKey, type RowActions, type ServerBrowser, type Sort } from '../lib/useServerBrowser';
 import { Badge, Button, Card, Chip, CloseButton, Notice, Spinner, StarIcon } from './ui';
 import { Dropdown, type DropdownOption } from './Dropdown';
@@ -30,6 +31,7 @@ import { DirectConnect } from './DirectConnect';
 import { FriendsMark, FriendsNote } from './Friends';
 import { NameHeader, ServerListBox } from './NameColumn';
 import { LastPlayedCell, LastPlayedLine, PLAYED_NARROW, PLAYED_WIDE } from './LastPlayed';
+import { StreamerNote } from './StreamerMode';
 import { Turn } from './Turn';
 
 /**
@@ -334,6 +336,7 @@ export function GameBrowserPage<K extends string>({
 }) {
   const reduceMotion = useReducedMotion();
   const rowGlide = useHoverGlide<HTMLDivElement>();
+  const streamer = useStreamerMode();
   const { list, scope, filtered, selected, offline, shown, settings, onSettings } = b;
   const tabs: ListTab<typeof scope>[] = [
     { id: 'all', label: t('All servers'), title: t('Every server') },
@@ -370,7 +373,7 @@ export function GameBrowserPage<K extends string>({
         }
       />
       {b.error && <Notice tone="bad">{t(b.error)}</Notice>}
-      {b.openError && !direct && <Notice tone="bad">{t(b.openError)}</Notice>}
+      {b.openError && !direct && <Notice tone="bad">{streamer.error(b.openError)}</Notice>}
 
       <div className="mt-3 flex min-h-0 flex-1 flex-col">
         <div className="flex items-end gap-4 font-ui text-[11px] uppercase tracking-wide text-muted">
@@ -609,6 +612,7 @@ export function ServerRow({
   children: ReactNode;
 }) {
   const reduceMotion = useReducedMotion();
+  const streamer = useStreamerMode();
   return (
     // Rows outside the view are not laid out or painted, so a list scrolled far down stays smooth.
     <li className="[content-visibility:auto] [contain-intrinsic-block-size:auto_57px]">
@@ -657,12 +661,12 @@ export function ServerRow({
                 <WifiOff className="size-3.5" aria-label={t('Did not answer')} />
               </span>
             )}
-            <span className={`truncate ${unreachable ? 'text-muted' : ''}`} title={s.name}>
-              {s.name}
+            <span className={`truncate ${unreachable ? 'text-muted' : ''}`} title={streamer.name(s.name)}>
+              {streamer.name(s.name)}
             </span>
             <LockMark name={s.name} password={s.passwordProtected} whitelist={whitelist} />
             {note && (
-              <span className="shrink-0 text-xs text-accent" title={t('Your note: {note}', { note })}>
+              <span className="shrink-0 text-xs text-accent" title={streamer.on ? t('Your note') : t('Your note: {note}', { note })}>
                 ✎
               </span>
             )}
@@ -671,7 +675,7 @@ export function ServerRow({
             {nameMarks}
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
-            <span className="font-mono">{s.address}</span>
+            <span className="font-mono">{streamer.address(s.address)}</span>
             <LastPlayedLine ms={lastPlayed} />
             {subline}
           </span>
@@ -730,6 +734,7 @@ function UnlistedRow({
   lastPlayed: number | null | undefined;
 }) {
   const address = key(s);
+  const streamer = useStreamerMode();
   return (
     <li>
       <div
@@ -766,12 +771,12 @@ function UnlistedRow({
         <span className="min-w-0 opacity-50">
           <span className="flex items-center gap-2">
             {busy && <Spinner />}
-            <span className="truncate" title={s.name ?? address}>
-              {s.name ?? address}
+            <span className="truncate" title={streamer.name(s.name ?? address)}>
+              {streamer.name(s.name ?? address)}
             </span>
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
-            <span className="font-mono">{address}</span> · {t('offline?')}
+            <span className="font-mono">{streamer.address(address)}</span> · {t('offline?')}
             <LastPlayedLine ms={lastPlayed} />
           </span>
         </span>
@@ -845,9 +850,9 @@ export function DetailsPanel({
   /** The game says the server has a whitelist (Project Zomboid); else the name tells. */
   whitelist?: boolean | null;
   facts: Fact[];
-  /** Above the facts, folds in with them (Rust: map picture). */
+  /** Above the facts, folds in with them (Rust: map picture). Streamer mode leaves it out. */
   top?: ReactNode;
-  /** Below the facts (description, mod names). */
+  /** Below the facts (description, mod names). Streamer mode leaves it out. */
   children?: ReactNode;
   /** Hints above the Join button. */
   footer?: ReactNode;
@@ -856,6 +861,7 @@ export function DetailsPanel({
   join: () => Promise<JoinResult>;
 }) {
   const address = key(server);
+  const streamer = useStreamerMode();
   const [joining, setJoining] = useState(false);
   const [message, setMessage] = useState<{ tone: 'good' | 'warn' | 'bad'; text: string } | null>(null);
   /** The server is about to restart: ask before joining. */
@@ -927,8 +933,8 @@ export function DetailsPanel({
             <CloseButton onClick={onClose} className="ml-auto" />
           </div>
           <div className="px-5 pt-4 pb-5">
-            <h2 className="line-clamp-3 font-display text-lg leading-snug font-semibold break-words select-text" title={server.name}>
-              {server.name}
+            <h2 className="line-clamp-3 font-display text-lg leading-snug font-semibold break-words select-text" title={streamer.name(server.name)}>
+              {streamer.name(server.name)}
             </h2>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
               <CopyAddress address={address} />
@@ -938,9 +944,9 @@ export function DetailsPanel({
               </Badge>
               <Badge>{server.pingMs > 0 ? `${server.pingMs} ms` : server.preview ? '… ms' : t('no ping')}</Badge>
               {friends?.length ? (
-                <Badge tone="accent" title={t('Friends here: {names}', { names: friends.join(', ') })}>
+                <Badge tone="accent" title={streamer.on ? undefined : t('Friends here: {names}', { names: friends.join(', ') })}>
                   <Users className="mr-1 size-3" aria-hidden />
-                  {friends.length === 1 ? friends[0] : t('{n} friends', { n: friends.length })}
+                  {friends.length === 1 ? streamer.friends(friends) : t('{n} friends', { n: friends.length })}
                 </Badge>
               ) : null}
               {region && <Badge title={`${t('Server region, going by its IP address')} · ${ipDataCredit(listSource)}`}>{regionLabel(region)}</Badge>}
@@ -958,7 +964,7 @@ export function DetailsPanel({
         {listed?.listId !== undefined && <PlayerChart game={game} listId={listed.listId} />}
         {facts.length > 0 && (
           <Fold id="info" title={t('Server info')}>
-            {top}
+            {!streamer.on && top}
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2.5 px-5 pb-5 text-sm">
               {facts.map(([name, value, help]) => (
                 <div key={name} className="contents">
@@ -973,10 +979,16 @@ export function DetailsPanel({
             </dl>
           </Fold>
         )}
-        {children}
-        <div className="border-t border-line px-5 py-4">
-          <NoteField note={note} onSave={onSaveNote} collapsible />
-        </div>
+        {streamer.on ? (
+          <StreamerNote />
+        ) : (
+          <>
+            {children}
+            <div className="border-t border-line px-5 py-4">
+              <NoteField note={note} onSave={onSaveNote} collapsible />
+            </div>
+          </>
+        )}
       </div>
       <footer className="shrink-0 space-y-3 border-t border-line p-5">
         {footer}

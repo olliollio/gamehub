@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Pin, PinOff, Search, X } from 'lucide-react';
 import { CloseButton } from './ui';
 import { t } from '../lib/i18n';
+import { DOTS, useStreamerMode } from '../lib/streamer-mode';
 
 /** A filter that is switched on, shown as a removable chip in the search bar. */
 export interface ActiveFilter {
@@ -42,6 +43,7 @@ export function SearchBar({
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const reduceMotion = useReducedMotion();
+  const streamer = useStreamerMode();
 
   // Ctrl+K (or Cmd+K) focuses the search from anywhere on the page, but only while it is visible.
   useEffect(() => {
@@ -112,7 +114,9 @@ export function SearchBar({
             placeholder={activeFilters.length > 0 && !pinned ? t('Search…') : pinned ? t('Search name or address') : t('Search or filter…')}
             aria-label={t('Search servers')}
             aria-expanded={panelOpen}
-            className="min-w-[10rem] flex-1 bg-transparent py-1 text-base text-ink outline-none placeholder:text-muted/70"
+            autoComplete="off"
+            // Dots only once something is typed: the placeholder stays readable.
+            className={`min-w-[10rem] flex-1 bg-transparent py-1 text-base text-ink outline-none placeholder:text-muted/70 ${streamer.on && value ? DOTS : ''}`}
           />
           {!pinned && activeFilters.length > 1 && (
             <button type="button" onClick={onClearAll} title={t('Remove all filters')} className="rounded px-1.5 py-0.5 font-ui text-[11px] text-muted hover:text-ink">

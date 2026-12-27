@@ -6,6 +6,7 @@ import { OPEN_DOWNLOADS_EVENT, formatEta, formatSpeed, modSize, percent } from '
 import { AnimatePresence, motion } from 'motion/react';
 import { Badge, CloseButton } from './ui';
 import { t } from '../lib/i18n';
+import { useStreamerMode } from '../lib/streamer-mode';
 import { showServer, useServerDownloads, type ServerDownload } from '../lib/server-downloads';
 import { useLaunchState } from '../lib/launch';
 import { usePreparing } from '../lib/preparing';
@@ -227,7 +228,8 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
   const left = bytesLeft(view);
   // Which server each mod is downloaded for (started in a server's details column).
   const servers = useServerDownloads();
-  const serverOf = new Map(servers.flatMap((d) => d.ids.map((id) => [id, d.name] as const)));
+  const streamer = useStreamerMode();
+  const serverOf = new Map(servers.flatMap((d) => d.ids.map((id) => [id, streamer.name(d.name)] as const)));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -367,6 +369,7 @@ function DownloadPanel({ view, act, onClose }: { view: DownloadQueueView; act: (
  * (the queue only lists mods). Click: shows the server in Browse.
  */
 function ServerCard({ download, items, onShow }: { download: ServerDownload; items: DownloadQueueItem[]; onShow: () => void }) {
+  const streamer = useStreamerMode();
   const ids = new Set(download.ids);
   const mine = items.filter((i) => ids.has(i.workshopId) && i.state !== 'skipped');
   const total = mine.reduce((s, i) => s + modSize(i.workshopId, i.bytesTotal), 0);
@@ -381,8 +384,8 @@ function ServerCard({ download, items, onShow }: { download: ServerDownload; ite
       className="block w-full cut-box bg-panel-2 p-3 text-left transition-colors hover:bg-line"
     >
       <div className="flex min-w-0 items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-sm font-medium" title={download.name}>
-          {download.name}
+        <span className="min-w-0 flex-1 truncate text-sm font-medium" title={streamer.name(download.name)}>
+          {streamer.name(download.name)}
         </span>
         <Badge tone="accent">{download.join ? t('Joins after download…') : t('Downloading')}</Badge>
       </div>

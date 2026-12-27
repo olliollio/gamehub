@@ -3,6 +3,7 @@ import type { SavedServer } from '../../../shared/ipc';
 import { CopyAddress, NoteField } from './ServerPanel';
 import { Badge, Button, Card, CloseButton, Notice, Spinner, StarIcon } from './ui';
 import { t } from '../lib/i18n';
+import { useStreamerMode } from '../lib/streamer-mode';
 
 const key = (s: { host: string; port: number }) => `${s.host}:${s.port}`;
 
@@ -36,6 +37,7 @@ export function OfflinePanel({
   onClose?: () => void;
 }) {
   const address = key(server);
+  const streamer = useStreamerMode();
   return (
     <Card className="flex min-h-0 flex-1 flex-col">
       <header className="border-b border-line p-5">
@@ -48,8 +50,8 @@ export function OfflinePanel({
           >
             <StarIcon />
           </button>
-          <h2 className="truncate font-display text-lg font-semibold" title={server.name ?? address}>
-            {server.name ?? address}
+          <h2 className="truncate font-display text-lg font-semibold" title={streamer.name(server.name ?? address)}>
+            {streamer.name(server.name ?? address)}
           </h2>
           {onClose && <CloseButton onClick={onClose} className="ml-auto" />}
         </div>
@@ -66,7 +68,7 @@ export function OfflinePanel({
             <p className="text-sm text-muted">{t('It may be restarting or wiping. Mods and the join button appear as soon as it answers again.')}</p>
           </div>
         </div>
-        <Notice tone="bad">{t(error)}</Notice>
+        <Notice tone="bad">{streamer.error(error)}</Notice>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" onClick={onRetry} disabled={busy}>
             {busy ? <Spinner /> : <RefreshCw className="size-4" aria-hidden />}
@@ -75,9 +77,11 @@ export function OfflinePanel({
           {isFavorite && <Button onClick={onToggleFavorite}>{t('Remove from favorites')}</Button>}
           {isRecent && <Button onClick={onRemoveRecent}>{t('Remove from recently played')}</Button>}
         </div>
-        <div className="mt-auto">
-          <NoteField key={address} note={note} onSave={onSaveNote} />
-        </div>
+        {!streamer.on && (
+          <div className="mt-auto">
+            <NoteField key={address} note={note} onSave={onSaveNote} />
+          </div>
+        )}
       </div>
     </Card>
   );

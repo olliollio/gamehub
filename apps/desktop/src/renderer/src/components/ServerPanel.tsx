@@ -24,8 +24,10 @@ import { unwatchSlot } from '../lib/slot-watch';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
 import { locale, msg, t } from '../lib/i18n';
 import { isWhitelistByName } from '../lib/access';
+import { useStreamerMode } from '../lib/streamer-mode';
 import { isWebLink, linkParts, websiteToShow } from '../lib/links';
 import { Turn } from './Turn';
+import { StreamerNote } from './StreamerMode';
 
 interface Props {
   server: ServerDetails;
@@ -97,6 +99,7 @@ function queuedProgress(ids: string[]): Record<string, DownloadProgress> {
 
 export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, onJoined, onClose, note = '', friends, onSaveNote, onDownloadStart, autoJoin = false, onAutoJoin, updating = false, unreachable, region, listId, restart, listSource, removeRequest = false, onRemoveRequest, onModsRemoved, keepMods }: Props) {
   const address = `${server.host}:${server.port}`;
+  const streamer = useStreamerMode();
   // A download started for this server earlier (then the player looked at other servers) carries on
   // here: its progress, its Cancel button and a join that waits for it.
   const [progress, setProgress] = useState<Record<string, DownloadProgress>>(() => queuedProgress(getServerDownload(address)?.ids ?? []));
@@ -531,8 +534,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           )}
         </div>
         <div className="relative px-5 pt-4 pb-5">
-        <h2 className="line-clamp-3 font-display text-lg leading-snug font-semibold break-words" title={server.name}>
-          {server.name}
+        <h2 className="line-clamp-3 font-display text-lg leading-snug font-semibold break-words" title={streamer.name(server.name)}>
+          {streamer.name(server.name)}
         </h2>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
           <CopyAddress address={`${server.host}:${server.port}`} />
@@ -543,9 +546,9 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
           </Badge>
           <Badge>{server.pingMs > 0 || !server.preview ? server.pingMs : '…'} ms</Badge>
           {friends?.length ? (
-            <Badge tone="accent" title={t('Friends here: {names}', { names: friends.join(', ') })}>
+            <Badge tone="accent" title={streamer.on ? undefined : t('Friends here: {names}', { names: friends.join(', ') })}>
               <Users className="mr-1 size-3" aria-hidden />
-              {friends.length === 1 ? friends[0] : t('{n} friends', { n: friends.length })}
+              {friends.length === 1 ? streamer.friends(friends) : t('{n} friends', { n: friends.length })}
             </Badge>
           ) : null}
           {server.perspective && <Badge>{server.perspective}</Badge>}
@@ -586,65 +589,72 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
       </header>
       {listId !== undefined && <PlayerChart game="dayz" listId={listId} />}
 
-      <Fold id="mods" title={mods.length > 0 ? t('Mods ({n})', { n: mods.length }) : t('Mods')}>
-        {server.modListUnavailable ? (
-          <p className="px-5 pb-5 text-muted">
-            {t('This server does not share its mod list, so GameHub cannot check or download its mods. You can still join; if a mod is missing, DayZ will tell you.')}
-          </p>
-        ) : mods.length === 0 && server.preview ? (
-          <p className="flex items-center gap-2 px-5 pb-5 text-muted">
-            <Spinner /> {t('Loading the mod list…')}
-          </p>
-        ) : mods.length === 0 ? (
-          <p className="px-5 pb-5 text-muted">{t('This server runs without mods.')}</p>
-        ) : (
-          <div ref={modGlide.ref} {...modGlide.handlers} className="relative">
-          {modGlide.highlight}
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 z-20 bg-panel text-left font-ui shadow-[0_1px_0_var(--color-line)] text-[11px] uppercase tracking-wide text-muted">
-              <tr>
-                <SortHeader label={t('Mod')} className="px-4 py-2" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
-                <SortHeader label={t('Size')} active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
-                <SortHeader label={t('Status')} className="px-4 py-2" align="right" active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
-              </tr>
-            </thead>
-            <tbody>
-              {sortedMods.map((m) => {
-                const p = progress[m.workshopId];
-                const pct = p && p.bytesTotal > 0 ? Math.round((p.bytesDone / p.bytesTotal) * 100) : null;
-                return (
-                  <tr key={m.workshopId} data-glide className="relative border-t border-line/60">
-                    <td className="px-4 py-2">
-                      <span className="flex items-center gap-2.5">
-                        <ModThumb workshopId={m.workshopId} size={24} />
-                        <button type="button" className="text-left hover:text-accent" onClick={() => api.openWorkshopPage(m.workshopId)}>
-                          {m.name || m.workshopId}
-                        </button>
-                        {serverOutdated.has(m.workshopId) && (
-                          <span title={t('The server runs an older version of this mod than the Workshop.')} className="text-warn">
-                            <TriangleAlert className="size-3.5" aria-label={t('Older version on the server')} />
-                          </span>
-                        )}
-                      </span>
-                    </td>
-                    <td className="px-2 py-2 font-mono text-[11px] whitespace-nowrap text-muted">{formatBytes(m.size)}</td>
-                    <td className="px-4 py-2">
-                      <span className="flex justify-end">
-                        <ModStatusIcon status={m.status} percent={pct} />
-                      </span>
-                    </td>
+      {/* Many servers have a mod of their own with their name in it: streamer mode leaves the list out. */}
+      {streamer.on ? (
+        <StreamerNote />
+      ) : (
+        <>
+          <Fold id="mods" title={mods.length > 0 ? t('Mods ({n})', { n: mods.length }) : t('Mods')}>
+            {server.modListUnavailable ? (
+              <p className="px-5 pb-5 text-muted">
+                {t('This server does not share its mod list, so GameHub cannot check or download its mods. You can still join; if a mod is missing, DayZ will tell you.')}
+              </p>
+            ) : mods.length === 0 && server.preview ? (
+              <p className="flex items-center gap-2 px-5 pb-5 text-muted">
+                <Spinner /> {t('Loading the mod list…')}
+              </p>
+            ) : mods.length === 0 ? (
+              <p className="px-5 pb-5 text-muted">{t('This server runs without mods.')}</p>
+            ) : (
+              <div ref={modGlide.ref} {...modGlide.handlers} className="relative">
+              {modGlide.highlight}
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 z-20 bg-panel text-left font-ui shadow-[0_1px_0_var(--color-line)] text-[11px] uppercase tracking-wide text-muted">
+                  <tr>
+                    <SortHeader label={t('Mod')} className="px-4 py-2" active={sort.key === 'name'} desc={sort.desc} onClick={() => sortBy('name')} />
+                    <SortHeader label={t('Size')} active={sort.key === 'size'} desc={sort.desc} onClick={() => sortBy('size')} />
+                    <SortHeader label={t('Status')} className="px-4 py-2" align="right" active={sort.key === 'status'} desc={sort.desc} onClick={() => sortBy('status')} />
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          </div>
-        )}
-      </Fold>
-      {onSaveNote && (
-        <div className="border-t border-line px-5 py-4">
-          <NoteField key={`${server.host}:${server.port}`} note={note} onSave={onSaveNote} collapsible />
-        </div>
+                </thead>
+                <tbody>
+                  {sortedMods.map((m) => {
+                    const p = progress[m.workshopId];
+                    const pct = p && p.bytesTotal > 0 ? Math.round((p.bytesDone / p.bytesTotal) * 100) : null;
+                    return (
+                      <tr key={m.workshopId} data-glide className="relative border-t border-line/60">
+                        <td className="px-4 py-2">
+                          <span className="flex items-center gap-2.5">
+                            <ModThumb workshopId={m.workshopId} size={24} />
+                            <button type="button" className="text-left hover:text-accent" onClick={() => api.openWorkshopPage(m.workshopId)}>
+                              {m.name || m.workshopId}
+                            </button>
+                            {serverOutdated.has(m.workshopId) && (
+                              <span title={t('The server runs an older version of this mod than the Workshop.')} className="text-warn">
+                                <TriangleAlert className="size-3.5" aria-label={t('Older version on the server')} />
+                              </span>
+                            )}
+                          </span>
+                        </td>
+                        <td className="px-2 py-2 font-mono text-[11px] whitespace-nowrap text-muted">{formatBytes(m.size)}</td>
+                        <td className="px-4 py-2">
+                          <span className="flex justify-end">
+                            <ModStatusIcon status={m.status} percent={pct} />
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              </div>
+            )}
+          </Fold>
+          {onSaveNote && (
+            <div className="border-t border-line px-5 py-4">
+              <NoteField key={`${server.host}:${server.port}`} note={note} onSave={onSaveNote} collapsible />
+            </div>
+          )}
+        </>
       )}
       </div>
 
@@ -667,7 +677,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
                 {totalAll ? t('{done} of {total}', { done: formatBytes(totalDone), total: formatBytes(totalAll) }) : t('Waiting for Steam…')}
                 {leftSeconds !== null && <WaitHint seconds={leftSeconds} left />}
               </div>
-              {current && batch.length > 1 && (
+              {current && batch.length > 1 && !streamer.on && (
                 <div className="pt-1">
                   <div className="flex items-baseline gap-2 text-xs">
                     <span className="min-w-0 flex-1 truncate text-ink" title={current.name || current.workshopId}>
@@ -678,7 +688,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
                   <ProgressBar value={currentPct ?? 0} className="mt-1 h-0.5" />
                 </div>
               )}
-              {current && batch.length <= 1 && (
+              {current && batch.length <= 1 && !streamer.on && (
                 <div className="truncate text-xs text-ink" title={current.name || current.workshopId}>
                   {current.name || current.workshopId}
                 </div>
@@ -702,7 +712,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
         )}
         {outdatedNames.length > 0 && (
           <Notice tone="warn">
-            {t(outdatedNames.length > 1 ? msg('This server runs older versions of {mods}. You may not be able to join until it updates.') : msg('This server runs an older version of {mods}. You may not be able to join until it updates.'), { mods: outdatedNames.join(', ') })}
+            {t(outdatedNames.length > 1 ? msg('This server runs older versions of {mods}. You may not be able to join until it updates.') : msg('This server runs an older version of {mods}. You may not be able to join until it updates.'), { mods: streamer.on ? t('{n} mods', { n: outdatedNames.length }) : outdatedNames.join(', ') })}
           </Notice>
         )}
         {server.modListIncomplete && (
@@ -823,8 +833,8 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
             <button
               type="button"
               onClick={() => api.openDiscordInvite(server.discord!.code)}
-              title={`Discord${server.discord.name ? `: ${server.discord.name}` : ''} (discord.gg/${server.discord.code})`}
-              aria-label={server.discord.name ? t("Open the server's Discord, {name}", { name: server.discord.name }) : t("Open the server's Discord")}
+              title={streamer.on ? t("Open the server's Discord") : `Discord${server.discord.name ? `: ${server.discord.name}` : ''} (discord.gg/${server.discord.code})`}
+              aria-label={server.discord.name && !streamer.on ? t("Open the server's Discord, {name}", { name: server.discord.name }) : t("Open the server's Discord")}
               className="flex size-9 shrink-0 items-center justify-center cut-button bg-discord text-discord-ink transition hover:brightness-110"
             >
               <DiscordLogo className="size-5" aria-hidden />
@@ -846,6 +856,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
  */
 function RemoveServerModsDialog({ mods, size, busy, onCancel, onConfirm }: { mods: ServerMod[]; size: number; busy: boolean; onCancel: () => void; onConfirm: () => void }) {
   const [showList, setShowList] = useState(false);
+  const streamer = useStreamerMode();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel();
     window.addEventListener('keydown', onKey);
@@ -866,7 +877,7 @@ function RemoveServerModsDialog({ mods, size, busy, onCancel, onConfirm }: { mod
             <ChevronRight className={`size-3.5 transition-transform ${showList ? 'rotate-90' : ''}`} aria-hidden />
             {t('{n} mods to remove', { n: mods.length })}
           </button>
-          {showList && (
+          {showList && !streamer.on && (
             <ul className="mt-2 max-h-56 overflow-auto pr-1 text-sm">
               {[...mods]
                 .sort((a, b) => (b.size ?? 0) - (a.size ?? 0))
@@ -1013,12 +1024,13 @@ export function ShareButton({ address, game }: { address: string; game?: GameId 
 /** Server address that copies itself on click (and can still be selected by hand). */
 /** The server's Discord as a button right of Join; opens the invite in the browser. */
 export function DiscordButton({ code, name }: { code: string; name?: string | null }) {
+  const streamer = useStreamerMode();
   return (
     <button
       type="button"
       onClick={() => api.openDiscordInvite(code)}
-      title={`Discord${name ? `: ${name}` : ''} (discord.gg/${code})`}
-      aria-label={name ? t("Open the server's Discord, {name}", { name }) : t("Open the server's Discord")}
+      title={streamer.on ? t("Open the server's Discord") : `Discord${name ? `: ${name}` : ''} (discord.gg/${code})`}
+      aria-label={name && !streamer.on ? t("Open the server's Discord, {name}", { name }) : t("Open the server's Discord")}
       className="flex size-9 shrink-0 items-center justify-center cut-button bg-discord text-discord-ink transition hover:brightness-110"
     >
       <DiscordLogo className="size-5" aria-hidden />
@@ -1097,6 +1109,7 @@ function CopyLink({ url }: { url: string }) {
 }
 
 export function CopyAddress({ address }: { address: string }) {
+  const streamer = useStreamerMode();
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -1113,7 +1126,7 @@ export function CopyAddress({ address }: { address: string }) {
       title={t('Copy address')}
       className="group -ml-1 inline-flex items-center gap-1.5 rounded px-1 py-0.5 font-mono text-[11px] select-text hover:bg-panel-2 hover:text-ink"
     >
-      {address}
+      {streamer.address(address)}
       {copied ? (
         <span className="flex items-center gap-1 font-ui text-[11px] text-accent">
           <Check className="size-3" aria-hidden />

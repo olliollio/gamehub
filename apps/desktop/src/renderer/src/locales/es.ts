@@ -940,4 +940,9 @@ export const es: Dictionary = {
   "Server name copied. In SCUM, open Multiplay, click the search field, paste with Ctrl+V and join the server from the list.": "Nombre del servidor copiado. En SCUM, abre Multiplay, haz clic en el campo de búsqueda, pega con Ctrl+V y únete al servidor desde la lista.",
   "The server name could not be copied. Type it into SCUM's search, or paste the address into the IP field.": "No se pudo copiar el nombre del servidor. Escríbelo en la búsqueda de SCUM o pega la dirección en el campo IP.",
   "SCUM cannot be told to join a server from outside the game. Join starts SCUM and copies the server name: paste it into the search under Multiplay. The address also works in the IP field there.": "SCUM no permite unirse a un servidor desde fuera del juego. Unirse inicia SCUM y copia el nombre del servidor: pégalo en la búsqueda de Multiplay. La dirección también sirve en el campo IP.",
+  "Streamer mode": "Modo streamer",
+  "For streams and recordings: hides server names, IP addresses, your notes and the names of your Steam friends, also in Windows notices. Search still finds servers; what you type shows as dots.": "Para directos y grabaciones: oculta los nombres de los servidores, las direcciones IP, tus notas y los nombres de tus amigos de Steam, también en los avisos de Windows. La búsqueda sigue encontrando servidores; lo que escribes aparece como puntos.",
+  "Hidden server": "Servidor oculto",
+  "Streamer mode is on. Click to open its switch in Settings.": "El modo streamer está activado. Haz clic para abrir su interruptor en los ajustes.",
+  "Streamer mode hides everything here that gives the server away, such as its description, mod names and your note.": "El modo streamer oculta aquí todo lo que delata al servidor, como su descripción, los nombres de los mods y tu nota.",
 };

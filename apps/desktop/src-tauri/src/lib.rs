@@ -631,10 +631,10 @@ fn get_settings(state: State<'_, AppState>) -> Settings {
 #[tauri::command]
 fn update_settings(state: State<'_, AppState>, patch: SettingsPatch) -> Settings {
     state.invalidate_scan();
-    let discord_changed = patch.discord_status.is_some() || patch.discord_show_server.is_some();
+    let discord_changed = patch.discord_status.is_some() || patch.discord_show_server.is_some() || patch.streamer_mode.is_some();
     let settings = state.settings().update(patch);
     if discord_changed {
-        let (enabled, show_server) = (settings.discord_status, settings.discord_show_server);
+        let (enabled, show_server) = (settings.discord_status, settings.discord_names_server());
         tauri::async_runtime::spawn_blocking(move || {
             if let Some(app) = APP.get() {
                 app.state::<AppState>().discord.apply(enabled, show_server);
@@ -2348,7 +2348,7 @@ async fn join_server(app: tauri::AppHandle, state: State<'_, AppState>, request:
     state.settings().remember_join(server, now_ms() as f64, "dayz");
     let address = format!("{}:{}", request.host, request.port);
     let playing = discord::Playing::now(request.name.clone(), share_link(address.clone(), None));
-    let (enabled, show_server) = (s.discord_status, s.discord_show_server);
+    let (enabled, show_server) = (s.discord_status, s.discord_names_server());
     tauri::async_runtime::spawn_blocking(move || {
         if let Some(app) = APP.get() {
             app.state::<AppState>().discord.start(playing, enabled, show_server);

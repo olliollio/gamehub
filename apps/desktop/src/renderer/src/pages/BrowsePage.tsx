@@ -37,6 +37,7 @@ import { OfflinePanel } from '../components/OfflinePanel';
 import { NameHeader, ServerListBox } from '../components/NameColumn';
 import { LastPlayedCell, LastPlayedLine, PLAYED_NARROW, PLAYED_WIDE } from '../components/LastPlayed';
 import { byLastPlayed } from '../lib/last-played';
+import { useStreamerMode } from '../lib/streamer-mode';
 import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
 import { latestRows, useRowLimit } from '../lib/useRowLimit';
@@ -174,6 +175,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
   const [playedSort, setPlayedSort] = useState<Sort>({ key: 'played', dir: -1 });
   const [sort, setSort] = scope === 'played' ? [playedSort, setPlayedSort] : [listSort, setListSort];
   const rowGlide = useHoverGlide<HTMLDivElement>();
+  const streamer = useStreamerMode();
   const reduceMotion = useReducedMotion();
   const [selected, setSelected] = useState<ServerDetails | null>(null);
   /** The server in the details column right now, also after an await. */
@@ -890,7 +892,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
       {!steamRunning && (
         <Notice tone="warn">{t('Steam is not running. The server list works without it, but you need Steam to download mods and join a server. Start Steam; this note goes away by itself.')}</Notice>
       )}
-      {openError && scope !== 'direct' && <Notice tone="bad">{t(openError)}</Notice>}
+      {openError && scope !== 'direct' && <Notice tone="bad">{streamer.error(openError)}</Notice>}
 
       {/* Tabs sit right on top of the list box, the active one merges into it. A bit more room above them. */}
       <div className="mt-3 flex min-h-0 flex-1 flex-col">
@@ -1184,6 +1186,7 @@ const ServerRow = memo(function ServerRow({
   actions: RowActions;
 }) {
   const reduceMotion = useReducedMotion();
+  const streamer = useStreamerMode();
   return (
     // Rows outside the view are not laid out or painted, so a list scrolled far down stays smooth.
     <li key={s.address} className="[content-visibility:auto] [contain-intrinsic-block-size:auto_57px]">
@@ -1238,8 +1241,8 @@ const ServerRow = memo(function ServerRow({
                 <WifiOff className="size-3.5" aria-label={t('Did not answer')} />
               </span>
             )}
-            <span className={`truncate ${unreachable ? 'text-muted' : ''}`} title={s.name}>
-              {s.name}
+            <span className={`truncate ${unreachable ? 'text-muted' : ''}`} title={streamer.name(s.name)}>
+              {streamer.name(s.name)}
             </span>
             <LockMark name={s.name} password={s.passwordProtected} />
             {s.suspect?.length ? <SuspectIcon reasons={s.suspect} /> : null}
@@ -1253,13 +1256,13 @@ const ServerRow = memo(function ServerRow({
               </span>
             )}
             {note && (
-              <span className="shrink-0 text-xs text-accent" title={t('Your note: {note}', { note })}>
+              <span className="shrink-0 text-xs text-accent" title={streamer.on ? t('Your note') : t('Your note: {note}', { note })}>
                 ✎
               </span>
             )}
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
-            <span className="font-mono">{s.address}</span>
+            <span className="font-mono">{streamer.address(s.address)}</span>
             <LastPlayedLine ms={lastPlayed} />
             <span className="@lg:hidden"> · {mapLabel(mapId(s.map))}</span>
             {s.perspective ? ` · ${s.perspective}` : ''}
@@ -1411,6 +1414,7 @@ function UnlistedRow({
   lastPlayed: number | null | undefined;
 }) {
   const address = key(s);
+  const streamer = useStreamerMode();
   return (
     <li>
       <div
@@ -1446,12 +1450,12 @@ function UnlistedRow({
         <span className="min-w-0 opacity-50">
           <span className="flex items-center gap-2">
             {busy && <Spinner />}
-            <span className="truncate" title={s.name ?? address}>
-              {s.name ?? address}
+            <span className="truncate" title={streamer.name(s.name ?? address)}>
+              {streamer.name(s.name ?? address)}
             </span>
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
-            <span className="font-mono">{address}</span> · {t('offline?')}
+            <span className="font-mono">{streamer.address(address)}</span> · {t('offline?')}
             <LastPlayedLine ms={lastPlayed} />
           </span>
         </span>

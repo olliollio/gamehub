@@ -74,6 +74,8 @@ export interface Settings {
   notes: Record<string, string>;
   /** Show which Steam friends play DayZ and where (read from Steam on this PC). Off until turned on. */
   showFriends: boolean;
+  /** Hides server names, addresses, notes and friends' names (lib/streamer-mode.ts), and the server in the Discord status. */
+  streamerMode: boolean;
   /** Discord status while DayZ runs. Off until turned on. */
   discordStatus: boolean;
   /** The Discord status names the server and has a "Join server" button. */
@@ -89,7 +91,7 @@ export interface Settings {
 }
 
 export type SettingsPatch = Partial<
-  Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'discordStatus' | 'discordShowServer' | 'rustExtraArgs' | 'sevenDaysExtraArgs' | 'scumExtraArgs' | 'pzExtraArgs' | 'asaExtraArgs' | 'rustWipeAlerts'>
+  Pick<Settings, 'steamPath' | 'dayzPath' | 'profileName' | 'extraArgs' | 'windowed' | 'emptyWorld' | 'showFriends' | 'streamerMode' | 'discordStatus' | 'discordShowServer' | 'rustExtraArgs' | 'sevenDaysExtraArgs' | 'scumExtraArgs' | 'pzExtraArgs' | 'asaExtraArgs' | 'rustWipeAlerts'>
 >;
 
 /** A Steam friend playing DayZ right now. */

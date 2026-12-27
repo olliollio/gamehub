@@ -15,6 +15,7 @@ import {
 } from '@gamehub/games';
 import type { BrowseServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { locale, msg, t } from '../lib/i18n';
+import { useStreamerMode } from '../lib/streamer-mode';
 import { regionLabel } from '../lib/regions';
 import { Badge, Chip } from '../components/ui';
 import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
@@ -307,6 +308,7 @@ const RustRow = memo(function RustRow(props: RowProps) {
 /** Details column of a Rust server: Rust's facts instead of a mod list. */
 function RustPanel(props: PanelProps) {
   const { server, region } = props;
+  const streamer = useStreamerMode();
   const r = server.rust;
   const blueprints = blueprintWipeInName(server.name);
   const fromText = discordInviteIn(r?.website, r?.description);
@@ -324,7 +326,8 @@ function RustPanel(props: PanelProps) {
     [t('Gather rate'), r?.gatherRate ? `${r.gatherRate}x` : t('unknown'), t(GATHER_RATE_HELP)],
     [t('Map'), server.map || t('unknown')],
     ...(r?.world?.size ? ([[t('Map size'), `${r.world.size.toLocaleString(locale())} m`]] as Fact[]) : []),
-    ...(r?.world?.seed && !r.world.custom ? ([[t('Seed'), String(r.world.seed)]] as Fact[]) : []),
+    // Size and seed make the map: with them viewers could look the server up.
+    ...(r?.world?.seed && !r.world.custom && !streamer.on ? ([[t('Seed'), String(r.world.seed)]] as Fact[]) : []),
     [t('Version'), server.version || t('unknown')],
   ];
 

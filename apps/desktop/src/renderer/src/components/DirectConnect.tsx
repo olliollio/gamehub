@@ -6,6 +6,7 @@ import { Badge, Button, Input, Notice, Spinner } from './ui';
 import { getScanLan } from '../lib/prefs';
 import { useHoverGlide } from './HoverGlide';
 import { locale, t } from '../lib/i18n';
+import { DOTS, useStreamerMode } from '../lib/streamer-mode';
 import { Turn } from './Turn';
 
 const HEAD = 'font-ui text-[11px] tracking-wider text-muted uppercase';
@@ -40,6 +41,7 @@ export function DirectConnect({
   onJoin: () => void;
 }) {
   const [address, setAddress] = useState('');
+  const streamer = useStreamerMode();
   const [servers, setServers] = useState<LocalServer[]>([]);
   const [scanning, setScanning] = useState(false);
   const dayz = game === 'dayz';
@@ -82,6 +84,9 @@ export function DirectConnect({
             <Input
               id="address"
               autoFocus
+              // No suggestions from earlier entries, least of all on a stream.
+              autoComplete="off"
+              className={streamer.on && address ? DOTS : ''}
               placeholder={
                 dayz
                   ? t('IP:Port, e.g. 1.2.3.4:2302')
@@ -101,7 +106,7 @@ export function DirectConnect({
               ? t('Join a server that is not in the list, e.g. one whose address was posted on Discord. Without a port, 2302 is used. The query port (e.g. 27016) works too.')
               : t('Join a server that is not in the list, e.g. one whose address was posted on Discord.')}
           </p>
-          {error && <Notice tone="bad">{t(error)}</Notice>}
+          {error && <Notice tone="bad">{streamer.error(error)}</Notice>}
           {found && !loading && !error && <FoundServer server={found} onJoin={onJoin} />}
         </form>
 
@@ -156,15 +161,16 @@ export function DirectConnect({
 /** The server "Go" found, with a Join button right where the player looks (Olli, 2026-12-04). */
 function FoundServer({ server, onJoin }: { server: ServerDetails; onJoin: () => void }) {
   const missing = server.mods.filter((m) => m.status !== 'installed').length;
+  const streamer = useStreamerMode();
   return (
     <div className="mt-3 flex items-center gap-3 cut-button border border-line bg-panel-2 px-3 py-2.5">
       <span className="h-2 w-2 shrink-0 rounded-full bg-good" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm" title={server.name}>
-          {server.name}
+        <span className="block truncate text-sm" title={streamer.name(server.name)}>
+          {streamer.name(server.name)}
         </span>
         <span className="block truncate font-mono text-[11px] text-muted">
-          {server.host}:{server.port} · {server.players}/{server.maxPlayers}
+          {streamer.address(`${server.host}:${server.port}`)} · {server.players}/{server.maxPlayers}
           {server.map ? ` · ${server.map}` : ''}
           {missing > 0 ? ` · ${t('{n} mods missing', { n: missing })}` : ''}
         </span>
@@ -180,14 +186,15 @@ function FoundServer({ server, onJoin }: { server: ServerDetails; onJoin: () => 
 }
 
 function LocalRow({ server, onPick }: { server: LocalServer; onPick: () => void }) {
+  const streamer = useStreamerMode();
   return (
     <li>
       <button type="button" data-glide onClick={onPick} className="relative flex w-full items-center gap-2 rounded px-2 py-1.5 text-left">
         <span className={`h-2 w-2 shrink-0 rounded-full ${server.answering ? 'bg-good' : 'bg-warn'}`} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm">{server.name}</span>
+          <span className="block truncate text-sm">{streamer.name(server.name)}</span>
           <span className="block truncate font-mono text-[11px] text-muted">
-            {server.address}
+            {streamer.address(server.address)}
             {server.answering ? ` · ${server.players}/${server.maxPlayers}${server.map ? ` · ${server.map}` : ''}` : ` · ${t('not answering yet')}`}
           </span>
         </span>

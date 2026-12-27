@@ -4,6 +4,7 @@ import type { GameId, ServerDetails } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { t } from '../lib/i18n';
 import { getSlotWatches, isFull, isWatched, toggleSlotWatch, unwatchSlot, useIsWatched, useSlotWatches, type SlotWatch } from '../lib/slot-watch';
+import { streamerView } from '../lib/streamer-mode';
 import { Button } from './ui';
 
 /** How often a watched server is asked. SCUM and ARK servers only answer through the list, which changes less often. */
@@ -11,7 +12,7 @@ const ASK_MS = 25_000;
 const ASK_LIST_MS = 60_000;
 
 function notify(w: SlotWatch, s: { players: number; maxPlayers: number }): Promise<void> {
-  return api.showNotification(t('A slot is free'), t('{name}: {players}/{max} players. Click here to join.', { name: w.name, players: s.players, max: s.maxPlayers }), { game: w.game, address: w.address });
+  return api.showNotification(t('A slot is free'), t('{name}: {players}/{max} players. Click here to join.', { name: streamerView().name(w.name), players: s.players, max: s.maxPlayers }), { game: w.game, address: w.address });
 }
 
 /** Asks the watched servers and shows a Windows notice once a slot is free; a click on it joins. Shows nothing itself. */

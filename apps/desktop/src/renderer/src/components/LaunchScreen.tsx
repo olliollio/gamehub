@@ -20,6 +20,7 @@ import {
 import { formatSpeed } from '../lib/mod-format';
 import { launchTime, sizePair, usePreparing, type Preparing } from '../lib/preparing';
 import { useServerDownloads, type ServerDownload } from '../lib/server-downloads';
+import { useStreamerMode } from '../lib/streamer-mode';
 import { useDownloadQueue } from './DownloadManager';
 import { CloseButton, useHold } from './ui';
 
@@ -119,7 +120,8 @@ function Stage({ launch, download }: { launch: Launch | null; download: ServerDo
   const [cancelling, setCancelling] = useState(false);
   const starting = launch !== null;
   const phase = launch?.phase;
-  const name = launch?.name ?? download?.name ?? '';
+  const streamer = useStreamerMode();
+  const name = streamer.name(launch?.name ?? download?.name ?? '');
   const address = download?.address;
   const title = !starting ? t('Preparing launch') : phase === 'exited' ? t('Game closed') : t('Game is starting');
   /** Nothing to cancel any more, or a wait that may never end: a plain way out. */
@@ -191,12 +193,13 @@ const currentShare = (p: Preparing | null) => (p?.current && p.current.total > 0
 
 /** Below the bar while mods download: what happens, and how far the current mod is (its name as tooltip). */
 function PreparingLabel({ preparing }: { preparing: Preparing | null }) {
+  const streamer = useStreamerMode();
   if (!preparing) return null;
   if (!preparing.steamReady) return <span className="text-warn">{t('Steam is not running. Downloads start once Steam is open.')}</span>;
   if (preparing.failed > 0) return <span className="text-warn">{t('Downloads: {n} failed', { n: preparing.failed })}</span>;
   const { current } = preparing;
   return (
-    <span className="flex justify-between gap-5" title={current?.name ?? undefined}>
+    <span className="flex justify-between gap-5" title={streamer.on ? undefined : (current?.name ?? undefined)}>
       <span className="truncate">{current ? t('Installing mods…') : t('Waiting for Steam…')}</span>
       {current && current.total > 0 && <span className="shrink-0">{t('{done} of {total}', sizePair(current.done, current.total))}</span>}
     </span>

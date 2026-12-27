@@ -143,6 +143,12 @@ function GeneralTab({ settings, onSettings, env }: TabProps) {
       <Card className="space-y-4 p-5">
         <h2 className="text-sm font-semibold">{t('Servers')}</h2>
         <SwitchRow
+          label={t('Streamer mode')}
+          hint={t('For streams and recordings: hides server names, IP addresses, your notes and the names of your Steam friends, also in Windows notices. Search still finds servers; what you type shows as dots.')}
+          checked={settings.streamerMode}
+          onChange={async (on) => onSettings(await api.updateSettings({ streamerMode: on }))}
+        />
+        <SwitchRow
           label={t('Always show filters')}
           hint={t('Shows all filters under the search on Browse. Off: only the search bar; the filters open when you click into it (or press Ctrl+K).')}
           checked={pinFilters}

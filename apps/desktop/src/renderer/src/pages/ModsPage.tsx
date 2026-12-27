@@ -13,6 +13,7 @@ import { ListTabs, type ListTab } from '../components/ListTabs';
 import { ArrowDownToLine, ChevronRight, Copy, Eraser, ExternalLink, FolderOpen, RefreshCw, RotateCw, ShieldCheck, Trash2, Wrench } from 'lucide-react';
 import { SortHeader, nextSort, type SortState } from '../components/SortHeader';
 import { locale, t } from '../lib/i18n';
+import { useStreamerMode } from '../lib/streamer-mode';
 import { Turn } from '../components/Turn';
 
 type Filter = 'all' | 'attention' | 'recent' | 'unused90' | 'never' | 'favorites';
@@ -74,6 +75,8 @@ function matchesFilter(row: Row, filter: Filter, now: number, usageSince: number
 }
 
 export function ModsPage() {
+  const streamer = useStreamerMode();
+  const serverNames = (names: string[]) => (streamer.on ? t('{n} servers', { n: names.length }) : names.join(', '));
   const [overview, setOverview] = useState<ModOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
@@ -426,8 +429,8 @@ export function ModsPage() {
                       {formatAgo(r.lastUsed, now)}
                     </td>
                     <td className="hidden @4xl:table-cell w-64 max-w-64 @7xl:w-[26rem] @7xl:max-w-[26rem] px-3 py-2 text-xs text-muted">
-                      {r.requiredByFavorites.length > 0 && <div className="truncate text-accent" title={r.requiredByFavorites.join(', ')}>★ {r.requiredByFavorites.join(', ')}</div>}
-                      {r.usedOn.length > 0 && <div className="mt-0.5 truncate font-ui text-[11px]" title={r.usedOn.join(', ')}>{r.usedOn.join(', ')}</div>}
+                      {r.requiredByFavorites.length > 0 && <div className="truncate text-accent" title={serverNames(r.requiredByFavorites)}>★ {serverNames(r.requiredByFavorites)}</div>}
+                      {r.usedOn.length > 0 && <div className="mt-0.5 truncate font-ui text-[11px]" title={serverNames(r.usedOn)}>{serverNames(r.usedOn)}</div>}
                       {r.usedOn.length === 0 && r.requiredByFavorites.length === 0 && '–'}
                     </td>
                     <td className="hidden @6xl:table-cell px-3 py-2 font-mono text-[13px] whitespace-nowrap text-muted tabular-nums">{formatDate(r.timeUpdated)}</td>
@@ -479,9 +482,11 @@ function neededFor(row: Row): string[] {
 /** Shown under mods that need attention, so it is clear which server the fix is for. */
 function NeededFor({ row }: { row: Row }) {
   const servers = neededFor(row);
+  const streamer = useStreamerMode();
   if (servers.length === 0) {
     return <div className="mt-0.5 text-xs text-muted">{t('Not needed by any server you opened in GameHub')}</div>;
   }
+  if (streamer.on) return <div className="mt-0.5 truncate text-xs text-warn">{t('Needed for {servers}', { servers: t('{n} servers', { n: servers.length }) })}</div>;
   const shown = servers.slice(0, 2);
   return (
     <div className="mt-0.5 truncate text-xs text-warn" title={servers.join(', ')}>
