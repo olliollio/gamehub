@@ -15,6 +15,9 @@ export const en = {
     compare: 'Compare',
     safety: 'Safety',
     games: 'Games',
+    stats: 'Mod stats',
+    // The same link on phones, where there is little room
+    statsShort: 'Mods',
     faq: 'FAQ',
     download: 'Download',
     cta: 'Get GameHub',

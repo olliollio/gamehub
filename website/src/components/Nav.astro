@@ -8,6 +8,8 @@ const current = LANGUAGES.find((l) => l.code === lang)!;
 // On a game's page the section links lead back to the start page.
 const page = pageOf(Astro.url);
 const home = page ? pathOf(lang) : '';
+// The mod statistics are a page of their own: this link stays where the section links do not fit (phones).
+const stats = 'stats/dayz/';
 const links = [
   { href: '#features', label: t.features },
   { href: '#compare', label: t.compare },
@@ -32,6 +34,9 @@ const links = [
             </li>
           ))
         }
+        <li class="page">
+          <a href={pathOf(lang, stats)} class:list={{ 'is-active': page === stats }} aria-current={page === stats ? 'page' : undefined}><span class="long">{t.stats}</span><span class="brief">{t.statsShort}</span></a>
+        </li>
       </ul>
     </nav>
     <!-- Language menu, like the globe in the app's top bar. Works without JavaScript (details). -->
@@ -83,13 +88,17 @@ const links = [
   });
 
   // Section links take more room in some languages ("Téléchargement", "Безопасность"). When they
-  // do not fit next to the logo, language menu and button, they hide, as on phones.
+  // do not fit next to the logo, language menu and button, they hide, as on phones. The link to the
+  // mod statistics hides only if there is no room for it alone.
   const header = document.querySelector<HTMLElement>('[data-nav]');
   const inner = header?.querySelector<HTMLElement>('.nav-inner');
   function fit() {
     if (!header || !inner) return;
     header.removeAttribute('data-tight');
-    if (inner.scrollWidth > inner.clientWidth + 1) header.setAttribute('data-tight', '');
+    for (const level of ['sections', 'all']) {
+      if (inner.scrollWidth <= inner.clientWidth + 1) return;
+      header.setAttribute('data-tight', level);
+    }
   }
   fit();
   addEventListener('resize', fit);
@@ -281,18 +290,28 @@ const links = [
       height: 34px;
     }
   }
-  .nav[data-tight] nav {
+  .brief {
     display: none;
   }
-  .nav[data-tight] .lang {
+  .nav[data-tight] nav li:not(.page),
+  .nav[data-tight='all'] nav {
+    display: none;
+  }
+  .nav[data-tight='all'] .lang {
     margin-left: auto;
   }
   @media (max-width: 720px) {
-    nav {
+    nav li:not(.page) {
       display: none;
     }
-    .lang {
-      margin-left: auto;
+    .nav-inner {
+      gap: 12px;
+    }
+    .long {
+      display: none;
+    }
+    .brief {
+      display: inline;
     }
     .nav-cta {
       white-space: nowrap;

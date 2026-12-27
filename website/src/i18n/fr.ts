@@ -11,6 +11,8 @@ export const fr: Text = {
     compare: 'Comparatif',
     safety: 'Sécurité',
     games: 'Jeux',
+    stats: 'Stats mods',
+    statsShort: 'Mods',
     faq: 'FAQ',
     download: 'Téléchargement',
     cta: 'Obtenir GameHub',

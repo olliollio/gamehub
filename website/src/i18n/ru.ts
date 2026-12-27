@@ -11,6 +11,8 @@ export const ru: Text = {
     compare: 'Сравнение',
     safety: 'Безопасность',
     games: 'Игры',
+    stats: 'Статистика',
+    statsShort: 'Моды',
     faq: 'FAQ',
     download: 'Скачать',
     cta: 'Скачать GameHub',

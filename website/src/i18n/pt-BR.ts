@@ -11,6 +11,8 @@ export const ptBR: Text = {
     compare: 'Comparação',
     safety: 'Segurança',
     games: 'Jogos',
+    stats: 'Estatísticas',
+    statsShort: 'Mods',
     faq: 'FAQ',
     download: 'Download',
     cta: 'Baixar GameHub',

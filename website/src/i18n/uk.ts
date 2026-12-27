@@ -11,6 +11,8 @@ export const uk: Text = {
     compare: 'Порівняння',
     safety: 'Безпека',
     games: 'Ігри',
+    stats: 'Статистика',
+    statsShort: 'Моди',
     faq: 'FAQ',
     download: 'Завантажити',
     cta: 'Завантажити GameHub',
