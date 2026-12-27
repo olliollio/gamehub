@@ -2720,6 +2720,28 @@ fn data_dir(app: &tauri::App) -> PathBuf {
     app.path().app_data_dir().unwrap_or_else(|_| Path::new(".").join("gamehub-data"))
 }
 
+/// Makes Windows open gamehub:// links with this GameHub. The installer does that too; doing it on
+/// every start as well repairs links that lead to another copy. A development build leaves them to
+/// the installed GameHub: started by a link, it has no dev server and shows only an error page.
+/// (While it runs, a clicked link still reaches it, see the single-instance plugin.)
+fn claim_links(app: &tauri::App) {
+    if cfg!(debug_assertions) && installed_exe().is_some_and(|exe| exe.exists()) {
+        return;
+    }
+    if matches!(app.deep_link().is_registered("gamehub"), Ok(true)) {
+        return;
+    }
+    match app.deep_link().register_all() {
+        Ok(()) => log::info!("[Link] gamehub:// links now open this GameHub"),
+        Err(e) => log::warn!("[Link] could not register gamehub:// ({e})"),
+    }
+}
+
+/// Where the installer puts GameHub (for the current user, see tauri.conf.json).
+fn installed_exe() -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA").map(|dir| PathBuf::from(dir).join("GameHub").join("GameHub.exe"))
+}
+
 /// First start (nothing saved yet): 1680 × 1000, but at most 90 % of the screen's free area
 /// (laptops with 125–150 % scaling have only 1280–1536 usable pixels), centred.
 fn first_start_window_size(app: &tauri::App) {
@@ -2809,11 +2831,7 @@ pub fn run() {
                 session_mods: Mutex::new(Vec::new()),
                 damaged_mods: Mutex::new(Vec::new()),
             });
-            // Share links: the installer registers gamehub://; a development build registers itself.
-            #[cfg(debug_assertions)]
-            if let Err(e) = app.deep_link().register_all() {
-                log::warn!("[Link] could not register gamehub:// ({e})");
-            }
+            claim_links(app);
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
                 for request in event.urls().iter().filter_map(|url| link_address(url.as_str())) {
