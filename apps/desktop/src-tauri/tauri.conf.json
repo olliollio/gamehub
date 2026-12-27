@@ -44,7 +44,14 @@
       "nsis": {
         "installMode": "currentUser",
         "installerIcon": "icons/icon.ico",
-        "uninstallerIcon": "icons/icon.ico"
+        "uninstallerIcon": "icons/icon.ico",
+        "languages": [
+          "English"
+        ],
+        "customLanguageFiles": {
+          "English": "nsis/English.nsh"
+        },
+        "installerHooks": "nsis/hooks.nsh"
       }
     },
     "resources": {
