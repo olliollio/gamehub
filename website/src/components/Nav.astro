@@ -8,15 +8,16 @@ const current = LANGUAGES.find((l) => l.code === lang)!;
 // On a game's page the section links lead back to the start page.
 const page = pageOf(Astro.url);
 const home = page ? pathOf(lang) : '';
-// The mod statistics are a page of their own: this link stays where the section links do not fit (phones).
 const stats = 'stats/dayz/';
 const links = [
-  { href: '#features', label: t.features },
-  { href: '#compare', label: t.compare },
-  { href: '#safety', label: t.safety },
-  { href: '#games', label: t.games },
-  { href: '#faq', label: t.faq },
-  { href: '#download', label: t.download },
+  { href: home + '#features', label: t.features, current: false },
+  { href: home + '#compare', label: t.compare, current: false },
+  { href: home + '#safety', label: t.safety, current: false },
+  { href: home + '#games', label: t.games, current: false },
+  { href: home + '#faq', label: t.faq, current: false },
+  { href: home + '#download', label: t.download, current: false },
+  // A page of its own, not a section.
+  { href: pathOf(lang, stats), label: t.stats, current: page === stats },
 ];
 ---
 
@@ -28,15 +29,12 @@ const links = [
         {
           links.map((l) => (
             <li>
-              <a href={home + l.href} data-nav-link>
+              <a href={l.href} class:list={{ 'is-active': l.current }} aria-current={l.current ? 'page' : undefined} data-nav-link>
                 {l.label}
               </a>
             </li>
           ))
         }
-        <li class="page">
-          <a href={pathOf(lang, stats)} class:list={{ 'is-active': page === stats }} aria-current={page === stats ? 'page' : undefined}><span class="long">{t.stats}</span><span class="brief">{t.statsShort}</span></a>
-        </li>
       </ul>
     </nav>
     <!-- Language menu, like the globe in the app's top bar. Works without JavaScript (details). -->
@@ -65,6 +63,21 @@ const links = [
       </ul>
     </details>
     <a class="btn nav-cta" href="#download">{t.cta}</a>
+    <!-- The same links where they do not fit next to the logo: phones, and long languages on small windows. -->
+    <details class="burger" data-burger>
+      <summary aria-label={t.menu}><span class="lines" aria-hidden="true"></span></summary>
+      <ul>
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} class:list={{ 'is-active': l.current }} aria-current={l.current ? 'page' : undefined}>
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </details>
   </div>
   <div class="progress" aria-hidden="true"><span data-progress></span></div>
 </header>
@@ -83,22 +96,30 @@ const links = [
       a.href = a.href.split(/[?#]/)[0] + location.search + location.hash;
     }),
   );
+  // The same for the burger menu, which also closes when one of its links is picked.
+  const burger = document.querySelector<HTMLDetailsElement>('[data-burger]');
   document.addEventListener('click', (e) => {
-    if (menu?.open && !menu.contains(e.target as Node)) menu.open = false;
+    const target = e.target as Element;
+    if (menu?.open && !menu.contains(target)) menu.open = false;
+    if (burger?.open && (!burger.contains(target) || target.closest('a'))) burger.open = false;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    for (const open of [menu, burger]) {
+      if (!open?.open) continue;
+      open.open = false;
+      open.querySelector('summary')?.focus();
+    }
   });
 
   // Section links take more room in some languages ("Téléchargement", "Безопасность"). When they
-  // do not fit next to the logo, language menu and button, they hide, as on phones. The link to the
-  // mod statistics hides only if there is no room for it alone.
+  // do not fit next to the logo, language menu and button, the burger menu takes over, as on phones.
   const header = document.querySelector<HTMLElement>('[data-nav]');
   const inner = header?.querySelector<HTMLElement>('.nav-inner');
   function fit() {
     if (!header || !inner) return;
     header.removeAttribute('data-tight');
-    for (const level of ['sections', 'all']) {
-      if (inner.scrollWidth <= inner.clientWidth + 1) return;
-      header.setAttribute('data-tight', level);
-    }
+    if (inner.scrollWidth > inner.clientWidth + 1) header.setAttribute('data-tight', '');
   }
   fit();
   addEventListener('resize', fit);
@@ -290,28 +311,111 @@ const links = [
       height: 34px;
     }
   }
-  .brief {
+  /* Shown by the rules for small windows below */
+  .burger {
+    display: none;
+    flex-shrink: 0;
+  }
+  .burger summary {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 40px;
+    border-radius: var(--cut-button);
+    corner-shape: bevel;
+    clip-path: var(--clip-button);
+    background: rgb(23 25 20 / 0.8);
+    list-style: none;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+  .burger summary::-webkit-details-marker {
     display: none;
   }
-  .nav[data-tight] nav li:not(.page),
-  .nav[data-tight='all'] nav {
+  .burger summary:hover,
+  .burger[open] summary {
+    background: var(--panel-2);
+  }
+  /* Three lines that turn into a cross */
+  .lines,
+  .lines::before,
+  .lines::after {
+    display: block;
+    width: 18px;
+    height: 2px;
+    background: var(--ink);
+    transition:
+      transform 0.3s var(--ease-out),
+      background 0.3s;
+  }
+  .lines::before,
+  .lines::after {
+    content: '';
+    position: absolute;
+  }
+  .lines::before {
+    transform: translateY(-6px);
+  }
+  .lines::after {
+    transform: translateY(6px);
+  }
+  .burger[open] .lines {
+    background: transparent;
+  }
+  .burger[open] .lines::before {
+    transform: rotate(45deg);
+  }
+  .burger[open] .lines::after {
+    transform: rotate(-45deg);
+  }
+  .burger ul {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: block;
+    max-height: calc(100dvh - var(--nav-h));
+    padding: 8px var(--gutter) 20px;
+    overflow-y: auto;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.8);
+  }
+  .burger li + li {
+    border-top: 1px solid var(--line);
+  }
+  .burger li a {
+    padding: 18px 4px;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .burger li a::after {
     display: none;
   }
-  .nav[data-tight='all'] .lang {
+  .burger li a.is-active {
+    color: var(--accent);
+  }
+  .nav[data-tight] nav {
+    display: none;
+  }
+  .nav[data-tight] .burger {
+    display: block;
+  }
+  .nav[data-tight] .lang {
     margin-left: auto;
   }
   @media (max-width: 720px) {
-    nav li:not(.page) {
+    nav {
       display: none;
+    }
+    .burger {
+      display: block;
     }
     .nav-inner {
       gap: 12px;
     }
-    .long {
-      display: none;
-    }
-    .brief {
-      display: inline;
+    .lang {
+      margin-left: auto;
     }
     .nav-cta {
       white-space: nowrap;

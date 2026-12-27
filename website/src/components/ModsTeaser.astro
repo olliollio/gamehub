@@ -1,0 +1,120 @@
+---
+/*
+ * DayZ mods on the start page: check the mods of a server (ServerCheck.astro) and the most used mods
+ * of today, with the way to the stats page. Texts: `modCheck` in the language files.
+ */
+import Rich from './Rich.astro';
+import ServerCheck from './ServerCheck.astro';
+import { langOf, pathOf, textOf } from '../i18n';
+import stats from '../data/stats/stats.json';
+
+const t = textOf(Astro.url).modCheck;
+const cols = textOf(Astro.url).modStats.cols;
+const lang = langOf(Astro.url);
+const top = stats.top.slice(0, 6);
+const share = (n: number) => n / stats.servers.read;
+---
+
+<section class="mods" id="mods">
+  <div class="wrap grid">
+    <div>
+      <p class="eyebrow" data-reveal>{t.eyebrow}</p>
+      <h2 class="display title" data-reveal><Rich text={t.title} /></h2>
+      <p class="text" data-reveal>{t.text}</p>
+      <ServerCheck />
+    </div>
+    <aside class="panel" data-reveal>
+      <div class="head">
+        <h3>{t.topTitle}</h3>
+        <span class="meta">{cols.servers}</span>
+      </div>
+      <ol>
+        {
+          top.map((m) => (
+            <li>
+              <span class="name">{m.name}</span>
+              <span class="n">{m.servers.toLocaleString(lang)}</span>
+              <i style={`--share:${share(m.servers).toFixed(4)}`} aria-hidden="true" />
+            </li>
+          ))
+        }
+      </ol>
+      <a class="btn btn--ghost" href={pathOf(lang, 'stats/dayz/')}>{t.all} <span aria-hidden="true">→</span></a>
+    </aside>
+  </div>
+</section>
+
+<style>
+  .mods {
+    padding: clamp(90px, 16vh, 180px) 0 clamp(40px, 8vh, 80px);
+  }
+  .grid {
+    display: grid;
+    gap: 48px 72px;
+  }
+  .grid > * {
+    min-width: 0;
+  }
+  @media (min-width: 1000px) {
+    .grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: start;
+    }
+  }
+  .title {
+    margin-top: 24px;
+    font-size: clamp(34px, 5vw, 80px);
+  }
+  .text {
+    max-width: 600px;
+    margin: 24px 0 36px;
+    font-size: clamp(17px, 1.3vw, 19px);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .panel {
+    padding: clamp(20px, 2.4vw, 36px);
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
+    background: var(--panel);
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  h3 {
+    margin: 0;
+    font: 700 22px/1.25 var(--font-sans);
+  }
+  ol {
+    margin: 22px 0 28px;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 8px 16px;
+    padding: 10px 0;
+  }
+  .name {
+    font-weight: 500;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+  .n {
+    font: 15px/1.4 var(--font-ui);
+  }
+  i {
+    grid-column: 1 / -1;
+    height: 4px;
+    background: linear-gradient(var(--accent), var(--accent)) left / calc(var(--share) * 100%) 100% no-repeat var(--panel-2);
+  }
+  .panel .btn {
+    --btn-bg: var(--panel-2);
+  }
+</style>

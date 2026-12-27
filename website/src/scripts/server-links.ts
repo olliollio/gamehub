@@ -1,6 +1,6 @@
 /*
- * "Join with GameHub" links, shared by the page for server owners (OwnersPage.astro) and the page
- * behind such a link (JoinPage.astro):
+ * The public server lists, and "Join with GameHub" links, shared by the page for server owners (OwnersPage.astro) and the page
+ * behind such a link (JoinPage.astro). ServerCheck.astro uses the lists too. The links:
  *
  *   https://www.gamehubdb.io/join/<game's slug>/?server=<ip:port>
  *
@@ -17,6 +17,19 @@ export interface ListedServer {
   name: string;
   players: number;
   maxPlayers: number;
+  /** DayZ only: Workshop IDs of its mods, those with a newer version, and when the list was read (milliseconds). */
+  modded?: boolean;
+  modIds?: string[];
+  modsOutdated?: string[];
+  modsCheckedAt?: number | null;
+}
+
+export interface ServerList {
+  servers: ListedServer[];
+  /** DayZ only, by Workshop ID: name, last update (Unix seconds), and `removed` or `hidden` if it is gone. */
+  modNames?: Record<string, string>;
+  modUpdated?: Record<string, number>;
+  modStatus?: Record<string, string>;
 }
 
 /** `1.2.3.4:2302` in its plain form, or null. Home network addresses are refused: nobody else can reach them. */
@@ -33,22 +46,36 @@ export function parseAddress(text: string | null | undefined): string | null {
 export const appLink = (game: GameKey, address: string) =>
   game === 'dayz' ? `gamehub://connect/${address}` : `gamehub://connect/${game}/${address}`;
 
-const lists = new Map<GameKey, Promise<ListedServer[]>>();
+const lists = new Map<GameKey, Promise<ServerList>>();
 
-/** All listed servers of a game, most players first. Loaded once per visit; a failed try is not kept. */
-export function loadServers(game: GameKey): Promise<ListedServer[]> {
+/** The list of a game, servers with most players first. Loaded once per visit; a failed try is not kept. */
+export function loadList(game: GameKey): Promise<ServerList> {
   let list = lists.get(game);
   if (!list) {
     list = fetch(`${LIST_URL}?game=${game}`)
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json() as Promise<{ servers: ListedServer[] }>;
+        return r.json() as Promise<ServerList>;
       })
-      .then(({ servers }) => servers.sort((a, b) => b.players - a.players));
+      .then((l) => {
+        l.servers.sort((a, b) => b.players - a.players);
+        return l;
+      });
     list.catch(() => lists.delete(game));
     lists.set(game, list);
   }
   return list;
+}
+
+export const loadServers = (game: GameKey): Promise<ListedServer[]> => loadList(game).then((l) => l.servers);
+
+/** The servers whose name has every typed word, or whose address starts with it. */
+export function findServers(servers: ListedServer[], query: string): ListedServer[] {
+  const words = query.toLowerCase().split(/\s+/);
+  return servers.filter((s) => {
+    const name = s.name.toLowerCase();
+    return s.address.startsWith(query) || words.every((w) => name.includes(w));
+  });
 }
 
 /** Copies a text and shows `done` on the button for a moment. */

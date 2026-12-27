@@ -1,0 +1,285 @@
+---
+/*
+ * Type the name or address of a DayZ server and see the state of its mods: outdated, gone from the
+ * Workshop, old. Works on the public server list (scripts/server-links.ts), loaded when somebody types.
+ * On the start page (ModsTeaser.astro) and the stats page; one per page. Texts: `modCheck`.
+ */
+import { textOf } from '../i18n';
+
+const t = textOf(Astro.url);
+const c = t.modCheck;
+const texts = {
+  loading: c.loading, failed: c.failed, none: t.owners.none, more: t.owners.more, players: t.owners.players,
+  attention: c.attention, fine: c.fine, outdated: c.outdated, gone: c.gone, old: c.old, updated: c.updated,
+  total: c.total, noMods: c.noMods, unread: c.unread,
+};
+---
+
+<div class="check" data-check data-texts={JSON.stringify(texts)}>
+  <label for="check-search">{c.label}</label>
+  <input id="check-search" type="search" placeholder={c.placeholder} autocomplete="off" spellcheck="false" data-check-search />
+  <ul class="results" data-check-results></ul>
+  <p class="meta status" role="status" data-check-status></p>
+  <div class="report" data-check-report hidden></div>
+</div>
+
+<script>
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { findServers, loadList, type ListedServer, type ServerList } from '../scripts/server-links';
+
+  const SHOWN = 6;
+  const OLD = 2 * 365 * 86_400_000; // as in scripts/mod-stats.mjs
+
+  const root = document.querySelector<HTMLElement>('[data-check]')!;
+  const find = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const texts = JSON.parse(root.dataset.texts!) as Record<string, string>;
+  const lang = document.documentElement.lang;
+  const num = (n: number) => n.toLocaleString(lang);
+  const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ''));
+  const search = find<HTMLInputElement>('[data-check-search]');
+  const results = find('[data-check-results]');
+  const status = find('[data-check-status]');
+  const report = find('[data-check-report]');
+  let run = 0;
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
+    const e = document.createElement(tag);
+    e.className = className;
+    e.textContent = text;
+    return e;
+  }
+  const players = (s: ListedServer) => `${s.address} · ${fill(texts.players!, { players: s.players, max: s.maxPlayers })}`;
+
+  async function update() {
+    const mine = ++run;
+    const query = search.value.trim();
+    report.hidden = true;
+    results.replaceChildren();
+    status.textContent = query ? texts.loading! : '';
+    if (query) {
+      try {
+        const list = await loadList('dayz');
+        if (mine !== run) return; // typed on
+        const hits = findServers(list.servers, query);
+        results.replaceChildren(...hits.slice(0, SHOWN).map((s) => row(s, list)));
+        status.textContent = !hits.length ? texts.none! : hits.length > SHOWN ? fill(texts.more!, { n: num(hits.length - SHOWN) }) : '';
+      } catch {
+        if (mine !== run) return;
+        status.textContent = texts.failed!;
+      }
+    }
+    ScrollTrigger.refresh(); // the page got longer or shorter
+  }
+
+  function row(s: ListedServer, list: ServerList) {
+    const li = el('li');
+    const button = el('button');
+    button.type = 'button';
+    button.append(el('span', 'rname', s.name.trim() || s.address), el('span', 'rinfo', players(s)));
+    button.addEventListener('click', () => show(s, list));
+    li.append(button);
+    return li;
+  }
+
+  function show(s: ListedServer, list: ServerList) {
+    run++;
+    results.replaceChildren();
+    status.textContent = '';
+    report.replaceChildren(el('strong', 'rname', s.name.trim() || s.address), el('span', 'rinfo', players(s)), ...findings(s, list));
+    report.hidden = false;
+    report.tabIndex = -1;
+    report.focus({ preventScroll: true });
+    ScrollTrigger.refresh();
+  }
+
+  function findings(s: ListedServer, list: ServerList): HTMLElement[] {
+    const ids = [...new Set(s.modIds ?? [])];
+    if (!ids.length) return [el('p', 'verdict', s.modded ? texts.unread : texts.noMods)];
+
+    const gone = ids.filter((id) => list.modStatus?.[id]);
+    const outdated = ids.filter((id) => s.modsOutdated?.includes(id) && !gone.includes(id));
+    const old = ids.filter((id) => list.modUpdated?.[id] && Date.now() - list.modUpdated[id] * 1000 > OLD && !gone.includes(id) && !outdated.includes(id));
+    const mods = (some: string[], linked = true) => {
+      const ul = el('ul', 'mods');
+      ul.append(...some.map((id) => mod(id, list, linked)));
+      return ul;
+    };
+
+    const bad = outdated.length + gone.length;
+    const out: HTMLElement[] = [el('p', `verdict ${bad ? 'bad' : 'good'}`, bad ? fill(texts.attention!, { n: num(bad) }) : texts.fine)];
+    if (outdated.length) out.push(el('h4', '', texts.outdated), mods(outdated));
+    if (gone.length) out.push(el('h4', '', texts.gone), mods(gone, false));
+    if (old.length) {
+      const more = el('details');
+      more.append(el('summary', '', fill(texts.old!, { n: num(old.length) })), mods(old));
+      more.addEventListener('toggle', () => ScrollTrigger.refresh());
+      out.push(more);
+    }
+    if (s.modsCheckedAt) out.push(el('p', 'note', fill(texts.total!, { n: num(ids.length), when: ago(s.modsCheckedAt) })));
+    return out;
+  }
+
+  function mod(id: string, list: ServerList, linked: boolean) {
+    const li = el('li');
+    const name = list.modNames?.[id]?.trim() || id;
+    if (linked) {
+      const a = el('a', '', name);
+      a.href = `https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`;
+      a.target = '_blank';
+      a.rel = 'noopener nofollow';
+      li.append(a);
+    } else {
+      li.append(el('span', '', name));
+    }
+    const updated = list.modUpdated?.[id];
+    if (linked && updated) {
+      const date = new Date(updated * 1000).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' });
+      li.append(el('small', '', fill(texts.updated!, { date })));
+    }
+    return li;
+  }
+
+  /** "3 hours ago" in the page's language. */
+  function ago(ms: number) {
+    const minutes = Math.max(1, Math.round((Date.now() - ms) / 60_000));
+    const format = new Intl.RelativeTimeFormat(lang, { numeric: 'always' });
+    if (minutes < 60) return format.format(-minutes, 'minute');
+    if (minutes < 48 * 60) return format.format(-Math.round(minutes / 60), 'hour');
+    return format.format(-Math.round(minutes / 1440), 'day');
+  }
+
+  let wait: ReturnType<typeof setTimeout> | undefined;
+  search.addEventListener('input', () => {
+    clearTimeout(wait);
+    wait = setTimeout(() => void update(), 200);
+  });
+</script>
+
+<style>
+  label {
+    display: block;
+    margin-bottom: 12px;
+    font: 700 18px/1.3 var(--font-sans);
+  }
+  input {
+    width: 100%;
+    height: 60px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: var(--cut-button);
+    corner-shape: bevel;
+    clip-path: var(--clip-button);
+    background: var(--panel);
+    color: var(--ink);
+    font: 400 17px/1 var(--font-sans);
+  }
+  input::placeholder {
+    color: var(--muted);
+  }
+  .status {
+    margin: 14px 0 0;
+  }
+  .status:empty {
+    display: none;
+  }
+  .results {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Everything below is made by the script, so the styles are global within the box. */
+  .check :global(button) {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    padding: 14px 20px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .check :global(button:hover) {
+    background: var(--panel);
+  }
+  .check :global(.rname) {
+    font: 500 16px/1.35 var(--font-sans);
+    overflow-wrap: anywhere;
+  }
+  .check :global(.rinfo) {
+    font: 13px/1.4 var(--font-ui);
+    color: var(--muted);
+  }
+  .report {
+    margin-top: 14px;
+    padding: clamp(20px, 2vw, 28px);
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
+    background: var(--panel);
+    outline: none;
+  }
+  .report :global(.rname) {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 700;
+    font-size: 19px;
+  }
+  .report :global(.verdict) {
+    margin: 18px 0 0;
+    font-weight: 600;
+  }
+  .report :global(.good)::before {
+    content: '✓ ';
+    color: var(--good);
+  }
+  .report :global(.bad)::before {
+    content: '! ';
+    color: var(--warn);
+  }
+  .report :global(h4),
+  .report :global(summary) {
+    margin: 18px 0 0;
+    font: 500 13px/1.4 var(--font-ui);
+    color: var(--muted);
+  }
+  .report :global(summary) {
+    cursor: pointer;
+  }
+  .report :global(.mods) {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .report :global(.mods li) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 16px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .report :global(.mods a) {
+    color: inherit;
+    text-decoration: none;
+  }
+  .report :global(.mods a:hover) {
+    color: var(--accent);
+  }
+  .report :global(small) {
+    font: 13px/1.4 var(--font-ui);
+    color: var(--muted);
+  }
+  .report :global(.note) {
+    margin: 18px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+</style>

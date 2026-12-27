@@ -119,7 +119,7 @@ const outputs = [
 
 <script>
   import { initMotion } from '../scripts/motion';
-  import { copyWith, loadServers, parseAddress, type ListedServer } from '../scripts/server-links';
+  import { copyWith, findServers, loadServers, parseAddress, type ListedServer } from '../scripts/server-links';
   import type { GameKey } from '../games';
 
   initMotion();
@@ -177,11 +177,7 @@ const outputs = [
     }
     if (mine !== run) return; // typed on, or picked another game
 
-    const words = query.toLowerCase().split(/\s+/);
-    const hits = (servers ?? []).filter((s) => {
-      const name = s.name.toLowerCase();
-      return s.address.startsWith(query) || words.every((w) => name.includes(w));
-    });
+    const hits = findServers(servers ?? [], query);
     const rows = hits.slice(0, SHOWN).map((s) =>
       row(s.name.trim() || s.address, `${s.address} · ${fill(texts.players!, { players: s.players, max: s.maxPlayers })}`, () => choose(s.name.trim() || null, s.address)),
     );

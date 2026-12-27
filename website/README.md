@@ -51,6 +51,7 @@ If a run fails, the page keeps the numbers of the day before.
 | `src/pages/index.astro` | The page: order of the sections |
 | `src/components/OwnersPage.astro`, `JoinPage.astro` | `/server-owners/`: owners copy a "Join with GameHub" button; `/join/<game>/?server=<ip:port>`: the page behind it. These links are out in the wild, keep them working |
 | `src/components/StatsPage.astro` | `/stats/dayz/`: the most used mods on DayZ servers, see above |
+| `src/components/ServerCheck.astro` | Shows a DayZ server's outdated and removed mods. On the start page (`ModsTeaser.astro`) and the stats page |
 | `src/components/` | One file per section (`Hero`, `Features`, `Faq`, …) with its own styles |
 | `src/styles/tokens.css` | Colours, fonts, sizes. Same values as the launcher |
 | `src/scripts/motion.ts` | Smooth scrolling ([Lenis](https://lenis.darkroom.engineering)) and all scroll animations ([GSAP ScrollTrigger](https://gsap.com/docs/v3/Plugins/ScrollTrigger/)) |
