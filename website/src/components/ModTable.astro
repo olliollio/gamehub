@@ -1,0 +1,66 @@
+---
+/* A small table of DayZ mods on the stats page: the mod's name with its Workshop link, then figures. */
+interface Props {
+  /** Column titles: the mod, then one per figure. */
+  head: string[];
+  rows: { id: string; name: string; gone: boolean; cells: string[] }[];
+  label: string;
+}
+const { head, rows, label } = Astro.props;
+---
+
+<table aria-label={label}>
+  <thead>
+    <tr>{head.map((h) => <th scope="col">{h}</th>)}</tr>
+  </thead>
+  <tbody>
+    {
+      rows.map((m) => (
+        <tr>
+          <td>
+            {m.gone ? m.name : <a href={`https://steamcommunity.com/sharedfiles/filedetails/?id=${m.id}`} target="_blank" rel="noopener nofollow">{m.name}</a>}
+          </td>
+          {m.cells.map((c) => <td>{c}</td>)}
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th {
+    padding: 0 0 10px 16px;
+    font: 500 12px/1.3 var(--font-ui);
+    color: var(--muted);
+    text-align: right;
+    vertical-align: bottom;
+  }
+  td {
+    padding: 11px 0 11px 16px;
+    border-top: 1px solid var(--line);
+    font: 14px/1.4 var(--font-ui);
+    text-align: right;
+    white-space: nowrap;
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: 0;
+    text-align: left;
+  }
+  td:first-child {
+    font: 500 16px/1.35 var(--font-sans);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--accent);
+  }
+</style>

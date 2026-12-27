@@ -1,0 +1,45 @@
+name: Mod stats
+
+# Once a day: counts the mods on all DayZ servers for www.gamehubdb.io/stats/dayz/, keeps the result on
+# the branch `stats-data` and publishes the website with the new numbers. See website/README.md.
+
+on:
+  schedule:
+    - cron: '7 18 * * *' # evening in Europe, when most people play
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: mod-stats
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: code
+          sparse-checkout: website/scripts
+      - uses: actions/checkout@v4
+        with:
+          ref: stats-data
+          path: data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node code/website/scripts/mod-stats.mjs data
+      - name: Save the numbers
+        working-directory: data
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dayz
+          git diff --cached --quiet || git commit -m "Mod stats $(date -u +%F)"
+          git push
+      - name: Publish the website
+        run: gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

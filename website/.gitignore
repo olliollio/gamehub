@@ -1,3 +1,5 @@
 dist/
 .astro/
 node_modules/
+# Fetched by scripts/get-stats.mjs
+src/data/stats/

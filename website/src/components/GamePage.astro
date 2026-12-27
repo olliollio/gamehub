@@ -89,6 +89,22 @@ const [shot, second] = game.shots;
       </div>
     </section>
 
+    {
+      game.key === 'dayz' && (
+        <section class="stats">
+          <div class="wrap">
+            <a class="statslink" href={pathOf(lang, 'stats/dayz/')} data-reveal>
+              <span>
+                <strong>{t.modStats.teaser.title}</strong>
+                <span>{t.modStats.teaser.text}</span>
+              </span>
+              <span class="arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+        </section>
+      )
+    }
+
     <section class="others">
       <div class="wrap">
         <h2 class="eyebrow" data-reveal>{c.othersTitle}</h2>
@@ -299,6 +315,31 @@ const [shot, second] = game.shots;
     color: var(--muted);
   }
 
+  .statslink {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: clamp(24px, 3vw, 40px);
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
+    background: var(--panel);
+    color: var(--muted);
+    text-decoration: none;
+    transition: background 0.3s;
+  }
+  .statslink:hover {
+    background: var(--panel-2);
+  }
+  .statslink strong {
+    display: block;
+    margin-bottom: 8px;
+    font: 700 clamp(22px, 2.2vw, 32px) / 1.15 var(--font-display);
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
   .others {
     padding: clamp(60px, 10vh, 110px) 0 clamp(80px, 12vh, 140px);
   }
@@ -346,7 +387,8 @@ const [shot, second] = game.shots;
       grid-column: 2;
     }
   }
-  .olist a:hover .arrow {
+  .olist a:hover .arrow,
+  .statslink:hover .arrow {
     transform: translateX(6px);
   }
 </style>

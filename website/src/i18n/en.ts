@@ -375,6 +375,48 @@ export const en = {
     brokenText: 'The server address is missing or wrong. Ask the server’s team for a new link.',
     owners: 'You run a server? Get your own button',
   },
+  // The page gamehubdb.io/stats/dayz/. The numbers are filled in by the page and change every day, so
+  // the sentences are built to work with any number.
+  modStats: {
+    title: 'DayZ mod stats – the most used mods on DayZ servers',
+    description: 'Which mods DayZ servers run right now: the top 100 by servers and players, winter mods, outdated and removed mods. Updated every day.',
+    eyebrow: 'DayZ mod stats',
+    heading: 'What DayZ|servers *run.*',
+    lead: 'Once a day we count the mods on every DayZ server we can read. See what is everywhere, what people really play with, and what your own server should update.',
+    counted: 'Counted on {date} UTC',
+    tiles: ['Players on modded servers', 'Modded servers counted', 'Different mods in use', 'Mods on a typical server'],
+    spread: 'Mods that run on a single server: {single}. Mods on 100 servers or more: {popular}.',
+    cols: { mod: 'Mod', servers: 'Servers', players: 'Players online', playersShort: 'Players', updated: 'Last update', before: 'Before', now: 'Now', change: 'Change', behind: 'Behind', using: 'Using it' },
+    top: {
+      title: 'Most used|*mods*',
+      text: 'Frameworks like CF lead because many other mods need them to work. Sort by players to see what people play with.',
+      search: 'Search all mods',
+      more: 'Show the top 100',
+      loading: 'Loading all mods…',
+      failed: 'The list of all mods did not load. Please try again in a moment.',
+      none: 'No server we can read runs a mod with this name.',
+      matches: 'More matches: {n}. Type more of the name to narrow it down.',
+    },
+    trend: { title: 'Rising and|*falling*', text: 'How many servers run a mod today, compared with {date}.', rising: 'Rising', falling: 'Falling', none: 'No big changes.' },
+    winter: { title: 'Winter|*mods*', text: 'Servers with a winter, snow or Christmas mod: {servers}, or {share} of all modded servers. Players on them: {players}. Found by the name of the mod, so a few are missing.' },
+    owners: {
+      title: 'Check your|*server*',
+      text: 'You run a DayZ server? These three lists show what to look at.',
+      outdated: { title: 'Not updated yet', text: 'Servers that run an older version of at least one mod: {servers}. Players who already have the new version may not get in until the server updates.' },
+      old: { title: 'Old but popular', text: 'Mods in use without an update for two years or more: {count}. Many still work fine, but they are the first to check after a DayZ update.' },
+      removed: { title: 'Gone from the Workshop', text: 'Removed mods that servers still list: {count}. Servers affected: {servers}. New players cannot download these mods.' },
+    },
+    how: {
+      title: 'How we|*count*',
+      points: [
+        { title: 'Servers', text: 'Only live servers that pass the checks of LauncherDB, our server database. Fake listings, duplicates and inflated player counts are left out. Servers with Chinese names are not covered.' },
+        { title: 'Mods', text: 'Servers that gave us their mod list: {read}. Modded servers that did not, and are missing here: {unread}.' },
+        { title: 'Players', text: 'Everyone online at the moment we count. A player counts once for every mod on their server.' },
+        { title: 'Mod details', text: 'Names and update dates come from the Steam Workshop.' },
+      ],
+    },
+    teaser: { title: 'Which mods do DayZ servers run?', text: 'The top 100, winter mods and outdated mods, counted every day.' },
+  },
   download: {
     eyebrow: 'Free for Windows',
     titleA: 'Ready',
@@ -383,6 +425,7 @@ export const en = {
   },
   footer: {
     owners: 'For server owners',
+    modStats: 'DayZ mod stats',
     disclaimer: 'GameHub is not affiliated with Bohemia Interactive, Facepunch, The Fun Pimps, Gamepires, Jagex, The Indie Stone, Studio Wildcard, Snail Games or Valve.',
   },
 };

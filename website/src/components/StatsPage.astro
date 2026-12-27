@@ -1,0 +1,667 @@
+---
+/*
+ * The most used mods on DayZ servers (gamehubdb.io/stats/dayz/, /de/stats/dayz/ …), counted once a day:
+ * .github/workflows/mod-stats.yml runs scripts/mod-stats.mjs and builds the site again with the new numbers.
+ * Texts: `modStats` in the language files. Other games can follow under /stats/<slug>/.
+ */
+import Base from '../layouts/Base.astro';
+import Nav from './Nav.astro';
+import Rich from './Rich.astro';
+import ModTable from './ModTable.astro';
+import Download from './Download.astro';
+import Footer from './Footer.astro';
+import { fill, langOf, pathOf, textOf } from '../i18n';
+import data from '../data/stats/stats.json';
+
+interface Mod {
+  id: string;
+  name: string;
+  servers: number;
+  players: number;
+  updated: number | null;
+  /** No longer on the Workshop, so there is no page to link to. */
+  gone: boolean;
+}
+interface Stats {
+  generatedAt: number;
+  players: { all: number; modded: number; read: number };
+  servers: { all: number; read: number; unread: number };
+  mods: { count: number; typical: number; single: number; popular: number };
+  /** The top 100 by servers together with the top 100 by players. */
+  top: Mod[];
+  /** Null until there are a few days to compare. */
+  trend: { since: string; rising: (Mod & { before: number })[]; falling: (Mod & { before: number })[] } | null;
+  /** Null outside the winter months. */
+  winter: { servers: number; players: number; mods: Mod[] } | null;
+  outdated: { servers: number; mods: (Mod & { behind: number })[] };
+  removed: { count: number; servers: number; mods: Mod[] };
+  old: { count: number; mods: Mod[] };
+}
+const stats = data as unknown as Stats;
+
+const t = textOf(Astro.url).modStats;
+const lang = langOf(Astro.url);
+const SHOWN = 25; // rows of the big table before "Show the top 100"
+
+const num = (n: number) => n.toLocaleString(lang);
+const pct = (part: number, whole: number) => (part / whole).toLocaleString(lang, { style: 'percent', maximumFractionDigits: 0 });
+const day = (ms: number | null) => (ms === null ? '–' : new Date(ms).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+const month = (ms: number) => new Date(ms).toLocaleDateString(lang, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const longDay = (ms: number) => new Date(ms).toLocaleDateString(lang, { dateStyle: 'long', timeZone: 'UTC' });
+const change = (n: number) => n.toLocaleString(lang, { signDisplay: 'always' });
+
+const counted = new Date(stats.generatedAt).toLocaleString(lang, { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' });
+const tiles = [
+  pct(stats.players.modded, stats.players.all),
+  num(stats.servers.read),
+  num(stats.mods.count),
+  num(stats.mods.typical),
+];
+const trends = stats.trend && [
+  { title: t.trend.rising, mods: stats.trend.rising },
+  { title: t.trend.falling, mods: stats.trend.falling },
+];
+const owners = [
+  {
+    ...t.owners.outdated,
+    text: fill(t.owners.outdated.text, { servers: num(stats.outdated.servers) }),
+    head: [t.cols.mod, t.cols.behind, t.cols.using],
+    rows: stats.outdated.mods.map((m) => ({ ...m, cells: [num(m.behind), num(m.servers)] })),
+  },
+  {
+    ...t.owners.old,
+    text: fill(t.owners.old.text, { count: num(stats.old.count) }),
+    head: [t.cols.mod, t.cols.updated, t.cols.servers],
+    rows: stats.old.mods.map((m) => ({ ...m, cells: [month(m.updated!), num(m.servers)] })),
+  },
+  {
+    ...t.owners.removed,
+    text: fill(t.owners.removed.text, { count: num(stats.removed.count), servers: num(stats.removed.servers) }),
+    head: [t.cols.mod, t.cols.servers],
+    rows: stats.removed.mods.map((m) => ({ ...m, cells: [num(m.servers)] })),
+  },
+];
+const texts = { loading: t.top.loading, failed: t.top.failed, none: t.top.none, matches: t.top.matches };
+---
+
+<Base title={t.title} description={t.description}>
+  <Nav />
+  <main>
+    <section class="hero" id="top">
+      <div class="wrap">
+        <p class="eyebrow" data-hero-fade>{t.eyebrow}</p>
+        <h1 class="display title" data-hero-fade><Rich text={t.heading} /></h1>
+        <p class="lead" data-hero-fade>{t.lead}</p>
+        <dl class="tiles" data-hero-fade>
+          {
+            tiles.map((value, i) => (
+              <div class="tile">
+                <dt>{t.tiles[i]}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <p class="meta" data-hero-fade>
+          {fill(t.counted, { date: counted })}<br />
+          {fill(t.spread, { single: pct(stats.mods.single, stats.mods.count), popular: num(stats.mods.popular) })}
+        </p>
+      </div>
+    </section>
+
+    <section class="block" id="mods">
+      <div class="wrap">
+        <div class="intro">
+          <h2 class="display h2" data-reveal><Rich text={t.top.title} /></h2>
+          <p data-reveal>{t.top.text}</p>
+        </div>
+        <div data-top data-url={`${pathOf('en')}stats/dayz/mods.json`} data-read={stats.servers.read} data-shown={SHOWN} data-texts={JSON.stringify(texts)}>
+          <input class="search" type="search" placeholder={t.top.search} aria-label={t.top.search} autocomplete="off" spellcheck="false" data-search />
+          <table class="top">
+            <thead>
+              <tr>
+                <th scope="col" class="rank"><span class="sr">#</span></th>
+                <th scope="col" class="name">{t.cols.mod}</th>
+                <th scope="col" aria-sort="descending" data-col="servers"><button type="button">{t.cols.servers}</button></th>
+                <th scope="col" data-col="players">
+                  <button type="button"><span class="wide">{t.cols.players}</span><span class="narrow">{t.cols.playersShort}</span></button>
+                </th>
+                <th scope="col" class="updated">{t.cols.updated}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                stats.top.map((m, i) => (
+                  <tr hidden={i >= SHOWN} data-servers={m.servers} data-players={m.players}>
+                    <td class="rank">{i + 1}</td>
+                    <td class="name">
+                      {m.gone ? (
+                        <span>{m.name}</span>
+                      ) : (
+                        <a href={`https://steamcommunity.com/sharedfiles/filedetails/?id=${m.id}`} target="_blank" rel="noopener nofollow">{m.name}</a>
+                      )}
+                    </td>
+                    <td class="servers">
+                      <span>{num(m.servers)}</span> <small>{pct(m.servers, stats.servers.read)}</small>
+                      <i class="bar" style={`--share:${(m.servers / stats.servers.read).toFixed(4)}`} aria-hidden="true"></i>
+                    </td>
+                    <td class="players">{num(m.players)}</td>
+                    <td class="updated">{day(m.updated)}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+            <tbody data-results hidden></tbody>
+          </table>
+          <p class="meta status" role="status" data-status></p>
+          <button class="btn btn--ghost" type="button" data-more>{t.top.more}</button>
+        </div>
+      </div>
+    </section>
+
+    {
+      trends && (
+        <section class="block">
+          <div class="wrap">
+            <div class="intro">
+              <h2 class="display h2" data-reveal><Rich text={t.trend.title} /></h2>
+              <p data-reveal>{fill(t.trend.text, { date: longDay(Date.parse(stats.trend!.since)) }).replace('..', '.') /* Russian dates end with a dot */}</p>
+            </div>
+            <div class="panels two">
+              {trends.map((x) => (
+                <article class="panel" data-reveal>
+                  <h3>{x.title}</h3>
+                  {x.mods.length ? (
+                    <ModTable
+                      label={x.title}
+                      head={[t.cols.mod, t.cols.before, t.cols.now, t.cols.change]}
+                      rows={x.mods.map((m) => ({ ...m, cells: [num(m.before), num(m.servers), change(m.servers - m.before)] }))}
+                    />
+                  ) : (
+                    <p>{t.trend.none}</p>
+                  )}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    {
+      stats.winter && (
+        <section class="block">
+          <div class="wrap side">
+            <div>
+              <h2 class="display h2" data-reveal><Rich text={t.winter.title} /></h2>
+              <p data-reveal>
+                {fill(t.winter.text, { servers: num(stats.winter.servers), share: pct(stats.winter.servers, stats.servers.read), players: num(stats.winter.players) })}
+              </p>
+            </div>
+            <div class="panel" data-reveal>
+              <ModTable
+                label={t.winter.title.replace(/[|*]/g, ' ')}
+                head={[t.cols.mod, t.cols.servers, t.cols.playersShort]}
+                rows={stats.winter.mods.map((m) => ({ ...m, cells: [num(m.servers), num(m.players)] }))}
+              />
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    <section class="block">
+      <div class="wrap">
+        <div class="intro">
+          <h2 class="display h2" data-reveal><Rich text={t.owners.title} /></h2>
+          <p data-reveal>{t.owners.text}</p>
+        </div>
+        <div class="panels three">
+          {
+            owners.map((o) => (
+              <article class="panel" data-reveal>
+                <h3>{o.title}</h3>
+                <p>{o.text}</p>
+                <ModTable label={o.title} head={o.head} rows={o.rows} />
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap">
+        <h2 class="display h2" data-reveal><Rich text={t.how.title} /></h2>
+        <dl class="how">
+          {
+            t.how.points.map((p) => (
+              <div data-reveal>
+                <dt>{p.title}</dt>
+                <dd>{fill(p.text, { read: num(stats.servers.read), unread: num(stats.servers.unread) })}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+
+    <Download />
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { initMotion } from '../scripts/motion';
+
+  initMotion();
+
+  type Column = 'servers' | 'players';
+  /** One mod in mods.json (scripts/mod-stats.mjs), sorted by servers. */
+  type Row = [id: string, name: string, servers: number, players: number, updated: number | null, onWorkshop: 0 | 1];
+  const TOP = 100;
+
+  const root = document.querySelector<HTMLElement>('[data-top]')!;
+  const find = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const texts = JSON.parse(root.dataset.texts!) as Record<string, string>;
+  const lang = document.documentElement.lang;
+  const read = Number(root.dataset.read);
+  const shown = Number(root.dataset.shown);
+  const search = find<HTMLInputElement>('[data-search]');
+  const [list, results] = root.querySelectorAll('tbody') as unknown as [HTMLTableSectionElement, HTMLTableSectionElement];
+  const status = find('[data-status]');
+  const more = find('[data-more]');
+  const rows = [...list.rows];
+
+  let column: Column = 'servers';
+  let open = false;
+  let all: Promise<Row[]> | null = null;
+  let run = 0;
+
+  /** The list itself: sorted, and cut to the first rows until "Show the top 100". */
+  function showTop() {
+    rows.sort((a, b) => Number(b.dataset[column]) - Number(a.dataset[column]));
+    rows.forEach((row, i) => {
+      row.hidden = i >= (open ? TOP : shown);
+      row.cells[0]!.textContent = String(i + 1);
+    });
+    list.append(...rows);
+  }
+
+  function loadAll() {
+    all ??= fetch(root.dataset.url!).then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json().then((d: { mods: Row[] }) => d.mods);
+    });
+    all.catch(() => (all = null)); // a failed try is not kept
+    return all;
+  }
+
+  /** A found mod, built from a row of the list so both look the same. */
+  function resultRow([id, name, servers, players, updated, onWorkshop]: Row, rank: number) {
+    const row = rows[0]!.cloneNode(true) as HTMLTableRowElement;
+    row.hidden = false;
+    const [rankCell, nameCell, serversCell, playersCell, updatedCell] = [...row.cells] as HTMLTableCellElement[];
+    rankCell!.textContent = rank.toLocaleString(lang);
+    const label = document.createElement(onWorkshop ? 'a' : 'span');
+    label.textContent = name;
+    if (label instanceof HTMLAnchorElement) {
+      label.href = `https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`;
+      label.target = '_blank';
+      label.rel = 'noopener nofollow';
+    }
+    nameCell!.replaceChildren(label);
+    const share = servers / read;
+    serversCell!.querySelector('span')!.textContent = servers.toLocaleString(lang);
+    serversCell!.querySelector('small')!.textContent =
+      share < 0.01 ? '' : share.toLocaleString(lang, { style: 'percent', maximumFractionDigits: 0 });
+    serversCell!.querySelector<HTMLElement>('.bar')!.style.setProperty('--share', String(share));
+    playersCell!.textContent = players.toLocaleString(lang);
+    updatedCell!.textContent = updated
+      ? new Date(updated * 1000).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+      : '–';
+    return row;
+  }
+
+  async function update() {
+    const mine = ++run;
+    const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const searching = words.length > 0;
+    if (searching) {
+      status.textContent = texts.loading!;
+      try {
+        const mods = await loadAll();
+        if (mine !== run) return; // typed on
+        const index = column === 'servers' ? 2 : 3;
+        const sorted = [...mods].sort((a, b) => b[index] - a[index]);
+        const hits: HTMLTableRowElement[] = [];
+        let count = 0;
+        sorted.forEach((m, i) => {
+          const name = m[1].toLowerCase();
+          if (m[0] !== words[0] && !words.every((w) => name.includes(w))) return;
+          if (++count <= shown) hits.push(resultRow(m, i + 1));
+        });
+        results.replaceChildren(...hits);
+        status.textContent = !count ? texts.none! : count > shown ? texts.matches!.replace('{n}', (count - shown).toLocaleString(lang)) : '';
+      } catch {
+        if (mine !== run) return;
+        results.replaceChildren();
+        status.textContent = texts.failed!;
+      }
+    } else {
+      showTop();
+      status.textContent = '';
+    }
+    results.hidden = !searching;
+    list.hidden = searching;
+    more.hidden = searching || open;
+    // The page got longer or shorter: the animations further down must know.
+    ScrollTrigger.refresh();
+  }
+
+  root.querySelectorAll<HTMLElement>('[data-col]').forEach((th) =>
+    th.querySelector('button')!.addEventListener('click', () => {
+      column = th.dataset.col as Column;
+      root.querySelectorAll('[data-col]').forEach((other) => (other === th ? other.setAttribute('aria-sort', 'descending') : other.removeAttribute('aria-sort')));
+      void update();
+    }),
+  );
+  more.addEventListener('click', () => {
+    open = true;
+    void update();
+  });
+  let wait: ReturnType<typeof setTimeout> | undefined;
+  search.addEventListener('input', () => {
+    clearTimeout(wait);
+    wait = setTimeout(() => void update(), 150);
+  });
+  // Back button or reload: the browser may have kept what was typed.
+  if (search.value) void update();
+</script>
+
+<style>
+  .hero {
+    padding: calc(var(--nav-h) + clamp(40px, 8vh, 96px)) 0 clamp(32px, 6vh, 64px);
+  }
+  .title {
+    margin-top: 24px;
+    font-size: clamp(38px, 7.4vw, 124px);
+  }
+  .lead {
+    max-width: 680px;
+    margin: clamp(24px, 4vh, 40px) 0 0;
+    font-size: clamp(18px, 1.6vw, 22px);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  :global(.motion) [data-hero-fade] {
+    opacity: 0;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: clamp(32px, 6vh, 64px) 0 20px;
+  }
+  @media (min-width: 900px) {
+    .tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+    }
+  }
+  .tile {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: clamp(18px, 2vw, 28px);
+  }
+  .tile,
+  .panel {
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
+    background: var(--panel);
+  }
+  .tile dd {
+    margin: 0;
+    font: 600 clamp(28px, 3.4vw, 52px) / 1 var(--font-ui);
+    letter-spacing: -0.03em;
+  }
+  .tile dt {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .block {
+    padding: clamp(56px, 10vh, 110px) 0;
+  }
+  .h2 {
+    font-size: clamp(34px, 5vw, 80px);
+  }
+  .intro {
+    display: grid;
+    gap: 20px 64px;
+    margin-bottom: clamp(28px, 5vh, 52px);
+  }
+  .intro p,
+  .side p {
+    max-width: 600px;
+    margin: 0;
+    font-size: clamp(17px, 1.3vw, 19px);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  @media (min-width: 900px) {
+    .intro {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+    }
+  }
+
+  .search {
+    width: 100%;
+    max-width: 560px;
+    height: 56px;
+    margin-bottom: 28px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: var(--cut-button);
+    corner-shape: bevel;
+    clip-path: var(--clip-button);
+    background: var(--panel);
+    color: var(--ink);
+    font: 400 17px/1 var(--font-sans);
+  }
+  .search::placeholder {
+    color: var(--muted);
+  }
+  .top {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .top th {
+    padding: 0 0 12px 24px;
+    font: 500 13px/1.3 var(--font-ui);
+    color: var(--muted);
+    text-align: right;
+    vertical-align: bottom;
+  }
+  .top th button {
+    margin: -6px 0; /* a taller target to click, on the same line as the other titles */
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: right;
+    cursor: pointer;
+  }
+  .top th button:hover,
+  .top th[aria-sort] {
+    color: var(--ink);
+  }
+  .top th[aria-sort] button::after {
+    content: ' ↓';
+    color: var(--accent);
+  }
+  .top td {
+    padding: 14px 0 14px 24px;
+    border-top: 1px solid var(--line);
+    font: 15px/1.4 var(--font-ui);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .top :is(th, td):is(.rank, .name) {
+    text-align: left;
+  }
+  .top .rank {
+    width: 56px;
+    padding-left: 0;
+  }
+  .top td.rank,
+  .top td.updated {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .top .name {
+    padding-left: 0;
+  }
+  .top td.name {
+    font: 500 17px/1.35 var(--font-sans);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* The links in found rows are made by the script. */
+  .top td.name :global(a) {
+    color: inherit;
+    text-decoration: none;
+  }
+  .top td.name :global(a:hover) {
+    color: var(--accent);
+  }
+  .top td.servers {
+    width: clamp(120px, 26vw, 380px);
+  }
+  .top small {
+    display: inline-block;
+    min-width: 5ch;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .bar {
+    display: block;
+    height: 4px;
+    margin-top: 8px;
+    background: linear-gradient(var(--accent), var(--accent)) left / calc(var(--share) * 100%) 100% no-repeat var(--panel-2);
+  }
+  .status {
+    margin: 16px 0;
+  }
+  .status:empty {
+    display: none;
+  }
+  .btn[data-more] {
+    margin-top: 28px;
+  }
+  .btn[hidden] {
+    display: none;
+  }
+  .narrow {
+    display: none;
+  }
+  .sr {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  @media (max-width: 760px) {
+    .top .updated,
+    .top .rank,
+    .wide {
+      display: none;
+    }
+    .narrow {
+      display: inline;
+    }
+    .top th,
+    .top td {
+      padding-left: 14px;
+    }
+    .top td.name {
+      font-size: 16px;
+    }
+  }
+
+  .panels {
+    display: grid;
+    gap: 20px;
+  }
+  .panel {
+    min-width: 0;
+    padding: clamp(20px, 2vw, 32px);
+  }
+  .panel h3 {
+    margin: 0 0 20px;
+    font: 700 22px/1.25 var(--font-sans);
+  }
+  .panel h3 + p {
+    margin: -8px 0 24px;
+    font-size: 16px;
+    color: var(--muted);
+  }
+  .side {
+    display: grid;
+    gap: 32px 64px;
+  }
+  .side .h2 {
+    margin-bottom: 24px;
+  }
+  @media (min-width: 1000px) {
+    .two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .side {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+    }
+  }
+  @media (min-width: 1200px) {
+    /* Text and table of the three boxes line up with each other. */
+    .three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: auto auto auto;
+      row-gap: 0;
+    }
+    .three .panel {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      align-items: start;
+    }
+  }
+
+  .how {
+    display: grid;
+    gap: 28px 48px;
+    margin: clamp(28px, 5vh, 52px) 0 0;
+  }
+  @media (min-width: 760px) {
+    .how {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .how div {
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .how dt {
+    font: 700 20px/1.25 var(--font-sans);
+  }
+  .how dd {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 16px;
+  }
+</style>

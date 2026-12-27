@@ -1,13 +1,14 @@
 ---
 /*
  * Every page of the site, in every language: the start page (/, /de/ …), the page of each game
- * (/rust/, /de/rust/ …), the page for server owners (/server-owners/) and the pages behind their
- * "Join with GameHub" links (/join/rust/ …). Languages: src/i18n/index.ts, games: src/games.ts.
+ * (/rust/, /de/rust/ …), the page for server owners (/server-owners/), the pages behind their
+ * "Join with GameHub" links (/join/rust/ …) and the mod statistics (/stats/dayz/). Languages: src/i18n/index.ts, games: src/games.ts.
  */
 import Page from '../components/Page.astro';
 import GamePage from '../components/GamePage.astro';
 import JoinPage from '../components/JoinPage.astro';
 import OwnersPage from '../components/OwnersPage.astro';
+import StatsPage from '../components/StatsPage.astro';
 import { LANGUAGES, DEFAULT_LANG } from '../i18n';
 import { GAMES } from '../games';
 
@@ -18,6 +19,7 @@ export function getStaticPaths() {
       ...(l.code === DEFAULT_LANG ? [] : [{ params: { path: l.code }, props: { page: 'start' as const, game: null } }]),
       ...GAMES.map((g) => ({ params: { path: `${prefix}${g.slug}` }, props: { page: 'game' as const, game: g.key } })),
       { params: { path: `${prefix}server-owners` }, props: { page: 'owners' as const, game: null } },
+      { params: { path: `${prefix}stats/dayz` }, props: { page: 'stats' as const, game: null } },
       ...GAMES.map((g) => ({ params: { path: `${prefix}join/${g.slug}` }, props: { page: 'join' as const, game: g.key } })),
     ];
   });
@@ -29,3 +31,4 @@ const { page, game } = Astro.props;
 {page === 'game' && <GamePage game={game} />}
 {page === 'owners' && <OwnersPage />}
 {page === 'join' && <JoinPage game={game} />}
+{page === 'stats' && <StatsPage />}

@@ -4,7 +4,10 @@
   "type": "module",
   "description": "GameHub website (one page: hero, features, screenshots, download)",
   "scripts": {
+    "stats": "node scripts/get-stats.mjs",
+    "predev": "npm run stats",
     "dev": "astro dev",
+    "prebuild": "npm run stats",
     "build": "astro build",
     "build:ollio": "node scripts/build-ollio.mjs",
     "build:gamehubdb": "node scripts/build-gamehubdb.mjs",
