@@ -379,3 +379,11 @@ textarea {
     animation: none;
   }
 }
+
+/* Streamer mode: made-up text in place of a server's name or address (components/StreamerMode.tsx). The
+   inset keeps the soft left edge inside parents that cut off long names. */
+.streamer-blur {
+  padding-inline: 0.35em;
+  filter: blur(0.36em);
+  user-select: none;
+}

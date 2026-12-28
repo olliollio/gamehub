@@ -5,6 +5,7 @@ import type { BrowseServer, Settings } from '../../../shared/ipc';
 import { api } from '../lib/api';
 import { locale, msg, t } from '../lib/i18n';
 import { useStreamerMode } from '../lib/streamer-mode';
+import { ServerAddress } from '../components/StreamerMode';
 import { regionLabel } from '../lib/regions';
 import { Badge, Chip, Input, Notice } from '../components/ui';
 import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
@@ -307,7 +308,15 @@ function ArkPanel(props: PanelProps) {
           )}
           <div className="flex items-center gap-2">
             <code className="min-w-0 flex-1 truncate rounded bg-panel-2 px-2 py-1 font-mono text-[12px] text-muted" title={streamer.on ? undefined : command}>
-              {streamer.on || (server.passwordProtected && password) ? arkJoinCommand(streamer.address(address), password ? '•'.repeat(Math.min(password.length, 8)) : null) : command}
+              {streamer.on ? (
+                <>
+                  open <ServerAddress real={address} />
+                </>
+              ) : server.passwordProtected && password ? (
+                arkJoinCommand(address, '•'.repeat(Math.min(password.length, 8)))
+              ) : (
+                command
+              )}
             </code>
             <CopyCommand text={command} />
           </div>

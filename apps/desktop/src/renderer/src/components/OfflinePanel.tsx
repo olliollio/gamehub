@@ -4,6 +4,7 @@ import { CopyAddress, NoteField } from './ServerPanel';
 import { Badge, Button, Card, CloseButton, Notice, Spinner, StarIcon } from './ui';
 import { t } from '../lib/i18n';
 import { useStreamerMode } from '../lib/streamer-mode';
+import { ServerName } from './StreamerMode';
 
 const key = (s: { host: string; port: number }) => `${s.host}:${s.port}`;
 
@@ -51,7 +52,7 @@ export function OfflinePanel({
             <StarIcon />
           </button>
           <h2 className="truncate font-display text-lg font-semibold" title={streamer.name(server.name ?? address)}>
-            {streamer.name(server.name ?? address)}
+            <ServerName real={server.name ?? address} />
           </h2>
           {onClose && <CloseButton onClick={onClose} className="ml-auto" />}
         </div>

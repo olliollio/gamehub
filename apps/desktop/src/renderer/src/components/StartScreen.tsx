@@ -5,6 +5,7 @@ import { formatAgo } from '../lib/ago';
 import { lastServer, playedTitle } from '../lib/last-played';
 import { setStartGame } from '../lib/prefs';
 import { useStreamerMode } from '../lib/streamer-mode';
+import { ServerAddress, ServerName } from './StreamerMode';
 import { msg, t } from '../lib/i18n';
 import { BrandLogo } from './BrandLogo';
 import { GameLogo, usePlayersOnline } from './GameBar';
@@ -41,7 +42,7 @@ function LastServer({ game, server, onJoin }: { game: GameMeta; server: SavedSer
       className="start-last flex items-center gap-2 px-3.5 text-left outline-none"
     >
       <Play className="size-3.5 shrink-0 fill-current" aria-hidden />
-      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{name}</span>
+      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{server.name ? <ServerName real={server.name} /> : <ServerAddress real={address} />}</span>
       {server.lastJoined ? <span className="shrink-0 font-mono text-[11px] opacity-75">{formatAgo(server.lastJoined)}</span> : null}
     </button>
   );

@@ -31,7 +31,7 @@ import { DirectConnect } from './DirectConnect';
 import { FriendsMark, FriendsNote } from './Friends';
 import { NameHeader, ServerListBox } from './NameColumn';
 import { LastPlayedCell, LastPlayedLine, PLAYED_NARROW, PLAYED_WIDE } from './LastPlayed';
-import { StreamerNote } from './StreamerMode';
+import { ServerAddress, ServerName, StreamerNote } from './StreamerMode';
 import { Turn } from './Turn';
 
 /**
@@ -662,7 +662,7 @@ export function ServerRow({
               </span>
             )}
             <span className={`truncate ${unreachable ? 'text-muted' : ''}`} title={streamer.name(s.name)}>
-              {streamer.name(s.name)}
+              <ServerName real={s.name} />
             </span>
             <LockMark name={s.name} password={s.passwordProtected} whitelist={whitelist} />
             {note && (
@@ -675,7 +675,7 @@ export function ServerRow({
             {nameMarks}
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
-            <span className="font-mono">{streamer.address(s.address)}</span>
+            <span className="font-mono"><ServerAddress real={s.address} /></span>
             <LastPlayedLine ms={lastPlayed} />
             {subline}
           </span>
@@ -772,11 +772,11 @@ function UnlistedRow({
           <span className="flex items-center gap-2">
             {busy && <Spinner />}
             <span className="truncate" title={streamer.name(s.name ?? address)}>
-              {streamer.name(s.name ?? address)}
+              <ServerName real={s.name ?? address} />
             </span>
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
-            <span className="font-mono">{streamer.address(address)}</span> · {t('offline?')}
+            <span className="font-mono"><ServerAddress real={address} /></span> · {t('offline?')}
             <LastPlayedLine ms={lastPlayed} />
           </span>
         </span>
@@ -934,7 +934,7 @@ export function DetailsPanel({
           </div>
           <div className="px-5 pt-4 pb-5">
             <h2 className="line-clamp-3 font-display text-lg leading-snug font-semibold break-words select-text" title={streamer.name(server.name)}>
-              {streamer.name(server.name)}
+              <ServerName real={server.name} />
             </h2>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
               <CopyAddress address={address} />

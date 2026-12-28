@@ -1,6 +1,6 @@
 import { EyeOff } from 'lucide-react';
 import { t } from '../lib/i18n';
-import { useStreamerMode } from '../lib/streamer-mode';
+import { standIn, useStreamerMode } from '../lib/streamer-mode';
 
 /**
  * Top bar, only while streamer mode is on. A click opens its switch in Settings instead of turning it
@@ -13,6 +13,29 @@ export function StreamerHint({ onOpen }: { onOpen: () => void }) {
     <button type="button" onClick={onOpen} title={label} aria-label={label} className="flex size-10 items-center justify-center cut-button bg-chip-on text-chip-text-on transition-colors hover:bg-panel-2">
       <EyeOff className="size-4" aria-hidden />
     </button>
+  );
+}
+
+/** A server's name on the page. In streamer mode a blur over made-up text; the real name is nowhere in the page. */
+export function ServerName({ real }: { real: string }) {
+  if (!useStreamerMode().on) return real;
+  return (
+    <>
+      <span className="streamer-blur" aria-hidden>
+        {standIn(real)}
+      </span>
+      <span className="sr-only">{t('Hidden server')}</span>
+    </>
+  );
+}
+
+/** `host:port` on the page, as ServerName. The digits under the blur are the same for every server, from the range reserved for examples: nobody's address. */
+export function ServerAddress({ real }: { real: string }) {
+  if (!useStreamerMode().on) return real;
+  return (
+    <span className="streamer-blur" aria-hidden>
+      203.0.113.186:2302
+    </span>
   );
 }
 

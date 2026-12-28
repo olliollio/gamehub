@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { HIDDEN_ADDRESS, setStreamerMode, streamerView } from '../src/renderer/src/lib/streamer-mode';
+import { HIDDEN_ADDRESS, standIn, setStreamerMode, streamerView } from '../src/renderer/src/lib/streamer-mode';
 
 afterEach(() => setStreamerMode(false));
 
@@ -36,5 +36,16 @@ describe('streamer mode', () => {
     expect(view.error('Invalid server address: 1.2.3.4')).toBe(`Invalid server address: ${HIDDEN_ADDRESS}`);
     expect(view.error('play.example.com has no IPv4 address')).toBe(`${HIDDEN_ADDRESS} has no IPv4 address`);
     expect(view.error('The server did not answer.')).toBe('The server did not answer.');
+  });
+});
+
+describe('the text under the blur', () => {
+  it('stays the same for a server and takes nothing from its name', () => {
+    const real = 'Karma Krew #1 | EU | 1.2.3.4:2302';
+    expect(standIn(real)).toBe(standIn(real));
+    expect(standIn(real)).toMatch(/^[A-Z][a-z]{2,7}( [A-Z][a-z]{2,7}){2,4}$/);
+    // A long name must not leave a long blur: every length comes up for short and long names alike.
+    const longest = (of: string) => Math.max(...Array.from({ length: 300 }, (_, i) => standIn(`${i}${of}`).length));
+    expect(Math.abs(longest('A') - longest('A'.repeat(120)))).toBeLessThan(8);
   });
 });

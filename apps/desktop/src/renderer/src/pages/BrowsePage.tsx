@@ -39,6 +39,7 @@ import { NameHeader, ServerListBox } from '../components/NameColumn';
 import { LastPlayedCell, LastPlayedLine, PLAYED_NARROW, PLAYED_WIDE } from '../components/LastPlayed';
 import { byLastPlayed } from '../lib/last-played';
 import { useStreamerMode } from '../lib/streamer-mode';
+import { ServerAddress, ServerName } from '../components/StreamerMode';
 import { ListTabs, type ListTab } from '../components/ListTabs';
 import { useSteamFriends } from '../lib/friends';
 import { latestRows, useRowLimit } from '../lib/useRowLimit';
@@ -1249,7 +1250,7 @@ const ServerRow = memo(function ServerRow({
               </span>
             )}
             <span className={`truncate ${unreachable ? 'text-muted' : ''}`} title={streamer.name(s.name)}>
-              {streamer.name(s.name)}
+              <ServerName real={s.name} />
             </span>
             <LockMark name={s.name} password={s.passwordProtected} />
             {s.suspect?.length ? <SuspectIcon reasons={s.suspect} /> : null}
@@ -1269,7 +1270,7 @@ const ServerRow = memo(function ServerRow({
             )}
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
-            <span className="font-mono">{streamer.address(s.address)}</span>
+            <span className="font-mono"><ServerAddress real={s.address} /></span>
             <LastPlayedLine ms={lastPlayed} />
             <span className="@lg:hidden"> · {mapLabel(mapId(s.map))}</span>
             {s.perspective ? ` · ${s.perspective}` : ''}
@@ -1458,11 +1459,11 @@ function UnlistedRow({
           <span className="flex items-center gap-2">
             {busy && <Spinner />}
             <span className="truncate" title={streamer.name(s.name ?? address)}>
-              {streamer.name(s.name ?? address)}
+              <ServerName real={s.name ?? address} />
             </span>
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
-            <span className="font-mono">{streamer.address(address)}</span> · {t('offline?')}
+            <span className="font-mono"><ServerAddress real={address} /></span> · {t('offline?')}
             <LastPlayedLine ms={lastPlayed} />
           </span>
         </span>

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Badge, CloseButton } from './ui';
 import { t } from '../lib/i18n';
 import { useStreamerMode } from '../lib/streamer-mode';
+import { ServerName } from './StreamerMode';
 import { showServer, useServerDownloads, type ServerDownload } from '../lib/server-downloads';
 import { useLaunchState } from '../lib/launch';
 import { usePreparing } from '../lib/preparing';
@@ -385,7 +386,7 @@ function ServerCard({ download, items, onShow }: { download: ServerDownload; ite
     >
       <div className="flex min-w-0 items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-medium" title={streamer.name(download.name)}>
-          {streamer.name(download.name)}
+          <ServerName real={download.name} />
         </span>
         <Badge tone="accent">{download.join ? t('Joins after download…') : t('Downloading')}</Badge>
       </div>

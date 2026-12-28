@@ -27,7 +27,7 @@ import { isWhitelistByName } from '../lib/access';
 import { useStreamerMode } from '../lib/streamer-mode';
 import { isWebLink, linkParts, websiteToShow } from '../lib/links';
 import { Turn } from './Turn';
-import { StreamerNote } from './StreamerMode';
+import { ServerAddress, ServerName, StreamerNote } from './StreamerMode';
 
 interface Props {
   server: ServerDetails;
@@ -535,7 +535,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
         </div>
         <div className="relative px-5 pt-4 pb-5">
         <h2 className="line-clamp-3 font-display text-lg leading-snug font-semibold break-words" title={streamer.name(server.name)}>
-          {streamer.name(server.name)}
+          <ServerName real={server.name} />
         </h2>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
           <CopyAddress address={`${server.host}:${server.port}`} />
@@ -1126,7 +1126,7 @@ export function CopyAddress({ address }: { address: string }) {
       title={t('Copy address')}
       className="group -ml-1 inline-flex items-center gap-1.5 rounded px-1 py-0.5 font-mono text-[11px] select-text hover:bg-panel-2 hover:text-ink"
     >
-      {streamer.address(address)}
+      <ServerAddress real={address} />
       {copied ? (
         <span className="flex items-center gap-1 font-ui text-[11px] text-accent">
           <Check className="size-3" aria-hidden />

@@ -21,6 +21,7 @@ import { formatSpeed } from '../lib/mod-format';
 import { launchTime, sizePair, usePreparing, type Preparing } from '../lib/preparing';
 import { useServerDownloads, type ServerDownload } from '../lib/server-downloads';
 import { useStreamerMode } from '../lib/streamer-mode';
+import { ServerName } from './StreamerMode';
 import { useDownloadQueue } from './DownloadManager';
 import { CloseButton, useHold } from './ui';
 
@@ -121,7 +122,7 @@ function Stage({ launch, download }: { launch: Launch | null; download: ServerDo
   const starting = launch !== null;
   const phase = launch?.phase;
   const streamer = useStreamerMode();
-  const name = streamer.name(launch?.name ?? download?.name ?? '');
+  const name = launch?.name ?? download?.name ?? '';
   const address = download?.address;
   const title = !starting ? t('Preparing launch') : phase === 'exited' ? t('Game closed') : t('Game is starting');
   /** Nothing to cancel any more, or a wait that may never end: a plain way out. */
@@ -152,8 +153,8 @@ function Stage({ launch, download }: { launch: Launch | null; download: ServerDo
 
       <div className="launch-block">
         <h1 className="launch-title">{title}</h1>
-        <div className="launch-name truncate" title={name}>
-          {name}
+        <div className="launch-name truncate" title={streamer.name(name)}>
+          <ServerName real={name} />
         </div>
         <div className="launch-track">{starting ? <StartBar launch={launch} /> : <div key={preparing?.current?.name} className="transition-[width] duration-700 ease-linear" style={{ width: `${currentShare(preparing) * 100}%` }} />}</div>
         <div className="launch-label">{starting ? <StartLabel launch={launch} /> : <PreparingLabel preparing={now} />}</div>

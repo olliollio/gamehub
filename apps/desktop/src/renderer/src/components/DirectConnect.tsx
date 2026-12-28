@@ -7,6 +7,7 @@ import { getScanLan } from '../lib/prefs';
 import { useHoverGlide } from './HoverGlide';
 import { locale, t } from '../lib/i18n';
 import { DOTS, useStreamerMode } from '../lib/streamer-mode';
+import { ServerAddress, ServerName } from './StreamerMode';
 import { Turn } from './Turn';
 
 const HEAD = 'font-ui text-[11px] tracking-wider text-muted uppercase';
@@ -167,10 +168,10 @@ function FoundServer({ server, onJoin }: { server: ServerDetails; onJoin: () => 
       <span className="h-2 w-2 shrink-0 rounded-full bg-good" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm" title={streamer.name(server.name)}>
-          {streamer.name(server.name)}
+          <ServerName real={server.name} />
         </span>
         <span className="block truncate font-mono text-[11px] text-muted">
-          {streamer.address(`${server.host}:${server.port}`)} · {server.players}/{server.maxPlayers}
+          <ServerAddress real={`${server.host}:${server.port}`} /> · {server.players}/{server.maxPlayers}
           {server.map ? ` · ${server.map}` : ''}
           {missing > 0 ? ` · ${t('{n} mods missing', { n: missing })}` : ''}
         </span>
@@ -192,9 +193,9 @@ function LocalRow({ server, onPick }: { server: LocalServer; onPick: () => void 
       <button type="button" data-glide onClick={onPick} className="relative flex w-full items-center gap-2 rounded px-2 py-1.5 text-left">
         <span className={`h-2 w-2 shrink-0 rounded-full ${server.answering ? 'bg-good' : 'bg-warn'}`} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm">{streamer.name(server.name)}</span>
+          <span className="block truncate text-sm"><ServerName real={server.name} /></span>
           <span className="block truncate font-mono text-[11px] text-muted">
-            {streamer.address(server.address)}
+            <ServerAddress real={server.address} />
             {server.answering ? ` · ${server.players}/${server.maxPlayers}${server.map ? ` · ${server.map}` : ''}` : ` · ${t('not answering yet')}`}
           </span>
         </span>
