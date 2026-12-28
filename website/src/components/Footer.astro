@@ -94,10 +94,15 @@ const year = new Date().getFullYear();
     margin-top: 48px;
     padding-top: 24px;
     border-top: 1px solid var(--line);
-    font-size: 12px;
+    font-size: 11px;
   }
   .bottom p {
     margin: 0;
+  }
+  /* The disclaimer: short lines of even length instead of one long line with a stub. */
+  .bottom p:first-child {
+    max-width: 90ch;
+    text-wrap: balance;
   }
   .copy {
     flex: none;
