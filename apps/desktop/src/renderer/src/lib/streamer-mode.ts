@@ -18,6 +18,9 @@ export interface StreamerView {
   name: (real: string) => string;
   /** `host:port` as it may be shown. */
   address: (real: string) => string;
+  /** A map's name, null when it must not be shown: Rust, 7 Days to Die and Project Zomboid owners type
+   *  their own, often with the server's name in it. DayZ, SCUM and ARK report the game's own names. */
+  map: (real: string) => string | null;
   /** Steam friends in one text: their names, else only how many. */
   friends: (names: string[]) => string;
   /** An error text for the screen (translated): some carry the address that was typed. */
@@ -28,14 +31,18 @@ export const HIDDEN_ADDRESS = '•••.•••.•••.•••';
 /** For text fields: what the player types (a server's name, an address) shows as dots. */
 export const DOTS = '[-webkit-text-security:disc]';
 
+/** Maps that come with Rust, 7 Days to Die and Project Zomboid: they say nothing about the server. */
+const GAME_MAPS = /^(procedural map|barren|hapisisland|savasisland(_koth)?|craggyisland|navezgane|pregen\d+k?\d*|(muldraugh|riverside|rosewood|west point), ky)$/i;
+
 const same = (text: string) => text;
 
-const OFF: StreamerView = { on: false, name: same, address: same, friends: (names) => names.join(', '), error: (text) => t(text) };
+const OFF: StreamerView = { on: false, name: same, address: same, map: same, friends: (names) => names.join(', '), error: (text) => t(text) };
 
 const ON: StreamerView = {
   on: true,
   name: () => t('Hidden server'),
   address: () => HIDDEN_ADDRESS,
+  map: (real) => (GAME_MAPS.test(real.trim()) ? real : null),
   friends: (names) => t('{n} friends', { n: names.length }),
   error: (text) => {
     const found = matchBackendTemplate(text);

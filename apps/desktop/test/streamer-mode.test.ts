@@ -22,6 +22,14 @@ describe('streamer mode', () => {
     expect(view.friends(['Ann', 'Bo'])).toBe('2 friends');
   });
 
+  it('names only the maps that come with the game: owners type their own', () => {
+    expect(streamerView().map('ВАЙП ПРЯМО СЕЙЧАС!')).toBe('ВАЙП ПРЯМО СЕЙЧАС!');
+    setStreamerMode(true);
+    const { map } = streamerView();
+    for (const known of ['Procedural Map', 'Barren', 'Navezgane', 'Pregen06k01', 'Muldraugh, KY']) expect(map(known)).toBe(known);
+    for (const own of ['ВАЙП ПРЯМО СЕЙЧАС!', 'Karma Krew Map', 'KarmaWorld;Muldraugh, KY']) expect(map(own)).toBeNull();
+  });
+
   it('takes the address out of errors and leaves other errors alone', () => {
     setStreamerMode(true);
     const view = streamerView();

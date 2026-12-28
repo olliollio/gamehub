@@ -14,6 +14,7 @@ import { Fold } from '../components/Fold';
 import { ServerDescription } from '../components/ServerPanel';
 import { discordInviteIn } from '../lib/links';
 import { daysSince, isFreshWipe, listedWipe, wipeLabel, type WipeInfo } from '../lib/wipe';
+import { useStreamerMode } from '../lib/streamer-mode';
 import { useSavedFilter } from '../lib/saved-filters';
 import { key, useServerBrowser, type SortValue } from '../lib/useServerBrowser';
 import {
@@ -180,6 +181,7 @@ export function PzBrowsePage({ settings, onSettings, active = true }: { settings
 
 /** One server row; memoised so ping updates only re-render the rows whose values changed. */
 const PzRow = memo(function PzRow(props: RowProps) {
+  const streamer = useStreamerMode();
   const s = props.server;
   const r = s.pz;
   const wipe = wipeOf(s);
@@ -192,7 +194,7 @@ const PzRow = memo(function PzRow(props: RowProps) {
       subline={
         <>
           {s.region ? ` · ${regionLabel(s.region)}` : ''}
-          {s.map ? ` · ${s.map}` : ''}
+          {s.map && streamer.map(s.map) ? ` · ${s.map}` : ''}
           {s.version ? ` · ${s.version}` : ''}
           {r?.whitelist ? ` · ${t('Whitelist')}` : ''}
           {/* Narrow list without the mode column: PvE/PvP stays in this line. */}
@@ -212,6 +214,7 @@ const PzRow = memo(function PzRow(props: RowProps) {
 /** Details column of a Project Zomboid server: the server's description and mod names. */
 function PzPanel(props: PanelProps) {
   const { server, listed } = props;
+  const streamer = useStreamerMode();
   const r = server.pz;
   const fromText = discordInviteIn(r?.description);
   const address = key(server);
@@ -228,7 +231,7 @@ function PzPanel(props: PanelProps) {
     [t('Mods'), modsShort(r) ?? unknown, t('Workshop mods on the server. The game downloads them itself when you join.')],
     [t('Access'), accessLabel(whitelist, server.passwordProtected) ?? unknown, t('Whitelist: only players with an account on the server')],
     [t('Wipe'), wipe ? wipeLabel(wipe) : unknown],
-    [t('Map'), server.map || unknown],
+    ...(server.map && !streamer.map(server.map) ? [] : ([[t('Map'), server.map || unknown]] as Fact[])),
     [t('Build'), server.version || unknown, t('Project Zomboid joins only servers on the same build as the game. Steam → Project Zomboid → Properties → Betas picks the build.')],
   ];
 

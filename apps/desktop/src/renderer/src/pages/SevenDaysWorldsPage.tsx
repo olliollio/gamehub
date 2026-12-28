@@ -33,6 +33,7 @@ export function SevenDaysWorldsPage({ settings }: { settings: Settings }) {
   const [cleanUp, setCleanUp] = useState(false);
   const rowGlide = useHoverGlide<HTMLDivElement>();
   const streamer = useStreamerMode();
+  const worldName = (w: { worldName?: string | null }) => (w.worldName ? streamer.map(w.worldName) : null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -123,10 +124,10 @@ export function SevenDaysWorldsPage({ settings }: { settings: Settings }) {
                       <td className="w-full max-w-0 px-4 py-2">
                         <div className="truncate" title={streamer.on ? undefined : (name ?? w.servers.join(', '))}>
                           {isFavorite(w) && <span className="mr-1.5 text-accent">★</span>}
-                          {(name && streamer.name(name)) ?? w.worldName ?? <span className="text-muted">{t('Unknown server')}</span>}
+                          {(name && streamer.name(name)) ?? worldName(w) ?? <span className="text-muted">{t('Unknown server')}</span>}
                         </div>
-                        <div className="truncate font-ui text-[11px] text-muted" title={[w.worldName, ...w.servers.map(streamer.address)].filter(Boolean).join(' · ')}>
-                          {[name ? w.worldName : null, ...w.servers.map(streamer.address)].filter(Boolean).join(' · ') || w.id}
+                        <div className="truncate font-ui text-[11px] text-muted" title={[worldName(w), ...w.servers.map(streamer.address)].filter(Boolean).join(' · ')}>
+                          {[name ? worldName(w) : null, ...w.servers.map(streamer.address)].filter(Boolean).join(' · ') || w.id}
                           {!w.complete && <span className="text-warn"> · {t('Download not finished')}</span>}
                         </div>
                       </td>
@@ -151,7 +152,7 @@ export function SevenDaysWorldsPage({ settings }: { settings: Settings }) {
         <CleanUpWorlds
           worlds={worlds}
           isFavorite={isFavorite}
-          label={(w) => (streamer.on ? (w.worldName ?? t('Hidden server')) : (serverName(w) ?? w.worldName ?? w.servers[0] ?? w.id))}
+          label={(w) => (streamer.on ? (worldName(w) ?? t('Hidden server')) : (serverName(w) ?? w.worldName ?? w.servers[0] ?? w.id))}
           gameRunning={!!data?.gameRunning}
           onCancel={() => setCleanUp(false)}
           onConfirm={(ids) => {

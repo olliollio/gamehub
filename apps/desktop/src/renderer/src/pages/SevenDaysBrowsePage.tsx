@@ -10,6 +10,7 @@ import { Dropdown } from '../components/Dropdown';
 import type { ActiveFilter } from '../components/SearchBar';
 import { ServerDescription } from '../components/ServerPanel';
 import { discordInviteIn } from '../lib/links';
+import { useStreamerMode } from '../lib/streamer-mode';
 import { useSavedFilter } from '../lib/saved-filters';
 import { useServerBrowser, type SortValue } from '../lib/useServerBrowser';
 import {
@@ -188,6 +189,7 @@ export function SevenDaysBrowsePage({ settings, onSettings, active = true }: { s
 
 /** One server row; memoised so ping updates only re-render the rows whose values changed. */
 const SevenDaysRow = memo(function SevenDaysRow(props: RowProps) {
+  const streamer = useStreamerMode();
   const r = props.server.sevenDays;
   const s = props.server;
   const fresh = r?.day != null && r.day <= FRESH_DAYS;
@@ -198,7 +200,7 @@ const SevenDaysRow = memo(function SevenDaysRow(props: RowProps) {
       subline={
         <>
           {s.region ? ` · ${regionLabel(s.region)}` : ''}
-          {s.map ? ` · ${s.map}` : ''}
+          {s.map && streamer.map(s.map) ? ` · ${s.map}` : ''}
           {s.version ? ` · V ${s.version}` : ''}
           {/* Narrow list without the day column: the day stays in this line. */}
           {r?.day != null ? <span className="@lg:hidden"> · {t('Day {n}', { n: r.day })}</span> : null}
@@ -220,6 +222,7 @@ const SevenDaysRow = memo(function SevenDaysRow(props: RowProps) {
 /** Details column of a 7 Days to Die server: the world's settings instead of a mod list. */
 function SevenDaysPanel(props: PanelProps) {
   const { server } = props;
+  const streamer = useStreamerMode();
   const r = server.sevenDays;
   const fromText = discordInviteIn(r?.description, r?.website);
   const next = nextBloodMoon(r?.day, r?.bloodMoonEvery);
@@ -238,7 +241,7 @@ function SevenDaysPanel(props: PanelProps) {
     [t('Drop on death'), r?.dropOnDeath != null ? t(DROP_ON_DEATH[r.dropOnDeath] ?? String(r.dropOnDeath)) : unknown],
     [t('Land claims'), r?.landClaims ?? unknown, t('Land claim blocks per player')],
     [t('Max zombies'), r?.maxZombies ?? unknown],
-    [t('Map'), server.map ? `${server.map}${r?.worldSize ? ` (${Math.round(r.worldSize / 1024)}k)` : ''}` : unknown],
+    ...(server.map && !streamer.map(server.map) ? [] : ([[t('Map'), server.map ? `${server.map}${r?.worldSize ? ` (${Math.round(r.worldSize / 1024)}k)` : ''}` : unknown]] as Fact[])),
     [t('Language'), r?.language || unknown],
     [t('Version'), server.version || unknown],
     ['EAC', r?.eac == null ? unknown : r.eac ? t('On') : t('Off'), t('Easy Anti-Cheat. With EAC on, the game must start with EAC too.')],

@@ -327,7 +327,7 @@ function RustPanel(props: PanelProps) {
       : ([[t('Blueprints'), blueprints ? t('Wiped too (says the server name)') : t('Kept (says the server name)'), t('Whether the last wipe also took the blueprints you learned. Only the server name says this.')]] as Fact[])),
     [t('Team size'), teamName(r?.teamLimit) ?? t('unknown')],
     [t('Gather rate'), r?.gatherRate ? `${r.gatherRate}x` : t('unknown'), t(GATHER_RATE_HELP)],
-    [t('Map'), server.map || t('unknown')],
+    ...(server.map && !streamer.map(server.map) ? [] : ([[t('Map'), server.map || t('unknown')]] as Fact[])),
     ...(r?.world?.size ? ([[t('Map size'), `${r.world.size.toLocaleString(locale())} m`]] as Fact[]) : []),
     // Size and seed make the map: with them viewers could look the server up.
     ...(r?.world?.seed && !r.world.custom && !streamer.on ? ([[t('Seed'), String(r.world.seed)]] as Fact[]) : []),
