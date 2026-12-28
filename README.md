@@ -64,3 +64,9 @@ GameHub is built around one adapter per game.
 4. App: add the game to the Rust backend (`apps/desktop/src-tauri/src/lib.rs`, list and query commands). Game-specific calls (`listServers`, `queryServer`, `refreshServer`, `joinServer`) take the game id as their optional last argument.
 
 Rust (the game) has its own browse page (`RustBrowsePage.tsx`) and backend (`src-tauri/src/rust_game.rs`): the list comes from LauncherDB (`/v1/servers?game=rust`; the GameHub service's `/v1/games/rust/servers` is the fallback), details over A2S, joining through `steam://connect/<ip>:<port>`.
+
+## License
+
+GameHub is open source under the [MIT License](LICENSE). A few parts come from others and keep their own terms, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). In particular, Valve's `steam_api64.dll` is not open source and not covered by the MIT License.
+
+GameHub is a community project and not affiliated with Valve or the makers of the supported games. Game names, and game and mod images in screenshots, belong to their owners.

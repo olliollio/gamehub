@@ -1,5 +1,7 @@
 # Third-party notices
 
+GameHub itself is under the [MIT License](LICENSE). The parts below come from others and keep their own terms.
+
 ## GameHub Launcher (original)
 
 Parts of `packages/dayz-core` (Steam library discovery, Workshop scanning, mod load order,
@@ -34,3 +36,15 @@ The API service downloads the free "IP to City Lite" database once a month to so
 regions (EU, US East, ...). IP Geolocation by [DB-IP](https://db-ip.com), licensed under
 [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The database is
 not part of the repository or the app; the app shows the attribution in Settings.
+
+## Steamworks SDK (Valve)
+
+`apps/desktop/src-tauri/steam/steam_api64.dll` is part of Valve's Steamworks SDK, Copyright (c) Valve
+Corporation, all rights reserved. It is proprietary, not covered by GameHub's MIT License, and only
+included so the app can talk to Steam. Valve's Steamworks SDK Access Agreement applies.
+
+## Tauri (installer texts)
+
+`apps/desktop/src-tauri/nsis/English.nsh` is an adapted copy of the English installer texts from
+[Tauri](https://github.com/tauri-apps/tauri), Copyright (c) 2017 - Present Tauri Apps Contributors,
+used under the MIT License (same wording as above).
