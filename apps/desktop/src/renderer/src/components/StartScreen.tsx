@@ -25,7 +25,7 @@ function trackPointer(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.setProperty('--py', part((e.clientY - box.top) / box.height));
 }
 
-/** Slides out below the pointed-at tile, into the gap to the next row. */
+/** Bottom strip of the pointed-at tile, which grows for it. */
 function LastServer({ game, server, onJoin }: { game: GameMeta; server: SavedServer; onJoin: () => void }) {
   const streamer = useStreamerMode();
   const address = `${server.host}:${server.port}`;
@@ -38,11 +38,11 @@ function LastServer({ game, server, onJoin }: { game: GameMeta; server: SavedSer
       onClick={onJoin}
       aria-label={label}
       title={[label, server.lastJoined && playedTitle(server.lastJoined), hint && t(hint)].filter(Boolean).join('\n')}
-      className="start-last flex items-center gap-2 cut-button bg-panel-2 px-3 text-left text-ink outline-none hover:bg-accent hover:text-accent-ink focus-visible:bg-accent focus-visible:text-accent-ink"
+      className="start-last flex items-center gap-2 px-3.5 text-left outline-none"
     >
-      <Play className="start-play size-3.5 shrink-0 fill-current text-accent-text" aria-hidden />
+      <Play className="size-3.5 shrink-0 fill-current" aria-hidden />
       <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{name}</span>
-      {server.lastJoined ? <span className="shrink-0 font-mono text-[11px] opacity-65">{formatAgo(server.lastJoined)}</span> : null}
+      {server.lastJoined ? <span className="shrink-0 font-mono text-[11px] opacity-75">{formatAgo(server.lastJoined)}</span> : null}
     </button>
   );
 }
@@ -52,8 +52,8 @@ function LastServer({ game, server, onJoin }: { game: GameMeta; server: SavedSer
  * Only games Steam has installed on this PC are offered (App.tsx filters `games`). "Remember my choice"
  * opens that game straight away from then on; Settings (Game at start) changes it again.
  * Tiles after Olli's draft (2026-12-23): name and players online; the pointed-at one turns accent and lifts.
- * Pointing at a tile (Olli, 2026-12-28): the accent spreads from the pointer, the tile leans towards it, and the
- * server played last slides out below: one click joins it.
+ * Pointing at a tile (Olli, 2026-12-28): the accent spreads from the pointer, the tile leans towards it, and it
+ * grows a strip at its bottom with the server played last: one click joins it.
  * The logo plays its start animation here; the top bar after it then stands still (GameBar `still`).
  */
 export function StartScreen({ games, settings, onPick }: { games: GameMeta[]; settings: Settings; /** `join`: and joins this server. */ onPick: (game: GameId, join?: SavedServer) => void }) {
@@ -79,7 +79,7 @@ export function StartScreen({ games, settings, onPick }: { games: GameMeta[]; se
             // Without its folder DayZ opens Settings first: nothing to join yet.
             const last = g.id === 'dayz' && !settings.dayzPath ? null : lastServer(settings, g.id);
             return (
-              // The card stays put and only the tile in it lifts and tilts: at its edge the tile would
+              // The card stays put and only the body in it lifts and tilts: at its edge the tile would
               // otherwise slip away from under the pointer and flicker.
               <div
                 key={g.id}
@@ -89,24 +89,24 @@ export function StartScreen({ games, settings, onPick }: { games: GameMeta[]; se
                 style={{ '--i': i + 1 } as CSSProperties}
                 className={`gh-start-in start-card h-[118px] w-[284px] ${games.length === 4 ? 'max-w-[calc((100%-1.625rem)/2)]' : 'max-w-[calc((100%-3.25rem)/3)]'}`}
               >
-                <button
-                  type="button"
-                  aria-label={online === undefined ? g.name : `${g.name}, ${t('{n} players online', { n: online })}`}
-                  onClick={() => pick(g.id)}
-                  className="start-main size-full outline-none"
-                >
-                  <span className="start-tile flex size-full flex-col items-center cut-tile bg-start-tile text-ink">
-                    <span className="start-fill cut-tile" aria-hidden />
-                    {/* In the middle of the tile until the player count comes in below it. */}
-                    <span className={`relative flex shrink-0 items-center motion-safe:transition-[height] motion-safe:duration-300 ${online === undefined ? 'h-full' : 'h-[88px]'}`}>
-                      <GameLogo game={g} big />
-                    </span>
-                    {online !== undefined && (
-                      <span className="start-online relative font-mono text-sm leading-none font-semibold whitespace-nowrap text-accent">{t('{n} online', { n: online })}</span>
-                    )}
-                  </span>
-                </button>
-                {last && <LastServer game={g} server={last} onJoin={() => pick(g.id, last)} />}
+                <div className={`start-body cut-tile bg-start-tile text-ink ${last ? 'start-grows' : ''}`}>
+                  <span className="start-fill cut-tile" aria-hidden />
+                  <button
+                    type="button"
+                    aria-label={online === undefined ? g.name : `${g.name}, ${t('{n} players online', { n: online })}`}
+                    onClick={() => pick(g.id)}
+                    className="start-main relative flex h-[118px] w-full flex-col items-center outline-none"
+                  >
+                      {/* In the middle of the tile until the player count comes in below it. */}
+                      <span className={`flex shrink-0 items-center motion-safe:transition-[height] motion-safe:duration-300 ${online === undefined ? 'h-full' : 'h-[88px]'}`}>
+                        <GameLogo game={g} big />
+                      </span>
+                      {online !== undefined && (
+                        <span className="start-online font-mono text-sm leading-none font-semibold whitespace-nowrap text-accent">{t('{n} online', { n: online })}</span>
+                      )}
+                  </button>
+                  {last && <LastServer game={g} server={last} onJoin={() => pick(g.id, last)} />}
+                </div>
               </div>
             );
           })}
