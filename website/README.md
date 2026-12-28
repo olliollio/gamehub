@@ -57,6 +57,7 @@ build after the upload (the push with the new Safety values, or the daily "Mod s
 | --- | --- |
 | `src/pages/index.astro` | The page: order of the sections |
 | `src/components/OwnersPage.astro`, `JoinPage.astro` | `/server-owners/`: owners copy a "Join with GameHub" button; `/join/<game>/?server=<ip:port>`: the page behind it. These links are out in the wild, keep them working |
+| `src/components/ClaimPage.astro`, `src/scripts/owner-api.ts` | `/my-servers/`: owners sign in with Steam and prove a server with a code in its name. The calls go to LauncherDB, which answers them only on www.gamehubdb.io, so signing in cannot be tried on localhost |
 | `src/components/StatsPage.astro` | `/stats/dayz/`: the most used mods on DayZ servers, see above |
 | `src/components/ChangelogPage.astro` | `/changelog/`: all versions and their release notes, see above |
 | `src/components/ServerCheck.astro` | Shows a DayZ server's outdated and removed mods. On the start page (`ModsTeaser.astro`) and the stats page |

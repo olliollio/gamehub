@@ -5,6 +5,7 @@
  */
 import Page from '../components/Page.astro';
 import ChangelogPage from '../components/ChangelogPage.astro';
+import ClaimPage from '../components/ClaimPage.astro';
 import GamePage from '../components/GamePage.astro';
 import JoinPage from '../components/JoinPage.astro';
 import OwnersPage from '../components/OwnersPage.astro';
@@ -26,6 +27,7 @@ const { kind, game } = Astro.props;
 {kind === 'start' && <Page />}
 {kind === 'game' && <GamePage game={game!} />}
 {kind === 'owners' && <OwnersPage />}
+{kind === 'claim' && <ClaimPage />}
 {kind === 'join' && <JoinPage game={game!} />}
 {kind === 'stats' && <StatsPage />}
 {kind === 'changelog' && <ChangelogPage />}

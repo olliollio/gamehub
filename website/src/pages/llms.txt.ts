@@ -27,6 +27,7 @@ ${GAMES.map((g) => `- [GameHub for ${g.name}](${link(`${g.slug}/`)}): ${en.gameP
 
 - [${en.modStats.eyebrow}](${link('stats/dayz/')}): ${en.modStats.description}
 - [${en.owners.eyebrow}](${link('server-owners/')}): ${en.owners.description}
+- [${en.claim.eyebrow}](${link('my-servers/')}): ${en.claim.description}
 - [${en.changelog.eyebrow}](${link('changelog/')}): ${en.changelog.description}
 
 ## Questions and answers
