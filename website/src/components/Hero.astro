@@ -184,6 +184,10 @@ const chars = Math.max(...lines.map((l) => [...l].length));
     align-items: flex-start;
     gap: 14px;
   }
+  /* As tall as the download button beside it. */
+  .cta > .btn--ghost {
+    min-height: 54px;
+  }
 
   .shot-wrap {
     margin-top: clamp(56px, 10vh, 120px);

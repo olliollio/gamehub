@@ -54,18 +54,37 @@ const api = import.meta.env.GAMEHUB_API_URL;
 </script>
 
 <style>
+  /* Button, version line and hint form one column of the same width, everywhere the button is used. */
   .dl {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    width: fit-content;
+    max-width: 100%;
   }
   .status {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    margin-top: 12px;
+    white-space: nowrap;
   }
+  /* width 0 + min-width 100%: the hint takes the column's width and never widens it. */
   .hint {
-    max-width: 38ch;
+    width: 0;
+    min-width: 100%;
+    margin-top: 20px;
+    padding: 16px 18px;
+    border: 1px dashed color-mix(in srgb, var(--muted) 55%, transparent);
+    border-radius: var(--cut-button);
+    corner-shape: bevel;
+    clip-path: var(--clip-button);
     font-size: 12px;
+  }
+  @media (max-width: 420px) {
+    .status {
+      display: block;
+      white-space: normal;
+      text-wrap: balance;
+    }
   }
 </style>
