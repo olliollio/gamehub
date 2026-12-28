@@ -106,7 +106,10 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
   const [maxPing, setMaxPing] = useSavedFilter(game, 'maxPing', DEFAULT_MAX_PING);
   const [minPlayers, setMinPlayers] = useSavedFilter(game, 'minPlayers', 0);
   const [hideFull, setHideFull] = useSavedFilter(game, 'hideFull', false);
-  const [noPassword, setNoPassword] = useSavedFilter(game, 'noPassword', false);
+  const [savedNoPassword, setNoPassword] = useSavedFilter(game, 'noPassword', false);
+  /** The list says which servers need a password. If it says so for none, "No password" would promise what nobody knows: not offered, not applied. */
+  const passwordsKnown = useMemo(() => !list || list.servers.some((s) => s.passwordProtected != null), [list]);
+  const noPassword = savedNoPassword && passwordsKnown;
   const [scope, setScope] = useState<Scope>('all');
   /** Steam friends playing this game (once turned on in Settings), refreshed every half minute while on screen. */
   const { friends, friendsOn } = useSteamFriends(game, settings.showFriends, active);
@@ -525,6 +528,7 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
     hideFull,
     setHideFull,
     noPassword,
+    passwordsKnown,
     setNoPassword,
     commonActive,
     resetCommon,

@@ -228,7 +228,7 @@ export function FilterPanel<K extends string>({
   active: boolean;
   onReset: () => void;
   players?: Array<[string, string]>;
-  /** The list knows which servers need a password: offers "No password". */
+  /** Offers "No password", as long as the list knows which servers need one. */
   password?: boolean;
 }) {
   return (
@@ -240,7 +240,7 @@ export function FilterPanel<K extends string>({
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
         <Chip label={t('Not full')} title={t('Hide servers with no free slot')} checked={b.hideFull} onChange={b.setHideFull} />
-        {password && <Chip label={t('No password')} title={t('Hide servers that need a password')} checked={b.noPassword} onChange={b.setNoPassword} />}
+        {password && b.passwordsKnown && <Chip label={t('No password')} title={t('Hide servers that need a password')} checked={b.noPassword} onChange={b.setNoPassword} />}
         {chips}
         {active && (
           <Button variant="secondary" className="ml-auto" onClick={onReset} title={t('Turn all filters off')}>

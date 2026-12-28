@@ -278,7 +278,7 @@ mod tests {
                  "restartEveryMin": null, "discord": {"code": "abcDEF1", "name": "Ribbon", "members": 900, "online": 50}, "lastPopulated": 1,
                  "tags": ["pvp-pve", "loot:x3", "roleplay", "made-up"]},
                 {"id": 2, "address": "98.142.3.91:7002", "name": "PVE only", "players": 2, "maxPlayers": 64, "version": "1.3.6.4.182282",
-                 "region": "us-east", "official": true, "playstyle": null, "gameTime": "13:00", "wipeDate": null, "discord": {"code": "bad code!"}, "tags": ["pve"]}
+                 "region": "us-east", "official": true, "password": true, "playstyle": null, "gameTime": "13:00", "wipeDate": null, "discord": {"code": "bad code!"}, "tags": ["pve"]}
             ]
         }))
         .unwrap();
@@ -290,6 +290,8 @@ mod tests {
         let b = &list.servers[1];
         assert_eq!(b.scum.as_ref().map(|i| (i.playstyle, i.official)), Some((Some("pve"), Some(true))));
         assert!(b.discord.is_none());
+        // A list without the field leaves the password unknown.
+        assert_eq!((a.password_protected, b.password_protected), (None, Some(true)));
         assert_eq!(
             ["RIBBON GAMING - PVPVE - 2x/3x LOOT", "[US] Astaroth PvE | 2x Loot", "LIFE PVP/PVPnoRAID", "RU/PVE+ PvP zones", "SCUM Server CN0002 2X"].map(playstyle_in_name),
             [Some("pvpve"), Some("pve"), Some("pvp"), Some("pvpve"), None]
