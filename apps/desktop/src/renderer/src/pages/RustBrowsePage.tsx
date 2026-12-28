@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarClock, Hammer, Pickaxe, Repeat, UsersRound } from 'lucide-react';
+import { CalendarClock, Hammer, MapPin, Pickaxe, Repeat, UsersRound } from 'lucide-react';
 import {
   DEFAULT_RUST_FILTER,
   FORCE_WIPE_NOW_MS,
@@ -16,10 +16,11 @@ import {
 import type { BrowseServer, ServerDetails, Settings } from '../../../shared/ipc';
 import { locale, msg, t } from '../lib/i18n';
 import { useStreamerMode } from '../lib/streamer-mode';
-import { regionLabel } from '../lib/regions';
+import { REGIONS, countryLabel, regionLabel } from '../lib/regions';
 import { Badge, Chip } from '../components/ui';
 import { PvpDropdown, pvpChoiceLabel } from '../components/PvpDropdown';
-import { Dropdown } from '../components/Dropdown';
+import { Dropdown, type DropdownOption } from '../components/Dropdown';
+import { GroupPicker } from '../components/GroupPicker';
 import type { ActiveFilter } from '../components/SearchBar';
 import { ServerDescription } from '../components/ServerPanel';
 import { discordInviteIn } from '../lib/links';
@@ -31,8 +32,8 @@ import {
   DetailsPanel,
   FilterPanel,
   GameBrowserPage,
+  IpDataCredit,
   MEDIUM_UP,
-  RegionDropdown,
   ServerRow,
   WIDE_ONLY,
   commonActiveFilters,
@@ -47,8 +48,8 @@ import {
 
 /**
  * Rust server browser, built like the other games' (components/GameBrowser.tsx). The filters are
- * Rust's own, read from the servers' Steam tags: mode, wipe, wipe cycle, team size, gather rate;
- * region by IP address (else the region tag). Rust needs no mods from GameHub: Join hands the
+ * Rust's own, read from the servers' Steam tags: mode and server type, wipe, wipe cycle, team size,
+ * gather rate; region and country by IP address (else the region tag). Rust needs no mods from GameHub: Join hands the
  * server to Steam.
  */
 
@@ -68,16 +69,33 @@ const MIN_PLAYERS: Array<[string, string]> = [
   ['200', msg('200+ players')],
 ];
 
-const MODES: Array<[RustMode | 'any', string]> = [
-  ['any', msg('Any mode')],
+/** How the game plays, then what the server is for: one dropdown with two headings, named as in Rust's own server browser. */
+const GAME_MODES: Array<[RustMode, string]> = [
   ['vanilla', msg('Vanilla')],
   ['modded', msg('Modded')],
-  ['hardcore', msg('Hardcore')],
   ['softcore', msg('Softcore')],
-  ['roleplay', msg('Roleplay')],
-  ['creative', msg('Creative')],
+  ['hardcore', msg('Hardcore')],
+  ['primitive', msg('Primitive')],
   ['premium', msg('Premium')],
 ];
+const SERVER_TYPES: Array<[RustMode, string]> = [
+  ['minigame', msg('Minigame')],
+  ['roleplay', msg('Roleplay')],
+  ['builds', msg('Build server')],
+  ['training', msg('Combat training')],
+  ['creative', msg('Creative')],
+  ['battlefield', msg('Battlefield')],
+  ['broyale', msg('Battle Royale')],
+];
+const MODES = [...GAME_MODES, ...SERVER_TYPES];
+
+function modeOptions(servers: BrowseServer[] | undefined): Array<DropdownOption<RustMode | 'any'>> {
+  const counts = new Map<RustMode, number>();
+  for (const s of servers ?? []) for (const m of s.rust?.modes ?? []) counts.set(m, (counts.get(m) ?? 0) + 1);
+  const group = (heading: string, modes: Array<[RustMode, string]>) =>
+    modes.map(([value, label], i) => ({ value, label: t(label), meta: (counts.get(value) ?? 0).toLocaleString(locale()), heading: i === 0 ? heading : undefined }));
+  return [{ value: 'any', label: t('Any mode') }, ...group(t('Game mode'), GAME_MODES), ...group(t('Server type'), SERVER_TYPES)];
+}
 /** Last wipe (days ago) and, with "n", the next wipe (estimated, within days): one dropdown. */
 const WIPED: Array<[string, string]> = [
   ['0', msg('Any wipe')],
@@ -162,18 +180,22 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
   const [filter, setFilter] = useSavedFilter<RustFilter>('rust', 'filter', DEFAULT_RUST_FILTER);
   const [noQueue, setNoQueue] = useSavedFilter('rust', 'noQueue', false);
   const set = <K extends keyof RustFilter>(k: K) => (v: RustFilter[K]) => setFilter((f) => ({ ...f, [k]: v }));
+  /** ISO code; region and country share one dropdown, so at most one of them is set. */
+  const [country, setCountry] = useSavedFilter('rust', 'country', 'any');
   const [geo, setGeo] = useState(false);
+  const [hasCountries, setHasCountries] = useState(false);
   const matches = useCallback(
     (s: BrowseServer) => {
       if (noQueue && (s.queue ?? 0) > 0) return false;
       // Region by IP address, as in the other games, once the list carries it; until then the region tag the server owner set in Steam.
       if (geo && filter.region !== 'any' && s.region !== filter.region) return false;
+      if (hasCountries && country !== 'any' && s.country !== country) return false;
       return matchesRustFilter(s.rust, geo ? { ...filter, region: 'any' } : filter, Date.now());
     },
-    [filter, geo, noQueue],
+    [filter, geo, noQueue, country, hasCountries],
   );
   // Without `geo`: it changes when the list comes in, not by the player's choice.
-  const chosen = useMemo(() => ({ filter, noQueue }), [filter, noQueue]);
+  const chosen = useMemo(() => ({ filter, noQueue, country }), [filter, noQueue, country]);
   const b = useServerBrowser<SortKey>({
     game: 'rust',
     settings,
@@ -189,15 +211,36 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
     directConnect: true,
   });
   const servers = b.list?.servers;
-  useEffect(() => setGeo((servers ?? []).some((s) => s.region)), [servers]);
-  const filtersActive = !isDefaultRustFilter(filter) || noQueue || b.commonActive;
+  useEffect(() => {
+    setGeo((servers ?? []).some((s) => s.region));
+    setHasCountries((servers ?? []).some((s) => s.country));
+  }, [servers]);
+  const filtersActive = !isDefaultRustFilter(filter) || country !== 'any' || noQueue || b.commonActive;
   const resetFilters = () => {
     setFilter(DEFAULT_RUST_FILTER);
+    setCountry('any');
     setNoQueue(false);
     b.resetCommon();
   };
 
-  const regionCounts = useMemo(() => regionCountsOf(servers, (s) => (geo ? s.region : s.rust?.region)), [servers, geo]);
+  const modes = useMemo(() => modeOptions(servers), [servers]);
+  const places = useMemo(() => {
+    const byCount = (counts: Map<string, number>, label: (id: string) => string) => [...counts].sort((a, b) => b[1] - a[1]).map(([id, count]) => ({ id, label: label(id), count }));
+    const regions = regionCountsOf(servers, (s) => (geo ? s.region : s.rust?.region));
+    return [
+      {
+        label: t('Region'),
+        items: geo ? REGIONS.filter((r) => regions.has(r.id)).map((r) => ({ id: r.id as string, label: t(r.label), count: regions.get(r.id) ?? 0 })) : byCount(regions, regionName),
+      },
+      { label: t('Country'), items: byCount(regionCountsOf(servers, (s) => s.country), countryLabel) },
+    ].filter((g) => g.items.length > 0);
+  }, [servers, geo]);
+  /** Country codes are two capitals; region ids are lower-case, but Rust's own region tags are not ("EU"). */
+  const pickPlace = (v: string) => {
+    const isCountry = hasCountries && /^[A-Z]{2}$/.test(v);
+    setCountry(isCountry ? v : 'any');
+    set('region')(isCountry ? 'any' : v);
+  };
 
   const activeFilters: ActiveFilter[] = [
     filter.mode !== 'any' && { key: 'mode', label: modeName(filter.mode), clear: () => set('mode')('any') },
@@ -211,6 +254,7 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
     filter.team !== 'any' && { key: 'team', label: pairLabel(TEAMS, filter.team), clear: () => set('team')('any') },
     filter.rate !== 'any' && { key: 'rate', label: t('Gather rate {rate}', { rate: pairLabel(RATES, filter.rate) }), clear: () => set('rate')('any') },
     filter.region !== 'any' && { key: 'region', label: geo ? regionLabel(filter.region) : regionName(filter.region), clear: () => set('region')('any') },
+    country !== 'any' && { key: 'country', label: countryLabel(country), clear: () => setCountry('any') },
     ...commonActiveFilters(b, MIN_PLAYERS),
     noQueue && { key: 'queue', label: t('No queue'), clear: () => setNoQueue(false) },
   ].filter((f): f is ActiveFilter => !!f);
@@ -226,7 +270,7 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
       dropdowns={
         <>
           <PvpDropdown value={filter.pvp} onChange={set('pvp')} />
-          <Dropdown label={t('Mode')} icon={Hammer} className="min-w-40 max-w-72" value={filter.mode} onChange={set('mode')} options={opts(MODES)} />
+          <Dropdown label={t('Mode')} icon={Hammer} className="min-w-40 max-w-72" value={filter.mode} onChange={set('mode')} options={modes} />
           <Dropdown
             label={t('Wipe')}
             icon={CalendarClock}
@@ -240,12 +284,18 @@ export function RustBrowsePage({ settings, onSettings, active = true }: { settin
           <Dropdown label={t('Wipe cycle')} icon={Repeat} className="min-w-40 max-w-72" value={filter.wipeCycle} onChange={set('wipeCycle')} options={opts(CYCLES)} />
           <Dropdown label={t('Team size')} icon={UsersRound} className="min-w-44 max-w-72" value={filter.team} onChange={set('team')} options={opts(TEAMS)} />
           <Dropdown label={t('Gather rate')} icon={Pickaxe} className="min-w-44 max-w-72" value={filter.rate} onChange={set('rate')} options={opts(RATES)} />
-          <RegionDropdown
-            b={b}
-            value={filter.region}
-            onChange={set('region')}
-            counts={regionCounts}
-            options={geo ? undefined : [...regionCounts.entries()].sort((a, b) => b[1] - a[1]).map(([r, n]) => ({ value: r, label: regionName(r), meta: n.toLocaleString(locale()) }))}
+          <GroupPicker
+            value={country !== 'any' ? country : filter.region}
+            onChange={pickPlace}
+            groups={places}
+            none="any"
+            noneLabel={t('Any region')}
+            icon={MapPin}
+            title={t('Region')}
+            searchText={t('Search region or country')}
+            emptyText={t('Nothing found')}
+            valueLabel={country !== 'any' ? countryLabel(country) : regionLabel(filter.region)}
+            footer={geo && <IpDataCredit source={b.list?.source} />}
           />
         </>
       }

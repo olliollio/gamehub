@@ -322,6 +322,8 @@ export interface BrowseServer {
   suspect?: string[];
   /** Where the server stands; null when the server list does not know (older service, no IP data). */
   region?: ServerRegion | null;
+  /** Country the server stands in (ISO code, by IP address); only Rust lists from LauncherDB so far. */
+  country?: string;
   /** LauncherDB's number for the server (unique within a game); absent when the list came from elsewhere. */
   listId?: number;
   /** Minutes between two restarts, as LauncherDB worked it out; absent when unknown. */

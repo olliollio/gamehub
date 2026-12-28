@@ -15,7 +15,7 @@ import { LONG_WAIT_SECONDS, downloadSeconds, formatWait, formatWaitShort } from 
 import { ServerPanel } from '../components/ServerPanel';
 import { Badge, Button, Card, Chip, Notice, Spinner, StarIcon } from '../components/ui';
 import { groupMaps, mapId, mapLabel } from '../lib/maps';
-import { MapPicker } from '../components/MapPicker';
+import { MapPicker } from '../components/GroupPicker';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { ModPicker, normalizeModName, type ModChoice } from '../components/ModPicker';
 import { SortArrows } from '../components/SortHeader';

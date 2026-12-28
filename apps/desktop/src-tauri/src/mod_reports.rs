@@ -276,6 +276,7 @@ mod tests {
             suspect: vec![],
             dlcs: vec![],
             region: None,
+            country: None,
             list_id: None,
             restart: Default::default(),
             mods_checked_at: checked,

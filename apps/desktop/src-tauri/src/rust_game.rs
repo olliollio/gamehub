@@ -18,7 +18,9 @@ pub const STEAM_APP_ID: u32 = 252490;
 pub const DEFAULT_GAME_PORT: u16 = 28015;
 const MAX_SERVERS: usize = 50_000;
 
-const MODES: [&str; 8] = ["vanilla", "pve", "hardcore", "softcore", "roleplay", "creative", "modded", "premium"];
+const MODES: [&str; 14] = [
+    "vanilla", "pve", "hardcore", "softcore", "primitive", "roleplay", "creative", "minigame", "training", "battlefield", "broyale", "builds", "modded", "premium",
+];
 const CYCLES: [&str; 3] = ["weekly", "biweekly", "monthly"];
 const REGIONS: [&str; 7] = ["EU", "NA", "SA", "EA", "WA", "OC", "AF"];
 
@@ -177,7 +179,13 @@ fn caret(code: u8) -> Option<&'static str> {
         b'h' => "hardcore",
         b's' => "softcore",
         b'r' => "roleplay",
-        b'k' => "creative",
+        b'c' => "creative",
+        b'k' => "builds",
+        b'e' => "minigame",
+        b'd' => "training",
+        b'i' => "battlefield",
+        b'j' => "broyale",
+        b'u' => "primitive",
         b'z' => "modded",
         b'q' => "premium",
         _ => return None,
@@ -239,6 +247,8 @@ pub fn parse_tags(keywords: &[String], name: &str) -> Tags {
             add("softcore", &mut modes);
         } else if tag == "gmhardcore" {
             add("hardcore", &mut modes);
+        } else if tag == "gmprimitive" {
+            add("primitive", &mut modes);
         }
     }
     tags.info.gather_rate = gather_rate(name).or_else(|| modes.contains(&"vanilla").then_some(1.0));
@@ -297,7 +307,19 @@ pub fn gather_rate(name: &str) -> Option<f64> {
     None
 }
 
-/// The service's already-read tags, checked like everything else from the network.
+/// The server's modes. LauncherDB sends the tags written out next to `rust` ("minigame",
+/// "gm:primitive" …): they tell all modes apart, while its `rust.modes` knows only some and counts
+/// build servers as creative. The GameHub service sends `rust.modes` only.
+fn modes_of(server: &Value) -> Vec<String> {
+    let words = |v: Option<&Value>| -> Vec<String> { v.and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).take(40).map(String::from).collect()).unwrap_or_default() };
+    let tags = words(server.get("tags"));
+    let modes = words(server.get("rust").and_then(|r| r.get("modes")));
+    let tagged = |m: &str| tags.iter().any(|t| t == m) || (matches!(m, "softcore" | "hardcore" | "primitive") && tags.iter().any(|t| t.strip_prefix("gm:") == Some(m)));
+    let listed = |m: &str| modes.iter().any(|x| x == m) && (tags.is_empty() || m != "creative");
+    MODES.iter().filter(|m| tagged(m) || listed(m)).map(|m| m.to_string()).collect()
+}
+
+/// The service's already-read tags (without the modes, see `modes_of`), checked like everything else from the network.
 fn info_from_value(v: &Value) -> Option<RustInfo> {
     let o = v.as_object()?;
     let num = |k: &str| o.get(k).and_then(Value::as_f64).filter(|n| n.is_finite());
@@ -306,11 +328,7 @@ fn info_from_value(v: &Value) -> Option<RustInfo> {
         wipe_cycle: o.get("wipeCycle").and_then(Value::as_str).filter(|c| CYCLES.contains(c)).map(String::from),
         team_limit: num("teamLimit").filter(|n| (0.0..=1000.0).contains(n)).map(|n| n as u32),
         gather_rate: num("gatherRate").filter(|n| (0.0..=100_000.0).contains(n)),
-        modes: o
-            .get("modes")
-            .and_then(Value::as_array)
-            .map(|a| a.iter().filter_map(Value::as_str).filter(|m| MODES.contains(m)).take(20).map(String::from).collect())
-            .unwrap_or_default(),
+        modes: Vec::new(),
         region: o.get("region").and_then(Value::as_str).filter(|r| r.len() == 2 && r.bytes().all(|b| b.is_ascii_uppercase())).map(String::from),
         queue: num("queue").filter(|n| (0.0..=10_000.0).contains(n)).map_or(0, |n| n as u32),
         world: None,
@@ -333,7 +351,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
     }
     let query_port = o.get("queryPort")?.as_u64().filter(|p| (1..=65535).contains(p))? as u16;
     let count = |k: &str| o.get(k).and_then(Value::as_u64).filter(|n| *n <= 10_000).map(|n| n as u32);
-    let rust = o.get("rust").and_then(info_from_value);
+    let rust = o.get("rust").and_then(info_from_value).map(|r| RustInfo { modes: modes_of(v), ..r });
     Some(BrowseServer {
         address: address.to_string(),
         host: host.to_string(),
@@ -358,6 +376,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
         dlcs: Vec::new(),
         // By IP address, like the other games; Rust's own region tag stays in `rust`.
         region: o.get("region").and_then(server_list::region),
+        country: o.get("country").and_then(server_list::country),
         list_id: server_list::list_id(o.get("id")),
         restart: server_list::restart_plan(o.get("restartEveryMin"), o.get("nextRestartAt")),
         mods_checked_at: None,
@@ -443,6 +462,27 @@ mod tests {
     }
 
     #[test]
+    fn tells_the_server_types_apart() {
+        let modes = |s: &str| parse_tags(&kw(s), "x").info.modes;
+        assert_eq!(modes("^c,^e,^k,^z"), vec!["creative", "minigame", "builds", "modded"]);
+        assert_eq!(modes("^d^i^j"), vec!["training", "battlefield", "broyale"]);
+        assert_eq!(modes("^m,gmprimitive"), vec!["primitive"]);
+    }
+
+    #[test]
+    fn reads_modes_from_the_written_out_tags() {
+        // LauncherDB counts build servers as creative in `rust.modes`; the tags know better.
+        let builds = json!({"tags":["weekly","builds","training","gm:rust","team:8"],"rust":{"modes":["creative","modded"]}});
+        assert_eq!(modes_of(&builds), vec!["training", "builds", "modded"]);
+        let creative = json!({"tags":["creative","broyale"],"rust":{"modes":["creative"]}});
+        assert_eq!(modes_of(&creative), vec!["creative", "broyale"]);
+        let softcore = json!({"tags":["gm:softcore","gm:vanilla"],"rust":{"modes":[]}});
+        assert_eq!(modes_of(&softcore), vec!["softcore"]);
+        // the GameHub service sends no tags
+        assert_eq!(modes_of(&json!({"rust":{"modes":["creative","bogus"]}})), vec!["creative"]);
+    }
+
+    #[test]
     fn reads_gather_rates_from_names() {
         assert_eq!(gather_rate("[EU] Rusty 2x Solo/Duo"), Some(2.0));
         assert_eq!(gather_rate("Moose US 1.5x"), Some(1.5));
@@ -460,7 +500,7 @@ mod tests {
             "game": "rust",
             "generatedAt": 5,
             "servers": [
-                {"address":"1.2.3.4:28015","queryPort":28016,"name":"A","map":"Procedural Map","players":300,"maxPlayers":500,"version":"2636","lastPopulated":1,
+                {"address":"1.2.3.4:28015","queryPort":28016,"name":"A","map":"Procedural Map","players":300,"maxPlayers":500,"version":"2636","lastPopulated":1,"country":"DE",
                  "rust":{"lastWipe":1795712288000u64,"wipeCycle":"monthly","teamLimit":3,"gatherRate":2,"modes":["modded","bogus"],"region":"EU","queue":4}},
                 {"address":"192.168.1.2:28015","queryPort":28016,"name":"LAN","map":"x","players":1,"maxPlayers":10,"version":"1"},
                 {"address":"1.2.3.4:28015","queryPort":28016,"name":"dup","map":"x","players":1,"maxPlayers":10,"version":"1"}
@@ -474,6 +514,7 @@ mod tests {
         assert_eq!(s.queue, Some(4));
         let r = s.rust.as_ref().unwrap();
         assert_eq!(r.modes, vec!["modded"]);
+        assert_eq!(s.country.as_deref(), Some("DE"));
         assert_eq!(r.team_limit, Some(3));
         assert!(parse_list(&json!({"game":"dayz","servers":[]})).is_err());
     }

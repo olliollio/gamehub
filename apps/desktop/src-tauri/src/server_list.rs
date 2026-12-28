@@ -94,6 +94,9 @@ pub struct BrowseServer {
     pub dlcs: Vec<String>,
     /// Where the server stands (`eu`, `us-east` …, by its IP address); None when the service does not know.
     pub region: Option<String>,
+    /// Country the server stands in (ISO code, by its IP address; LauncherDB only). Filled for Rust so far.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub country: Option<String>,
     /// LauncherDB's number for the server, unique within a game: asks for its player history.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub list_id: Option<u64>,
@@ -202,6 +205,11 @@ const REGIONS: [&str; 8] = ["eu", "us-east", "us-west", "ru", "asia", "oce", "sa
 
 pub fn region(v: &Value) -> Option<String> {
     v.as_str().filter(|r| REGIONS.contains(r)).map(String::from)
+}
+
+/// A country as the list sends it: two capital letters (ISO 3166-1).
+pub fn country(v: &Value) -> Option<String> {
+    v.as_str().filter(|c| c.len() == 2 && c.bytes().all(|b| b.is_ascii_uppercase())).map(String::from)
 }
 
 /// A server's Discord in the lists of the other games.
@@ -397,6 +405,7 @@ impl ServerList {
                     suspect: reasons(&s.suspect),
                     dlcs: dlc_ids(&s.dlcs),
                     region: region(&s.region),
+                    country: None,
                     list_id: list_id(Some(&s.id)),
                     restart: restart_plan(Some(&s.restart_every_min), Some(&s.next_restart_at)),
                     mods_checked_at: s.mods_checked_at.as_f64().filter(|t| t.is_finite() && *t > 0.0),

@@ -11,6 +11,12 @@ describe('parseRustTags', () => {
     expect(info.modes.sort()).toEqual(['modded', 'vanilla']);
   });
 
+  it('tells the server types apart', () => {
+    expect(parseRustTags('^c,^e,^k,^z').modes).toEqual(['creative', 'minigame', 'builds', 'modded']);
+    expect(parseRustTags('^d^i^j').modes).toEqual(['training', 'battlefield', 'broyale']);
+    expect(parseRustTags('^m,gmprimitive').modes).toEqual(['primitive']);
+  });
+
   it('treats vanilla servers without a rate as 1x and knows no-limit teams', () => {
     const info = parseRustTags(['^b', '^v', 'ts0', 'NA'], '[EU] Facepunch 2');
     expect(info).toMatchObject({ wipeCycle: 'biweekly', teamLimit: 0, gatherRate: 1, region: 'NA' });

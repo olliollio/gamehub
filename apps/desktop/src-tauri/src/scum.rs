@@ -188,6 +188,7 @@ fn row(v: &Value) -> Option<BrowseServer> {
         suspect: Vec::new(),
         dlcs: Vec::new(),
         region: o.get("region").and_then(server_list::region),
+        country: None,
         list_id: server_list::list_id(o.get("id")),
         restart: server_list::restart_plan(o.get("restartEveryMin"), o.get("nextRestartAt")),
         mods_checked_at: None,

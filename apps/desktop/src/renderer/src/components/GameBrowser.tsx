@@ -143,19 +143,17 @@ export function FillBar({ players, max }: { players: number; max: number }) {
 // ---------------------------------------------------------------------------------------------
 // Filters
 
-/** Region by IP address, with the IP data's source at the bottom; `options` replaces the list (Rust without IP regions). */
+/** Region by IP address, with the IP data's source at the bottom. */
 export function RegionDropdown<K extends string>({
   b,
   value,
   onChange,
   counts,
-  options,
 }: {
   b: ServerBrowser<K>;
   value: string;
   onChange: (v: string) => void;
   counts: Map<string, number>;
-  options?: Array<DropdownOption<string>>;
 }) {
   return (
     <Dropdown
@@ -166,16 +164,19 @@ export function RegionDropdown<K extends string>({
       onChange={onChange}
       options={[
         { value: 'any', label: t('Any region') },
-        ...(options ?? REGIONS.filter((r) => counts.has(r.id)).map((r) => ({ value: r.id, label: t(r.label), meta: (counts.get(r.id) ?? 0).toLocaleString(locale()) }))),
+        ...REGIONS.filter((r) => counts.has(r.id)).map((r) => ({ value: r.id, label: t(r.label), meta: (counts.get(r.id) ?? 0).toLocaleString(locale()) })),
       ]}
-      footer={
-        options ? undefined : (
-          <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit(b.list?.source ?? 'gamehub')}>
-            {ipDataCredit(b.list?.source)}
-          </button>
-        )
-      }
+      footer={<IpDataCredit source={b.list?.source} />}
     />
+  );
+}
+
+/** Credit for the IP data behind regions and countries; opens its website. */
+export function IpDataCredit({ source }: { source: ListSource | undefined }) {
+  return (
+    <button type="button" className="hover:text-accent" onClick={() => void api.openIpDataCredit(source ?? 'gamehub')}>
+      {ipDataCredit(source)}
+    </button>
   );
 }
 

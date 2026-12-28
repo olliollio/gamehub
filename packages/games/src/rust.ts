@@ -4,11 +4,28 @@
  *
  * Meanings below were checked against the live Steam list (Nov 2026): the `^x` codes were
  * correlated with server names (e.g. 97 % of servers with "biweekly" in the name carry ^b)
- * and Facepunch's official servers. Codes we could not pin down are ignored.
+ * and Facepunch's official servers. Checked again in Dec 2026 against LauncherDB's written-out
+ * tags for 4,400 servers (86 % overlap or more per code) and Facepunch's tag list
+ * (wiki.facepunch.com/rust/server-browser-tags; `^u` is from there, no server used it). Codes we
+ * could not pin down are ignored.
  */
 
 export type WipeCycle = 'weekly' | 'biweekly' | 'monthly';
-export type RustMode = 'vanilla' | 'pve' | 'hardcore' | 'softcore' | 'roleplay' | 'creative' | 'modded' | 'premium';
+export type RustMode =
+  | 'vanilla'
+  | 'pve'
+  | 'hardcore'
+  | 'softcore'
+  | 'primitive'
+  | 'roleplay'
+  | 'creative'
+  | 'minigame'
+  | 'training'
+  | 'battlefield'
+  | 'broyale'
+  | 'builds'
+  | 'modded'
+  | 'premium';
 
 export interface RustServerInfo {
   /** Unix ms of the last map wipe (`born` tag). */
@@ -57,7 +74,13 @@ const CARET: Record<string, WipeCycle | RustMode> = {
   h: 'hardcore',
   s: 'softcore',
   r: 'roleplay',
-  k: 'creative',
+  c: 'creative',
+  k: 'builds',
+  e: 'minigame',
+  d: 'training',
+  i: 'battlefield',
+  j: 'broyale',
+  u: 'primitive',
   z: 'modded',
   q: 'premium',
 };
@@ -96,6 +119,7 @@ export function parseRustTags(keywords: string[] | string, name = ''): RustServe
     else if (tag === 'modded') modes.add('modded');
     else if (tag === 'gmsoftcore') modes.add('softcore');
     else if (tag === 'gmhardcore') modes.add('hardcore');
+    else if (tag === 'gmprimitive') modes.add('primitive');
   }
   info.modes = [...modes];
   info.gatherRate = parseGatherRate(name) ?? (modes.has('vanilla') ? 1 : null);

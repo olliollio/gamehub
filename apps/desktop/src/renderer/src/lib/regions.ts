@@ -1,5 +1,5 @@
 import type { ListSource, ServerRegion } from '../../../shared/ipc';
-import { msg, t } from './i18n';
+import { locale, msg, t } from './i18n';
 
 /** Server regions in the order the region filter lists them (from the server's IP address, see the API's geo.ts). */
 export const REGIONS: Array<{ id: ServerRegion; label: string }> = [
@@ -21,4 +21,13 @@ export function ipDataCredit(source: ListSource | undefined): string {
 export function regionLabel(id: string): string {
   const r = REGIONS.find((x) => x.id === id);
   return r ? t(r.label) : id;
+}
+
+/** Name of a country (ISO code) in the app's language: "Germany", "Deutschland". */
+export function countryLabel(code: string): string {
+  try {
+    return new Intl.DisplayNames([locale()], { type: 'region' }).of(code) ?? code;
+  } catch {
+    return code; // Not a country code.
+  }
 }

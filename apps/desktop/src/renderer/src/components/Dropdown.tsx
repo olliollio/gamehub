@@ -258,6 +258,8 @@ export interface DropdownOption<V extends string> {
   icon?: LucideIcon;
   /** Small text on the right, e.g. how many servers this choice leaves. */
   meta?: string;
+  /** Heading over this choice and the ones after it. */
+  heading?: string;
 }
 
 /**
@@ -295,11 +297,17 @@ export function Dropdown<V extends string>({
   useEffect(() => {
     if (open) {
       setActive(current);
-      list.current?.focus();
+      // The menu mounts in this render; focus it once it is in the page, so the arrow keys work.
+      requestAnimationFrame(() => list.current?.focus());
     }
     // Only when it opens: start on the chosen item.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // Long menus scroll: keep the highlighted row visible while moving with the arrow keys.
+  useEffect(() => {
+    if (open) list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [open, active]);
 
   const pick = (v: V) => {
     onChange(v);
@@ -330,10 +338,10 @@ export function Dropdown<V extends string>({
         align={align}
         onKeyDown={(e) => listKeys(e, options.length, setActive, () => options[active] && pick(options[active]!.value), () => setOpen(false))}
       >
-        <ul ref={list} tabIndex={-1} role="listbox" aria-label={label} className="p-1.5 outline-none" onMouseLeave={() => setActive(-1)}>
+        <ul ref={list} tabIndex={-1} role="listbox" aria-label={label} className="max-h-[70vh] overflow-y-auto p-1.5 outline-none" onMouseLeave={() => setActive(-1)}>
           {options.map((o, i) => (
-            <OptionRow key={o.value} first={i === 0} hasRest={options.length > 1}>
-              <DropdownItem label={o.label} icon={o.icon} meta={o.meta} selected={o.value === value} active={i === active} onPoint={() => setActive(i)} onSelect={() => pick(o.value)} />
+            <OptionRow key={o.value} first={i === 0} hasRest={options.length > 1} heading={o.heading}>
+              <DropdownItem index={i} label={o.label} icon={o.icon} meta={o.meta} selected={o.value === value} active={i === active} onPoint={() => setActive(i)} onSelect={() => pick(o.value)} />
             </OptionRow>
           ))}
         </ul>
@@ -343,9 +351,10 @@ export function Dropdown<V extends string>({
   );
 }
 
-function OptionRow({ first, hasRest, children }: { first: boolean; hasRest: boolean; children: ReactNode }) {
+function OptionRow({ first, hasRest, heading, children }: { first: boolean; hasRest: boolean; heading?: string; children: ReactNode }) {
   return (
     <>
+      {heading && <DropdownHeading>{heading}</DropdownHeading>}
       {children}
       {first && hasRest && <DropdownSeparator />}
     </>
