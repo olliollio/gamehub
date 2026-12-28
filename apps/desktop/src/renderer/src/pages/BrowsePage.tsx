@@ -38,6 +38,7 @@ import { OfflinePanel } from '../components/OfflinePanel';
 import { NameHeader, ServerListBox } from '../components/NameColumn';
 import { LastPlayedCell, LastPlayedLine, PLAYED_NARROW, PLAYED_WIDE } from '../components/LastPlayed';
 import { byLastPlayed } from '../lib/last-played';
+import { PlayMark } from '../components/PlayMark';
 import { useStreamerMode } from '../lib/streamer-mode';
 import { ServerAddress, ServerName } from '../components/StreamerMode';
 import { ListTabs, type ListTab } from '../components/ListTabs';
@@ -1342,7 +1343,7 @@ function PlayableIn({ server: s, speed }: { server: BrowseServer; speed: number 
   if (s.missingMods === 0) {
     return (
       <span className="flex items-center gap-1 text-[11px] text-good" title={t('All mods installed, playable now')}>
-        <Play className="size-3" aria-hidden /> {t('now')}
+        <PlayMark /> {t('now')}
       </span>
     );
   }
@@ -1359,7 +1360,7 @@ function PlayableIn({ server: s, speed }: { server: BrowseServer; speed: number 
   const long = seconds >= LONG_WAIT_SECONDS;
   return (
     <span className={`flex items-center gap-1 text-[11px] ${long ? 'text-warn' : 'text-muted'}`} title={t('Playable in {time} ({size} of mods to download)', { time: formatWait(seconds), size })}>
-      {long ? <Clock className="size-3 shrink-0" aria-hidden /> : <Play className="size-3 shrink-0" aria-hidden />}
+      {long ? <Clock className="size-3 shrink-0" aria-hidden /> : <PlayMark />}
       <span className="truncate">{formatWaitShort(seconds)}</span>
     </span>
   );
