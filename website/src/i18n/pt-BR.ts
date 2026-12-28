@@ -139,7 +139,7 @@ export const ptBR: Text = {
     cleanHead: 'Nenhuma detecção por',
     flagged: '{count} de {of} antivírus marcam: {names}. Em {date}.',
     flaggedNames: 'Arctic Wolf, SecureAge e Trapmine',
-    scanDate: '23 de dezembro de 2026',
+    scanDate: '28 de dezembro de 2026',
     report: 'Relatório completo do VirusTotal para {version}',
     reportPending: 'O relatório do VirusTotal desta versão sai em breve.',
     whyTitle: 'Por que alguns antivírus marcam?',

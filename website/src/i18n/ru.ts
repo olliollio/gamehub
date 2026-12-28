@@ -139,7 +139,7 @@ export const ru: Text = {
     cleanHead: 'Ничего не нашли',
     flagged: '{count} из {of} сканеров отмечают его: {names}. На {date}.',
     flaggedNames: 'Arctic Wolf, SecureAge и Trapmine',
-    scanDate: '23 декабря 2026 г.',
+    scanDate: '28 декабря 2026 г.',
     report: 'Полный отчёт VirusTotal для {version}',
     reportPending: 'Отчёт VirusTotal для этой версии скоро появится.',
     whyTitle: 'Почему несколько сканеров его отмечают?',

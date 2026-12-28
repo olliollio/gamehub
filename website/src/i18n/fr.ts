@@ -139,7 +139,7 @@ export const fr: Text = {
     cleanHead: 'Aucune détection par',
     flagged: '{count} analyseurs sur {of} le signalent : {names}. État au {date}.',
     flaggedNames: 'Arctic Wolf, SecureAge et Trapmine',
-    scanDate: '23 décembre 2026',
+    scanDate: '28 décembre 2026',
     report: 'Rapport VirusTotal complet pour {version}',
     reportPending: 'Le rapport VirusTotal de cette version arrive bientôt.',
     whyTitle: 'Pourquoi quelques analyseurs le signalent-ils ?',

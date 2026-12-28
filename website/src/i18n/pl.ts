@@ -139,7 +139,7 @@ export const pl: Text = {
     cleanHead: 'Nic nie wykryły',
     flagged: '{count} z {of} skanerów go oznacza: {names}. Stan na {date}.',
     flaggedNames: 'Arctic Wolf, SecureAge i Trapmine',
-    scanDate: '23 grudnia 2026',
+    scanDate: '28 grudnia 2026',
     report: 'Pełny raport VirusTotal dla {version}',
     reportPending: 'Raport VirusTotal dla tej wersji pojawi się wkrótce.',
     whyTitle: 'Dlaczego kilka skanerów go oznacza?',

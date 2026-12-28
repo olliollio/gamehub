@@ -139,7 +139,7 @@ export const es: Text = {
     cleanHead: 'Sin detección de',
     flagged: '{count} de {of} analizadores lo marcan: {names}. A fecha de {date}.',
     flaggedNames: 'Arctic Wolf, SecureAge y Trapmine',
-    scanDate: '23 de diciembre de 2026',
+    scanDate: '28 de diciembre de 2026',
     report: 'Informe completo de VirusTotal para {version}',
     reportPending: 'El informe de VirusTotal de esta versión llegará en breve.',
     whyTitle: '¿Por qué lo marcan algunos analizadores?',

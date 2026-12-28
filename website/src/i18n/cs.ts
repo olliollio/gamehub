@@ -139,7 +139,7 @@ export const cs: Text = {
     cleanHead: 'Nic nenašly',
     flagged: '{count} z {of} skenerů ho označuje: {names}. Stav k {date}.',
     flaggedNames: 'Arctic Wolf, SecureAge a Trapmine',
-    scanDate: '23. prosinci 2026',
+    scanDate: '28. prosinci 2026',
     report: 'Celá zpráva VirusTotal pro {version}',
     reportPending: 'Zpráva VirusTotal pro tuto verzi brzy přibude.',
     whyTitle: 'Proč ho pár skenerů označuje?',

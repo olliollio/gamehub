@@ -147,7 +147,7 @@ export const en = {
     // {count}, {of}, {names}, {date} come from the scan values in Safety.astro
     flagged: '{count} of {of} scanners flag it: {names}. As of {date}.',
     flaggedNames: 'Arctic Wolf, SecureAge and Trapmine',
-    scanDate: '23 December 2026',
+    scanDate: '28 December 2026',
     report: 'Full VirusTotal report for {version}',
     reportPending: 'The VirusTotal report for this version follows shortly.',
     whyTitle: 'Why do a few scanners flag it?',
