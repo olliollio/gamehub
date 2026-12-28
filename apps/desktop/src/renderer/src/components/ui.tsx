@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { motion } from 'motion/react';
 import { Check, Trash2, X } from 'lucide-react';
 import { t } from '../lib/i18n';
@@ -31,8 +31,8 @@ export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInpu
   );
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`on-panel cut-box border border-box-line bg-panel ${className}`}>{children}</section>;
+export function Card({ children, className = '', ref }: { children: ReactNode; className?: string; ref?: Ref<HTMLElement> }) {
+  return <section ref={ref} className={`on-panel cut-box border border-box-line bg-panel ${className}`}>{children}</section>;
 }
 
 type Tone = 'good' | 'warn' | 'bad' | 'muted' | 'accent';

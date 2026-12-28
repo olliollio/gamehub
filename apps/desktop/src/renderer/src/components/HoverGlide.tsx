@@ -51,7 +51,11 @@ export function useHoverGlide<T extends HTMLElement>() {
   }
 
   highlight.current ??= (
-    <motion.div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 bg-row-hover will-change-transform" style={{ y, height, opacity }} />
+    // Cut off at the list's own size: after the list got shorter (another tab, a search), the faded-out
+    // highlight still sits where the last row was and would keep the list scrolled down into nothing.
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <motion.div className="absolute inset-x-0 top-0 bg-row-hover will-change-transform" style={{ y, height, opacity }} />
+    </div>
   );
 
   return { ref, handlers: { onMouseOver, onMouseLeave }, highlight: highlight.current };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DownloadQueueItem, ModCheckResult, ModOverview, ModOverviewEntry } from '../../../shared/ipc';
 import { api, formatBytes, formatDate } from '../lib/api';
 import { formatAgo } from '../lib/ago';
@@ -159,6 +159,12 @@ export function ModsPage() {
       return d * dir || byName(a, b);
     });
   }, [rows, filter, search, sort, now, since]);
+
+  // Another tab, search or order is another list: start at its top, like the server lists.
+  const scroller = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = 0;
+  }, [filter, search, sort]);
 
   const attentionRows = rows.filter(needsAttention);
   const selectedRows = rows.filter((r) => selected.has(r.workshopId) && !r.removalPending);
@@ -330,7 +336,7 @@ export function ModsPage() {
       <div className="flex min-h-0 flex-1 flex-col">
         <ListTabs tabs={filterTabs} value={filter} onChange={setFilter} label={t('Which mods')} />
         {/* Narrow window: less important columns hide (container width), Actions stays pinned on the right. */}
-        <Card className="@container min-h-0 flex-1 overflow-auto rounded-tl-none">
+        <Card ref={scroller} className="@container min-h-0 flex-1 overflow-auto rounded-tl-none">
           {(filter === 'unused90' || filter === 'never') && overview && (
             <p className="border-b border-line/60 px-4 py-2.5 text-xs text-muted">
               {t('GameHub counts joins through GameHub since {date}. Mods you used with another launcher count as never used here.', { date: new Date(overview.usageSince).toLocaleDateString(locale()) })}
