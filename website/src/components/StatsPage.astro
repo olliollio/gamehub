@@ -12,6 +12,7 @@ import ServerCheck from './ServerCheck.astro';
 import Download from './Download.astro';
 import Footer from './Footer.astro';
 import { fill, langOf, pathOf, textOf } from '../i18n';
+import { modStatsSchema, pageSchema } from '../structured-data';
 import data from '../data/stats/stats.json';
 
 interface Mod {
@@ -40,7 +41,8 @@ interface Stats {
 }
 const stats = data as unknown as Stats;
 
-const t = textOf(Astro.url).modStats;
+const text = textOf(Astro.url);
+const t = text.modStats;
 const lang = langOf(Astro.url);
 const SHOWN = 25; // rows of the big table before "Show the top 100"
 
@@ -85,7 +87,11 @@ const owners = [
 const texts = { loading: t.top.loading, failed: t.top.failed, none: t.top.none, matches: t.top.matches };
 ---
 
-<Base title={t.title} description={t.description}>
+<Base
+  title={t.title}
+  description={t.description}
+  schema={(a) => [...pageSchema(a, { ...t, crumb: t.eyebrow, lang }), modStatsSchema(a, text, lang, new Date(stats.generatedAt))]}
+>
   <Nav />
   <main>
     <section class="hero" id="top">

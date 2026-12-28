@@ -9,10 +9,12 @@ import Nav from './Nav.astro';
 import Rich from './Rich.astro';
 import Download from './Download.astro';
 import Footer from './Footer.astro';
-import { pathOf, textOf } from '../i18n';
+import { langOf, pathOf, textOf } from '../i18n';
 import { GAMES } from '../games';
+import { pageSchema } from '../structured-data';
 
 const t = textOf(Astro.url).owners;
+const lang = langOf(Astro.url);
 // Links carry no language: the page behind them opens in the visitor's own (Base.astro).
 const origin = Astro.site ? new URL(pathOf('en'), Astro.site).href : '';
 const texts = {
@@ -26,7 +28,7 @@ const outputs = [
 ];
 ---
 
-<Base title={t.title} description={t.description}>
+<Base title={t.title} description={t.description} schema={(a) => pageSchema(a, { ...t, crumb: t.eyebrow, lang })}>
   <Nav />
   <main>
     <section class="hero" id="top">

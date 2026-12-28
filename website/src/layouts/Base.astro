@@ -1,14 +1,18 @@
 ---
 import '../styles/global.css';
 import { LANGUAGES, DEFAULT_LANG, langOf, pageOf, pathOf } from '../i18n';
+import { PAGES } from '../site-pages';
+import type { Addresses } from '../structured-data';
 
 interface Props {
   title: string;
   description: string;
   /** Keeps the page out of search engines. */
   noindex?: boolean;
+  /** Facts about the page for search engines and AI assistants (src/structured-data.ts). */
+  schema?: (addresses: Addresses) => Record<string, unknown>[];
 }
-const { title, description, noindex = false } = Astro.props;
+const { title, description, noindex = false, schema } = Astro.props;
 // The site may live in a folder (ollio.de/gamehub), so files are addressed from the base path.
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const lang = langOf(Astro.url);
@@ -17,6 +21,12 @@ const page = pageOf(Astro.url);
 const origin = Astro.site ?? Astro.url;
 const alternates = LANGUAGES.map((l) => ({ code: l.code, href: new URL(pathOf(l.code, page), origin).href, path: pathOf(l.code, page) }));
 const paths = Object.fromEntries(alternates.map((a) => [a.code, a.path]));
+const absolute = (path: string) => new URL(path, origin).href;
+const canonical = absolute(pathOf(lang, page));
+// Picture shown when someone shares the link on Discord, Reddit, WhatsApp, …
+const image = absolute(`${base}og/${(PAGES.find((p) => p.path === page) ?? PAGES[0]!).image}.jpg`);
+const facts = schema?.({ home: absolute(pathOf(DEFAULT_LANG)), start: absolute(pathOf(lang)), page: canonical, image, logo: absolute(`${base}logo.png`) });
+const jsonLd = facts && JSON.stringify({ '@context': 'https://schema.org', '@graph': facts }).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
@@ -26,23 +36,34 @@ const paths = Object.fromEntries(alternates.map((a) => [a.code, a.path]));
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="robots" content={noindex ? 'noindex' : 'max-image-preview:large'} />
     <meta name="theme-color" content="#0e0f0d" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GameHub" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" sizes="48x48" href={`${base}favicon.ico`} />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <link rel="canonical" href={new URL(pathOf(lang, page), origin).href} />
+    <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
+    <link rel="canonical" href={canonical} />
     {alternates.map((a) => <link rel="alternate" hreflang={a.code} href={a.href} />)}
     <link rel="alternate" hreflang="x-default" href={new URL(pathOf(DEFAULT_LANG, page), origin).href} />
+    {jsonLd && <script is:inline type="application/ld+json" set:html={jsonLd} />}
     <!--
-      First visit only: open the page in the browser's language, if the site has it. The choice is
-      remembered, so the language menu (Nav.astro) and later visits are never overruled.
+      First visit to an English page: open it in the browser's language, if the site has it. The choice
+      is remembered, so the language menu (Nav.astro) and later visits are never overruled. Translated
+      pages never redirect: Google visits with an English browser and would never see them.
     -->
     <script is:inline define:vars={{ paths, lang }}>
       try {
         var key = 'gamehub.web.lang';
-        if (!localStorage.getItem(key)) {
+        if (lang === 'en' && !localStorage.getItem(key)) {
           var wanted = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
           var pick = 'en';
           for (var i = 0; i < wanted.length; i++) {

@@ -1,0 +1,27 @@
+/*
+ * Every page of the site, once, without the language: [...path].astro builds them in all languages,
+ * sitemap.xml and llms.txt list them. A page added here is built and found by search engines.
+ */
+import { GAMES, type GameKey } from './games';
+import statsData from './data/stats/stats.json';
+
+export interface SitePage {
+  /** Address after the language, as in pathOf(): `rust/`, empty for the start page. */
+  path: string;
+  kind: 'start' | 'game' | 'owners' | 'stats' | 'join';
+  game: GameKey | null;
+  /** Preview picture for shared links, public/og/<image>.jpg (1200 x 630). */
+  image: string;
+  /** False: kept out of search engines and the sitemap. */
+  listed: boolean;
+  /** Only for pages whose content has a real date of its own. */
+  updated?: Date;
+}
+
+export const PAGES: SitePage[] = [
+  { path: '', kind: 'start', game: null, image: 'start', listed: true },
+  ...GAMES.map((g): SitePage => ({ path: `${g.slug}/`, kind: 'game', game: g.key, image: g.slug, listed: true })),
+  { path: 'stats/dayz/', kind: 'stats', game: null, image: 'stats-dayz', listed: true, updated: new Date(statsData.generatedAt) },
+  { path: 'server-owners/', kind: 'owners', game: null, image: 'server-owners', listed: true },
+  ...GAMES.map((g): SitePage => ({ path: `join/${g.slug}/`, kind: 'join', game: g.key, image: g.slug, listed: false })),
+];

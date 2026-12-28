@@ -12,6 +12,7 @@ import Download from './Download.astro';
 import Footer from './Footer.astro';
 import { fill, langOf, pathOf, textOf } from '../i18n';
 import { GAMES, type GameKey } from '../games';
+import { pageSchema } from '../structured-data';
 
 interface Props {
   game: GameKey;
@@ -23,9 +24,10 @@ const p = t.gamePages[game.key];
 const c = t.gamePage;
 const others = GAMES.filter((g) => g.key !== game.key);
 const [shot, second] = game.shots;
+const about = { '@type': 'VideoGame', name: game.name };
 ---
 
-<Base title={p.title} description={p.description}>
+<Base title={p.title} description={p.description} schema={(a) => pageSchema(a, { ...p, crumb: game.name, lang, about })}>
   <Nav />
   <main>
     <section class="hero" id="top">

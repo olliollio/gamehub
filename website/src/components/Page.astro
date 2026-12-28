@@ -15,12 +15,14 @@ import Games from './Games.astro';
 import Faq from './Faq.astro';
 import Download from './Download.astro';
 import Footer from './Footer.astro';
-import { textOf } from '../i18n';
+import { langOf, textOf } from '../i18n';
+import { startSchema } from '../structured-data';
 
 const t = textOf(Astro.url);
+const lang = langOf(Astro.url);
 ---
 
-<Base title={t.meta.title} description={t.meta.description}>
+<Base title={t.meta.title} description={t.meta.description} schema={(a) => startSchema(a, t, lang)}>
   <Nav />
   <main>
     <Hero />

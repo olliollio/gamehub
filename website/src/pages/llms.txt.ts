@@ -1,0 +1,36 @@
+// A short summary of GameHub for AI assistants (llmstxt.org), made from the English texts so it never goes stale.
+import type { APIRoute } from 'astro';
+import { LANGUAGES, pathOf } from '../i18n';
+import { en } from '../i18n/en';
+import { GAMES, PLANNED } from '../games';
+import { NOT_TO_CONFUSE } from '../structured-data';
+
+export const GET: APIRoute = ({ site, url }) => {
+  const link = (path: string) => new URL(pathOf('en', path), site ?? url).href;
+  const text = `# GameHub
+
+> ${en.hero.lead}
+
+GameHub is a free Windows program (Windows 10 and 11), also called GameHub Launcher. ${NOT_TO_CONFUSE}
+
+- Games: ${GAMES.map((g) => g.name).join(', ')}. Planned: ${PLANNED.join(', ')}.
+- Price: free, no account, no subscription.
+- Needs: Steam and at least one of the games.
+- Interface languages: ${LANGUAGES.map((l) => l.name).join(', ')}.
+- Download: ${link('')}#download
+
+## Games
+
+${GAMES.map((g) => `- [GameHub for ${g.name}](${link(`${g.slug}/`)}): ${en.gamePages[g.key].lead}`).join('\n')}
+
+## More pages
+
+- [${en.modStats.eyebrow}](${link('stats/dayz/')}): ${en.modStats.description}
+- [${en.owners.eyebrow}](${link('server-owners/')}): ${en.owners.description}
+
+## Questions and answers
+
+${en.faq.items.map((f) => `### ${f.q}\n\n${f.a}`).join('\n\n')}
+`;
+  return new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+};
