@@ -1,5 +1,6 @@
 import type { PublicServer } from '@gamehub/dayz-core';
 import { GAMES, type GameId } from '@gamehub/games';
+import type { ListedServer } from './shared-servers.js';
 
 /**
  * The page behind a shared server link (`/s/<ip:port>` for DayZ, `/s/<game>/<ip:port>` for the
@@ -37,13 +38,15 @@ export function sharePage(address: string, server: PublicServer | SharedServer |
   const gameName = GAMES[game].name;
   const dayz = game === 'dayz';
   const name = server?.name.trim() || `${gameName} server ${address}`;
-  const dayzServer = dayz ? (server as PublicServer | null) : null;
+  const dayzServer = dayz ? (server as (Omit<PublicServer, 'modIds'> & Partial<PublicServer> & ListedServer) | null) : null;
+  // The full service has the mod list itself, LauncherDB's short form only their number.
+  const mods = dayzServer?.modIds?.length ?? dayzServer?.modCount ?? null;
   const facts = dayzServer
     ? [
-        mapName(dayzServer.map),
+        mapName(dayzServer.map ?? ''),
         `${dayzServer.players}/${dayzServer.maxPlayers} players`,
         dayzServer.perspective,
-        dayzServer.modIds === null ? (dayzServer.modded ? 'modded' : null) : dayzServer.modIds.length === 0 ? 'vanilla' : `${dayzServer.modIds.length} mods`,
+        mods === null ? (dayzServer.modded ? 'modded' : null) : mods === 0 ? 'vanilla' : `${mods} mods`,
       ].filter(Boolean)
     : server
       ? [server.map || null, `${server.players}/${server.maxPlayers} players`].filter(Boolean)

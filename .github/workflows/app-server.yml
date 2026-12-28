@@ -1,0 +1,62 @@
+name: App server
+
+# Builds the launcher's service for the VPS (apps/api/src/app.ts) and publishes it to
+# ghcr.io/olliollio/gamehub-app. The VPS switches to a new :latest by itself, like the website
+# (deploy/app-vps/docker-compose.yml). No server login needed.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'packages/**'
+      - 'package-lock.json'
+      - 'deploy/app-vps/Dockerfile'
+      - '.github/workflows/app-server.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: app-server
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @gamehub/dayz-core && npm run build -w @gamehub/games
+      - run: npm test -w @gamehub/api
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and start it once
+        run: |
+          docker buildx build --load -f deploy/app-vps/Dockerfile -t gamehub-app .
+          docker run -d --name app --read-only --tmpfs /tmp -p 8787:8787 gamehub-app
+          sleep 25
+          docker logs app
+          curl -fsS http://127.0.0.1:8787/health
+          curl -fsS http://127.0.0.1:8787/v1/app/latest
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/app-vps/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/olliollio/gamehub-app:latest
+            ghcr.io/olliollio/gamehub-app:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=GameHub launcher service (app.gamehubdb.io)

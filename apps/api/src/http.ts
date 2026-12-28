@@ -6,6 +6,7 @@ import { GAMES, isGameId, type GameId } from '@gamehub/games';
 import type { ReleaseReader } from './releases.js';
 import type { BaseStore, ServerStore } from './store.js';
 import { SHARE_PAGE_CSP, sharePage, type SharedServer } from './share.js';
+import type { ListedServer } from './shared-servers.js';
 import type { PublicServer } from '@gamehub/dayz-core';
 import { isSeedToken, MAX_BODY_BYTES, parseReports, ReporterIds, ReportQuota } from './reports.js';
 import type { ReportOutcome } from './store.js';
@@ -18,6 +19,8 @@ const WINDOW_MS = 60_000;
 export interface HttpOptions {
   /** Read the client IP from X-Forwarded-For (only behind a trusted reverse proxy). */
   trustProxy?: boolean;
+  /** Header with the client IP that the proxy in front sets itself (Cloudflare: `cf-connecting-ip`). */
+  clientIpHeader?: string;
   now?: () => number;
   /** Serves the latest desktop release (`/v1/app/latest`, `/download/windows`). */
   releases?: ReleaseReader;
@@ -38,6 +41,12 @@ export interface HttpOptions {
   /** Download and usage counts; read at `/v1/stats?key=<statsKey>` (off without a key). */
   usage?: UsageStats | null;
   statsKey?: string | null;
+  /**
+   * The launcher's service on the VPS (app.ts): no server lists here. Share pages ask `shared`
+   * (LauncherDB). Mod lists the app sends are answered with 200 and dropped: the app passes them on to
+   * LauncherDB only after this service took them, so an error here would cut LauncherDB off as well.
+   */
+  app?: { shared: (game: GameId, address: string) => Promise<ListedServer | null>; health: () => object; home: string };
 }
 
 const REPORT_PATH = /^\/v1\/(?:games\/dayz\/)?servers\/mods$/;
@@ -56,6 +65,8 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
   const quota = options.reportQuota ?? new ReportQuota(undefined, now);
 
   const clientIp = (req: IncomingMessage): string => {
+    const own = options.clientIpHeader ? req.headers[options.clientIpHeader] : undefined;
+    if (typeof own === 'string' && own) return own;
     if (options.trustProxy) {
       const fwd = req.headers['x-forwarded-for'];
       const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim();
@@ -121,6 +132,7 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
         }
         const parsed = parseReports(body);
         if (!parsed) return send(res, 400, { error: 'expected { reports: [...] } with at most 200 entries' });
+        if (options.app) return send(res, 200, { accepted: 0, confirmed: 0, pending: 0, rejected: 0, unknown: 0, invalid: parsed.invalid });
         const reporter = reporters.id(clientIp(req));
         if (!trusted && !quota.take(reporter, parsed.reports.length + parsed.invalid)) {
           return send(res, 429, { error: 'too many reports' }, { 'Retry-After': '900' });
@@ -134,7 +146,13 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
       return;
     }
 
+    if (options.app && url.pathname === '/') {
+      res.writeHead(302, { Location: options.app.home });
+      return res.end();
+    }
+
     if (url.pathname === '/health') {
+      if (options.app) return send(res, 200, { ok: true, ...options.app.health() });
       const games = Object.fromEntries(Object.entries(stores).map(([id, s]) => [id, s!.stats()]));
       return send(res, 200, { ok: true, ...stores.dayz.stats(), games });
     }
@@ -175,6 +193,8 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
             'Content-Length': String(info.size),
             // latest.json must be read fresh; an installer's name carries its version and never changes.
             'Cache-Control': json ? 'no-cache' : 'public, max-age=604800',
+            // Cloudflare would keep .exe files and answer by itself: then installers would not be counted.
+            'Cloudflare-CDN-Cache-Control': 'no-store',
           });
           if (req.method === 'HEAD') return res.end();
           options.usage?.record(json ? 'updateCheck' : 'installer', clientIp(req));
@@ -192,14 +212,19 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
     if (shared && (shared[1] === undefined || (isGameId(shared[1]) && shared[1] !== 'dayz'))) {
       const game: GameId = (shared[1] as GameId | undefined) ?? 'dayz';
       const address = shared[2]!;
-      const html = sharePage(address, (stores[game]?.getPublic(address) ?? null) as PublicServer | SharedServer | null, game);
-      res.writeHead(200, {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Content-Security-Policy': SHARE_PAGE_CSP,
-        'Referrer-Policy': 'no-referrer',
-        'Cache-Control': 'public, max-age=60',
-      });
-      return res.end(req.method === 'HEAD' ? undefined : html);
+      const page = (server: PublicServer | SharedServer | null) => {
+        const html = sharePage(address, server, game);
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Content-Security-Policy': SHARE_PAGE_CSP,
+          'Referrer-Policy': 'no-referrer',
+          'Cache-Control': 'public, max-age=60',
+        });
+        res.end(req.method === 'HEAD' ? undefined : html);
+      };
+      if (!options.app) return page((stores[game]?.getPublic(address) ?? null) as PublicServer | SharedServer | null);
+      void options.app.shared(game, address).then(page, () => page(null));
+      return;
     }
 
     // Rust map preview by size + seed: picture links from RustMaps.com.
@@ -214,6 +239,8 @@ export function createHttpServer(storeOrStores: ServerStore | GameStores, option
       );
       return;
     }
+
+    if (options.app) return send(res, 404, { error: 'not found' });
 
     if (url.pathname === '/v1/games') {
       return send(
