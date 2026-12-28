@@ -431,6 +431,15 @@ export const de: Text = {
     titleB: 'zum Spielen?',
     facts: ['Kleiner Download', 'Kein Konto nötig', 'Aktualisiert sich im Hintergrund', 'In 9 Sprachen', 'Steam und eins der sechs Spiele nötig'],
   },
+  changelog: {
+    title: 'GameHub-Changelog – das ist neu in jeder Version',
+    description: 'Alle Versionen des GameHub-Launchers mit Datum und allen Änderungen: neue Spiele, Filter, Mod-Downloads und Fehlerbehebungen. Neueste zuerst.',
+    eyebrow: 'Changelog',
+    heading: 'Das ist *neu.*',
+    lead: 'Alle Versionen von GameHub und was sich geändert hat, die neueste zuerst. Die App aktualisiert sich selbst, du hast also immer den neuesten Stand.',
+    latest: 'Aktuell',
+    english: 'Die Einträge sind auf Englisch.',
+  },
   footer: {
     owners: 'Für Serverbetreiber',
     modStats: 'DayZ-Mod-Statistik',

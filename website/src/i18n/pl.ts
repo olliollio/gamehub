@@ -431,6 +431,15 @@ export const pl: Text = {
     titleB: 'do gry?',
     facts: ['Mały plik', 'Bez konta', 'Aktualizuje się w tle', 'W 9 językach', 'Wymaga Steam i jednej z sześciu gier'],
   },
+  changelog: {
+    title: 'Lista zmian GameHub – co nowego w każdej wersji',
+    description: 'Wszystkie wersje launchera GameHub z datą i pełną listą zmian: nowe gry, filtry, pobieranie modów i poprawki. Od najnowszej.',
+    eyebrow: 'Lista zmian',
+    heading: 'Co *nowego?*',
+    lead: 'Wszystkie wersje GameHub i zmiany w nich, od najnowszej. Aplikacja aktualizuje się sama, więc zawsze masz najnowszą.',
+    latest: 'Aktualna',
+    english: 'Opisy zmian są po angielsku.',
+  },
   footer: {
     owners: 'Dla właścicieli serwerów',
     modStats: 'Statystyki modów DayZ',

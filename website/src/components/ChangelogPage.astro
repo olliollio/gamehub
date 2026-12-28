@@ -1,0 +1,152 @@
+---
+/*
+ * All versions of the launcher and what changed (gamehubdb.io/changelog/, /de/changelog/ …), newest first.
+ * The notes come from apps/desktop/release-notes/ through scripts/get-changelog.mjs, which leaves out versions
+ * that are not online yet. They are in English in every language; the texts around them are `changelog` in the language files.
+ */
+import Base from '../layouts/Base.astro';
+import Nav from './Nav.astro';
+import Rich from './Rich.astro';
+import Download from './Download.astro';
+import Footer from './Footer.astro';
+import { langOf, textOf } from '../i18n';
+import { pageSchema } from '../structured-data';
+import data from '../data/changelog/releases.json';
+
+const releases: { version: string; date: string | null; changes: string[] }[] = data;
+const t = textOf(Astro.url).changelog;
+const lang = langOf(Astro.url);
+const day = (date: string) => new Date(date).toLocaleDateString(lang, { dateStyle: 'long', timeZone: 'UTC' });
+---
+
+<Base title={t.title} description={t.description} schema={(a) => pageSchema(a, { ...t, crumb: t.eyebrow, lang })}>
+  <Nav />
+  <main>
+    <section class="hero" id="top">
+      <div class="wrap">
+        <p class="eyebrow" data-hero-fade>{t.eyebrow}</p>
+        <h1 class="display title" data-hero-fade><Rich text={t.heading} /></h1>
+        <p class="lead" data-hero-fade>{t.lead}</p>
+        {t.english && <p class="meta" data-hero-fade>{t.english}</p>}
+      </div>
+    </section>
+
+    <section class="releases">
+      <div class="wrap">
+        {
+          releases.map((r, i) => (
+            <article id={`v${r.version}`}>
+              <header>
+                <h2>{r.version}</h2>
+                <p class="meta">
+                  {r.date && <time datetime={r.date.slice(0, 10)}>{day(r.date)}</time>}
+                  {i === 0 && <span class="latest">{t.latest}</span>}
+                </p>
+              </header>
+              <ul lang="en">
+                {r.changes.map((c) => <li>{c}</li>)}
+              </ul>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <Download />
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import { initMotion } from '../scripts/motion';
+  initMotion();
+</script>
+
+<style>
+  .hero {
+    padding: calc(var(--nav-h) + clamp(40px, 8vh, 96px)) 0 clamp(32px, 6vh, 64px);
+  }
+  .title {
+    margin-top: 24px;
+    font-size: clamp(38px, 7.4vw, 124px);
+  }
+  .lead {
+    max-width: 680px;
+    margin: clamp(24px, 4vh, 40px) 0 0;
+    font-size: clamp(18px, 1.6vw, 22px);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .hero .meta {
+    margin: 20px 0 0;
+  }
+  :global(.motion) [data-hero-fade] {
+    opacity: 0;
+  }
+
+  .releases {
+    padding-bottom: clamp(72px, 12vh, 140px);
+  }
+  article {
+    display: grid;
+    gap: 20px 64px;
+    padding: clamp(32px, 5vh, 52px) 0;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: var(--nav-h);
+  }
+  h2 {
+    margin: 0;
+    font: 700 clamp(32px, 3.4vw, 52px) / 1 var(--font-display);
+  }
+  header .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin: 12px 0 0;
+  }
+  .latest {
+    padding: 5px 9px;
+    border-radius: var(--cut-small);
+    corner-shape: bevel;
+    clip-path: var(--clip-small);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: 600 12px/1 var(--font-ui);
+  }
+  ul {
+    display: grid;
+    gap: 14px;
+    max-width: 780px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    position: relative;
+    padding-left: 24px;
+    font-size: clamp(16px, 1.2vw, 18px);
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 7px;
+    height: 7px;
+    background: var(--accent);
+  }
+  /* Version and date on the left stay in view while a long list scrolls by. */
+  @media (min-width: 900px) {
+    article {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    }
+    header {
+      position: sticky;
+      top: calc(var(--nav-h) + 24px);
+      align-self: start;
+    }
+  }
+</style>

@@ -3,12 +3,13 @@
  * sitemap.xml and llms.txt list them. A page added here is built and found by search engines.
  */
 import { GAMES, type GameKey } from './games';
+import changelog from './data/changelog/releases.json';
 import statsData from './data/stats/stats.json';
 
 export interface SitePage {
   /** Address after the language, as in pathOf(): `rust/`, empty for the start page. */
   path: string;
-  kind: 'start' | 'game' | 'owners' | 'stats' | 'join';
+  kind: 'start' | 'game' | 'owners' | 'stats' | 'changelog' | 'join';
   game: GameKey | null;
   /** Preview picture for shared links, public/og/<image>.jpg (1200 x 630). */
   image: string;
@@ -23,5 +24,6 @@ export const PAGES: SitePage[] = [
   ...GAMES.map((g): SitePage => ({ path: `${g.slug}/`, kind: 'game', game: g.key, image: g.slug, listed: true })),
   { path: 'stats/dayz/', kind: 'stats', game: null, image: 'stats-dayz', listed: true, updated: new Date(statsData.generatedAt) },
   { path: 'server-owners/', kind: 'owners', game: null, image: 'server-owners', listed: true },
+  { path: 'changelog/', kind: 'changelog', game: null, image: 'changelog', listed: true, updated: new Date(changelog[0]!.date ?? Date.now()) },
   ...GAMES.map((g): SitePage => ({ path: `join/${g.slug}/`, kind: 'join', game: g.key, image: g.slug, listed: false })),
 ];

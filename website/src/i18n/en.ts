@@ -446,6 +446,17 @@ export const en = {
     titleB: 'to play?',
     facts: ['Small download', 'No account needed', 'Updates itself in the background', 'In 9 languages', 'Steam and one of the six games required'],
   },
+  // The page gamehubdb.io/changelog/. The release notes themselves are English in every language.
+  changelog: {
+    title: 'GameHub changelog – what’s new in every version',
+    description: 'Every version of the GameHub launcher with its date and everything that changed: new games, filters, mod downloads and fixes. Newest first.',
+    eyebrow: 'Changelog',
+    heading: 'What’s *new.*',
+    lead: 'Every version of GameHub and what changed, newest first. The app updates itself, so you always have the latest one.',
+    latest: 'Latest',
+    // Says so on the translated pages; empty here.
+    english: '',
+  },
   footer: {
     owners: 'For server owners',
     modStats: 'DayZ mod stats',

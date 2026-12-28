@@ -433,6 +433,15 @@ export const ptBR: Text = {
     titleB: 'para jogar?',
     facts: ['Download pequeno', 'Sem conta', 'Atualiza sozinho em segundo plano', 'Em 9 idiomas', 'Precisa de Steam e um dos seis jogos'],
   },
+  changelog: {
+    title: 'Novidades do GameHub – o que mudou em cada versão',
+    description: 'Todas as versões do launcher GameHub com data e tudo o que mudou: novos jogos, filtros, downloads de mods e correções. As mais recentes primeiro.',
+    eyebrow: 'Notas de versão',
+    heading: 'O que há de *novo.*',
+    lead: 'Todas as versões do GameHub e o que mudou, as mais recentes primeiro. O app se atualiza sozinho, então você sempre tem a última.',
+    latest: 'Atual',
+    english: 'As notas estão em inglês.',
+  },
   footer: {
     owners: 'Para donos de servidores',
     modStats: 'Estatísticas de mods de DayZ',

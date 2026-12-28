@@ -44,6 +44,13 @@ If a run fails, the page keeps the numbers of the day before.
 
 `npm run dev` and `npm run build` fetch the latest numbers by themselves (`scripts/get-stats.mjs`).
 
+## Changelog (/changelog/)
+
+Shows `apps/desktop/release-notes/<version>.md` for every version, newest first. A new version needs nothing
+extra: `scripts/get-changelog.mjs` collects the notes at each build and leaves out versions the GameHub server
+does not offer yet, so notes may be on `main` before the release. The page picks the version up with the next
+build after the upload (the push with the new Safety values, or the daily "Mod stats" run at the latest).
+
 ## Where things are
 
 | Path | What |
@@ -51,6 +58,7 @@ If a run fails, the page keeps the numbers of the day before.
 | `src/pages/index.astro` | The page: order of the sections |
 | `src/components/OwnersPage.astro`, `JoinPage.astro` | `/server-owners/`: owners copy a "Join with GameHub" button; `/join/<game>/?server=<ip:port>`: the page behind it. These links are out in the wild, keep them working |
 | `src/components/StatsPage.astro` | `/stats/dayz/`: the most used mods on DayZ servers, see above |
+| `src/components/ChangelogPage.astro` | `/changelog/`: all versions and their release notes, see above |
 | `src/components/ServerCheck.astro` | Shows a DayZ server's outdated and removed mods. On the start page (`ModsTeaser.astro`) and the stats page |
 | `src/site-pages.ts` | List of all pages. A page added here is built in every language and lands in the sitemap |
 | `src/pages/sitemap.xml.ts`, `robots.txt.ts`, `llms.txt.ts` | For search engines and AI assistants, made from the page list and the English texts |

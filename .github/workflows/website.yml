@@ -3,13 +3,15 @@ name: Website
 # Builds the website image and publishes it to ghcr.io/olliollio/gamehub-web. The VPS checks for a
 # new :latest every 5 minutes and switches to it by itself (deploy/website-vps/docker-compose.yml),
 # so a push to main that touches the website is live within about 10 minutes. No server login needed.
-# mod-stats.yml also starts it once a day, so /stats/dayz/ gets its new numbers.
+# mod-stats.yml also starts it once a day, so /stats/dayz/ gets its new numbers and /changelog/ a version
+# that has come online since.
 
 on:
   push:
     branches: [main]
     paths:
       - 'website/**'
+      - 'apps/desktop/release-notes/**'
       - 'deploy/website-vps/**'
       - '.github/workflows/website.yml'
   workflow_dispatch:
@@ -27,6 +29,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the changelog takes its dates from the history
+          filter: blob:none
+      - run: node website/scripts/get-changelog.mjs
       # The numbers for the stats page, counted by mod-stats.yml.
       - uses: actions/checkout@v4
         with:

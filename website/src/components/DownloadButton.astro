@@ -1,6 +1,6 @@
 ---
 import Logo from './Logo.astro';
-import { langOf, textOf } from '../i18n';
+import { langOf, pathOf, textOf } from '../i18n';
 
 interface Props {
   big?: boolean;
@@ -13,7 +13,7 @@ const api = import.meta.env.GAMEHUB_API_URL;
 ---
 
 <div class="dl">
-  <a class:list={['btn', { 'btn--big': big }]} href={`${api}/download/windows`} data-download data-api={api} data-lang={lang} data-soon={t.comingSoon} data-version-text={t.version} aria-disabled="true">
+  <a class:list={['btn', { 'btn--big': big }]} href={`${api}/download/windows`} data-download data-api={api} data-lang={lang} data-soon={t.comingSoon} data-version-text={t.version} data-changelog={pathOf(lang, 'changelog/')} aria-disabled="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"></path>
     </svg>
@@ -35,6 +35,17 @@ const api = import.meta.env.GAMEHUB_API_URL;
     labels.forEach((l) => (l.textContent = text));
     document.querySelectorAll('.dl .checking').forEach((m) => m.remove());
   };
+  /** "Version 0.1.14 · 23.12.2026 · …", where the version leads to its release notes. */
+  const showVersion = (version: string, date: string) => {
+    const [name = '', rest = ''] = versionText.replace('{version}', version).split('{date}');
+    show(date + rest);
+    labels.forEach((l) => {
+      const link = document.createElement('a');
+      link.href = first?.dataset.changelog ?? '';
+      link.textContent = name;
+      l.prepend(link);
+    });
+  };
 
   const first = buttons[0];
   const api = first?.dataset.api ?? '';
@@ -48,7 +59,7 @@ const api = import.meta.env.GAMEHUB_API_URL;
       buttons.forEach((b) => b.removeAttribute('aria-disabled'));
       document.querySelectorAll<HTMLElement>('[data-download-hint]').forEach((h) => (h.hidden = false));
       const date = release.releaseDate ? ' · ' + new Date(release.releaseDate).toLocaleDateString(lang) : '';
-      show(versionText.replace('{version}', release.version).replace('{date}', date));
+      showVersion(release.version, date);
     })
     .catch(() => show(soon));
 </script>
@@ -67,6 +78,17 @@ const api = import.meta.env.GAMEHUB_API_URL;
     gap: 8px;
     margin-top: 12px;
     white-space: nowrap;
+  }
+  /* Added by the script above, so it has no scope class of its own. */
+  .status :global(a) {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 4px;
+    transition: color 0.2s;
+  }
+  .status :global(a:hover) {
+    color: var(--accent);
   }
   /* width 0 + min-width 100%: the hint takes the column's width and never widens it. */
   .hint {

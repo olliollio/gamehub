@@ -431,6 +431,15 @@ export const cs: Text = {
     titleB: 'hrát?',
     facts: ['Malé stažení', 'Bez účtu', 'Aktualizuje se na pozadí', 'V 9 jazycích', 'Vyžaduje Steam a jednu z šesti her'],
   },
+  changelog: {
+    title: 'Seznam změn GameHubu – co je nového v každé verzi',
+    description: 'Všechny verze launcheru GameHub s datem a všemi změnami: nové hry, filtry, stahování modů a opravy. Od nejnovější.',
+    eyebrow: 'Seznam změn',
+    heading: 'Co je *nového?*',
+    lead: 'Všechny verze GameHubu a jejich změny, od nejnovější. Aplikace se aktualizuje sama, takže máš vždy tu nejnovější.',
+    latest: 'Aktuální',
+    english: 'Popisy změn jsou v angličtině.',
+  },
   footer: {
     owners: 'Pro majitele serverů',
     modStats: 'Statistiky modů DayZ',

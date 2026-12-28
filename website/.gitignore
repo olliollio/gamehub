@@ -1,5 +1,6 @@
 dist/
 .astro/
 node_modules/
-# Fetched by scripts/get-stats.mjs
+# Fetched by scripts/get-stats.mjs and scripts/get-changelog.mjs
 src/data/stats/
+src/data/changelog/

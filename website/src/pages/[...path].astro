@@ -4,6 +4,7 @@
  * Pages: src/site-pages.ts, languages: src/i18n/index.ts, games: src/games.ts.
  */
 import Page from '../components/Page.astro';
+import ChangelogPage from '../components/ChangelogPage.astro';
 import GamePage from '../components/GamePage.astro';
 import JoinPage from '../components/JoinPage.astro';
 import OwnersPage from '../components/OwnersPage.astro';
@@ -27,3 +28,4 @@ const { kind, game } = Astro.props;
 {kind === 'owners' && <OwnersPage />}
 {kind === 'join' && <JoinPage game={game!} />}
 {kind === 'stats' && <StatsPage />}
+{kind === 'changelog' && <ChangelogPage />}
