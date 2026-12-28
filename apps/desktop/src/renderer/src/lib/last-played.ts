@@ -1,4 +1,4 @@
-import type { SavedServer } from '../../../shared/ipc';
+import type { GameId, SavedServer, Settings } from '../../../shared/ipc';
 import { locale, t } from './i18n';
 import { formatAgo } from './ago';
 
@@ -26,6 +26,13 @@ export function playedAgo(ms: number, now = Date.now()): string {
 /** Tooltip: "Last played: 18 December 2026 at 14:32". */
 export function playedTitle(ms: number): string {
   return t('Last played: {time}', { time: new Date(ms).toLocaleString(locale(), { dateStyle: 'long', timeStyle: 'short' }) });
+}
+
+const RECENT = { dayz: 'recent', rust: 'rustRecent', '7dtd': 'sevenDaysRecent', scum: 'scumRecent', pz: 'pzRecent', asa: 'asaRecent' } as const satisfies Record<GameId, keyof Settings>;
+
+/** The server the player joined last in this game; null when there is none yet. */
+export function lastServer(settings: Settings, game: GameId): SavedServer | null {
+  return byLastPlayed(settings[RECENT[game]], -1)[0] ?? null;
 }
 
 /** Saved servers by their last join, latest first (`dir` -1) or oldest first; those without a time stay last. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { byLastPlayed, playedAgo } from '../src/renderer/src/lib/last-played';
+import type { Settings } from '../src/shared/ipc';
+import { byLastPlayed, lastServer, playedAgo } from '../src/renderer/src/lib/last-played';
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 11, day, h, m).getTime();
 
@@ -20,4 +21,17 @@ describe('last played', () => {
     expect(byLastPlayed(servers, -1).map((x) => x.port)).toEqual([3, 2, 4, 1]);
     expect(byLastPlayed(servers, 1).map((x) => x.port)).toEqual([4, 2, 3, 1]);
   });
+});
+
+describe('lastServer', () => {
+  const settings = {
+    recent: [{ host: '1.1.1.1', port: 1, lastJoined: 5 }, { host: '2.2.2.2', port: 2, lastJoined: 9 }, { host: '3.3.3.3', port: 3 }],
+    rustRecent: [],
+    scumRecent: [{ host: '4.4.4.4', port: 4 }],
+  } as unknown as Settings;
+  it('is the one joined last in that game', () => {
+    expect(lastServer(settings, 'dayz')?.host).toBe('2.2.2.2');
+    expect(lastServer(settings, 'scum')?.host).toBe('4.4.4.4');
+  });
+  it('is null before the first join', () => expect(lastServer(settings, 'rust')).toBeNull());
 });

@@ -466,19 +466,22 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
   // A shared link (gamehub://connect/<game>/<ip:port>) for this game opens the server, a clicked "slot is free" notice joins it.
   const openRef = useRef(open);
   openRef.current = open;
+  // SCUM and ARK servers are known only from their list: a request made before it is loaded waits for it.
+  const awaitsList = (game === 'scum' || game === 'asa') && !list && !error;
   useEffect(() => {
+    if (awaitsList) return;
     const take = () => {
       const request = takePendingOpen(game);
       if (request) {
         setScope('all');
         if (request.link) link(request.address);
-        void openRef.current(request.address).then((ok) => ok && request.join && setAutoJoin(key(ok)));
+        void openRef.current(request.address, request.queryPort).then((ok) => ok && request.join && setAutoJoin(key(ok)));
       }
     };
     take();
     window.addEventListener(OPEN_SERVER_EVENT, take);
     return () => window.removeEventListener(OPEN_SERVER_EVENT, take);
-  }, [game, link]);
+  }, [game, link, awaitsList]);
 
   const latest = useRef({ open, serverMenu, toggleFavorite, refreshRow });
   latest.current = { open, serverMenu, toggleFavorite, refreshRow };

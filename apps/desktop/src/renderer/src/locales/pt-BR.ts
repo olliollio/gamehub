@@ -945,4 +945,7 @@ export const ptBR: Dictionary = {
   "Hidden server": "Servidor oculto",
   "Streamer mode is on. Click to open its switch in Settings.": "O modo streamer está ativado. Clique para abrir a opção nas configurações.",
   "Streamer mode hides everything here that gives the server away, such as its description, mod names and your note.": "O modo streamer oculta aqui tudo o que revela o servidor, como a descrição, os nomes dos mods e sua anotação.",
+  "Join your last server: {name}": "Entrar no seu último servidor: {name}",
+  "Starts SCUM and copies the server name for you to paste into its search.": "Inicia o SCUM e copia o nome do servidor para você colar na busca dele.",
+  "Starts ARK and copies the console command for you to paste.": "Inicia o ARK e copia o comando do console para você colar.",
 };

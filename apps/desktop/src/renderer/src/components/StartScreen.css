@@ -1,0 +1,106 @@
+/*
+ * Game cards of the start screen (StartScreen.tsx). --px / --py: pointer on the card, 0 to 1.
+ * The card itself never moves; tile and last server move inside it.
+ */
+.start-card {
+  --px: 0.5;
+  --py: 0.5;
+  position: relative;
+}
+.start-card:is(:hover, :has(:focus-visible)) {
+  z-index: 1;
+}
+.start-main {
+  perspective: 700px;
+}
+.start-tile {
+  position: relative;
+  transition:
+    transform 0.2s ease-out,
+    color 0.2s ease-out,
+    opacity 0.25s ease-out,
+    box-shadow 0.25s ease-out;
+}
+/* The accent spreads from where the pointer comes in and draws back to where it leaves; a light follows the pointer. */
+.start-fill {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle 150px at calc(var(--px) * 100%) calc(var(--py) * 100%), rgb(255 255 255 / 0.3), transparent),
+    var(--color-accent);
+  clip-path: circle(0 at calc(var(--px) * 100%) calc(var(--py) * 100%));
+  transition: clip-path 0.4s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.start-online {
+  transition: color 0.2s ease-out;
+}
+
+/* Lit: pointed at or reached by keyboard, but not while the last server below it is the one a click takes. */
+.start-card:is(:hover, :has(.start-main:focus-visible)):not(:has(.start-last:is(:hover, :focus-visible))) {
+  .start-tile {
+    color: var(--color-accent-ink);
+    box-shadow:
+      var(--shadow-start-tile),
+      0 0 34px -8px var(--color-accent);
+  }
+  .start-fill {
+    clip-path: circle(150% at calc(var(--px) * 100%) calc(var(--py) * 100%));
+  }
+  .start-online {
+    color: color-mix(in srgb, var(--color-accent-ink) 75%, transparent);
+  }
+}
+/* The other tiles step back. */
+.start-cards:has(.start-card:hover) .start-card:not(:hover) .start-tile {
+  opacity: 0.55;
+}
+
+/* The lifted tile ends 14 px higher and the next row is 26 px away: the last server fits in between. */
+.start-last {
+  position: absolute;
+  inset: 108px 0 auto;
+  height: 34px;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+.start-card:is(:hover, :has(:focus-visible)) .start-last {
+  opacity: 1;
+  pointer-events: auto;
+}
+.start-last:is(:hover, :focus-visible) .start-play {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .start-last {
+    transform: translateY(-14px);
+  }
+  .start-card:is(:hover, :has(:focus-visible)) {
+    .start-last {
+      transform: none;
+    }
+    .start-tile {
+      transform: translateY(-14px);
+    }
+  }
+  .start-card:hover:not(:has(.start-last:hover)) .start-tile {
+    transform: translateY(-14px) rotateX(calc((0.5 - var(--py)) * 12deg)) rotateY(calc((var(--px) - 0.5) * 12deg));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .start-tile,
+  .start-fill,
+  .start-last {
+    transition: none;
+  }
+  /* Nothing lifts: below the tile instead of over its edge. */
+  .start-last {
+    top: 118px;
+    height: 26px;
+  }
+}

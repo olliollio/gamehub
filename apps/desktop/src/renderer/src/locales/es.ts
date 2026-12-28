@@ -945,4 +945,7 @@ export const es: Dictionary = {
   "Hidden server": "Servidor oculto",
   "Streamer mode is on. Click to open its switch in Settings.": "El modo streamer está activado. Haz clic para abrir su interruptor en los ajustes.",
   "Streamer mode hides everything here that gives the server away, such as its description, mod names and your note.": "El modo streamer oculta aquí todo lo que delata al servidor, como su descripción, los nombres de los mods y tu nota.",
+  "Join your last server: {name}": "Entrar en tu último servidor: {name}",
+  "Starts SCUM and copies the server name for you to paste into its search.": "Inicia SCUM y copia el nombre del servidor para que lo pegues en su búsqueda.",
+  "Starts ARK and copies the console command for you to paste.": "Inicia ARK y copia el comando de consola para que lo pegues.",
 };

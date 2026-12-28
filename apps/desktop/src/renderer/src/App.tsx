@@ -177,10 +177,13 @@ export function App() {
       <div className="h-full">
         <StartScreen
           games={offered}
-          onPick={(g) => {
+          settings={settings}
+          onPick={(g, join) => {
             setGame(g);
             if (g === 'dayz' && !settings.dayzPath) openSettings('dayz');
             else setPage('browse');
+            // Its last server: the game's Browse opens it and joins, with all checks of the Join button.
+            if (join) requestOpenServer(`${join.host}:${join.port}`, g, true, true, join.queryPort);
           }}
         />
         <ThemeWelcome />

@@ -945,4 +945,7 @@ export const uk: Dictionary = {
   "Hidden server": "Прихований сервер",
   "Streamer mode is on. Click to open its switch in Settings.": "Режим стримера ввімкнено. Натисніть, щоб відкрити його перемикач у налаштуваннях.",
   "Streamer mode hides everything here that gives the server away, such as its description, mod names and your note.": "Режим стримера приховує тут усе, що видає сервер, наприклад опис, назви модів і вашу нотатку.",
+  "Join your last server: {name}": "Зайти на останній сервер: {name}",
+  "Starts SCUM and copies the server name for you to paste into its search.": "Запускає SCUM і копіює назву сервера: вставте її в пошук у грі.",
+  "Starts ARK and copies the console command for you to paste.": "Запускає ARK і копіює консольну команду: вставте її в грі.",
 };

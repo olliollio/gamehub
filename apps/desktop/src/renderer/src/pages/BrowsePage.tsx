@@ -711,7 +711,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
         link(request.address);
       }
       // From the "slot is free" notice: joins as soon as the details are open.
-      void latest.current.open(request.address).then((ok) => ok && request.join && setAutoJoin(key(ok)));
+      void latest.current.open(request.address, request.queryPort).then((ok) => ok && request.join && setAutoJoin(key(ok)));
     };
     // A request made before this page mounted (DayZ was not picked yet) is waiting.
     openShared();

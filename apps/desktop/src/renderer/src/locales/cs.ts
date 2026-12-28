@@ -945,4 +945,7 @@ export const cs: Dictionary = {
   "Hidden server": "Skrytý server",
   "Streamer mode is on. Click to open its switch in Settings.": "Režim streamera je zapnutý. Kliknutím otevřeš jeho přepínač v nastavení.",
   "Streamer mode hides everything here that gives the server away, such as its description, mod names and your note.": "Režim streamera tu skrývá vše, co by server prozradilo, například popis, názvy modů a tvoji poznámku.",
+  "Join your last server: {name}": "Připojit se na poslední server: {name}",
+  "Starts SCUM and copies the server name for you to paste into its search.": "Spustí SCUM a zkopíruje název serveru, který vložíš do vyhledávání ve hře.",
+  "Starts ARK and copies the console command for you to paste.": "Spustí ARK a zkopíruje příkaz do konzole, který tam vložíš.",
 };
