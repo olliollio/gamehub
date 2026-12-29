@@ -26,7 +26,9 @@ ${GAMES.map((g) => `- [GameHub for ${g.name}](${link(`${g.slug}/`)}): ${en.gameP
 ## More pages
 
 ${GAMES.map((g) => `- [${g.name}: ${en.serverList.eyebrow.toLowerCase()}](${link(`servers/${g.slug}/`)}): ${fill(en.serverList.description, { game: g.name })}`).join('\n')}
-- [${en.modStats.eyebrow}](${link('stats/dayz/')}): ${en.modStats.description}
+- [${en.gameStats.overview.eyebrow}](${link('stats/')}): ${en.gameStats.overview.description}
+${GAMES.map((g) => `- [${fill(en.gameStats.crumb, { game: g.name })}](${link(`stats/${g.slug}/`)}): ${fill(en.gameStats.description, { game: g.name })}`).join('\n')}
+- [${en.modStats.eyebrow}](${link('stats/dayz/mods/')}): ${en.modStats.description}
 - [${en.owners.eyebrow}](${link('server-owners/')}): ${en.owners.description}
 - [${en.changelog.eyebrow}](${link('changelog/')}): ${en.changelog.description}
 

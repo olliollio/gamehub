@@ -1,0 +1,96 @@
+---
+/* Groups of servers with their usual players: the number, its share and a bar, and how many servers they are. */
+import { textOf } from '../i18n';
+
+interface Props {
+  /** Title of the first column, and name of the table. */
+  label: string;
+  rows: { label: string; servers: number; players: number }[];
+  /** All players the shares are of. */
+  whole: number;
+  /** True: the title stands above the table already, so it is only there for screen readers. */
+  titled?: boolean;
+  lang: string;
+}
+const { label, rows, whole, lang, titled = false } = Astro.props;
+const cols = textOf(Astro.url).modStats.cols;
+const num = (n: number) => n.toLocaleString(lang);
+const percent = (n: number) => n.toLocaleString(lang, { style: 'percent', maximumFractionDigits: 0 });
+const share = (n: number) => (whole ? n / whole : 0);
+const short = (n: number) => (n > 0 && n < 0.01 ? `<${percent(0.01)}` : percent(n));
+---
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col"><span class:list={{ sr: titled }}>{label}</span></th>
+      <th scope="col">{cols.playersShort}</th>
+      <th scope="col">{cols.servers}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map((r) => (
+        <tr>
+          <th scope="row">{r.label}</th>
+          <td class="players">
+            <span>{num(r.players)}</span> <small>{short(share(r.players))}</small>
+            <i style={`--share:${share(r.players).toFixed(4)}`} aria-hidden="true" />
+          </td>
+          <td>{num(r.servers)}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  thead th {
+    padding: 0 0 10px 16px;
+    font: 500 12px/1.3 var(--font-ui);
+    color: var(--muted);
+    text-align: right;
+    vertical-align: bottom;
+  }
+  td,
+  tbody th {
+    padding: 11px 0 11px 16px;
+    border-top: 1px solid var(--line);
+    font: 14px/1.4 var(--font-ui);
+    text-align: right;
+    white-space: nowrap;
+  }
+  tbody th {
+    font: 500 16px/1.35 var(--font-sans);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  thead th:first-child,
+  tbody th {
+    padding-left: 0;
+    text-align: left;
+  }
+  .sr {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .players {
+    width: 46%;
+  }
+  small {
+    display: inline-block;
+    min-width: 4ch;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  i {
+    display: block;
+    height: 4px;
+    margin-top: 7px;
+    background: linear-gradient(var(--accent), var(--accent)) left / calc(var(--share) * 100%) 100% no-repeat var(--panel-2);
+  }
+</style>

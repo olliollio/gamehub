@@ -5,11 +5,12 @@
 import { GAMES, type GameKey } from './games';
 import changelog from './data/changelog/releases.json';
 import statsData from './data/stats/stats.json';
+import { GAME_STATS } from './game-stats';
 
 export interface SitePage {
   /** Address after the language, as in pathOf(): `rust/`, empty for the start page. */
   path: string;
-  kind: 'start' | 'game' | 'servers' | 'owners' | 'stats' | 'changelog' | 'join';
+  kind: 'start' | 'game' | 'servers' | 'owners' | 'stats' | 'gameStats' | 'modStats' | 'changelog' | 'join';
   game: GameKey | null;
   /** Preview picture for shared links, public/og/<image>.jpg (1200 x 630). */
   image: string;
@@ -24,7 +25,9 @@ export const PAGES: SitePage[] = [
   ...GAMES.map((g): SitePage => ({ path: `${g.slug}/`, kind: 'game', game: g.key, image: g.slug, listed: true })),
   // Shared links show the game's own picture.
   ...GAMES.map((g): SitePage => ({ path: `servers/${g.slug}/`, kind: 'servers', game: g.key, image: g.slug, listed: true })),
-  { path: 'stats/dayz/', kind: 'stats', game: null, image: 'stats-dayz', listed: true, updated: new Date(statsData.generatedAt) },
+  { path: 'stats/', kind: 'stats', game: null, image: 'stats', listed: true, updated: new Date(Math.max(...GAMES.map((g) => GAME_STATS[g.key].generatedAt))) },
+  ...GAMES.map((g): SitePage => ({ path: `stats/${g.slug}/`, kind: 'gameStats', game: g.key, image: g.slug, listed: true, updated: new Date(GAME_STATS[g.key].generatedAt) })),
+  { path: 'stats/dayz/mods/', kind: 'modStats', game: null, image: 'stats-dayz', listed: true, updated: new Date(statsData.generatedAt) },
   { path: 'server-owners/', kind: 'owners', game: null, image: 'server-owners', listed: true },
   { path: 'changelog/', kind: 'changelog', game: null, image: 'changelog', listed: true, updated: new Date(changelog[0]!.date ?? Date.now()) },
   ...GAMES.map((g): SitePage => ({ path: `join/${g.slug}/`, kind: 'join', game: g.key, image: g.slug, listed: false })),

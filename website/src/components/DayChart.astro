@@ -1,0 +1,89 @@
+---
+/* One number per day as columns, oldest first. Days that were not counted stay empty. Numbers show on hover or tap. */
+interface Props {
+  title: string;
+  /** Date (2026-12-29) and number. */
+  days: [string, number][];
+  lang: string;
+}
+const { title, days, lang } = Astro.props;
+const DAY = 86_400_000;
+const max = Math.max(...days.map((d) => d[1]), 1);
+const first = Date.parse(days[0]![0]);
+const count = Math.round((Date.parse(days.at(-1)![0]) - first) / DAY) + 1;
+const known = new Map(days);
+const cells = Array.from({ length: count }, (_, i) => {
+  const date = new Date(first + i * DAY);
+  const short = date.toLocaleDateString(lang, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return { short, n: known.get(date.toISOString().slice(0, 10)) };
+});
+---
+
+<article class="panel" data-reveal>
+  <h3>{title}</h3>
+  <ol style={`--n:${count}`}>
+    {
+      cells.map(({ short, n }) =>
+        n === undefined ? (
+          <li aria-hidden="true" />
+        ) : (
+          <li style={`--h:${(n / max).toFixed(4)}`}>
+            <span class="value">{short}: <b>{n.toLocaleString(lang)}</b></span>
+            <i aria-hidden="true" />
+          </li>
+        ),
+      )
+    }
+  </ol>
+  <p class="meta ends"><span>{cells[0]!.short}</span><span>{cells.at(-1)!.short}</span></p>
+</article>
+
+<style>
+  ol {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    height: 210px;
+    margin: 0;
+    padding: 30px 0 0;
+    border-bottom: 1px solid var(--line);
+    list-style: none;
+  }
+  li {
+    display: grid;
+    align-items: end;
+  }
+  i {
+    height: calc(var(--h) * 100%);
+    margin-right: min(2px, 20%);
+    border-radius: 3px 3px 0 0;
+    background: var(--accent);
+    opacity: 0.5;
+  }
+  li:last-child i,
+  li:hover i {
+    opacity: 1;
+  }
+  /* The number of the day looked at, else of the last one, in the top right corner. */
+  .value {
+    position: absolute;
+    top: 0;
+    right: 0;
+    font: 14px/1 var(--font-ui);
+    color: var(--muted);
+    opacity: 0;
+  }
+  .value b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  ol:not(:hover) li:last-child .value,
+  li:hover .value {
+    opacity: 1;
+  }
+  .ends {
+    display: flex;
+    justify-content: space-between;
+    margin: 10px 0 0;
+  }
+</style>

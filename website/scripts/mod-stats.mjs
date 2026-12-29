@@ -1,4 +1,4 @@
-// Counts the mods on all DayZ servers for the page gamehubdb.io/stats/dayz/ (StatsPage.astro).
+// Counts the mods on all DayZ servers for the page gamehubdb.io/stats/dayz/mods/ (ModStatsPage.astro).
 // Run once a day by .github/workflows/mod-stats.yml, which keeps the results on the branch `stats-data`:
 //   node scripts/mod-stats.mjs <folder with a checkout of stats-data>
 // Writes

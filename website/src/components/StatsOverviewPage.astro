@@ -1,0 +1,186 @@
+---
+/*
+ * All six games in numbers side by side (gamehubdb.io/stats/), with the way to the page of each game.
+ * Counted once a day by scripts/game-stats.mjs. Texts: `gameStats`, mostly its `overview`.
+ */
+import Base from '../layouts/Base.astro';
+import Nav from './Nav.astro';
+import Rich from './Rich.astro';
+import HourChart from './HourChart.astro';
+import StatsLink from './StatsLink.astro';
+import Download from './Download.astro';
+import Footer from './Footer.astro';
+import '../styles/stats.css';
+import { fill, langOf, pathOf, textOf } from '../i18n';
+import { GAMES } from '../games';
+import { GAME_STATS } from '../game-stats';
+import { pageSchema, statsSchema } from '../structured-data';
+
+const text = textOf(Astro.url);
+const t = text.gameStats;
+const o = t.overview;
+const lang = langOf(Astro.url);
+const num = (n: number) => n.toLocaleString(lang);
+
+const games = GAMES.map((g) => ({ ...g, stats: GAME_STATS[g.key] })).sort((a, b) => b.stats.players.average - a.stats.players.average);
+const total = (value: (s: (typeof games)[number]['stats']) => number) => games.reduce((sum, g) => sum + value(g.stats), 0);
+const counted = new Date(Math.max(...games.map((g) => g.stats.generatedAt)));
+// No sum of the peaks: the games have theirs at different times.
+const tiles = [
+  [t.tiles.average, total((s) => s.players.average)],
+  [t.tiles.servers, total((s) => s.servers.all)],
+  [t.tiles.played, total((s) => s.servers.played)],
+] as const;
+const how = [{ title: text.modStats.cols.servers, text: `${t.how.servers} ${t.how.ark}` }, t.how.players, t.how.peak];
+---
+
+<Base title={o.title} description={o.description} schema={(a) => [...pageSchema(a, { ...o, crumb: o.eyebrow, lang }), statsSchema(a, o, lang, counted)]}>
+  <Nav />
+  <main class="stats-page">
+    <section class="hero" id="top">
+      <div class="wrap">
+        <p class="eyebrow" data-hero-fade>{o.eyebrow}</p>
+        <h1 class="display title" data-hero-fade><Rich text={o.heading} /></h1>
+        <p class="lead" data-hero-fade>{o.lead}</p>
+        <dl class="tiles sums" data-hero-fade>
+          {
+            tiles.map(([label, value]) => (
+              <div class="tile">
+                <dt>{label}</dt>
+                <dd>{num(value)}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <p class="meta" data-hero-fade>
+          {fill(text.modStats.counted, { date: counted.toLocaleString(lang, { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }) })}
+        </p>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap">
+        <div class="intro">
+          <h2 class="display h2" data-reveal><Rich text={o.games.title} /></h2>
+          <p data-reveal>{o.games.text}</p>
+        </div>
+        <ul class="cards">
+          {
+            games.map((g) => (
+              <li class="panel" data-reveal>
+                <h3><a href={pathOf(lang, `stats/${g.slug}/`)}>{g.name}</a></h3>
+                <dl>
+                  <div><dt>{t.tiles.peak}</dt><dd>{num(g.stats.players.peak)}</dd></div>
+                  <div><dt>{t.tiles.average}</dt><dd>{num(g.stats.players.average)}</dd></div>
+                  <div><dt>{t.tiles.servers}</dt><dd>{num(g.stats.servers.all)}</dd></div>
+                  <div><dt>{t.tiles.played}</dt><dd>{num(g.stats.servers.played)}</dd></div>
+                </dl>
+                <HourChart hours={g.stats.players.hours} lang={lang} label={`${g.name}: ${t.hours.text}`} small />
+                <p class="go" aria-hidden="true">{o.games.open} <span>→</span></p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <StatsLink href={pathOf(lang, 'stats/dayz/mods/')} title={text.modStats.teaser.title} text={text.modStats.teaser.text} />
+    </div>
+
+    <section class="block">
+      <div class="wrap">
+        <h2 class="display h2" data-reveal><Rich text={text.modStats.how.title} /></h2>
+        <dl class="how">
+          {
+            how.map((p) => (
+              <div data-reveal>
+                <dt>{p.title}</dt>
+                <dd>{p.text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+
+    <Download />
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import { initMotion } from '../scripts/motion';
+  initMotion();
+</script>
+
+<style>
+  @media (min-width: 900px) {
+    .tiles.sums {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cards > li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.3s;
+  }
+  .cards > li:hover {
+    background: var(--panel-2);
+  }
+  .cards h3 {
+    font: 700 clamp(24px, 2vw, 30px) / 1.1 var(--font-display);
+    text-transform: uppercase;
+  }
+  /* The whole card leads to the game's page. The chart stays above, for its numbers on hover. */
+  .cards a {
+    text-decoration: none;
+  }
+  .cards a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .cards dl {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 20px;
+  }
+  .cards dl div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .cards dt {
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .cards dd {
+    margin: 0;
+    font: 600 17px/1.3 var(--font-ui);
+  }
+  .cards > li > :global(.chart) {
+    margin-top: auto;
+  }
+  .cards > li > :global(.chart ol) {
+    position: relative;
+    z-index: 1;
+  }
+  .go {
+    margin: 18px 0 0;
+    font: 600 14px/1 var(--font-ui);
+  }
+  .go span {
+    color: var(--accent);
+  }
+</style>

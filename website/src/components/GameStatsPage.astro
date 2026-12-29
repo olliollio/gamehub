@@ -1,0 +1,405 @@
+---
+/*
+ * A game in numbers (gamehubdb.io/stats/rust/, /de/stats/rust/ …): players, busiest hours, regions, maps,
+ * settings and the most played servers. Counted once a day by scripts/game-stats.mjs. Texts: `gameStats`.
+ */
+import Base from '../layouts/Base.astro';
+import Nav from './Nav.astro';
+import Rich from './Rich.astro';
+import HourChart from './HourChart.astro';
+import DayChart from './DayChart.astro';
+import ShareTable from './ShareTable.astro';
+import StatsLink from './StatsLink.astro';
+import Download from './Download.astro';
+import Footer from './Footer.astro';
+import '../styles/stats.css';
+import { fill, langOf, pathOf, textOf } from '../i18n';
+import { GAMES, type GameKey } from '../games';
+import { GAME_STATS, daysOf, type Group } from '../game-stats';
+import { pageSchema, statsSchema } from '../structured-data';
+
+interface Props {
+  game: GameKey;
+}
+const text = textOf(Astro.url);
+const t = text.gameStats;
+const list = text.serverList;
+const lang = langOf(Astro.url);
+const game = GAMES.find((g) => g.key === Astro.props.game)!;
+const stats = GAME_STATS[game.key];
+const names = { game: game.name };
+const page = { title: fill(t.title, names), description: fill(t.description, names), crumb: fill(t.crumb, names), lang };
+
+const num = (n: number) => n.toLocaleString(lang);
+const counted = new Date(stats.generatedAt);
+const tiles = [
+  [t.tiles.peak, stats.players.peak],
+  [t.tiles.average, stats.players.average],
+  [t.tiles.servers, stats.servers.all],
+  [t.tiles.played, stats.servers.played],
+] as const;
+
+/** The chart by day starts once there is something to see. */
+const MIN_DAYS = 5;
+const days = daysOf(game.key).slice(-60);
+
+/* ---------- Names of the groups ---------- */
+
+const countries = new Intl.DisplayNames([lang], { type: 'region' });
+const toRows = (groups: Group[], label: (key: string) => string) => groups.map(([key, servers, players]) => ({ label: label(key), servers, players }));
+
+const labels: Record<string, string> = {
+  pvp: 'PvP', pve: 'PvE', pvpve: 'PvPvE',
+  vanilla: list.options.vanilla, modded: list.options.modded, official: list.options.official, community: list.options.community,
+  password: list.facts.password, whitelist: list.facts.whitelist, yes: list.facts.yes,
+  premium: 'Premium', creative: 'Creative', softcore: 'Softcore', hardcore: 'Hardcore', roleplay: 'Roleplay',
+  navezgane: 'Navezgane', crossplay: 'Crossplay',
+  ...list.cycles,
+  ...t.groups,
+};
+const panelTitles: Record<string, string> = {
+  view: list.cols.view, mode: list.cols.mode, killing: list.cols.mode, mods: list.cols.mods, kind: list.anyKind, team: list.cols.team,
+  wipe: list.facts.cycle, rate: list.facts.rate, xp: list.facts.xp, loot: list.facts.loot, platforms: list.facts.platforms, crossplay: 'Crossplay',
+  ...t.panels,
+};
+/** What the game itself does not say, so it comes from the name of the server. */
+const FROM_NAME: Partial<Record<GameKey, string[]>> = { dayz: ['mode'], rust: ['rate'], scum: ['mode', 'loot'] };
+
+const panels = Object.entries(stats.panels).map(([key, p]) => {
+  const fromName = FROM_NAME[game.key]?.includes(key);
+  return {
+    title: panelTitles[key]!,
+    // A server can have several special modes or none; everywhere else the groups make up the whole.
+    whole: key === 'style' ? stats.players.average : p.rows.reduce((sum, r) => sum + r[2], 0),
+    rows: toRows(p.rows, (k) => {
+      if (key === 'team') return (list.teams as Record<string, string>)[k] ?? k;
+      if (game.key === 'dayz' && k === 'pvp') return t.groups.pvpUnsaid;
+      return labels[k] ?? k;
+    }),
+    note: [fromName && t.setup.fromName, p.known < stats.servers.all * 0.9 && fill(t.setup.known, { n: num(p.known) })].filter(Boolean).join(' '),
+  };
+});
+
+const how = [
+  { title: text.modStats.cols.servers, text: game.key === 'asa' ? `${t.how.servers} ${t.how.ark}` : t.how.servers },
+  t.how.players,
+  t.how.peak,
+  t.how.top,
+];
+---
+
+<Base title={page.title} description={page.description} schema={(a) => [...pageSchema(a, { ...page, about: { '@type': 'VideoGame', name: game.name } }), statsSchema(a, page, lang, counted)]}>
+  <Nav />
+  <main class="stats-page">
+    <section class="hero" id="top">
+      <div class="wrap">
+        <p class="eyebrow" data-hero-fade>
+          <a class="back" href={pathOf(lang, 'stats/')}>← {text.gamePage.allGames}</a>
+          <span>{t.overview.eyebrow}</span>
+        </p>
+        <h1 class="display title" data-hero-fade><Rich text={fill(t.heading, names)} /></h1>
+        <p class="lead" data-hero-fade>{fill(t.lead, names)}</p>
+        <nav class="games" aria-label={text.nav.games} data-hero-fade>
+          {
+            GAMES.map((g) => (
+              <a href={pathOf(lang, `stats/${g.slug}/`)} aria-current={g.key === game.key ? 'page' : undefined}>
+                {g.name}
+              </a>
+            ))
+          }
+        </nav>
+        <dl class="tiles" data-hero-fade>
+          {
+            tiles.map(([label, value]) => (
+              <div class="tile">
+                <dt>{label}</dt>
+                <dd>{num(value)}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <p class="meta" data-hero-fade>
+          {fill(text.modStats.counted, { date: counted.toLocaleString(lang, { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }) })}
+        </p>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap">
+        <div class="intro">
+          <h2 class="display h2" data-reveal><Rich text={t.hours.title} /></h2>
+          <p data-reveal>{t.hours.text}</p>
+        </div>
+        <div class="panel" data-reveal><HourChart hours={stats.players.hours} lang={lang} label={t.hours.text} /></div>
+      </div>
+    </section>
+
+    {
+      days.length >= MIN_DAYS && (
+        <section class="block">
+          <div class="wrap">
+            <div class="intro">
+              <h2 class="display h2" data-reveal><Rich text={t.days.title} /></h2>
+              <p data-reveal>{t.days.text}</p>
+            </div>
+            <div class="panels two">
+              <DayChart title={t.tiles.peak} days={days.map(([date, n]) => [date, n[0]])} lang={lang} />
+              <DayChart title={t.tiles.played} days={days.map(([date, n]) => [date, n[3]])} lang={lang} />
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    {
+      stats.maps && (
+        <section class="block">
+          <div class="wrap side">
+            <div>
+              <h2 class="display h2" data-reveal><Rich text={t.maps.title} /></h2>
+              <p data-reveal>{fill(t.maps.text, { count: num(stats.maps.count) })}</p>
+            </div>
+            <div class="panel" data-reveal>
+              <ShareTable label={list.cols.map} rows={toRows(stats.maps.rows, (k) => k)} whole={stats.players.average} lang={lang} />
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    {
+      game.key === 'dayz' && (
+        <div class="wrap">
+          <StatsLink href={pathOf(lang, 'stats/dayz/mods/')} title={text.modStats.teaser.title} text={text.modStats.teaser.text} />
+        </div>
+      )
+    }
+
+    <section class="block">
+      <div class="wrap">
+        <div class="intro">
+          <h2 class="display h2" data-reveal><Rich text={t.setup.title} /></h2>
+          <p data-reveal>{t.setup.text}</p>
+        </div>
+        <div class="boxes">
+          {
+            panels.map((p) => (
+              <article class="panel" data-reveal>
+                <h3>{p.title}</h3>
+                {p.note && <p>{p.note}</p>}
+                <ShareTable label={p.title} rows={p.rows} whole={p.whole} lang={lang} titled />
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="servers">
+      <div class="wrap">
+        <div class="intro">
+          <h2 class="display h2" data-reveal><Rich text={t.top.title} /></h2>
+          <p data-reveal>{t.top.text}{game.key === 'asa' && ` ${t.top.community}`}</p>
+        </div>
+        <table class="top">
+          <thead>
+            <tr>
+              <th scope="col" class="rank"><span class="sr">#</span></th>
+              <th scope="col" class="name">{list.cols.name}</th>
+              <th scope="col" class="country">{t.where.country}</th>
+              <th scope="col">{t.tiles.average}</th>
+              <th scope="col" class="busiest">{t.top.busiest}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              stats.top.map((s, i) => (
+                <tr>
+                  <td class="rank">{i + 1}</td>
+                  <td class="name"><a href={`${pathOf(lang, `servers/${game.slug}/`)}?server=${s.address}`} rel="nofollow">{s.name}</a></td>
+                  <td class="country">{s.country && countries.of(s.country)}</td>
+                  <td>{num(s.average)}</td>
+                  <td class="busiest">{num(s.busiest)}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+        <a class="btn btn--ghost all" href={pathOf(lang, `servers/${game.slug}/`)}>{fill(list.browse, names)}</a>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap">
+        <div class="intro">
+          <h2 class="display h2" data-reveal><Rich text={t.where.title} /></h2>
+          <p data-reveal>{t.where.text}</p>
+        </div>
+        <div class="panels two">
+          <div class="panel" data-reveal>
+            <ShareTable label={list.cols.region} rows={toRows(stats.regions, (k) => (list.regions as Record<string, string>)[k] ?? k)} whole={stats.players.average} lang={lang} />
+          </div>
+          <div class="panel" data-reveal>
+            <ShareTable label={t.where.country} rows={toRows(stats.countries, (k) => countries.of(k) ?? k)} whole={stats.players.average} lang={lang} />
+          </div>
+        </div>
+        <!-- The licence of the location data asks for this wherever regions or countries show. -->
+        <p class="meta credit">{t.how.where.text} IP address data powered by <a href="https://ipinfo.io" target="_blank" rel="noopener">IPinfo</a></p>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap">
+        <h2 class="display h2" data-reveal><Rich text={text.modStats.how.title} /></h2>
+        <dl class="how">
+          {
+            how.map((p) => (
+              <div data-reveal>
+                <dt>{p.title}</dt>
+                <dd>{p.text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+
+    <Download />
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import { initMotion } from '../scripts/motion';
+  initMotion();
+</script>
+
+<style>
+  .games {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 28px;
+  }
+  .games a {
+    padding: 13px 18px;
+    border-radius: var(--cut-button);
+    corner-shape: bevel;
+    clip-path: var(--clip-button);
+    background: var(--panel);
+    color: var(--muted);
+    font: 600 14px/1 var(--font-ui);
+    white-space: nowrap;
+    text-decoration: none;
+    transition:
+      background 0.3s,
+      color 0.3s;
+  }
+  .games a:hover {
+    background: var(--panel-2);
+    color: var(--ink);
+  }
+  .games a[aria-current] {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .side {
+    display: grid;
+    gap: 32px 64px;
+  }
+  .side .h2 {
+    margin-bottom: 24px;
+  }
+  @media (min-width: 1000px) {
+    .side {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+    }
+  }
+
+  /* Boxes of different height, packed into columns. */
+  .boxes {
+    columns: 420px 3;
+    column-gap: 20px;
+  }
+  .boxes .panel {
+    break-inside: avoid;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 500px) {
+    .boxes {
+      columns: 1;
+    }
+  }
+
+  .top {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .top th {
+    padding: 0 0 12px 24px;
+    font: 500 13px/1.3 var(--font-ui);
+    color: var(--muted);
+    text-align: right;
+    vertical-align: bottom;
+  }
+  .top td {
+    padding: 14px 0 14px 24px;
+    border-top: 1px solid var(--line);
+    font: 15px/1.4 var(--font-ui);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .top :is(th, td):is(.rank, .name, .country) {
+    text-align: left;
+  }
+  .top .rank {
+    width: 56px;
+    padding-left: 0;
+  }
+  .top td.rank,
+  .top td.country {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .top .name {
+    padding-left: 0;
+  }
+  .top td.name {
+    font: 500 17px/1.35 var(--font-sans);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .top a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .top a:hover {
+    color: var(--accent);
+  }
+  .sr {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .all {
+    margin-top: 28px;
+  }
+  .credit {
+    margin: 20px 0 0;
+  }
+  @media (max-width: 760px) {
+    .top .rank,
+    .top .country,
+    .top .busiest {
+      display: none;
+    }
+    .top th,
+    .top td {
+      padding-left: 14px;
+    }
+    .top td.name {
+      font-size: 16px;
+    }
+  }
+</style>

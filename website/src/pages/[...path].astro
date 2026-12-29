@@ -9,7 +9,9 @@ import GamePage from '../components/GamePage.astro';
 import JoinPage from '../components/JoinPage.astro';
 import OwnersPage from '../components/OwnersPage.astro';
 import ServersPage from '../components/ServersPage.astro';
-import StatsPage from '../components/StatsPage.astro';
+import StatsOverviewPage from '../components/StatsOverviewPage.astro';
+import GameStatsPage from '../components/GameStatsPage.astro';
+import ModStatsPage from '../components/ModStatsPage.astro';
 import { LANGUAGES, DEFAULT_LANG } from '../i18n';
 import { PAGES } from '../site-pages';
 
@@ -29,5 +31,7 @@ const { kind, game } = Astro.props;
 {kind === 'servers' && <ServersPage game={game!} />}
 {kind === 'owners' && <OwnersPage />}
 {kind === 'join' && <JoinPage game={game!} />}
-{kind === 'stats' && <StatsPage />}
+{kind === 'stats' && <StatsOverviewPage />}
+{kind === 'gameStats' && <GameStatsPage game={game!} />}
+{kind === 'modStats' && <ModStatsPage />}
 {kind === 'changelog' && <ChangelogPage />}

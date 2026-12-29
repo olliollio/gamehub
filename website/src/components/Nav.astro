@@ -9,7 +9,6 @@ const current = LANGUAGES.find((l) => l.code === lang)!;
 // On a game's page the section links lead back to the start page.
 const page = pageOf(Astro.url);
 const home = page ? pathOf(lang) : '';
-const stats = 'stats/dayz/';
 // The server list of the game this page is about, else of the first one.
 const game = GAMES.find((g) => page.split('/').includes(g.slug)) ?? GAMES[0]!;
 const servers = `servers/${game.slug}/`;
@@ -22,7 +21,7 @@ const links = [
   { href: home + '#download', label: t.download, current: false },
   // Pages of their own, not sections.
   { href: pathOf(lang, servers), label: t.servers, current: page === servers },
-  { href: pathOf(lang, stats), label: t.stats, current: page === stats },
+  { href: pathOf(lang, 'stats/'), label: t.stats, current: page.startsWith('stats/') },
 ];
 ---
 

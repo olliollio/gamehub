@@ -62,7 +62,7 @@ function dateOf(text: string | null | undefined): number | null {
   return at <= Date.now() ? at : null;
 }
 
-function modeOf(game: GameKey, s: ListedServer): Mode | null {
+export function modeOf(game: GameKey, s: ListedServer): Mode | null {
   switch (game) {
     case 'dayz':
       return modeInName(s.name);
