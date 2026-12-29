@@ -153,8 +153,8 @@ const links = [
     z-index: 50;
     height: var(--nav-h);
     background: linear-gradient(to bottom, rgb(14 15 13 / 0.92), rgb(14 15 13 / 0.6));
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    /* Without a -webkit- twin: the build keeps only the last of the two, and then only Safari blurs. */
+    backdrop-filter: blur(5px);
     transition: transform 0.5s var(--ease-out);
   }
   /* Slides away while scrolling down, comes back when scrolling up (set by motion.ts). */
