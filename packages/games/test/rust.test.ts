@@ -15,6 +15,8 @@ describe('parseRustTags', () => {
     expect(parseRustTags('^c,^e,^k,^z').modes).toEqual(['creative', 'minigame', 'builds', 'modded']);
     expect(parseRustTags('^d^i^j').modes).toEqual(['training', 'battlefield', 'broyale']);
     expect(parseRustTags('^m,gmprimitive').modes).toEqual(['primitive']);
+    expect(parseRustTags('^m,sc3').modes).toEqual(['secure']);
+    expect(parseRustTags('^m,sc2').modes).toEqual([]);
   });
 
   it('treats vanilla servers without a rate as 1x and knows no-limit teams', () => {

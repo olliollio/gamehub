@@ -28,31 +28,24 @@ describe('estimateNextWipe', () => {
   const now = Date.UTC(2026, 11, 21, 12); // Mon 21 Dec 2026
   const force = forceWipeOf(2027, 0);
 
-  it('adds the cycle to the last wipe', () => {
-    const last = now - 3 * D;
-    expect(estimateNextWipe({ lastWipe: last, wipeCycle: 'weekly' }, now)).toEqual({ at: last + 7 * D, kind: 'estimate' });
-    expect(estimateNextWipe({ lastWipe: last, wipeCycle: 'biweekly' }, now)).toEqual({ at: last + 14 * D, kind: 'estimate' });
+  it('takes the estimate from the server\'s past wipes', () => {
+    expect(estimateNextWipe({ nextWipe: now + 3 * D }, now)).toEqual({ at: now + 3 * D, kind: 'estimate' });
   });
 
-  it('skips a wipe the server missed by a few days, gives up after two', () => {
-    const last = now - 9 * D;
-    expect(estimateNextWipe({ lastWipe: last, wipeCycle: 'weekly' }, now)).toEqual({ at: last + 14 * D, kind: 'estimate' });
-    expect(estimateNextWipe({ lastWipe: now - 20 * D, wipeCycle: 'weekly' }, now)).toEqual({ at: force, kind: 'latest' });
-  });
-
-  it('never goes past the force wipe', () => {
-    const late = Date.UTC(2026, 11, 30, 12);
-    expect(estimateNextWipe({ lastWipe: late - D, wipeCycle: 'biweekly' }, late)).toEqual({ at: force, kind: 'force' });
-    expect(estimateNextWipe({ lastWipe: now - D, wipeCycle: 'monthly' }, now)).toEqual({ at: force, kind: 'force' });
-    expect(estimateNextWipe({ lastWipe: now - D, wipeCycle: null }, now)).toEqual({ at: force, kind: 'latest' });
-    expect(estimateNextWipe(null, now)).toEqual({ at: force, kind: 'latest' });
+  it('says "at the latest with the force wipe" without a usable estimate', () => {
+    for (const info of [{ nextWipe: null }, {}, null, { nextWipe: now - H }, { nextWipe: force }, { nextWipe: force + D }]) {
+      expect(estimateNextWipe(info, now)).toEqual({ at: force, kind: 'latest' });
+    }
   });
 
   it('filters on the next wipe', () => {
-    const info = { lastWipe: now - 6.5 * D, wipeCycle: 'weekly' as const, teamLimit: null, gatherRate: null, modes: [], region: null, queue: 0 };
+    const info = { lastWipe: now - 6.5 * D, wipeCycle: 'weekly' as const, nextWipe: now + 0.5 * D, teamLimit: null, gatherRate: null, modes: [], region: null, queue: 0 };
     expect(matchesRustFilter(info, { ...DEFAULT_RUST_FILTER, wipesWithinDays: 1 }, now)).toBe(true);
-    expect(matchesRustFilter({ ...info, lastWipe: now - 2 * D }, { ...DEFAULT_RUST_FILTER, wipesWithinDays: 1 }, now)).toBe(false);
-    expect(matchesRustFilter({ ...info, lastWipe: now - 2 * D }, { ...DEFAULT_RUST_FILTER, wipesWithinDays: 7 }, now)).toBe(true);
+    expect(matchesRustFilter({ ...info, nextWipe: now + 5 * D }, { ...DEFAULT_RUST_FILTER, wipesWithinDays: 1 }, now)).toBe(false);
+    // The cycle alone is no estimate …
+    expect(matchesRustFilter({ ...info, nextWipe: null }, { ...DEFAULT_RUST_FILTER, wipesWithinDays: 1 }, now)).toBe(false);
+    // … but before a force wipe every server counts.
+    expect(matchesRustFilter({ ...info, nextWipe: null }, { ...DEFAULT_RUST_FILTER, wipesWithinDays: 1 }, force - 5 * H)).toBe(true);
   });
 });
 

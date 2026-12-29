@@ -1171,6 +1171,12 @@ async fn query_rust_server(state: &AppState, address: &str, query_port: Option<u
         tags.info.world = rust_game::world_from_rules(r, &info.map);
         (tags.info.description, tags.info.website) = rust_game::about_from_rules(r);
     }
+    {
+        let browse = state.rust_browse.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(listed) = browse.as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key)).and_then(|s| s.rust.as_ref()) {
+            tags.keep_listed(listed);
+        }
+    }
     Ok(ServerDetails {
         host,
         port,
@@ -1208,10 +1214,13 @@ async fn query_rust_server(state: &AppState, address: &str, query_port: Option<u
 async fn refresh_rust_server(state: &AppState, address: &str, query_port: u16) -> Result<server_list::BrowseServer, String> {
     let (host, port) = parse_rust_address(address).ok_or("Invalid server address.")?;
     let answer = rust_game::query(&host, port, Some(query_port), Duration::from_secs(3)).await.ok_or("The server did not answer.")?;
-    let tags = answer.tags;
+    let mut tags = answer.tags;
     let key = format!("{host}:{port}");
     let mut browse = state.rust_browse.lock().unwrap_or_else(|e| e.into_inner());
     let previous = browse.as_ref().and_then(|b| b.servers.iter().find(|s| s.address == key).cloned());
+    if let Some(listed) = previous.as_ref().and_then(|p| p.rust.as_ref()) {
+        tags.keep_listed(listed);
+    }
     let server = server_list::BrowseServer {
         address: key.clone(),
         host,
