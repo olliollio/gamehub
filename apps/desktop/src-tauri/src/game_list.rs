@@ -6,7 +6,8 @@ use crate::server_list::{api_base_url, list_primary_url, share_base_url, BrowseL
 use serde_json::Value;
 use std::time::{Duration, Instant};
 
-/// After LauncherDB failed, the GameHub service is asked for this long before LauncherDB again.
+/// After LauncherDB failed, the GameHub service is asked for this long before LauncherDB again, as
+/// long as it has a list (the one on the VPS, app.gamehubdb.io, has none).
 const PRIMARY_RETRY_AFTER: Duration = Duration::from_secs(600);
 /// After the service address in use (in development the local `npm run api`) gave no list, the
 /// public one is asked straight away for this long: saves ~2 s per load while it is not running.
@@ -82,6 +83,10 @@ impl GameListClient {
             }
         }
         let result = self.fetch_service().await;
+        if result.is_err() {
+            // No list there either: LauncherDB is asked again next time, not only after a while.
+            self.launcherdb_failed_at = None;
+        }
         match (result, first_error) {
             (Ok(list), _) => Ok(list),
             // Neither answered: the last list beats none, else LauncherDB's error tells more.

@@ -83,7 +83,8 @@ the service cannot read mod lists itself: the players' apps and the seed script 
 GitHub Actions is not available on the current account, so the release is built on Olli's
 Workstation with `npm run dist:release -w @gamehub/desktop` and these settings:
 
-- `GAMEHUB_RELEASE_API_URL=https://gamehub-api.ollio.de` (baked into the app: server list and updates)
+- `GAMEHUB_RELEASE_API_URL=https://app.gamehubdb.io` (baked into the app: updates and share links, see app-vps/README.md)
+- `GAMEHUB_DOWNLOAD_URL=https://gamehub-api.ollio.de` (where this installer is uploaded, written into latest.json)
 - `TAURI_SIGNING_PRIVATE_KEY` = path of `gamehub-updater.key`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
   (both from the key backup, never in the repository)
 

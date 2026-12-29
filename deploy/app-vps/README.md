@@ -29,8 +29,10 @@ older version: to withdraw a release, publish a higher one.
 
 1. Merge this, make the package `gamehub-app` public on GitHub, start the Docker project, add the address in Cloudflare.
 2. Check `https://app.gamehubdb.io/health` and a share link.
-3. Build the next launcher version with `GAMEHUB_RELEASE_API_URL=https://app.gamehubdb.io`. Put it on **Mittwald as well**:
-   installed copies look there, install it, and from then on ask the new address.
+3. Build the next launcher version with `GAMEHUB_RELEASE_API_URL=https://app.gamehubdb.io` and
+   `GAMEHUB_DOWNLOAD_URL=https://gamehub-api.ollio.de`, and put it on **Mittwald**: installed copies look there, install it
+   from there, and from then on ask the new address. The second setting keeps the installer's address in Mittwald's
+   `latest.json` on Mittwald, so the update works before the VPS has copied the file (about 3 minutes) or while it is down.
 4. Point the website at the new address (`website/scripts/build-gamehubdb.mjs`, `get-changelog.mjs`).
 5. A few weeks later, publish releases on GitHub only, then let Mittwald forward to the new address.
    Forward with **307**, not 301 or 302: those turn the app's `POST` into a `GET`. Share links already posted in Discord
