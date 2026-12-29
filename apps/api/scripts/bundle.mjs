@@ -8,10 +8,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outfile = path.join(root, 'bundle', 'gamehub-api.mjs');
+// `node scripts/bundle.mjs app`: the launcher's small service on the VPS instead (src/app.ts, deploy/app-vps).
+const app = process.argv[2] === 'app';
+const outfile = path.join(root, 'bundle', app ? 'gamehub-app.mjs' : 'gamehub-api.mjs');
 
 await build({
-  entryPoints: [path.join(root, 'src', 'index.ts')],
+  entryPoints: [path.join(root, 'src', app ? 'app.ts' : 'index.ts')],
   outfile,
   bundle: true,
   platform: 'node',

@@ -1,0 +1,36 @@
+# The launcher's own service on the VPS: https://app.gamehubdb.io (app updates, download button, share links).
+#
+# A Docker project of its own ("gamehub-app" in Hostinger's Docker Manager). It joins the website project's
+# network only so that project's Cloudflare tunnel can reach it: app.gamehubdb.io -> http://app-server:8787.
+# It has no connection to LauncherDB's network, database or keys, and opens no ports.
+#
+# Updating: push to main. The website project's watchtower switches to a new :latest within 5 minutes.
+# Environment (set in Hostinger, never in this file), both optional:
+#   STATS_KEY         24+ characters: turns on the private counter at /v1/stats?key=<STATS_KEY>
+#   RUSTMAPS_API_KEY  rustmaps.com key for Rust map pictures in the app
+services:
+  app:
+    image: ghcr.io/olliollio/gamehub-app:latest
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: https://app.gamehubdb.io
+      STATS_KEY: ${STATS_KEY:-}
+      RUSTMAPS_API_KEY: ${RUSTMAPS_API_KEY:-}
+    volumes: ["appdata:/data"]
+    networks:
+      tunnel:
+        aliases: [app-server]
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+      com.centurylinklabs.watchtower.scope: gamehub-web
+    mem_limit: 320m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  appdata:
+networks:
+  tunnel:
+    name: gamehub-web_default
+    external: true
