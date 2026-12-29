@@ -34,6 +34,8 @@ mod setup;
 mod steam;
 mod steam_ugc;
 mod suspicion;
+mod update_status;
+#[cfg_attr(not(feature = "self-update"), path = "updates_nexus.rs")]
 mod updates;
 mod workshop_api;
 mod workshop_local;
@@ -2705,12 +2707,12 @@ fn take_whats_new(state: State<'_, AppState>) -> Option<updates::WhatsNew> {
 }
 
 #[tauri::command]
-fn get_update_status(state: State<'_, AppState>) -> updates::UpdateStatus {
+fn get_update_status(state: State<'_, AppState>) -> update_status::UpdateStatus {
     state.app_updates.get()
 }
 
 #[tauri::command]
-async fn check_for_updates(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<updates::UpdateStatus, ()> {
+async fn check_for_updates(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<update_status::UpdateStatus, ()> {
     Ok(state.app_updates.check(&app).await)
 }
 
@@ -2718,6 +2720,14 @@ async fn check_for_updates(app: tauri::AppHandle, state: State<'_, AppState>) ->
 #[tauri::command]
 fn install_update(state: State<'_, AppState>) -> bool {
     state.app_updates.install(true)
+}
+
+/// Opens GameHub's page on Nexus Mods (only the version for Nexus Mods knows one).
+#[tauri::command]
+fn open_nexus_page(app: tauri::AppHandle, state: State<'_, AppState>) {
+    if let Some(page) = state.app_updates.get().page {
+        let _ = app.opener().open_url(page, None::<&str>);
+    }
 }
 
 fn documents_dir(app: &tauri::App) -> Option<PathBuf> {
@@ -2774,7 +2784,7 @@ fn first_start_window_size(app: &tauri::App) {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         // First: a second start (or a clicked gamehub:// link) is handed to the running GameHub.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(win) = app.get_webview_window("main") {
@@ -2794,10 +2804,12 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         // Size, position and "maximised" come back as they were last time.
-        .plugin(tauri_plugin_window_state::Builder::default().build())
-        .setup(|app| {
+        .plugin(tauri_plugin_window_state::Builder::default().build());
+    // Not in the version for Nexus Mods (see Cargo.toml).
+    #[cfg(feature = "self-update")]
+    let app = app.plugin(tauri_plugin_updater::Builder::new().build());
+    app.setup(|app| {
             first_start_window_size(app);
             migrate::from_electron(&migrate::electron_dirs(), &data_dir(app));
             let mut store = SettingsStore::open(&data_dir(app));
@@ -2957,6 +2969,7 @@ pub fn run() {
             get_update_status,
             check_for_updates,
             install_update,
+            open_nexus_page,
         ])
         .build(tauri::generate_context!())
         .expect("error while starting GameHub")

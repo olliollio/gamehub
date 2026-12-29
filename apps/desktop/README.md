@@ -15,6 +15,12 @@ method calls a Rust command in `src-tauri/src/lib.rs`.
   deploy/README.md. Installed builds only accept updates signed with the update key whose public
   half is in `plugins.updater.pubkey` (tauri.conf.json); the key itself is a GitHub secret and
   backed up by Olli, never in the repo.
+- Version for Nexus Mods (no self-updating allowed there): `npm run dist:nexus` with
+  `GAMEHUB_RELEASE_API_URL` set, needs no signing key. Builds without the `self-update` feature, so
+  the updater is not in the program; result in `release-nexus/`. Optional at build time:
+  `GAMEHUB_NEXUS_PAGE_URL` (button to our page there) and `GAMEHUB_NEXUS_NOTICE=on` (notice about a
+  newer version, needs `nexus.json` next to `latest.json` on the server), see
+  `src-tauri/src/updates_nexus.rs`. Same folder and data as the normal version: each replaces the other.
 - Developing: the browser's right-click menu (Inspect) works everywhere except on server and mod
   rows, where Shift + right-click opens it; F12 opens the developer tools.
 

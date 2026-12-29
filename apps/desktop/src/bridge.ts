@@ -86,6 +86,7 @@ const api: GameHubApi = {
   getUpdateStatus: () => invoke('get_update_status'),
   checkForUpdates: () => invoke('check_for_updates'),
   installUpdate: () => invoke('install_update'),
+  openNexusPage: () => invoke('open_nexus_page'),
 };
 
 Object.defineProperty(window, 'gamehub', { value: Object.freeze(api), writable: false });
