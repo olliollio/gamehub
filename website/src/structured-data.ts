@@ -82,13 +82,13 @@ export function pageSchema(a: Addresses, page: { title: string; description: str
   ];
 }
 
-/** The mod statistics as a data set, with the day they were counted. */
-export function modStatsSchema(a: Addresses, t: Text, lang: string, counted: Date): Schema {
+/** The numbers of a statistics page as a data set, with the day they were counted. */
+export function statsSchema(a: Addresses, page: { title: string; description: string }, lang: string, counted: Date): Schema {
   return {
     '@type': 'Dataset',
     '@id': `${a.page}#data`,
-    name: t.modStats.title,
-    description: t.modStats.description,
+    name: page.title,
+    description: page.description,
     url: a.page,
     inLanguage: lang,
     dateModified: counted.toISOString(),

@@ -1,0 +1,146 @@
+---
+/*
+ * Usual number of players for each two hours of the day, as columns. Comes in UTC; the script turns it
+ * into the visitor's own time zone. The numbers show on hover or tap, the highest one always.
+ */
+import { textOf } from '../i18n';
+
+interface Props {
+  /** Twelve numbers, the first for 0 to 2 o'clock UTC. */
+  hours: number[];
+  lang: string;
+  label: string;
+  /** For the cards of the overview: lower, with fewer times below. */
+  small?: boolean;
+}
+const { hours, lang, label, small = false } = Astro.props;
+const t = textOf(Astro.url).gameStats.hours;
+const max = Math.max(...hours, 1);
+const peak = hours.indexOf(max);
+const clock = (h: number) => `${String(h % 24).padStart(2, '0')}:00`;
+---
+
+<div class:list={['chart', { small }]} data-hours>
+  <ol aria-label={label}>
+    {
+      hours.map((n, i) => (
+        <li class:list={{ peak: i === peak }} style={`--h:${(n / max).toFixed(4)}`} data-minute={i * 120}>
+          <span class="value">{n.toLocaleString(lang)}</span>
+          <i aria-hidden="true" />
+          <span class="time" data-time>{clock(i * 2)}</span>
+        </li>
+      ))
+    }
+  </ol>
+  <p class="meta">
+    {t.busiest} <b data-busiest>{clock(peak * 2)}–{clock(peak * 2 + 2)}</b> <span data-zone data-local={t.local}>UTC</span>
+  </p>
+</div>
+
+<script>
+  const offset = -new Date().getTimezoneOffset();
+  const clock = (minute: number) => {
+    const m = ((minute % 1440) + 1440) % 1440;
+    return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  };
+  document.querySelectorAll<HTMLElement>('[data-hours]').forEach((chart) => {
+    const list = chart.querySelector('ol')!;
+    const start = (li: HTMLElement) => (Number(li.dataset.minute) + offset + 2880) % 1440;
+    const items = [...list.querySelectorAll('li')].sort((a, b) => start(a) - start(b));
+    for (const li of items) li.querySelector('[data-time]')!.textContent = clock(start(li));
+    list.append(...items);
+    const peak = start(list.querySelector<HTMLElement>('.peak')!);
+    chart.querySelector('[data-busiest]')!.textContent = `${clock(peak)}–${clock(peak + 120)}`;
+    const zone = chart.querySelector<HTMLElement>('[data-zone]')!;
+    zone.textContent = zone.dataset.local!;
+  });
+</script>
+
+<style>
+  ol {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    margin: 0 0 20px;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 100%; /* numbers may be wider than their column */
+    grid-template-rows: 26px clamp(180px, 30vh, 320px) auto;
+    justify-items: center;
+    text-align: center;
+  }
+  .value {
+    font: 600 15px/1 var(--font-ui);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  i {
+    align-self: end;
+    width: calc(100% - clamp(3px, 0.6vw, 12px));
+    height: calc(var(--h) * 100%);
+    border-radius: 4px 4px 0 0;
+    background: var(--accent);
+    opacity: 0.5;
+    transition: opacity 0.15s;
+  }
+  .time {
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    width: 100%;
+    font: 12px/1 var(--font-ui);
+    color: var(--muted);
+  }
+  .peak i,
+  li:hover i {
+    opacity: 1;
+  }
+  .peak .value,
+  li:hover .value {
+    opacity: 1;
+  }
+  /* While another column is looked at, its number is the only one: they could overlap. */
+  ol:hover li:not(:hover) .value {
+    opacity: 0;
+  }
+  b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  p {
+    margin: 0;
+  }
+  .small li {
+    grid-template-rows: 20px 84px auto;
+  }
+  .small .value {
+    font-size: 12px;
+  }
+  .small .time {
+    font-size: 11px;
+  }
+  .small ol {
+    margin-bottom: 14px;
+  }
+  /* No room for twelve times: every third one. */
+  .small .time,
+  .time {
+    white-space: nowrap;
+  }
+  .small li:not(:nth-child(3n + 1)) .time {
+    font-size: 0;
+  }
+  .small li:nth-child(3n + 1) .time {
+    text-align: left;
+  }
+  @media (max-width: 700px) {
+    li:not(:nth-child(3n + 1)) .time {
+      font-size: 0;
+    }
+    li:nth-child(3n + 1) .time {
+      text-align: left;
+    }
+  }
+</style>

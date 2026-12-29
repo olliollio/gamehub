@@ -1,8 +1,8 @@
 ---
 /*
- * The most used mods on DayZ servers (gamehubdb.io/stats/dayz/, /de/stats/dayz/ …), counted once a day:
+ * The most used mods on DayZ servers (gamehubdb.io/stats/dayz/mods/, /de/stats/dayz/mods/ …), counted once a day:
  * .github/workflows/mod-stats.yml runs scripts/mod-stats.mjs and builds the site again with the new numbers.
- * Texts: `modStats` in the language files. Other games can follow under /stats/<slug>/.
+ * Texts: `modStats` in the language files.
  */
 import Base from '../layouts/Base.astro';
 import Nav from './Nav.astro';
@@ -12,7 +12,8 @@ import ServerCheck from './ServerCheck.astro';
 import Download from './Download.astro';
 import Footer from './Footer.astro';
 import { fill, langOf, pathOf, textOf } from '../i18n';
-import { modStatsSchema, pageSchema } from '../structured-data';
+import { pageSchema, statsSchema } from '../structured-data';
+import '../styles/stats.css';
 import data from '../data/stats/stats.json';
 
 interface Mod {
@@ -90,13 +91,16 @@ const texts = { loading: t.top.loading, failed: t.top.failed, none: t.top.none, 
 <Base
   title={t.title}
   description={t.description}
-  schema={(a) => [...pageSchema(a, { ...t, crumb: t.eyebrow, lang }), modStatsSchema(a, text, lang, new Date(stats.generatedAt))]}
+  schema={(a) => [...pageSchema(a, { ...t, crumb: t.eyebrow, lang }), statsSchema(a, t, lang, new Date(stats.generatedAt))]}
 >
   <Nav />
-  <main>
+  <main class="stats-page">
     <section class="hero" id="top">
       <div class="wrap">
-        <p class="eyebrow" data-hero-fade>{t.eyebrow}</p>
+        <p class="eyebrow" data-hero-fade>
+          <a class="back" href={pathOf(lang, 'stats/dayz/')}>← {fill(text.gameStats.crumb, { game: 'DayZ' })}</a>
+          <span>{t.eyebrow}</span>
+        </p>
         <h1 class="display title" data-hero-fade><Rich text={t.heading} /></h1>
         <p class="lead" data-hero-fade>{t.lead}</p>
         <dl class="tiles" data-hero-fade>
@@ -389,86 +393,6 @@ const texts = { loading: t.top.loading, failed: t.top.failed, none: t.top.none, 
 </script>
 
 <style>
-  .hero {
-    padding: calc(var(--nav-h) + clamp(40px, 8vh, 96px)) 0 clamp(32px, 6vh, 64px);
-  }
-  .title {
-    margin-top: 24px;
-    font-size: clamp(38px, 7.4vw, 124px);
-  }
-  .lead {
-    max-width: 680px;
-    margin: clamp(24px, 4vh, 40px) 0 0;
-    font-size: clamp(18px, 1.6vw, 22px);
-    line-height: 1.5;
-    color: var(--muted);
-  }
-  :global(.motion) [data-hero-fade] {
-    opacity: 0;
-  }
-  .tiles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin: clamp(32px, 6vh, 64px) 0 20px;
-  }
-  @media (min-width: 900px) {
-    .tiles {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 20px;
-    }
-  }
-  .tile {
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: flex-end;
-    gap: 12px;
-    padding: clamp(18px, 2vw, 28px);
-  }
-  .tile,
-  .panel {
-    border-radius: var(--cut-box);
-    corner-shape: bevel;
-    clip-path: var(--clip-box);
-    background: var(--panel);
-  }
-  .tile dd {
-    margin: 0;
-    font: 600 clamp(28px, 3.4vw, 52px) / 1 var(--font-ui);
-    letter-spacing: -0.03em;
-  }
-  .tile dt {
-    color: var(--muted);
-    font-size: 15px;
-    line-height: 1.4;
-  }
-
-  .block {
-    padding: clamp(56px, 10vh, 110px) 0;
-  }
-  .h2 {
-    font-size: clamp(34px, 5vw, 80px);
-  }
-  .intro {
-    display: grid;
-    gap: 20px 64px;
-    margin-bottom: clamp(28px, 5vh, 52px);
-  }
-  .intro p,
-  .side p {
-    max-width: 600px;
-    margin: 0;
-    font-size: clamp(17px, 1.3vw, 19px);
-    color: var(--muted);
-    text-wrap: pretty;
-  }
-  @media (min-width: 900px) {
-    .intro {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      align-items: end;
-    }
-  }
-
   .search {
     width: 100%;
     max-width: 560px;
@@ -606,23 +530,6 @@ const texts = { loading: t.top.loading, failed: t.top.failed, none: t.top.none, 
     max-width: 860px;
     margin-bottom: clamp(28px, 5vh, 52px);
   }
-  .panels {
-    display: grid;
-    gap: 20px;
-  }
-  .panel {
-    min-width: 0;
-    padding: clamp(20px, 2vw, 32px);
-  }
-  .panel h3 {
-    margin: 0 0 20px;
-    font: 700 22px/1.25 var(--font-sans);
-  }
-  .panel h3 + p {
-    margin: -8px 0 24px;
-    font-size: 16px;
-    color: var(--muted);
-  }
   .side {
     display: grid;
     gap: 32px 64px;
@@ -631,9 +538,6 @@ const texts = { loading: t.top.loading, failed: t.top.failed, none: t.top.none, 
     margin-bottom: 24px;
   }
   @media (min-width: 1000px) {
-    .two {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
     .side {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       align-items: start;
@@ -652,28 +556,5 @@ const texts = { loading: t.top.loading, failed: t.top.failed, none: t.top.none, 
       grid-template-rows: subgrid;
       align-items: start;
     }
-  }
-
-  .how {
-    display: grid;
-    gap: 28px 48px;
-    margin: clamp(28px, 5vh, 52px) 0 0;
-  }
-  @media (min-width: 760px) {
-    .how {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  .how div {
-    padding-top: 20px;
-    border-top: 1px solid var(--line);
-  }
-  .how dt {
-    font: 700 20px/1.25 var(--font-sans);
-  }
-  .how dd {
-    margin: 10px 0 0;
-    color: var(--muted);
-    font-size: 16px;
   }
 </style>

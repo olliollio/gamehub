@@ -1,0 +1,141 @@
+/*
+ * What the statistics pages share (StatsOverviewPage, GameStatsPage, ModStatsPage): the page title with
+ * its number tiles, section headings, boxes and "How we count". Only inside `.stats-page`, because the
+ * styles of all pages end up in one file.
+ */
+.stats-page {
+  .hero {
+    padding: calc(var(--nav-h) + clamp(40px, 8vh, 96px)) 0 clamp(32px, 6vh, 64px);
+  }
+  .title {
+    margin-top: 24px;
+    font-size: clamp(38px, 7.4vw, 124px);
+  }
+  .lead {
+    max-width: 680px;
+    margin: clamp(24px, 4vh, 40px) 0 0;
+    font-size: clamp(18px, 1.6vw, 22px);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .back {
+    margin-right: 10px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .back:hover {
+    color: var(--ink);
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: clamp(32px, 6vh, 64px) 0 20px;
+  }
+  @media (min-width: 900px) {
+    .tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+    }
+  }
+  .tile {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: clamp(18px, 2vw, 28px);
+  }
+  .tile,
+  .panel {
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
+    background: var(--panel);
+  }
+  .tile dd {
+    margin: 0;
+    font: 600 clamp(28px, 3.4vw, 52px) / 1 var(--font-ui);
+    letter-spacing: -0.03em;
+  }
+  .tile dt {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .block {
+    padding: clamp(56px, 10vh, 110px) 0;
+  }
+  .h2 {
+    font-size: clamp(34px, 5vw, 80px);
+  }
+  .intro {
+    display: grid;
+    gap: 20px 64px;
+    margin-bottom: clamp(28px, 5vh, 52px);
+  }
+  .intro p,
+  .side p {
+    max-width: 600px;
+    margin: 0;
+    font-size: clamp(17px, 1.3vw, 19px);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  @media (min-width: 900px) {
+    .intro {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+    }
+  }
+
+  .panels {
+    display: grid;
+    gap: 20px;
+  }
+  .panel {
+    min-width: 0;
+    padding: clamp(20px, 2vw, 32px);
+  }
+  .panel h3 {
+    margin: 0 0 20px;
+    font: 700 22px/1.25 var(--font-sans);
+  }
+  .panel h3 + p {
+    margin: -8px 0 24px;
+    font-size: 16px;
+    color: var(--muted);
+  }
+  @media (min-width: 1000px) {
+    .two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .how {
+    display: grid;
+    gap: 28px 48px;
+    margin: clamp(28px, 5vh, 52px) 0 0;
+  }
+  @media (min-width: 760px) {
+    .how {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .how div {
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .how dt {
+    font: 700 20px/1.25 var(--font-sans);
+  }
+  .how dd {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 16px;
+  }
+}
+.motion .stats-page [data-hero-fade] {
+  opacity: 0;
+}

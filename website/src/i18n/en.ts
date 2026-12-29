@@ -16,7 +16,7 @@ export const en = {
     safety: 'Safety',
     games: 'Games',
     servers: 'Servers',
-    stats: 'Mod stats',
+    stats: 'Stats',
     faq: 'FAQ',
     download: 'Download',
     cta: 'Get GameHub',
@@ -482,7 +482,7 @@ export const en = {
     facts: { address: 'Address', location: 'Location', version: 'Version', password: 'Password', whitelist: 'Whitelist', official: 'Official', cycle: 'Wipe cycle', rate: 'Gather rate', bloodMoon: 'Blood moon', xp: 'XP', loot: 'Loot', platforms: 'Platforms', busiest: 'Usually busiest', restart: 'Next restart', everyDays: 'Every {n} days', queue: '{n} in the queue', yes: 'Yes', modList: 'Mods on this server: {n}', modsUnread: 'This server did not give us its mod list.' },
     cycles: { weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly' },
   },
-  // The page gamehubdb.io/stats/dayz/. The numbers are filled in by the page and change every day, so
+  // The page gamehubdb.io/stats/dayz/mods/. The numbers are filled in by the page and change every day, so
   // the sentences are built to work with any number.
   modStats: {
     title: 'DayZ mod stats – the most used mods on DayZ servers',
@@ -523,6 +523,54 @@ export const en = {
       ],
     },
     teaser: { title: 'Which mods do DayZ servers run?', text: 'The top 100, winter mods and outdated mods, counted every day.' },
+  },
+  // The pages gamehubdb.io/stats/ (`overview`) and gamehubdb.io/stats/<game>/. {game} is the game's name. The
+  // numbers change every day, so the sentences are built to work with any number.
+  gameStats: {
+    title: '{game} statistics – players, servers and busiest hours',
+    description: '{game} in numbers: how many people play, when servers are busiest, where they are and which ones are played most. Counted every day.',
+    crumb: '{game} statistics',
+    heading: '{game}|*in numbers*',
+    lead: 'When do people play {game}, where are the servers and how are they set up? We count every server in our list once a day.',
+    tiles: { peak: 'Most players in 24 hours', average: 'Players on average', servers: 'Servers listed', played: 'Servers people play on' },
+    hours: { title: 'Busiest|*hours*', text: 'Usual number of players on all servers together, by time of day.', busiest: 'Busiest:', local: 'your time' },
+    days: { title: 'Day by|*day*', text: 'The highest number of players at the same time, and how many servers people play on.' },
+    where: { title: 'Where the|*servers* are', text: 'This is where the servers stand. Their players can come from anywhere.', country: 'Country' },
+    maps: { title: 'Most played|*maps*', text: 'Different maps in use: {count}. These have the most players.' },
+    setup: { title: 'How servers|are *set up*', text: 'What players choose, and what servers offer. The two are often not the same.', known: 'Servers that say so: {n}.', fromName: 'Read from the server name.' },
+    panels: { access: 'Access', style: 'Special modes', world: 'World', moon: 'Blood moon every … days', dayLength: 'Length of a day in minutes', modCount: 'Number of mods' },
+    groups: {
+      open: 'Open to everyone',
+      pvpUnsaid: 'PvP or not stated',
+      no_killing: 'No killing (PvE)',
+      strangers_only: 'Kill strangers only',
+      everyone: 'Kill everyone',
+      allies_only: 'Kill allies only',
+      pregen: 'Ready-made maps (Pregen)',
+      random: 'Random or custom world',
+      off: 'Off',
+      no: 'No',
+      'pc-only': 'PC only',
+      'console-only': 'Consoles only',
+    },
+    top: { title: 'Most played|*servers*', text: 'Sorted by the average number of players over the whole day. Pick a server to see how many play on it right now.', community: 'Community servers only. The official ones would fill the list on their own.', busiest: 'At its busiest' },
+    how: {
+      servers: 'Every server in our list, checked by LauncherDB, our server database. Fake listings, duplicates and inflated player counts are left out. Most servers with Chinese names are missing.',
+      ark: 'For ARK, the list has all official servers and the community servers hosted at Nitrado.',
+      players: { title: 'Players', text: 'For every server we know how many players it usually has at each time of day, in steps of two hours. The tables show the average over the whole day, so it does not matter when we count.' },
+      peak: { title: 'Most players in 24 hours', text: 'The highest number of players online at the same time, on all servers together, in the 24 hours before we counted.' },
+      top: { title: 'Most played servers', text: 'Servers that look fake are left out, and so are those whose player count never changes.' },
+      where: { title: 'Locations', text: 'Found through the IP address of the server.' },
+    },
+    overview: {
+      title: 'Survival game statistics – DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid and ARK',
+      description: 'Players, servers and busiest hours of six survival games side by side: DayZ, Rust, 7 Days to Die, SCUM, Project Zomboid and ARK. Counted every day.',
+      eyebrow: 'Statistics',
+      heading: 'Six games|*in numbers*',
+      lead: 'How many people play, on how many servers, and when? Once a day we count every server in our list.',
+      games: { title: 'Game by|*game*', text: 'The columns show when each game is played. Pick a game for its maps, settings and most played servers.', open: 'All numbers' },
+    },
+    teaser: { title: '{game} in numbers', text: 'Players, busiest hours, settings and the most played servers, counted every day.' },
   },
   // The mod section on the start page and the server check in it, which is on the stats page too.
   modCheck: {

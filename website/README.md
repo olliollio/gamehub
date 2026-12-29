@@ -34,13 +34,15 @@ to it by itself, so the change is live within about 10 minutes. Nobody logs in t
 `deploy/website-vps/docker-compose.yml` for how it runs there. To publish without a code change, run the
 workflow by hand (Actions, Website, Run workflow).
 
-## Mod statistics (/stats/dayz/)
+## Statistics (/stats/)
 
 Once a day at about 18:07 UTC the "Mod stats" workflow (`.github/workflows/mod-stats.yml`) reads the public
 DayZ server list of LauncherDB, counts the mods (`scripts/mod-stats.mjs`), saves the result on the branch
-`stats-data` and publishes the website again. That branch also keeps one file per day
+`stats-data` and publishes the website again. In the same run `scripts/game-stats.mjs` counts players, servers,
+maps and settings of all six games into `games/stats.json`, and adds the day to `games/history.json`. The
+"Day by day" charts show once there are five days. That branch also keeps one file per day
 (`dayz/days/<date>.json`), which the rising and falling mods are worked out from, so do not delete it.
-If a run fails, the page keeps the numbers of the day before.
+If a run fails, the pages keep the numbers of the day before.
 
 `npm run dev` and `npm run build` fetch the latest numbers by themselves (`scripts/get-stats.mjs`).
 
@@ -58,7 +60,8 @@ build after the upload (the push with the new Safety values, or the daily "Mod s
 | `src/pages/index.astro` | The page: order of the sections |
 | `src/components/OwnersPage.astro`, `JoinPage.astro` | `/server-owners/`: owners copy a "Join with GameHub" button; `/join/<game>/?server=<ip:port>`: the page behind it. These links are out in the wild, keep them working |
 | `src/components/ClaimPage.astro`, `src/scripts/owner-api.ts` | `/my-servers/`: owners sign in with Steam and prove a server with a code in its name. The calls go to LauncherDB, which answers them only on www.gamehubdb.io, so signing in cannot be tried on localhost |
-| `src/components/StatsPage.astro` | `/stats/dayz/`: the most used mods on DayZ servers, see above |
+| `src/components/StatsOverviewPage.astro`, `GameStatsPage.astro` | `/stats/`: all games side by side; `/stats/<game>/`: one game in numbers. The groups of the boxes (team size, wipe cycle, …) are set in `scripts/game-stats.mjs`, their names in the page |
+| `src/components/ModStatsPage.astro` | `/stats/dayz/mods/`: the most used mods on DayZ servers, see above |
 | `src/components/ServersPage.astro` | `/servers/<game>/`: the live server list of a game with "Open in GameHub". What it shows and filters: `src/scripts/server-list.ts`, which follows the rules of the launcher; change both together |
 | `src/components/ChangelogPage.astro` | `/changelog/`: all versions and their release notes, see above |
 | `src/components/ServerCheck.astro` | Shows a DayZ server's outdated and removed mods. On the start page (`ModsTeaser.astro`) and the stats page |
