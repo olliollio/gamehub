@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const LATEST = 'https://gamehub-api.ollio.de/v1/app/latest';
+const LATEST = 'https://app.gamehubdb.io/v1/app/latest';
 const notes = new URL('../../apps/desktop/release-notes/', import.meta.url);
 const folder = new URL('../src/data/changelog/', import.meta.url);
 const target = new URL('releases.json', folder);
