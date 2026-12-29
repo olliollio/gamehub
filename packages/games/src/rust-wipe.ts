@@ -1,17 +1,17 @@
 import type { RustServerInfo } from './rust.js';
 
 /**
- * Rust wipes, worked out from what GameHub already knows (no outside data):
+ * Rust wipes:
  *
  * - Force wipe: every month Facepunch's update wipes the maps of all servers, on the first
  *   Thursday at 19:00 London time (20:00 in Germany).
- * - A server's next wipe: its last wipe (`born` tag) plus its wipe cycle (^w/^b/^m), but never
- *   later than the next force wipe. Only an estimate: servers move their wipes.
+ * - A server's next wipe: LauncherDB's estimate from the server's past wipes (`nextWipe`; right
+ *   within a day for 91 % of 1,236 past wipes), but never later than the next force wipe. Last wipe
+ *   plus the cycle tag is no substitute: that was right within a day only 42 % of the time.
  * - Blueprint wipe: only the server name says it ("BP wipe", "full wipe", "No BP wipes").
  */
 
 const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
 /** The force wipe is shown as "now" for this long after it started (servers take a while to come back). */
 export const FORCE_WIPE_NOW_MS = 2 * HOUR;
 
@@ -43,34 +43,20 @@ export function nextForceWipe(now: number = Date.now(), grace: number = FORCE_WI
   return forceWipeOf(d.getUTCFullYear(), d.getUTCMonth() + 3);
 }
 
-const CYCLE_DAYS = { weekly: 7, biweekly: 14 } as const;
-
 /**
  * A server's next wipe.
- * - `estimate`: from its last wipe and its weekly/biweekly cycle.
- * - `force`: a monthly server, which wipes with the force wipe.
- * - `latest`: cycle unknown (or the last wipe too long ago to count on): at the latest with the force wipe.
+ * - `estimate`: LauncherDB's estimate from the server's own past wipes.
+ * - `latest`: no estimate (or the force wipe comes first): at the latest with the force wipe.
  */
 export interface NextWipe {
   at: number;
-  kind: 'estimate' | 'force' | 'latest';
+  kind: 'estimate' | 'latest';
 }
 
-export function estimateNextWipe(info: Pick<RustServerInfo, 'lastWipe' | 'wipeCycle'> | null | undefined, now: number = Date.now()): NextWipe {
+export function estimateNextWipe(info: Pick<RustServerInfo, 'nextWipe'> | null | undefined, now: number = Date.now()): NextWipe {
   const force = nextForceWipe(now, 0);
-  const cycle = info?.wipeCycle;
-  if (cycle === 'monthly') return { at: force, kind: 'force' };
-  const last = info?.lastWipe;
-  if ((cycle === 'weekly' || cycle === 'biweekly') && last && last <= now) {
-    const period = CYCLE_DAYS[cycle] * DAY;
-    // A server that missed two of its wipes does not follow its tag: no guess then.
-    if (now - last <= 2 * period + DAY) {
-      const steps = Math.max(1, Math.ceil((now - last) / period));
-      const at = last + steps * period;
-      return at < force ? { at, kind: 'estimate' } : { at: force, kind: 'force' };
-    }
-  }
-  return { at: force, kind: 'latest' };
+  const at = info?.nextWipe;
+  return at && at > now && at < force ? { at, kind: 'estimate' } : { at: force, kind: 'latest' };
 }
 
 /**

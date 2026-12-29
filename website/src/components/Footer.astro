@@ -2,6 +2,7 @@
 import Logo from './Logo.astro';
 import { langOf, pathOf, textOf } from '../i18n';
 import { GAMES } from '../games';
+import { HAS_PRIVACY, PRIVACY_PATH } from '../site-pages';
 
 const t = textOf(Astro.url);
 const lang = langOf(Astro.url);
@@ -22,10 +23,12 @@ const year = new Date().getFullYear();
       <nav class="group" aria-label="GameHub">
         <p class="label">GameHub</p>
         <ul class="links meta">
+          <li><a href={pathOf(lang, 'servers/dayz/')}>{t.footer.servers}</a></li>
           <li><a href={pathOf(lang, 'stats/dayz/')}>{t.footer.modStats}</a></li>
           <li><a href={pathOf(lang, 'server-owners/')}>{t.footer.owners}</a></li>
           <li><a href={pathOf(lang, 'my-servers/')}>{t.claim.eyebrow}</a></li>
           <li><a href={pathOf(lang, 'changelog/')}>{t.changelog.eyebrow}</a></li>
+          {HAS_PRIVACY && <li><a href={pathOf(lang, PRIVACY_PATH)}>{t.footer.privacy}</a></li>}
         </ul>
       </nav>
     </div>

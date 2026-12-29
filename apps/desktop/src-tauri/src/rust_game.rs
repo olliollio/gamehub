@@ -18,8 +18,8 @@ pub const STEAM_APP_ID: u32 = 252490;
 pub const DEFAULT_GAME_PORT: u16 = 28015;
 const MAX_SERVERS: usize = 50_000;
 
-const MODES: [&str; 14] = [
-    "vanilla", "pve", "hardcore", "softcore", "primitive", "roleplay", "creative", "minigame", "training", "battlefield", "broyale", "builds", "modded", "premium",
+const MODES: [&str; 15] = [
+    "vanilla", "pve", "hardcore", "softcore", "primitive", "roleplay", "creative", "minigame", "training", "battlefield", "broyale", "builds", "modded", "premium", "secure",
 ];
 const CYCLES: [&str; 3] = ["weekly", "biweekly", "monthly"];
 const REGIONS: [&str; 7] = ["EU", "NA", "SA", "EA", "WA", "OC", "AF"];
@@ -31,6 +31,9 @@ pub struct RustInfo {
     /// Unix ms of the last map wipe.
     pub last_wipe: Option<f64>,
     pub wipe_cycle: Option<String>,
+    /// Unix ms of the next wipe LauncherDB expects from the server's past wipes; None when it is not
+    /// sure. Only the list knows it, a live answer takes it over (`Tags::keep_listed`).
+    pub next_wipe: Option<f64>,
     /// Max team size; 0 = no limit.
     pub team_limit: Option<u32>,
     pub gather_rate: Option<f64>,
@@ -167,6 +170,23 @@ pub struct Tags {
     pub info: RustInfo,
     pub players: Option<u32>,
     pub max_players: Option<u32>,
+    /// The server said whether every player needs TPM 2.0 and Secure Boot (`sc` tag).
+    secure_known: bool,
+}
+
+/// The list's estimate stays valid as long as the live answer shows no newer wipe than this (ms).
+const SAME_WIPE_MS: f64 = 3_600_000.0;
+
+impl Tags {
+    /// Carries over what only the server list knows: the next wipe, unless the server has wiped
+    /// since, and "secure" when the live tags do not say.
+    pub fn keep_listed(&mut self, listed: &RustInfo) {
+        let wiped_since = matches!((self.info.last_wipe, listed.last_wipe), (Some(live), Some(old)) if live > old + SAME_WIPE_MS);
+        self.info.next_wipe = listed.next_wipe.filter(|_| !wiped_since);
+        if !self.secure_known && listed.modes.iter().any(|m| m == "secure") && !self.info.modes.iter().any(|m| m == "secure") {
+            self.info.modes.push("secure".into());
+        }
+    }
 }
 
 fn caret(code: u8) -> Option<&'static str> {
@@ -249,6 +269,12 @@ pub fn parse_tags(keywords: &[String], name: &str) -> Tags {
             add("hardcore", &mut modes);
         } else if tag == "gmprimitive" {
             add("primitive", &mut modes);
+        } else if let Some(n) = number_after(tag, "sc", 1..=1) {
+            // Required system config, two switches added up: 1 = every player, 2 = chosen players.
+            tags.secure_known = true;
+            if n & 1 == 1 {
+                add("secure", &mut modes);
+            }
         }
     }
     tags.info.gather_rate = gather_rate(name).or_else(|| modes.contains(&"vanilla").then_some(1.0));
@@ -325,6 +351,7 @@ fn info_from_value(v: &Value) -> Option<RustInfo> {
     let num = |k: &str| o.get(k).and_then(Value::as_f64).filter(|n| n.is_finite());
     Some(RustInfo {
         last_wipe: num("lastWipe").filter(|t| *t > 0.0),
+        next_wipe: num("nextWipe").filter(|t| *t > 0.0),
         wipe_cycle: o.get("wipeCycle").and_then(Value::as_str).filter(|c| CYCLES.contains(c)).map(String::from),
         team_limit: num("teamLimit").filter(|n| (0.0..=1000.0).contains(n)).map(|n| n as u32),
         gather_rate: num("gatherRate").filter(|n| (0.0..=100_000.0).contains(n)),
@@ -480,6 +507,34 @@ mod tests {
         assert_eq!(modes_of(&softcore), vec!["softcore"]);
         // the GameHub service sends no tags
         assert_eq!(modes_of(&json!({"rust":{"modes":["creative","bogus"]}})), vec!["creative"]);
+    }
+
+    #[test]
+    fn reads_secure_servers() {
+        let secure = |s: &str| parse_tags(&kw(s), "x").info.modes.contains(&"secure".to_string());
+        assert!(secure("^m,^v,sc3"));
+        assert!(secure("sc1"));
+        assert!(!secure("sc2"));
+        assert!(!secure("^m,^v,ts8"));
+        assert_eq!(modes_of(&json!({"tags":["vanilla","secure"],"rust":{"modes":["vanilla"]}})), vec!["vanilla", "secure"]);
+    }
+
+    #[test]
+    fn live_answers_keep_the_lists_estimate() {
+        let listed = info_from_value(&json!({"lastWipe":1_798_466_400_000u64,"nextWipe":1_799_071_200_000u64,"modes":[]})).map(|r| RustInfo { modes: vec!["secure".into()], ..r }).unwrap();
+        assert_eq!(listed.next_wipe, Some(1_799_071_200_000.0));
+        let live = |s: &str| {
+            let mut t = parse_tags(&kw(s), "x");
+            t.keep_listed(&listed);
+            t.info
+        };
+        let same = live("born1798466400");
+        assert_eq!(same.next_wipe, Some(1_799_071_200_000.0));
+        assert_eq!(same.modes, vec!["secure"]);
+        // wiped since the list was made: the old estimate is over
+        assert_eq!(live("born1798900000").next_wipe, None);
+        // the server's own word on "secure" counts
+        assert!(live("born1798466400,sc2").modes.is_empty());
     }
 
     #[test]

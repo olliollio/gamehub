@@ -9,8 +9,9 @@ import Nav from './Nav.astro';
 import Rich from './Rich.astro';
 import Download from './Download.astro';
 import Footer from './Footer.astro';
-import { langOf, textOf } from '../i18n';
+import { langOf, pathOf, textOf } from '../i18n';
 import { GAMES } from '../games';
+import { HAS_PRIVACY, PRIVACY_PATH } from '../site-pages';
 import { pageSchema } from '../structured-data';
 
 const all = textOf(Astro.url);
@@ -44,7 +45,7 @@ const games = Object.fromEntries(GAMES.map((g) => [g.key, g.name]));
         </div>
         <div data-view="out" hidden>
           <a class="btn btn--big" data-login>{t.signIn}</a>
-          <p class="meta note">{t.signInNote}</p>
+          <p class="meta note">{t.signInNote}{HAS_PRIVACY && <> <a href={pathOf(lang, PRIVACY_PATH)}>{all.footer.privacy}</a></>}</p>
         </div>
 
         <div data-view="in" hidden>
@@ -211,13 +212,34 @@ const games = Object.fromEntries(GAMES.map((g) => [g.key, g.name]));
       else info.append(el('p', 'ok', fill(texts.verified!, { date: date(s.verifiedAt) }) + (s.listed ? '' : ` · ${texts.unlisted}`)));
       const row = el('div', 'row');
       if (s.recheck && s.address) row.append(button('btn', texts.reprove!, (b) => claim(s.game, s.address!, b)));
-      row.append(button('plain', texts.giveUp!, (b) => act(b, () => dropServer(s.game, s.id))));
-      li.append(info, row);
+      const sure = removeSure(s);
+      row.append(button('plain', texts.giveUp!, () => {
+        sure.hidden = false;
+        sure.querySelector<HTMLButtonElement>('[data-no]')!.focus();
+        ScrollTrigger.refresh();
+      }));
+      li.append(info, row, sure);
       return li;
     }));
     find('[data-waiting]').hidden = me.claims.length === 0;
     find('[data-claims]').replaceChildren(...me.claims.map(claimCard));
     view('in');
+  }
+
+  /** Asked before a server is given up: getting it back takes a new code and a restart. */
+  function removeSure(s: OwnedServer) {
+    const box = el('div', 'remove');
+    box.hidden = true;
+    const row = el('div', 'row');
+    const no = button('btn btn--ghost', texts.cancel!, () => {
+      box.hidden = true;
+      box.closest('li')?.querySelector<HTMLButtonElement>('.plain')?.focus();
+      ScrollTrigger.refresh();
+    });
+    no.dataset.no = '';
+    row.append(button('btn', texts.giveUpYes!, (b) => act(b, () => dropServer(s.game, s.id))), no);
+    box.append(el('p', '', fill(texts.giveUpSure!, { name: s.name?.trim() || s.address || '?' })), row);
+    return box;
   }
 
   function title(s: OwnedServer) {
@@ -385,7 +407,8 @@ const games = Object.fromEntries(GAMES.map((g) => [g.key, g.name]));
   });
   // Codes are also found by the regular checks: look again now and then, and when the visitor comes back.
   const waiting = () => document.visibilityState === 'visible' && me?.signedIn && me.claims.length > 0;
-  setInterval(() => waiting() && !root.querySelector('.claim button:disabled') && void refresh(true), REFRESH_MS);
+  // Not in the middle of a check or a question, which drawing the list again would take away.
+  setInterval(() => waiting() && !root.querySelector('.claim button:disabled, .remove:not([hidden])') && void refresh(true), REFRESH_MS);
 </script>
 
 <style>
@@ -556,6 +579,14 @@ const games = Object.fromEntries(GAMES.map((g) => [g.key, g.name]));
   .servers :global(li > div:first-child) {
     flex: 1 1 320px;
     min-width: 0;
+  }
+  .servers :global(.remove) {
+    flex: 1 1 100%;
+  }
+  .servers :global(.remove p) {
+    max-width: 65ch;
+    margin: 0 0 16px;
+    overflow-wrap: anywhere;
   }
   .tool :global(strong.rname) {
     margin-bottom: 6px;

@@ -47,7 +47,10 @@ const about = { '@type': 'VideoGame', name: game.name };
           }
         </h1>
         <div class="bottom">
-          <p class="lead" data-hero-fade>{p.lead}</p>
+          <div class="intro" data-hero-fade>
+            <p class="lead">{p.lead}</p>
+            <a class="btn btn--ghost" href={pathOf(lang, `servers/${game.slug}/`)}>{fill(t.serverList.browse, { game: game.name })}</a>
+          </div>
           <div class="cta" data-hero-fade>
             <DownloadButton />
           </div>
@@ -215,6 +218,9 @@ const about = { '@type': 'VideoGame', name: game.name };
     font-size: clamp(18px, 1.6vw, 22px);
     line-height: 1.5;
     color: var(--muted);
+  }
+  .intro .btn {
+    margin-top: 28px;
   }
   .cta {
     max-width: 420px;

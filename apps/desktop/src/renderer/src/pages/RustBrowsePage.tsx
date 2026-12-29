@@ -77,6 +77,7 @@ const GAME_MODES: Array<[RustMode, string]> = [
   ['hardcore', msg('Hardcore')],
   ['primitive', msg('Primitive')],
   ['premium', msg('Premium')],
+  ['secure', msg('Secure')],
 ];
 const SERVER_TYPES: Array<[RustMode, string]> = [
   ['minigame', msg('Minigame')],
@@ -106,7 +107,8 @@ const WIPED: Array<[string, string]> = [
   ['n3', msg('Wipes within 3 days')],
 ];
 const wipeValue = (f: RustFilter) => (f.wipesWithinDays ? `n${f.wipesWithinDays}` : String(f.wipedWithinDays));
-const NEXT_WIPE_HELP = msg('Estimated from the last wipe and the wipe cycle the server states. Every server wipes at the latest with the monthly force wipe.');
+const NEXT_WIPE_HELP = msg('Estimated from the past wipes of this server, so it can be off. Every server wipes at the latest with the monthly force wipe.');
+const SECURE_HELP = msg('Secure server: Rust only lets you in if TPM 2.0 and Secure Boot are turned on in your PC.');
 const FORCE_WIPE_HELP = msg('Force wipe: once a month the Rust update wipes the maps of all servers, on the first Thursday at 19:00 London time.');
 const CYCLES: Array<[RustFilter['wipeCycle'], string]> = [
   ['any', msg('Any cycle')],
@@ -348,7 +350,7 @@ const RustRow = memo(function RustRow(props: RowProps) {
     >
       <span
         className={`text-right font-mono text-[13px] ${MEDIUM_UP} ${fresh ? 'text-good' : 'text-muted'}`}
-        title={r?.lastWipe ? new Date(r.lastWipe).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }) : undefined}
+        title={r?.lastWipe ? `${t('Last wipe')}: ${new Date(r.lastWipe).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' })}\n${t('Next wipe')}: ${nextWipeText(r)}` : undefined}
       >
         {wipeAge(r?.lastWipe) ?? '–'}
       </span>
@@ -393,14 +395,19 @@ function RustPanel(props: PanelProps) {
         <>
           {!region && r?.region && <Badge>{regionName(r.region)}</Badge>}
           {r?.modes.map((m) => (
-            <Badge key={m} tone={m === 'modded' ? 'accent' : m === 'vanilla' ? 'good' : 'muted'}>
+            <Badge key={m} tone={m === 'modded' ? 'accent' : m === 'vanilla' ? 'good' : m === 'secure' ? 'warn' : 'muted'} title={m === 'secure' ? t(SECURE_HELP) : undefined}>
               {modeName(m)}
             </Badge>
           ))}
         </>
       }
       top={<RustMapPicture world={r?.world} />}
-      footer={<p className="text-xs text-muted">{t('Rust downloads what the server needs by itself. GameHub hands the address to Steam, which starts Rust and connects.')}</p>}
+      footer={
+        <>
+          {r?.modes.includes('secure') && <p className="text-xs text-warn">{t(SECURE_HELP)}</p>}
+          <p className="text-xs text-muted">{t('Rust downloads what the server needs by itself. GameHub hands the address to Steam, which starts Rust and connects.')}</p>
+        </>
+      }
       join={() => steamJoin(server, 'rust', msg('Steam is starting Rust and connecting to the server.'))}
     >
       <ServerDescription text={r?.description} website={r?.website} />
@@ -419,11 +426,10 @@ function untilText(at: number, now = Date.now()): string {
 
 const wipeDate = (at: number) => new Date(at).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-/** The next wipe of a server, worked out from its tags (see rust-wipe.ts in packages/games). */
-function nextWipeText(r: Pick<NonNullable<ServerDetails['rust']>, 'lastWipe' | 'wipeCycle'> | null | undefined): string {
+/** The next wipe of a server: the estimate from its past wipes, else the force wipe as the latest date (see rust-wipe.ts in packages/games). */
+function nextWipeText(r: ServerDetails['rust']): string {
   const next = estimateNextWipe(r);
   if (next.kind === 'estimate') return t('about {date} · in {time}', { date: wipeDate(next.at), time: untilText(next.at) });
-  if (next.kind === 'force') return t('{date} · force wipe · in {time}', { date: wipeDate(next.at), time: untilText(next.at) });
   return t('by {date} (force wipe)', { date: wipeDate(next.at) });
 }
 

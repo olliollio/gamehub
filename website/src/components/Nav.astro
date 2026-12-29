@@ -1,5 +1,6 @@
 ---
 import Lockup from './Lockup.astro';
+import { GAMES } from '../games';
 import { LANGUAGES, langOf, pageOf, pathOf, textOf } from '../i18n';
 
 const t = textOf(Astro.url).nav;
@@ -9,6 +10,9 @@ const current = LANGUAGES.find((l) => l.code === lang)!;
 const page = pageOf(Astro.url);
 const home = page ? pathOf(lang) : '';
 const stats = 'stats/dayz/';
+// The server list of the game this page is about, else of the first one.
+const game = GAMES.find((g) => page.split('/').includes(g.slug)) ?? GAMES[0]!;
+const servers = `servers/${game.slug}/`;
 const links = [
   { href: home + '#features', label: t.features, current: false },
   { href: home + '#compare', label: t.compare, current: false },
@@ -16,7 +20,8 @@ const links = [
   { href: home + '#games', label: t.games, current: false },
   { href: home + '#faq', label: t.faq, current: false },
   { href: home + '#download', label: t.download, current: false },
-  // A page of its own, not a section.
+  // Pages of their own, not sections.
+  { href: pathOf(lang, servers), label: t.servers, current: page === servers },
   { href: pathOf(lang, stats), label: t.stats, current: page === stats },
 ];
 ---
@@ -148,8 +153,8 @@ const links = [
     z-index: 50;
     height: var(--nav-h);
     background: linear-gradient(to bottom, rgb(14 15 13 / 0.92), rgb(14 15 13 / 0.6));
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    /* Without a -webkit- twin: the build keeps only the last of the two, and then only Safari blurs. */
+    backdrop-filter: blur(5px);
     transition: transform 0.5s var(--ease-out);
   }
   /* Slides away while scrolling down, comes back when scrolling up (set by motion.ts). */

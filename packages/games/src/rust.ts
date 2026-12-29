@@ -25,12 +25,16 @@ export type RustMode =
   | 'broyale'
   | 'builds'
   | 'modded'
-  | 'premium';
+  | 'premium'
+  /** Every player needs TPM 2.0 and Secure Boot (`server.useServerWideRequiredSystemConfig`). */
+  | 'secure';
 
 export interface RustServerInfo {
   /** Unix ms of the last map wipe (`born` tag). */
   lastWipe: number | null;
   wipeCycle: WipeCycle | null;
+  /** Unix ms of the next wipe LauncherDB expects from the server's past wipes; null or missing when it is not sure. */
+  nextWipe?: number | null;
   /** Max team size (`ts` tag); 0 = no limit. */
   teamLimit: number | null;
   /** Gather rate read from the server name ("2x", "x10"); 1 for servers tagged vanilla without a rate. */
@@ -120,6 +124,8 @@ export function parseRustTags(keywords: string[] | string, name = ''): RustServe
     else if (tag === 'gmsoftcore') modes.add('softcore');
     else if (tag === 'gmhardcore') modes.add('hardcore');
     else if (tag === 'gmprimitive') modes.add('primitive');
+    // sc = required system config, two switches added up: 1 = every player, 2 = chosen players.
+    else if (tag === 'sc3' || tag === 'sc1') modes.add('secure');
   }
   info.modes = [...modes];
   info.gatherRate = parseGatherRate(name) ?? (modes.has('vanilla') ? 1 : null);

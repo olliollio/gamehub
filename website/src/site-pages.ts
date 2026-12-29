@@ -9,7 +9,7 @@ import statsData from './data/stats/stats.json';
 export interface SitePage {
   /** Address after the language, as in pathOf(): `rust/`, empty for the start page. */
   path: string;
-  kind: 'start' | 'game' | 'owners' | 'claim' | 'stats' | 'changelog' | 'join';
+  kind: 'start' | 'game' | 'servers' | 'owners' | 'claim' | 'stats' | 'changelog' | 'join';
   game: GameKey | null;
   /** Preview picture for shared links, public/og/<image>.jpg (1200 x 630). */
   image: string;
@@ -22,9 +22,18 @@ export interface SitePage {
 export const PAGES: SitePage[] = [
   { path: '', kind: 'start', game: null, image: 'start', listed: true },
   ...GAMES.map((g): SitePage => ({ path: `${g.slug}/`, kind: 'game', game: g.key, image: g.slug, listed: true })),
+  // Shared links show the game's own picture.
+  ...GAMES.map((g): SitePage => ({ path: `servers/${g.slug}/`, kind: 'servers', game: g.key, image: g.slug, listed: true })),
   { path: 'stats/dayz/', kind: 'stats', game: null, image: 'stats-dayz', listed: true, updated: new Date(statsData.generatedAt) },
   { path: 'server-owners/', kind: 'owners', game: null, image: 'server-owners', listed: true },
   { path: 'my-servers/', kind: 'claim', game: null, image: 'server-owners', listed: true },
   { path: 'changelog/', kind: 'changelog', game: null, image: 'changelog', listed: true, updated: new Date(changelog[0]!.date ?? Date.now()) },
   ...GAMES.map((g): SitePage => ({ path: `join/${g.slug}/`, kind: 'join', game: g.key, image: g.slug, listed: false })),
 ];
+
+/**
+ * Address of the privacy notice. Links to it (footer, sign-in on My servers) show by themselves as soon
+ * as PAGES has a page at this address, and not before, so there is never a dead link.
+ */
+export const PRIVACY_PATH = 'privacy/';
+export const HAS_PRIVACY = PAGES.some((p) => p.path === PRIVACY_PATH);
