@@ -1,6 +1,6 @@
 /*
  * The public server lists, and "Join with GameHub" links, shared by the page for server owners (OwnersPage.astro) and the page
- * behind such a link (JoinPage.astro). ServerCheck.astro uses the lists too. The links:
+ * behind such a link (JoinPage.astro). ServerCheck.astro and ServersPage.astro use the lists too. The links:
  *
  *   https://www.gamehubdb.io/join/<game's slug>/?server=<ip:port>
  *
@@ -22,9 +22,37 @@ export interface ListedServer {
   modIds?: string[];
   modsOutdated?: string[];
   modsCheckedAt?: number | null;
+  /** The rest is for the server list page (server-list.ts). Which fields a server has depends on the game. */
+  map?: string | null;
+  version?: string;
+  region?: string | null;
+  country?: string | null;
+  queue?: number;
+  passwordProtected?: boolean;
+  official?: boolean;
+  perspective?: string | null;
+  gameTime?: string | null;
+  playstyle?: string | null;
+  pvp?: boolean;
+  pve?: boolean;
+  pvpMode?: string | null;
+  modCount?: number;
+  whitelist?: boolean;
+  day?: number | null;
+  platforms?: string[];
+  clusterId?: string | null;
+  wipeDate?: string | null;
+  restartEveryMin?: number | null;
+  nextRestartAt?: number | null;
+  busiestHourUtc?: number | null;
+  discord?: { code?: string | null; name?: string | null } | null;
+  rust?: { lastWipe: number | null; wipeCycle: string | null; teamLimit: number | null; gatherRate: number | null; modes: string[] };
+  sevenDays?: { xp?: number; loot?: number; day?: number; bloodMoonEvery?: number } | null;
 }
 
 export interface ServerList {
+  /** When the list was made (milliseconds). */
+  generatedAt?: number;
   servers: ListedServer[];
   /** DayZ only, by Workshop ID: name, last update (Unix seconds), and `removed` or `hidden` if it is gone. */
   modNames?: Record<string, string>;

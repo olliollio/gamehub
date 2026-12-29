@@ -1,6 +1,6 @@
 // A short summary of GameHub for AI assistants (llmstxt.org), made from the English texts so it never goes stale.
 import type { APIRoute } from 'astro';
-import { LANGUAGES, pathOf } from '../i18n';
+import { LANGUAGES, fill, pathOf } from '../i18n';
 import { en } from '../i18n/en';
 import { GAMES, PLANNED } from '../games';
 import { NOT_TO_CONFUSE } from '../structured-data';
@@ -25,6 +25,7 @@ ${GAMES.map((g) => `- [GameHub for ${g.name}](${link(`${g.slug}/`)}): ${en.gameP
 
 ## More pages
 
+${GAMES.map((g) => `- [${g.name}: ${en.serverList.eyebrow.toLowerCase()}](${link(`servers/${g.slug}/`)}): ${fill(en.serverList.description, { game: g.name })}`).join('\n')}
 - [${en.modStats.eyebrow}](${link('stats/dayz/')}): ${en.modStats.description}
 - [${en.owners.eyebrow}](${link('server-owners/')}): ${en.owners.description}
 - [${en.changelog.eyebrow}](${link('changelog/')}): ${en.changelog.description}
