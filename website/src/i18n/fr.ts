@@ -592,6 +592,14 @@ export const fr: Text = {
     latest: 'Actuelle',
     english: 'Les notes sont en anglais.',
   },
+  privacy: {
+    title: 'Politique de confidentialité de GameHub – ce que nous gardons ou non',
+    description: 'Quelles données le site, le launcher et la base de serveurs GameHub utilisent, pourquoi, combien de temps, et comment faire supprimer les vôtres.',
+    heading: 'Vos *données.*',
+    lead: 'GameHub est un launcher de jeux et un navigateur de serveurs gratuit. Les joueurs n’ont pas besoin de compte. Nous n’affichons aucune publicité et ne vous suivons pas.',
+    updated: 'Dernière modification :',
+    english: 'Le texte ci-dessous n’existe pour l’instant qu’en anglais et en allemand.',
+  },
   footer: {
     servers: 'Liste des serveurs',
     owners: 'Pour les propriétaires de serveurs',

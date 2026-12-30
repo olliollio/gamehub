@@ -610,6 +610,15 @@ export const en = {
     // Says so on the translated pages; empty here.
     english: '',
   },
+  privacy: {
+    title: 'GameHub privacy notice – what we keep and what we don’t',
+    description: 'Which data the GameHub website, launcher and server database use, why, for how long, and how to have yours deleted.',
+    heading: 'Your *data.*',
+    lead: 'GameHub is a free game launcher and server browser. Players need no account. We show no advertising and do not track you.',
+    updated: 'Last changed:',
+    // Says so where the notice itself is not translated; empty in English and German.
+    english: '',
+  },
   footer: {
     servers: 'Server list',
     owners: 'For server owners',

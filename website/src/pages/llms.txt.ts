@@ -32,6 +32,7 @@ ${GAMES.map((g) => `- [${fill(en.gameStats.crumb, { game: g.name })}](${link(`st
 - [${en.owners.eyebrow}](${link('server-owners/')}): ${en.owners.description}
 - [${en.claim.eyebrow}](${link('my-servers/')}): ${en.claim.description}
 - [${en.changelog.eyebrow}](${link('changelog/')}): ${en.changelog.description}
+- [${en.footer.privacy}](${link('privacy/')}): ${en.privacy.description}
 
 ## Questions and answers
 

@@ -1,0 +1,13 @@
+---
+/* A text with **bold** words and [links](address). Everything else is shown as it is. */
+interface Props {
+  text: string;
+}
+const parts = Astro.props.text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/).filter(Boolean).map((part) => {
+  const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+  if (link) return { href: link[2], text: link[1] };
+  return part.startsWith('**') ? { bold: true, text: part.slice(2, -2) } : { text: part };
+});
+---
+
+{parts.map((p) => (p.href ? <a href={p.href}>{p.text}</a> : p.bold ? <strong>{p.text}</strong> : p.text))}

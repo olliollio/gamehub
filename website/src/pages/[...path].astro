@@ -9,6 +9,7 @@ import ClaimPage from '../components/ClaimPage.astro';
 import GamePage from '../components/GamePage.astro';
 import JoinPage from '../components/JoinPage.astro';
 import OwnersPage from '../components/OwnersPage.astro';
+import PrivacyPage from '../components/PrivacyPage.astro';
 import ServersPage from '../components/ServersPage.astro';
 import StatsOverviewPage from '../components/StatsOverviewPage.astro';
 import GameStatsPage from '../components/GameStatsPage.astro';
@@ -37,3 +38,4 @@ const { kind, game } = Astro.props;
 {kind === 'gameStats' && <GameStatsPage game={game!} />}
 {kind === 'modStats' && <ModStatsPage />}
 {kind === 'changelog' && <ChangelogPage />}
+{kind === 'privacy' && <PrivacyPage />}

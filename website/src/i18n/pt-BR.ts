@@ -592,6 +592,14 @@ export const ptBR: Text = {
     latest: 'Atual',
     english: 'As notas estão em inglês.',
   },
+  privacy: {
+    title: 'Aviso de privacidade do GameHub: o que guardamos e o que não',
+    description: 'Quais dados o site, o launcher e o banco de dados de servidores do GameHub usam, para quê, por quanto tempo e como apagar os seus.',
+    heading: 'Seus *dados.*',
+    lead: 'O GameHub é um launcher de jogos e navegador de servidores gratuito. Jogadores não precisam de conta. Não mostramos publicidade nem rastreamos você.',
+    updated: 'Última alteração:',
+    english: 'Por enquanto, o texto abaixo só existe em inglês e alemão.',
+  },
   footer: {
     servers: 'Lista de servidores',
     owners: 'Para donos de servidores',

@@ -590,6 +590,14 @@ export const cs: Text = {
     latest: 'Aktuální',
     english: 'Popisy změn jsou v angličtině.',
   },
+  privacy: {
+    title: 'Ochrana osobních údajů v GameHubu – co ukládáme a co ne',
+    description: 'Jaké údaje používá web, launcher a databáze serverů GameHub, proč, jak dlouho a jak si nechat smazat ty své.',
+    heading: 'Tvoje *údaje.*',
+    lead: 'GameHub je bezplatný herní launcher a prohlížeč serverů. Hráči nepotřebují účet. Nezobrazujeme reklamu a nesledujeme tě.',
+    updated: 'Poslední změna:',
+    english: 'Následující text je zatím k dispozici jen v angličtině a němčině.',
+  },
   footer: {
     servers: 'Seznam serverů',
     owners: 'Pro majitele serverů',

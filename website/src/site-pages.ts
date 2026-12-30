@@ -5,12 +5,13 @@
 import { GAMES, type GameKey } from './games';
 import changelog from './data/changelog/releases.json';
 import statsData from './data/stats/stats.json';
+import { UPDATED } from './privacy';
 import { GAME_STATS } from './game-stats';
 
 export interface SitePage {
   /** Address after the language, as in pathOf(): `rust/`, empty for the start page. */
   path: string;
-  kind: 'start' | 'game' | 'servers' | 'owners' | 'claim' | 'stats' | 'gameStats' | 'modStats' | 'changelog' | 'join';
+  kind: 'start' | 'game' | 'servers' | 'owners' | 'claim' | 'stats' | 'gameStats' | 'modStats' | 'changelog' | 'privacy' | 'join';
   game: GameKey | null;
   /** Preview picture for shared links, public/og/<image>.jpg (1200 x 630). */
   image: string;
@@ -31,6 +32,7 @@ export const PAGES: SitePage[] = [
   { path: 'server-owners/', kind: 'owners', game: null, image: 'server-owners', listed: true },
   { path: 'my-servers/', kind: 'claim', game: null, image: 'server-owners', listed: true },
   { path: 'changelog/', kind: 'changelog', game: null, image: 'changelog', listed: true, updated: new Date(changelog[0]!.date ?? Date.now()) },
+  { path: 'privacy/', kind: 'privacy', game: null, image: 'start', listed: true, updated: new Date(UPDATED) },
   ...GAMES.map((g): SitePage => ({ path: `join/${g.slug}/`, kind: 'join', game: g.key, image: g.slug, listed: false })),
 ];
 
