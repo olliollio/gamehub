@@ -4,6 +4,8 @@
 //
 // Run after `npm run dist:release` (needs TAURI_SIGNING_PRIVATE_KEY, and
 // GAMEHUB_RELEASE_API_URL so the address of the installer can be written into latest.json).
+// GAMEHUB_DOWNLOAD_URL (optional): the server the installer is uploaded to, when that is another one than
+// the app asks from then on. Copies already installed then never depend on the new server for this update.
 // Release notes ("What's new"): GAMEHUB_RELEASE_NOTES if set, otherwise release-notes/<version>.md.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -17,6 +19,8 @@ const fail = (msg) => {
 
 const base = (process.env.GAMEHUB_RELEASE_API_URL ?? '').trim().replace(/\/+$/, '');
 if (!/^https:\/\//.test(base)) fail('set GAMEHUB_RELEASE_API_URL to the https address of the GameHub server.');
+const download = (process.env.GAMEHUB_DOWNLOAD_URL ?? '').trim().replace(/\/+$/, '') || base;
+if (!/^https:\/\//.test(download)) fail('GAMEHUB_DOWNLOAD_URL must be an https address.');
 
 const conf = JSON.parse(readFileSync(path.join(root, 'src-tauri', 'tauri.conf.json'), 'utf8'));
 const version = conf.version;
@@ -44,7 +48,7 @@ const latest = {
     'windows-x86_64': {
       // The signature covers the file's bytes, so renaming the installer keeps it valid.
       signature: readFileSync(sigFile, 'utf8').trim(),
-      url: `${base}/updates/win/${file}`,
+      url: `${download}/updates/win/${file}`,
     },
   },
 };

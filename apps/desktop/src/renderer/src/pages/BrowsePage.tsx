@@ -37,6 +37,7 @@ import { FillBar, PingValue, opts } from '../components/GameBrowser';
 import { OfflinePanel } from '../components/OfflinePanel';
 import { NameHeader, ServerListBox } from '../components/NameColumn';
 import { LastPlayedCell, LastPlayedLine, PLAYED_NARROW, PLAYED_WIDE } from '../components/LastPlayed';
+import { NEXUS_EDITION } from '../lib/edition';
 import { byLastPlayed } from '../lib/last-played';
 import { PlayMark } from '../components/PlayMark';
 import { useStreamerMode } from '../lib/streamer-mode';
@@ -693,7 +694,7 @@ export function BrowsePage({ settings, onSettings, active = true }: { settings: 
       'separator',
       { label: favorite ? t('Remove from favorites') : t('Add to favorites'), icon: favorite ? StarOff : Star, onSelect: () => void toggleFavorite(s) },
       { label: t('Copy address'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.address) },
-      { label: t('Copy share link'), icon: Share2, onSelect: () => void api.shareLink(s.address).then((link) => { if (link) void navigator.clipboard.writeText(link); }) },
+      !NEXUS_EDITION && { label: t('Copy share link'), icon: Share2, onSelect: () => void api.shareLink(s.address).then((link) => { if (link) void navigator.clipboard.writeText(link); }) },
       s.discord && { label: t('Open Discord'), icon: DiscordLogo, onSelect: () => void api.openDiscordInvite(s.discord!.code) },
       ownMods.has(s.address) && 'separator',
       ownMods.has(s.address) && { label: t("Remove this server's mods…"), icon: Trash2, danger: true, onSelect: () => void open(s.address, s.queryPort).then((ok) => ok && setRemoveRequest(s.address)) },

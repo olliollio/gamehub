@@ -11,3 +11,13 @@
       StrCpy $DeleteAppDataCheckboxState 0
   ${EndIf}
 !macroend
+
+; Which version is installed: only the one for Nexus Mods leaves a mark (hooks-nexus.nsh). Installing
+; the normal version over it takes the mark away.
+!macro NSIS_HOOK_POSTINSTALL
+  !ifdef NEXUS_EDITION
+    WriteRegStr SHCTX "${UNINSTKEY}" "Edition" "nexus"
+  !else
+    DeleteRegValue SHCTX "${UNINSTKEY}" "Edition"
+  !endif
+!macroend

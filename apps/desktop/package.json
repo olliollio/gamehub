@@ -10,6 +10,7 @@
     "build:ui": "vite build",
     "dist": "tauri build",
     "dist:release": "tauri build --config src-tauri/tauri.release.conf.json && node scripts/prepare-release.mjs",
+    "dist:nexus": "tauri build --config src-tauri/tauri.nexus.conf.json -- --no-default-features && node scripts/prepare-nexus.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },

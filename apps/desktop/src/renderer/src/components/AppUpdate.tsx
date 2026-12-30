@@ -82,7 +82,23 @@ export function UpdatePrompt() {
     );
   }
 
-  if (status.state !== 'ready' || later === version) return null;
+  if (later === version) return null;
+  // Version for Nexus Mods: it only points to its page there.
+  if (status.state === 'available') {
+    return (
+      <Notice title={t('GameHub {version} is available', { version })} onClose={() => setLater(version)}>
+        <p className="text-[13px] leading-relaxed text-ink">{t('Download it from Nexus Mods and run the installer. Your favorites, notes and settings stay.')}</p>
+        <div className="mt-5 flex items-center gap-2">
+          <Button variant="primary" onClick={() => void api.openNexusPage()}>
+            {t('Open Nexus Mods')}
+          </Button>
+          <Button onClick={() => setLater(version)}>{t('Later')}</Button>
+        </div>
+      </Notice>
+    );
+  }
+
+  if (status.state !== 'ready') return null;
   return (
     <Notice title={t('GameHub {version} is ready', { version })} onClose={() => setLater(version)}>
       <p className="text-[13px] leading-relaxed text-ink">{t('Restart now to install it. Otherwise it installs the next time you close GameHub.')}</p>
@@ -117,6 +133,8 @@ export function UpdateCard() {
     }
   }
 
+  // Version for Nexus Mods: no update check, only the way to its page there.
+  const manual = status.state === 'manual' || status.state === 'available';
   const line = describe(status);
   return (
     <Card className="space-y-3 p-5">
@@ -132,7 +150,8 @@ export function UpdateCard() {
           {line}
         </p>
       )}
-      {status.state !== 'disabled' && (
+      {manual && status.page && <Button onClick={() => void api.openNexusPage()}>{t('Open Nexus Mods')}</Button>}
+      {status.state !== 'disabled' && !manual && (
         <div className="flex items-center gap-3">
           {status.state === 'ready' ? (
             <Button variant="primary" onClick={() => void api.installUpdate()}>
@@ -153,6 +172,10 @@ function describe(s: UpdateStatus): string | null {
   switch (s.state) {
     case 'disabled':
       return s.error && t(s.error);
+    case 'manual':
+      return t('This version does not update itself. New versions are on Nexus Mods.');
+    case 'available':
+      return t('GameHub {version} is available', { version: s.version ?? '' });
     case 'checking':
       return t('Looking for a new version…');
     case 'downloading':

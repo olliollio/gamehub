@@ -1,5 +1,6 @@
-; Installer texts. A copy of Tauri's own English file (@tauri-apps/cli 2.13.0) with two changes:
-; a clearer `deleteAppData` label and the new `deleteAppDataConfirm` (used in hooks.nsh).
+; Installer texts. A copy of Tauri's own English file (@tauri-apps/cli 2.13.0) with three changes:
+; a clearer `deleteAppData` label, the new `deleteAppDataConfirm` (used in hooks.nsh) and the new
+; `nexusReplaces` (used in hooks-nexus.nsh).
 ; When updating Tauri, compare with its languages/English.nsh: a text missing here stays empty.
 LangString addOrReinstall ${LANG_ENGLISH} "Add/Reinstall components"
 LangString alreadyInstalled ${LANG_ENGLISH} "Already Installed"
@@ -30,3 +31,4 @@ LangString webview2InstallError ${LANG_ENGLISH} "Error: Installing WebView2 fail
 LangString webview2InstallSuccess ${LANG_ENGLISH} "WebView2 installed successfully"
 LangString deleteAppData ${LANG_ENGLISH} "Also delete my favorites, notes and settings"
 LangString deleteAppDataConfirm ${LANG_ENGLISH} "Are you sure? This deletes your favorites, notes and settings for good.$\n$\nYes: uninstall and delete them.$\nNo: uninstall, but keep them."
+LangString nexusReplaces ${LANG_ENGLISH} "GameHub is already installed on this PC, and that version updates itself.$\n$\nThe Nexus Mods version replaces it and does not update itself: you get new versions from Nexus Mods. Your favorites, notes and settings stay.$\n$\nReplace it?"

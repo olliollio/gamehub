@@ -34,6 +34,8 @@ mod setup;
 mod steam;
 mod steam_ugc;
 mod suspicion;
+mod update_status;
+#[cfg_attr(not(feature = "self-update"), path = "updates_nexus.rs")]
 mod updates;
 mod workshop_api;
 mod workshop_local;
@@ -283,8 +285,12 @@ fn take_open_request(state: State<'_, AppState>) -> Option<OpenRequest> {
 
 /// Link to share a server: opens as a card in Discord and as a page with "Open in GameHub".
 /// DayZ links stay `/s/<ip:port>` (links shared before); other games add theirs: `/s/rust/<ip:port>`.
+/// None in the version for Nexus Mods: the page behind the link offers the version that updates itself.
 #[tauri::command]
 fn share_link(address: String, game: Option<String>) -> Option<String> {
+    if cfg!(not(feature = "self-update")) {
+        return None;
+    }
     let (host, port) = parse_address(&address)?;
     host.parse::<std::net::Ipv4Addr>().ok()?;
     let prefix = match game.as_deref() {
@@ -2705,12 +2711,12 @@ fn take_whats_new(state: State<'_, AppState>) -> Option<updates::WhatsNew> {
 }
 
 #[tauri::command]
-fn get_update_status(state: State<'_, AppState>) -> updates::UpdateStatus {
+fn get_update_status(state: State<'_, AppState>) -> update_status::UpdateStatus {
     state.app_updates.get()
 }
 
 #[tauri::command]
-async fn check_for_updates(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<updates::UpdateStatus, ()> {
+async fn check_for_updates(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<update_status::UpdateStatus, ()> {
     Ok(state.app_updates.check(&app).await)
 }
 
@@ -2718,6 +2724,14 @@ async fn check_for_updates(app: tauri::AppHandle, state: State<'_, AppState>) ->
 #[tauri::command]
 fn install_update(state: State<'_, AppState>) -> bool {
     state.app_updates.install(true)
+}
+
+/// Opens GameHub's page on Nexus Mods (only the version for Nexus Mods knows one).
+#[tauri::command]
+fn open_nexus_page(app: tauri::AppHandle, state: State<'_, AppState>) {
+    if let Some(page) = state.app_updates.get().page {
+        let _ = app.opener().open_url(page, None::<&str>);
+    }
 }
 
 fn documents_dir(app: &tauri::App) -> Option<PathBuf> {
@@ -2774,7 +2788,7 @@ fn first_start_window_size(app: &tauri::App) {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         // First: a second start (or a clicked gamehub:// link) is handed to the running GameHub.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(win) = app.get_webview_window("main") {
@@ -2794,10 +2808,12 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         // Size, position and "maximised" come back as they were last time.
-        .plugin(tauri_plugin_window_state::Builder::default().build())
-        .setup(|app| {
+        .plugin(tauri_plugin_window_state::Builder::default().build());
+    // Not in the version for Nexus Mods (see Cargo.toml).
+    #[cfg(feature = "self-update")]
+    let app = app.plugin(tauri_plugin_updater::Builder::new().build());
+    app.setup(|app| {
             first_start_window_size(app);
             migrate::from_electron(&migrate::electron_dirs(), &data_dir(app));
             let mut store = SettingsStore::open(&data_dir(app));
@@ -2957,6 +2973,7 @@ pub fn run() {
             get_update_status,
             check_for_updates,
             install_update,
+            open_nexus_page,
         ])
         .build(tauri::generate_context!())
         .expect("error while starting GameHub")
@@ -2982,9 +2999,6 @@ mod link_tests {
         assert_eq!(open("gamehub://connect/rust/1.2.3.4:28015").as_deref(), Some("rust 1.2.3.4:28015"));
         assert_eq!(open("gamehub://connect/7dtd/1.2.3.4:26900/").as_deref(), Some("7dtd 1.2.3.4:26900"));
         assert_eq!(link_address("gamehub://connect/minecraft/1.2.3.4:25565"), None);
-        assert_eq!(share_link("1.2.3.4:28015".into(), Some("rust".into())).map(|l| l.ends_with("/s/rust/1.2.3.4:28015")), Some(true));
-        assert_eq!(share_link("1.2.3.4:2302".into(), None).map(|l| l.ends_with("/s/1.2.3.4:2302")), Some(true));
-        assert_eq!(share_link("1.2.3.4:2302".into(), Some("other".into())), None);
         assert_eq!(link_address("gamehub://connect/evil.example:2302"), None);
         assert_eq!(link_address("gamehub://other/1.2.3.4:2302"), None);
         assert_eq!(link_address("https://x/1.2.3.4:2302"), None);
@@ -2993,6 +3007,20 @@ mod link_tests {
         assert_eq!(notice_target("rust", "1.2.3.4:28015"), Some(OpenRequest { game: "rust".into(), address: "1.2.3.4:28015".into(), join: true }));
         assert_eq!(notice_target("dayz", "1.2.3.4:2302").map(|r| r.game), Some("dayz".into()));
         assert_eq!(notice_target("minecraft", "1.2.3.4:25565"), None);
+    }
+
+    #[cfg(feature = "self-update")]
+    #[test]
+    fn makes_share_links() {
+        assert_eq!(share_link("1.2.3.4:28015".into(), Some("rust".into())).map(|l| l.ends_with("/s/rust/1.2.3.4:28015")), Some(true));
+        assert_eq!(share_link("1.2.3.4:2302".into(), None).map(|l| l.ends_with("/s/1.2.3.4:2302")), Some(true));
+        assert_eq!(share_link("1.2.3.4:2302".into(), Some("other".into())), None);
+    }
+
+    #[cfg(not(feature = "self-update"))]
+    #[test]
+    fn no_share_links_on_nexus_mods() {
+        assert_eq!(share_link("1.2.3.4:28015".into(), Some("rust".into())), None);
     }
 
     #[test]

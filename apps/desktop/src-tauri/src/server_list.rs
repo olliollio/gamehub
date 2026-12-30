@@ -2,8 +2,9 @@
 //!
 //! The list comes from LauncherDB (api.gamehubdb.io): the same format as the GameHub service, with
 //! fake, farm and duplicate servers already left out. When LauncherDB does not answer, the GameHub
-//! service's own list is used instead. Updates, share links and the download page stay on the
-//! GameHub service (`api_base_url`).
+//! service is asked instead; only the older one on Mittwald and the local one have a list, the one on
+//! the VPS (app.gamehubdb.io) has none. Updates, share links and the download page are on the GameHub
+//! service (`api_base_url`).
 
 use crate::suspicion::{find_suspicious, Listed};
 use serde::{Deserialize, Serialize};
@@ -47,7 +48,7 @@ pub fn list_primary_url() -> Option<String> {
 }
 
 /// Public address for share links (`<base>/s/<ip:port>`): the release's service, else
-/// GAMEHUB_SHARE_URL, else the test service. Never the local development API: nobody else can open that.
+/// GAMEHUB_SHARE_URL, else the public service. Never the local development API: nobody else can open that.
 pub fn share_base_url() -> String {
     if let Some(baked) = option_env!("GAMEHUB_RELEASE_API_URL").map(str::trim).filter(|u| u.starts_with("https://")) {
         return baked.trim_end_matches('/').to_string();
@@ -56,7 +57,7 @@ pub fn share_base_url() -> String {
         .ok()
         .map(|u| u.trim().trim_end_matches('/').to_string())
         .filter(|u| u.starts_with("https://") || u.starts_with("http://"))
-        .unwrap_or_else(|| "https://gamehub-api.ollio.de".to_string())
+        .unwrap_or_else(|| "https://app.gamehubdb.io".to_string())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -422,7 +423,7 @@ impl ServerList {
     }
 }
 
-/// After LauncherDB failed, the GameHub service is asked directly for this long.
+/// After LauncherDB failed, the GameHub service is asked directly for this long, as long as it has a list.
 const PRIMARY_RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
 
 /// One place the list can come from, with its ETag and last answer.
@@ -450,8 +451,11 @@ impl ListClient {
     }
 
     pub async fn fetch(&mut self) -> Result<&ServerList, String> {
-        let fallback = api_base_url();
-        let primary = list_primary_url().filter(|_| self.primary_failed_at.map_or(true, |t| t.elapsed() >= PRIMARY_RETRY_AFTER));
+        self.fetch_either(list_primary_url(), api_base_url()).await
+    }
+
+    async fn fetch_either(&mut self, primary: Option<String>, fallback: Option<String>) -> Result<&ServerList, String> {
+        let primary = primary.filter(|_| self.primary_failed_at.map_or(true, |t| t.elapsed() >= PRIMARY_RETRY_AFTER));
         let mut first_error = None;
         if let Some(base) = primary {
             match fetch_from(&self.http, &base, &mut self.primary, "gamehubdb").await {
@@ -475,12 +479,19 @@ impl ListClient {
                 self.note_source("gamehub");
                 Ok(self.fallback.cached.as_ref().unwrap())
             }
-            // The GameHub service failed too: an older LauncherDB list beats none.
-            Err(e) if self.primary.cached.is_some() => {
-                log::warn!("[ServerList] GameHub service: {e}; showing the last LauncherDB list");
-                Ok(self.primary.cached.as_ref().unwrap())
+            // No list there either: LauncherDB is asked again next time, not only after a while.
+            Err(e) => {
+                self.primary_failed_at = None;
+                match &self.primary.cached {
+                    // An older LauncherDB list beats none.
+                    Some(list) => {
+                        log::warn!("[ServerList] GameHub service: {e}; showing the last LauncherDB list");
+                        Ok(list)
+                    }
+                    // LauncherDB's error tells more than "the service has no list".
+                    None => Err(first_error.unwrap_or(e)),
+                }
             }
-            Err(e) => Err(e),
         }
     }
 
@@ -612,9 +623,49 @@ fn explain(err: &reqwest::Error, base: &str) -> String {
     "Could not reach the GameHub server list. Check your internet connection and try again.".into()
 }
 
+/// A small web server for tests: answers every request with what `answer` holds (status, body).
+#[cfg(test)]
+pub fn test_server(answer: std::sync::Arc<Mutex<(u16, String)>>) -> String {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { continue };
+            let _ = stream.read(&mut [0u8; 4096]);
+            let (status, body) = answer.lock().unwrap().clone();
+            let _ = write!(stream, "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+        }
+    });
+    url
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// app.gamehubdb.io has no server list: a short LauncherDB outage must not lock it out for 10 minutes.
+    #[tokio::test]
+    async fn asks_launcherdb_again_when_the_service_has_no_list() {
+        use std::sync::Arc;
+        let list = r#"{"generatedAt":1,"servers":[{"address":"1.2.3.4:2302","queryPort":27016,"name":"A","map":"enoch","players":5,"maxPlayers":60,"version":"1.28","modded":false,"modIds":[]}]}"#;
+        let launcherdb = Arc::new(Mutex::new((503, String::new())));
+        let service = Arc::new(Mutex::new((404, r#"{"error":"not found"}"#.to_string())));
+        let (db_url, service_url) = (Some(test_server(launcherdb.clone())), Some(test_server(service.clone())));
+        let mut client = ListClient::new();
+        let e = client.fetch_either(db_url.clone(), service_url.clone()).await.err().unwrap();
+        assert!(e.contains("503"), "LauncherDB's error, not the service's: {e}");
+        *launcherdb.lock().unwrap() = (200, list.to_string());
+        assert_eq!(client.fetch_either(db_url.clone(), service_url.clone()).await.unwrap().source, "gamehubdb");
+        // Down again: the last list stays, and the next answer counts at once.
+        *launcherdb.lock().unwrap() = (503, String::new());
+        assert_eq!(client.fetch_either(db_url.clone(), service_url.clone()).await.unwrap().list.len(), 1);
+        assert!(client.primary_failed_at.is_none());
+        // A service with a list (Mittwald, the local one) is still used for a while.
+        *service.lock().unwrap() = (200, list.to_string());
+        assert_eq!(client.fetch_either(db_url, service_url).await.unwrap().source, "gamehub");
+        assert!(client.primary_failed_at.is_some());
+    }
 
     #[test]
     fn drops_private_and_broken_entries() {

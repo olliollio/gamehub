@@ -15,6 +15,8 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
+use crate::update_status::UpdateStatus;
+
 /// First check right after start: latest.json is tiny, and players open GameHub expecting to see
 /// a new version at once (30 s was long enough for them to give up and press the button).
 const FIRST_CHECK: Duration = Duration::from_secs(3);
@@ -22,18 +24,6 @@ const FIRST_CHECK: Duration = Duration::from_secs(3);
 pub const STATUS_EVENT: &str = "update-status";
 /// Then every hour for people who leave GameHub open (latest.json is a tiny file).
 const CHECK_EVERY: Duration = Duration::from_secs(60 * 60);
-
-#[derive(Debug, Clone, Serialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct UpdateStatus {
-    /// disabled | idle | checking | up-to-date | downloading | ready | installing | error
-    pub state: &'static str,
-    pub current_version: String,
-    pub version: Option<String>,
-    pub percent: Option<u32>,
-    pub error: Option<String>,
-    pub checked_at: Option<u64>,
-}
 
 /// Release notes of the version just installed, shown once after the update ("What's new").
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -79,6 +69,7 @@ impl AppUpdates {
                 percent: None,
                 error: disabled_reason.map(String::from),
                 checked_at: None,
+                page: None,
             }),
             feed: if disabled_reason.is_none() { feed.and_then(|f| f.parse().ok()) } else { None },
             ready: Mutex::new(None),

@@ -1,0 +1,15 @@
+{
+  "build": {
+    "beforeBuildCommand": "npm run build:ui -- --mode nexus"
+  },
+  "bundle": {
+    "windows": {
+      "nsis": {
+        "installerHooks": "nsis/hooks-nexus.nsh"
+      }
+    }
+  },
+  "plugins": {
+    "updater": null
+  }
+}

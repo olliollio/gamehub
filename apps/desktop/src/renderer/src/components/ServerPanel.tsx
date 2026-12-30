@@ -24,6 +24,7 @@ import { unwatchSlot } from '../lib/slot-watch';
 import { isFreshWipe, parseRestartHours, parseWipe, wipeLabel } from '../lib/wipe';
 import { locale, msg, t } from '../lib/i18n';
 import { isWhitelistByName } from '../lib/access';
+import { NEXUS_EDITION } from '../lib/edition';
 import { useStreamerMode } from '../lib/streamer-mode';
 import { isWebLink, linkParts, websiteToShow } from '../lib/links';
 import { Turn } from './Turn';
@@ -528,7 +529,7 @@ export function ServerPanel({ server, isFavorite, onToggleFavorite, onRefresh, o
               <RefreshCw className="size-4" aria-hidden />
             </Turn>
           </button>
-          <ShareButton address={`${server.host}:${server.port}`} />
+          {!NEXUS_EDITION && <ShareButton address={`${server.host}:${server.port}`} />}
           {onClose && (
             <CloseButton onClick={onClose} className="ml-auto" />
           )}

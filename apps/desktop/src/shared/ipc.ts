@@ -541,14 +541,18 @@ export interface GameHubApi {
   checkForUpdates(): Promise<UpdateStatus>;
   /** Closes GameHub and installs a downloaded update; false when none is ready. */
   installUpdate(): Promise<boolean>;
+  /** Version for Nexus Mods: opens GameHub's page there. */
+  openNexusPage(): Promise<void>;
 }
 
 /**
  * GameHub's own updates. `downloading` covers "found a newer version"; it then downloads in
  * the background and becomes `ready`. A ready update installs on the next close at the latest.
  * `installing`: GameHub is about to close for the installer and starts again by itself.
+ * The version for Nexus Mods never updates itself: it is `manual`, or `available` once it knows of a
+ * newer version on its page there.
  */
-export type UpdateState = 'disabled' | 'idle' | 'checking' | 'up-to-date' | 'downloading' | 'ready' | 'installing' | 'error';
+export type UpdateState = 'manual' | 'available' | 'disabled' | 'idle' | 'checking' | 'up-to-date' | 'downloading' | 'ready' | 'installing' | 'error';
 
 export interface UpdateStatus {
   state: UpdateState;
@@ -560,6 +564,8 @@ export interface UpdateStatus {
   error: string | null;
   /** Unix ms of the last finished check. */
   checkedAt: number | null;
+  /** Version for Nexus Mods: its page there, once this build knows it. */
+  page: string | null;
 }
 
 /** Window event fired when a `gamehub://connect/…` link arrives while GameHub is already open. */
@@ -655,6 +661,7 @@ export const API_METHODS = [
   'getUpdateStatus',
   'checkForUpdates',
   'installUpdate',
+  'openNexusPage',
 ] as const satisfies ReadonlyArray<keyof GameHubApi>;
 
 export type ApiMethod = (typeof API_METHODS)[number];
