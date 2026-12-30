@@ -4,11 +4,13 @@
 //! downloads or installs a new GameHub, and neither the updater plugin nor its key is in the program.
 //! Players get new versions from GameHub's page on Nexus Mods.
 //!
-//! Two things are set when the program is built:
-//! - `GAMEHUB_NEXUS_PAGE_URL`: that page. Settings then has a button that opens it in the browser.
-//! - `GAMEHUB_NEXUS_NOTICE=on`: also look once per start for the number of the newest version there
-//!   (`<GameHub service>/updates/win/nexus.json`, `{"version":"0.1.16"}`) and say so if it is newer.
-//!   Only the number is read; the notice does nothing but open the page. Off unless set.
+//! Once per start it looks up which version is the newest there and says so if this one is older
+//! (allowed by Nexus Mods, 30 December 2026: the player has to see and check the download). It only
+//! reads `nexus/latest.json` in the public source repository, `{"version":"0.1.16","page":"https://…"}`,
+//! and the notice does nothing but open that page. Without a page in the file it stays quiet.
+//!
+//! Nexus Mods also allows no way to the version that updates itself, not even over another page: this
+//! version has no share links, because their page offers that download (share_link in lib.rs).
 
 use serde::Serialize;
 use std::sync::Mutex;
@@ -17,6 +19,7 @@ use tauri::{AppHandle, Emitter};
 
 use crate::update_status::UpdateStatus;
 
+const NEWEST_URL: &str = "https://raw.githubusercontent.com/olliollio/gamehub/main/apps/desktop/nexus/latest.json";
 /// Event that tells the interface the update status changed (no waiting for its next poll).
 pub const STATUS_EVENT: &str = "update-status";
 /// After the start-up rush (server list, pings).
@@ -29,19 +32,15 @@ pub struct WhatsNew {
     pub notes: String,
 }
 
-/// GameHub's page on Nexus Mods, if this build knows it. Only an address there counts.
-fn nexus_page(baked: Option<&str>) -> Option<String> {
-    let url = baked?.trim();
+/// GameHub's page on Nexus Mods as the file names it. Only an address there counts.
+fn nexus_page(url: &str) -> Option<String> {
+    let url = url.trim();
     url.starts_with("https://www.nexusmods.com/").then(|| url.to_string())
 }
 
-/// Where the newest version number is read; None while the notice is switched off.
-pub fn feed_url(api_base: Option<&str>) -> Option<String> {
-    if option_env!("GAMEHUB_NEXUS_NOTICE") != Some("on") {
-        return None;
-    }
-    let base = api_base?.trim_end_matches('/');
-    base.starts_with("https://").then(|| format!("{base}/updates/win/nexus.json"))
+/// This version has no update address (the other one does).
+pub fn feed_url(_api_base: Option<&str>) -> Option<String> {
+    None
 }
 
 /// `1.2.3` as numbers; None for anything else, so odd answers never count as a new version.
@@ -58,25 +57,17 @@ fn is_newer(found: &str, current: &str) -> bool {
 #[derive(serde::Deserialize)]
 struct Newest {
     version: String,
+    page: String,
 }
 
 pub struct AppUpdates {
     status: Mutex<UpdateStatus>,
-    /// Set only when the page is known too: a notice without a place to go helps nobody.
-    feed: Option<String>,
 }
 
 impl AppUpdates {
-    /// `_has_pubkey` and `_data_dir` are for the version that updates itself.
-    pub fn new(current_version: String, feed: Option<String>, _has_pubkey: bool, _data_dir: &std::path::Path) -> Self {
-        Self::with_page(current_version, feed, nexus_page(option_env!("GAMEHUB_NEXUS_PAGE_URL")))
-    }
-
-    fn with_page(current_version: String, feed: Option<String>, page: Option<String>) -> Self {
-        AppUpdates {
-            feed: feed.filter(|_| page.is_some()),
-            status: Mutex::new(UpdateStatus { state: "manual", current_version, version: None, percent: None, error: None, checked_at: None, page }),
-        }
+    /// The other arguments are for the version that updates itself.
+    pub fn new(current_version: String, _feed: Option<String>, _has_pubkey: bool, _data_dir: &std::path::Path) -> Self {
+        AppUpdates { status: Mutex::new(UpdateStatus { state: "manual", current_version, version: None, percent: None, error: None, checked_at: None, page: None }) }
     }
 
     pub fn get(&self) -> UpdateStatus {
@@ -87,30 +78,34 @@ impl AppUpdates {
         f(&mut self.status.lock().unwrap_or_else(|e| e.into_inner()));
     }
 
-    /// Reads the newest version number (nothing else). Without the notice it does nothing.
+    /// Reads which version is the newest on Nexus Mods (nothing else).
     pub async fn check(&self, app: &AppHandle) -> UpdateStatus {
         use tauri::Manager;
-        let Some(feed) = &self.feed else { return self.get() };
         let http = app.state::<crate::AppState>().http.clone();
-        let found = async { http.get(feed).timeout(Duration::from_secs(15)).send().await?.error_for_status()?.json::<Newest>().await }.await;
-        self.found(found.map(|n| n.version).map_err(|e| e.to_string()));
+        let newest = async { http.get(NEWEST_URL).timeout(Duration::from_secs(15)).send().await?.error_for_status()?.json::<Newest>().await }.await;
+        match newest {
+            Ok(newest) => self.found(newest),
+            // Not worth a message: the player can always look at the page.
+            Err(e) => log::warn!("[Update] {e}"),
+        }
         let _ = app.emit(STATUS_EVENT, ());
         self.get()
     }
 
-    fn found(&self, newest: Result<String, String>) {
-        match newest {
-            Ok(v) if is_newer(&v, &self.get().current_version) => {
-                log::info!("[Update] {v} is on Nexus Mods");
-                self.patch(|s| {
-                    s.state = "available";
-                    s.version = Some(v);
-                });
+    fn found(&self, newest: Newest) {
+        let Some(page) = nexus_page(&newest.page) else {
+            log::info!("[Update] no page on Nexus Mods yet");
+            return;
+        };
+        let newer = is_newer(&newest.version, &self.get().current_version);
+        log::info!("[Update] newest on Nexus Mods: {}{}", newest.version, if newer { " (newer)" } else { "" });
+        self.patch(|s| {
+            s.page = Some(page);
+            if newer {
+                s.state = "available";
+                s.version = Some(newest.version);
             }
-            Ok(_) => log::info!("[Update] no newer version on Nexus Mods"),
-            // Not worth a message: the player can always look at the page.
-            Err(e) => log::warn!("[Update] {e}"),
-        }
+        });
     }
 
     /// Never installs anything.
@@ -125,15 +120,10 @@ impl AppUpdates {
     pub fn catch_up(&self, _app: &AppHandle) {}
 }
 
-/// One look per start when the notice is on. `hold` (DayZ runs) skips it.
+/// One look per start. `hold` (DayZ runs) skips it.
 pub fn start(app: AppHandle, hold: impl Fn(&AppHandle) -> bool + Send + 'static, _busy: impl Fn(&AppHandle) -> bool + Send + 'static) {
     use tauri::Manager;
-    let updates = &app.state::<crate::AppState>().app_updates;
-    log::info!("[Update] GameHub {} for Nexus Mods: does not update itself (notice {})", updates.get().current_version, if updates.feed.is_some() { "on" } else { "off" });
-    if updates.feed.is_none() {
-        return;
-    }
-    let app = app.clone();
+    log::info!("[Update] GameHub {} for Nexus Mods: does not update itself", app.state::<crate::AppState>().app_updates.get().current_version);
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
         if !hold(&app) {
@@ -148,13 +138,16 @@ mod tests {
 
     const PAGE: &str = "https://www.nexusmods.com/site/mods/1";
 
+    fn newest(version: &str, page: &str) -> Newest {
+        Newest { version: version.into(), page: page.into() }
+    }
+
     #[test]
     fn only_a_nexus_mods_address_is_a_page() {
-        assert_eq!(nexus_page(Some(PAGE)).as_deref(), Some(PAGE));
-        assert_eq!(nexus_page(Some("https://www.gamehubdb.io")), None);
-        assert_eq!(nexus_page(Some("https://www.nexusmods.com.evil.example/")), None);
-        assert_eq!(nexus_page(Some("")), None);
-        assert_eq!(nexus_page(None), None);
+        assert_eq!(nexus_page(PAGE).as_deref(), Some(PAGE));
+        for other in ["", "https://www.gamehubdb.io", "https://www.nexusmods.com.evil.example/", "http://www.nexusmods.com/site/mods/1"] {
+            assert_eq!(nexus_page(other), None, "{other}");
+        }
     }
 
     #[test]
@@ -170,18 +163,20 @@ mod tests {
 
     #[test]
     fn says_so_but_never_installs() {
-        let u = AppUpdates::with_page("0.1.15".into(), Some("https://x/updates/win/nexus.json".into()), Some(PAGE.into()));
+        let u = AppUpdates::new("0.1.15".into(), None, true, &std::env::temp_dir());
+        u.found(newest("0.1.16", ""));
+        assert_eq!((u.get().state, u.get().page), ("manual", None));
+        u.found(newest("0.1.15", PAGE));
         assert_eq!((u.get().state, u.get().page.as_deref()), ("manual", Some(PAGE)));
-        u.found(Err("timed out".into()));
-        u.found(Ok("0.1.15".into()));
-        assert_eq!(u.get().state, "manual");
-        u.found(Ok("0.1.16".into()));
+        u.found(newest("0.1.16", PAGE));
         assert_eq!((u.get().state, u.get().version.as_deref()), ("available", Some("0.1.16")));
         assert!(!u.install(true));
     }
 
     #[test]
-    fn no_notice_without_a_page() {
-        assert!(AppUpdates::with_page("0.1.15".into(), Some("https://x/updates/win/nexus.json".into()), None).feed.is_none());
+    fn the_file_in_the_repository_is_readable() {
+        let file: Newest = serde_json::from_str(include_str!("../../nexus/latest.json")).unwrap();
+        assert!(numbers(&file.version).is_some());
+        assert!(file.page.is_empty() || nexus_page(&file.page).is_some());
     }
 }

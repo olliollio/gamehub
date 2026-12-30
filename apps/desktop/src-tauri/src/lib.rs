@@ -285,8 +285,12 @@ fn take_open_request(state: State<'_, AppState>) -> Option<OpenRequest> {
 
 /// Link to share a server: opens as a card in Discord and as a page with "Open in GameHub".
 /// DayZ links stay `/s/<ip:port>` (links shared before); other games add theirs: `/s/rust/<ip:port>`.
+/// None in the version for Nexus Mods: the page behind the link offers the version that updates itself.
 #[tauri::command]
 fn share_link(address: String, game: Option<String>) -> Option<String> {
+    if cfg!(not(feature = "self-update")) {
+        return None;
+    }
     let (host, port) = parse_address(&address)?;
     host.parse::<std::net::Ipv4Addr>().ok()?;
     let prefix = match game.as_deref() {
@@ -2995,9 +2999,6 @@ mod link_tests {
         assert_eq!(open("gamehub://connect/rust/1.2.3.4:28015").as_deref(), Some("rust 1.2.3.4:28015"));
         assert_eq!(open("gamehub://connect/7dtd/1.2.3.4:26900/").as_deref(), Some("7dtd 1.2.3.4:26900"));
         assert_eq!(link_address("gamehub://connect/minecraft/1.2.3.4:25565"), None);
-        assert_eq!(share_link("1.2.3.4:28015".into(), Some("rust".into())).map(|l| l.ends_with("/s/rust/1.2.3.4:28015")), Some(true));
-        assert_eq!(share_link("1.2.3.4:2302".into(), None).map(|l| l.ends_with("/s/1.2.3.4:2302")), Some(true));
-        assert_eq!(share_link("1.2.3.4:2302".into(), Some("other".into())), None);
         assert_eq!(link_address("gamehub://connect/evil.example:2302"), None);
         assert_eq!(link_address("gamehub://other/1.2.3.4:2302"), None);
         assert_eq!(link_address("https://x/1.2.3.4:2302"), None);
@@ -3006,6 +3007,20 @@ mod link_tests {
         assert_eq!(notice_target("rust", "1.2.3.4:28015"), Some(OpenRequest { game: "rust".into(), address: "1.2.3.4:28015".into(), join: true }));
         assert_eq!(notice_target("dayz", "1.2.3.4:2302").map(|r| r.game), Some("dayz".into()));
         assert_eq!(notice_target("minecraft", "1.2.3.4:25565"), None);
+    }
+
+    #[cfg(feature = "self-update")]
+    #[test]
+    fn makes_share_links() {
+        assert_eq!(share_link("1.2.3.4:28015".into(), Some("rust".into())).map(|l| l.ends_with("/s/rust/1.2.3.4:28015")), Some(true));
+        assert_eq!(share_link("1.2.3.4:2302".into(), None).map(|l| l.ends_with("/s/1.2.3.4:2302")), Some(true));
+        assert_eq!(share_link("1.2.3.4:2302".into(), Some("other".into())), None);
+    }
+
+    #[cfg(not(feature = "self-update"))]
+    #[test]
+    fn no_share_links_on_nexus_mods() {
+        assert_eq!(share_link("1.2.3.4:28015".into(), Some("rust".into())), None);
     }
 
     #[test]

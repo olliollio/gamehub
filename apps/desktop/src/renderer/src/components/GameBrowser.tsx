@@ -29,6 +29,7 @@ import { CopyAddress, DiscordButton, NoteField, ShareButton, TOOL_BUTTON } from 
 import { OfflinePanel } from './OfflinePanel';
 import { DirectConnect } from './DirectConnect';
 import { FriendsMark, FriendsNote } from './Friends';
+import { NEXUS_EDITION } from '../lib/edition';
 import { NameHeader, ServerListBox } from './NameColumn';
 import { LastPlayedCell, LastPlayedLine, PLAYED_NARROW, PLAYED_WIDE } from './LastPlayed';
 import { ServerAddress, ServerName, StreamerNote } from './StreamerMode';
@@ -930,7 +931,7 @@ export function DetailsPanel({
                 <RefreshCw className="size-4" aria-hidden />
               </Turn>
             </button>
-            <ShareButton address={address} game={game} />
+            {!NEXUS_EDITION && <ShareButton address={address} game={game} />}
             <CloseButton onClick={onClose} className="ml-auto" />
           </div>
           <div className="px-5 pt-4 pb-5">

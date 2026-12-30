@@ -7,6 +7,7 @@ import { getPinFilters, setPinFilters } from './prefs';
 import { DEFAULT_MAX_PING, useSavedFilter } from './saved-filters';
 import { useSteamFriends } from './friends';
 import { byLastPlayed } from './last-played';
+import { NEXUS_EDITION } from './edition';
 import { searchFor } from './search';
 import { latestRows, useRowLimit } from './useRowLimit';
 import { showContextMenu } from '../components/ContextMenu';
@@ -450,7 +451,7 @@ export function useServerBrowser<K extends string>(o: ServerBrowserOptions<K>) {
       { label: favorite ? t('Remove from favorites') : t('Add to favorites'), icon: favorite ? StarOff : Star, onSelect: () => void toggleFavorite(s) },
       { label: t('Copy address'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.address) },
       { label: t('Copy name'), icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.name) },
-      { label: t('Copy share link'), icon: Share2, onSelect: () => void copyShareLink(s.address) },
+      !NEXUS_EDITION && { label: t('Copy share link'), icon: Share2, onSelect: () => void copyShareLink(s.address) },
     ]);
   }
 
