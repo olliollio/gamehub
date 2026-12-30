@@ -30,7 +30,9 @@ ${GAMES.map((g) => `- [${g.name}: ${en.serverList.eyebrow.toLowerCase()}](${link
 ${GAMES.map((g) => `- [${fill(en.gameStats.crumb, { game: g.name })}](${link(`stats/${g.slug}/`)}): ${fill(en.gameStats.description, { game: g.name })}`).join('\n')}
 - [${en.modStats.eyebrow}](${link('stats/dayz/mods/')}): ${en.modStats.description}
 - [${en.owners.eyebrow}](${link('server-owners/')}): ${en.owners.description}
+- [${en.claim.eyebrow}](${link('my-servers/')}): ${en.claim.description}
 - [${en.changelog.eyebrow}](${link('changelog/')}): ${en.changelog.description}
+- [${en.footer.privacy}](${link('privacy/')}): ${en.privacy.description}
 
 ## Questions and answers
 

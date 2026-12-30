@@ -1,0 +1,734 @@
+---
+/*
+ * My servers (gamehubdb.io/my-servers/, /de/my-servers/ …): owners sign in with Steam, get a code for a
+ * server and prove it is theirs by putting the code in its name. Calls: scripts/owner-api.ts.
+ * Texts: `claim` in the language files, for finding a server the ones of `owners`.
+ */
+import Base from '../layouts/Base.astro';
+import Nav from './Nav.astro';
+import Rich from './Rich.astro';
+import Download from './Download.astro';
+import Footer from './Footer.astro';
+import { langOf, pathOf, textOf } from '../i18n';
+import { GAMES } from '../games';
+import { HAS_PRIVACY, PRIVACY_PATH } from '../site-pages';
+import { pageSchema } from '../structured-data';
+
+const all = textOf(Astro.url);
+const t = all.claim;
+const o = all.owners;
+const lang = langOf(Astro.url);
+const { how: _how, ...plain } = t;
+const texts = { ...plain, loading: o.loading, none: o.none, more: o.more, manual: o.manual, manualNote: o.manualNote, players: o.players };
+const games = Object.fromEntries(GAMES.map((g) => [g.key, g.name]));
+---
+
+<Base title={t.title} description={t.description} schema={(a) => pageSchema(a, { ...t, crumb: t.eyebrow, lang })}>
+  <Nav />
+  <main>
+    <section class="hero" id="top">
+      <div class="wrap">
+        <p class="eyebrow" data-hero-fade>{t.eyebrow}</p>
+        <h1 class="display title" data-hero-fade><Rich text={t.heading} /></h1>
+        <p class="lead" data-hero-fade>{t.lead}</p>
+      </div>
+    </section>
+
+    <section class="tool" id="servers">
+      <div class="wrap" data-claim data-texts={JSON.stringify(texts)} data-games={JSON.stringify(games)}>
+        <p class="notice" role="status" data-notice hidden></p>
+
+        <p class="meta" data-view="loading">{t.checking}</p>
+        <div data-view="offline" hidden>
+          <p>{t.offline}</p>
+          <button class="btn btn--ghost" type="button" data-retry>{t.retry}</button>
+        </div>
+        <div data-view="out" hidden>
+          <a class="btn btn--big" data-login>{t.signIn}</a>
+          <p class="meta note">{t.signInNote}{HAS_PRIVACY && <> <a href={pathOf(lang, PRIVACY_PATH)}>{all.footer.privacy}</a></>}</p>
+        </div>
+
+        <div data-view="in" hidden>
+          <div class="step" data-waiting hidden>
+            <h2>{t.waitTitle}</h2>
+            <div class="stack" data-claims></div>
+          </div>
+
+          <div class="step">
+            <h2>{t.mineTitle}</h2>
+            <p class="meta" data-none>{t.mineNone}</p>
+            <ul class="servers" data-servers></ul>
+          </div>
+
+          <div class="step">
+            <h2>{t.addTitle}</h2>
+            <p class="sub">{t.addText}</p>
+            <div class="games" role="radiogroup" aria-label={o.stepGame}>
+              {
+                GAMES.map((g, i) => (
+                  <label class="game">
+                    <input type="radio" name="claim-game" value={g.key} checked={i === 0} />
+                    <span>{g.name}</span>
+                  </label>
+                ))
+              }
+            </div>
+            <input class="search" type="search" aria-label={o.stepServer} placeholder={o.search} autocomplete="off" spellcheck="false" data-search />
+            <ul class="results" data-results></ul>
+            <p class="meta status" role="status" data-status></p>
+          </div>
+
+          <div class="step account">
+            <p class="meta" data-account></p>
+            <div class="row">
+              <button class="btn btn--ghost" type="button" data-signout>{t.signOut}</button>
+              <button class="plain" type="button" data-delete>{t.deleteAccount}</button>
+            </div>
+            <div class="sure" data-sure hidden>
+              <p>{t.deleteSure}</p>
+              <div class="row">
+                <button class="btn" type="button" data-delete-yes>{t.deleteYes}</button>
+                <button class="btn btn--ghost" type="button" data-delete-no>{t.cancel}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="how">
+      <div class="wrap">
+        <h2 class="display h2" data-reveal>{t.howTitle}</h2>
+        <ol class="cards">
+          {
+            t.how.map((h, i) => (
+              <li class="card" data-reveal>
+                <span class="num">{String(i + 1).padStart(2, '0')}</span>
+                <h3>{h.title}</h3>
+                <p>{h.text}</p>
+              </li>
+            ))
+          }
+        </ol>
+        <div class="facts">
+          <div data-reveal>
+            <h3>{t.warnTitle}</h3>
+            <p>{t.warnText}</p>
+          </div>
+          <div id="privacy" data-reveal>
+            <h3>{t.keepTitle}</h3>
+            <p>{t.keepText}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <Download />
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { initMotion } from '../scripts/motion';
+  import { copyWith, findServers, loadServers, parseAddress, type ListedServer } from '../scripts/server-links';
+  import { ApiError, deleteAccount, dropClaim, dropServer, getMe, loginUrl, look, newClaim, signOut, type Claim, type Me, type OwnedServer } from '../scripts/owner-api';
+  import type { GameKey } from '../games';
+
+  initMotion();
+
+  const SHOWN = 8;
+  const REFRESH_MS = 60_000;
+
+  const root = document.querySelector<HTMLElement>('[data-claim]')!;
+  const find = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const texts = JSON.parse(root.dataset.texts!) as Record<string, string>;
+  const games = JSON.parse(root.dataset.games!) as Record<GameKey, string>;
+  const lang = document.documentElement.lang;
+  const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ''));
+  const date = (iso: string) => new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+  const notice = find('[data-notice]');
+  const search = find<HTMLInputElement>('[data-search]');
+  const results = find('[data-results]');
+  const status = find('[data-status]');
+
+  let me: Me | null = null;
+  /** What the last look at each open code said; kept while the page is open. */
+  const said = new Map<number, string>();
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
+    const e = document.createElement(tag);
+    e.className = className;
+    e.textContent = text;
+    return e;
+  }
+  function button(className: string, text: string, onClick: (b: HTMLButtonElement) => unknown) {
+    const b = el('button', className, text);
+    b.type = 'button';
+    b.addEventListener('click', () => onClick(b));
+    return b;
+  }
+
+  function say(text: string, good = false) {
+    notice.textContent = text;
+    notice.hidden = !text;
+    notice.classList.toggle('good', good);
+    if (text) notice.scrollIntoView({ behavior: document.documentElement.classList.contains('motion') ? 'smooth' : 'auto', block: 'center' });
+  }
+
+  function view(name: 'loading' | 'offline' | 'out' | 'in') {
+    root.querySelectorAll<HTMLElement>('[data-view]').forEach((v) => (v.hidden = v.dataset.view !== name));
+    ScrollTrigger.refresh(); // the page got longer or shorter
+  }
+
+  /** Asks who is signed in and shows it. `quiet`: in the background, an error changes nothing. */
+  async function refresh(quiet = false) {
+    let now: Me;
+    try {
+      now = await getMe();
+    } catch {
+      if (!quiet) view('offline');
+      return;
+    }
+    // A regular check may have found a code since the last look.
+    const waiting = me?.signedIn ? me.claims.map((c) => c.server) : [];
+    const done = now.signedIn && waiting.some((w) => now.servers.some((s) => s.game === w.game && s.id === w.id && !s.recheck));
+    me = now;
+    render();
+    if (quiet && done) say(texts.proved!, true);
+  }
+
+  function render() {
+    if (!me) return;
+    if (!me.signedIn) return view('out');
+    find('[data-account]').textContent = fill(texts.account!, { id: me.steamId });
+    find('[data-none]').hidden = me.servers.length > 0;
+    find('[data-servers]').replaceChildren(...me.servers.map((s) => {
+      const li = el('li');
+      const info = el('div');
+      info.append(...title(s));
+      const why = { new_tenant: texts.recheckTenant!, gone: texts.recheckGone! };
+      if (s.recheck) info.append(el('p', 'warn', why[s.recheck]));
+      else info.append(el('p', 'ok', fill(texts.verified!, { date: date(s.verifiedAt) }) + (s.listed ? '' : ` · ${texts.unlisted}`)));
+      const row = el('div', 'row');
+      if (s.recheck && s.address) row.append(button('btn', texts.reprove!, (b) => claim(s.game, s.address!, b)));
+      const sure = removeSure(s);
+      row.append(button('plain', texts.giveUp!, () => {
+        sure.hidden = false;
+        sure.querySelector<HTMLButtonElement>('[data-no]')!.focus();
+        ScrollTrigger.refresh();
+      }));
+      li.append(info, row, sure);
+      return li;
+    }));
+    find('[data-waiting]').hidden = me.claims.length === 0;
+    find('[data-claims]').replaceChildren(...me.claims.map(claimCard));
+    view('in');
+  }
+
+  /** Asked before a server is given up: getting it back takes a new code and a restart. */
+  function removeSure(s: OwnedServer) {
+    const box = el('div', 'remove');
+    box.hidden = true;
+    const row = el('div', 'row');
+    const no = button('btn btn--ghost', texts.cancel!, () => {
+      box.hidden = true;
+      box.closest('li')?.querySelector<HTMLButtonElement>('.plain')?.focus();
+      ScrollTrigger.refresh();
+    });
+    no.dataset.no = '';
+    row.append(button('btn', texts.giveUpYes!, (b) => act(b, () => dropServer(s.game, s.id))), no);
+    box.append(el('p', '', fill(texts.giveUpSure!, { name: s.name?.trim() || s.address || '?' })), row);
+    return box;
+  }
+
+  function title(s: OwnedServer) {
+    return [el('strong', 'rname', s.name?.trim() || s.address || '?'), el('span', 'rinfo', [games[s.game], s.address].filter(Boolean).join(' · '))];
+  }
+
+  function claimCard(c: Claim) {
+    const card = el('article', 'claim');
+    const code = el('div', 'code');
+    code.append(el('code', '', c.code), button('btn btn--ghost', texts.copy!, (b) => copyWith(b, c.code, texts.copied!)));
+    const answer = el('p', 'answer', said.get(c.id) ?? (c.canLookNow ? '' : texts.waitList!));
+    answer.setAttribute('role', 'status');
+    const row = el('div', 'row');
+    if (c.canLookNow) row.append(button('btn', texts.look!, (b) => check(c, b, answer)));
+    row.append(button('plain', texts.dropCode!, (b) => act(b, () => dropClaim(c.id))));
+    card.append(...title(c.server), el('p', '', texts.codeIntro), code, answer, row, el('p', 'meta', `${texts.codeNote} ${fill(texts.expires!, { date: date(c.expiresAt) })}`));
+    return card;
+  }
+
+  /** Runs a call, shows the new state after it, or what went wrong. */
+  async function act(b: HTMLButtonElement, what: () => Promise<unknown>) {
+    b.disabled = true;
+    say('');
+    try {
+      await what();
+    } catch (err) {
+      if (!(err instanceof ApiError && (err.status === 404 || err.status === 401))) {
+        say(texts.error!);
+        b.disabled = false;
+        return;
+      }
+      // Gone already, or signed out in another tab: the new state shows it.
+    }
+    await refresh();
+  }
+
+  async function check(c: Claim, b: HTMLButtonElement, answer: HTMLElement) {
+    b.disabled = true;
+    say('');
+    answer.textContent = texts.looking!;
+    let text = '';
+    try {
+      const r = await look(c.id);
+      if (r.proved) {
+        said.delete(c.id);
+        await refresh();
+        return say(texts.proved!, true);
+      }
+      text = { no_code: fill(texts.noCode!, { name: r.name ?? '' }), no_answer: texts.noAnswer!, wait: texts.waitList! }[r.why];
+    } catch (err) {
+      const code = err instanceof ApiError ? err.status : 0;
+      if (code === 404 || code === 401) return void refresh(); // found by a regular check meanwhile, or signed out
+      text = code === 429 ? texts.tooFast! : texts.error!;
+    }
+    said.set(c.id, text);
+    answer.textContent = text;
+    b.disabled = false;
+    ScrollTrigger.refresh();
+  }
+
+  async function claim(game: GameKey, address: string, b?: HTMLButtonElement) {
+    if (b) b.disabled = true;
+    say('');
+    status.textContent = '';
+    try {
+      await newClaim(game, address);
+      search.value = '';
+      results.replaceChildren();
+      await refresh();
+      find('[data-waiting]').scrollIntoView({ behavior: document.documentElement.classList.contains('motion') ? 'smooth' : 'auto', block: 'start' });
+    } catch (err) {
+      if (b) b.disabled = false;
+      const code = err instanceof ApiError ? err.status : 0;
+      if (code === 401) return void refresh();
+      const mine = me?.signedIn && me.servers.some((s) => s.game === game && s.address === address);
+      say(code === 404 || code === 400 ? texts.notSeen! : code === 409 ? (mine ? texts.already! : texts.tooMany!) : texts.error!);
+    }
+  }
+
+  // ---- finding a server, as on the page for join buttons (OwnersPage.astro)
+  let run = 0;
+  const game = () => find<HTMLInputElement>('input[name="claim-game"]:checked').value as GameKey;
+
+  function row(name: string, note: string, onClick: (b: HTMLButtonElement) => unknown) {
+    const li = el('li');
+    const b = button('', '', onClick);
+    b.append(el('span', 'rname', name), el('span', 'rinfo', note));
+    li.append(b);
+    return li;
+  }
+
+  async function update() {
+    const mine = ++run;
+    const query = search.value.trim();
+    if (!query) {
+      results.replaceChildren();
+      status.textContent = '';
+      return;
+    }
+    status.textContent = texts.loading!;
+    let servers: ListedServer[] = [];
+    try {
+      servers = await loadServers(game());
+    } catch {
+      // the address still works
+    }
+    if (mine !== run) return; // typed on, or picked another game
+    const g = game();
+    const hits = findServers(servers, query);
+    const rows = hits.slice(0, SHOWN).map((s) =>
+      row(s.name.trim() || s.address, `${s.address} · ${fill(texts.players!, { players: s.players, max: s.maxPlayers })}`, (b) => claim(g, s.address, b)),
+    );
+    // Hidden servers and those with a low trust score can be claimed too.
+    const address = parseAddress(query);
+    if (address && !hits.some((s) => s.address === address)) rows.push(row(fill(texts.manual!, { address }), texts.manualNote!, (b) => claim(g, address, b)));
+    results.replaceChildren(...rows);
+    status.textContent = hits.length > SHOWN ? fill(texts.more!, { n: (hits.length - SHOWN).toLocaleString(lang) }) : rows.length ? '' : texts.none!;
+    ScrollTrigger.refresh();
+  }
+
+  let wait: ReturnType<typeof setTimeout> | undefined;
+  search.addEventListener('input', () => {
+    clearTimeout(wait);
+    wait = setTimeout(() => void update(), 150);
+  });
+  root.querySelectorAll('input[name="claim-game"]').forEach((i) => i.addEventListener('change', () => void update()));
+
+  // ---- account
+  find<HTMLAnchorElement>('[data-login]').href = loginUrl(location.pathname);
+  find('[data-retry]').addEventListener('click', () => {
+    view('loading');
+    void refresh();
+  });
+  find<HTMLButtonElement>('[data-signout]').addEventListener('click', (e) => void act(e.currentTarget as HTMLButtonElement, signOut).then(() => ((find('[data-signout]') as HTMLButtonElement).disabled = false)));
+  const sure = find('[data-sure]');
+  const yes = find<HTMLButtonElement>('[data-delete-yes]');
+  find('[data-delete]').addEventListener('click', () => {
+    sure.hidden = false;
+    find('[data-delete-no]').focus();
+    ScrollTrigger.refresh();
+  });
+  find('[data-delete-no]').addEventListener('click', () => {
+    sure.hidden = true;
+    ScrollTrigger.refresh();
+  });
+  yes.addEventListener('click', async () => {
+    await act(yes, deleteAccount);
+    yes.disabled = false;
+    if (me && !me.signedIn) {
+      sure.hidden = true;
+      say(texts.deleted!, true);
+    }
+  });
+
+  // Back from Steam: ?signin=ok or failed. Taken out of the address, so a reload does not repeat it.
+  const params = new URLSearchParams(location.search);
+  const result = params.get('signin');
+  if (result) {
+    params.delete('signin');
+    history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
+  }
+  void refresh().then(() => {
+    if (result && me && !me.signedIn) say(texts.signInFailed!);
+    else if (result) root.scrollIntoView({ block: 'start' });
+  });
+  // Codes are also found by the regular checks: look again now and then, and when the visitor comes back.
+  const waiting = () => document.visibilityState === 'visible' && me?.signedIn && me.claims.length > 0;
+  // Not in the middle of a check or a question, which drawing the list again would take away.
+  setInterval(() => waiting() && !root.querySelector('.claim button:disabled, .remove:not([hidden])') && void refresh(true), REFRESH_MS);
+</script>
+
+<style>
+  .hero {
+    padding: calc(var(--nav-h) + clamp(40px, 8vh, 96px)) 0 clamp(32px, 6vh, 64px);
+  }
+  .title {
+    margin-top: 24px;
+    font-size: clamp(40px, 7.4vw, 124px);
+  }
+  .lead {
+    max-width: 640px;
+    margin: clamp(24px, 4vh, 40px) 0 0;
+    font-size: clamp(18px, 1.6vw, 22px);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  :global(.motion) [data-hero-fade] {
+    opacity: 0;
+  }
+  [data-claim] {
+    scroll-margin-top: calc(var(--nav-h) + 16px);
+  }
+  .note {
+    max-width: 60ch;
+    margin: 18px 0 0;
+  }
+  .notice {
+    max-width: 860px;
+    margin: 0 0 28px;
+    padding: 18px 22px;
+    border-radius: var(--cut-button);
+    corner-shape: bevel;
+    clip-path: var(--clip-button);
+    background: var(--panel);
+    color: var(--warn);
+    font-weight: 500;
+  }
+  .notice.good {
+    color: var(--good);
+  }
+
+  .step {
+    padding: clamp(28px, 5vh, 44px) 0;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: var(--nav-h);
+  }
+  .step h2 {
+    margin: 0 0 20px;
+    font: 700 24px/1.2 var(--font-sans);
+  }
+  .sub {
+    margin: -10px 0 20px;
+    color: var(--muted);
+  }
+  .step > p.meta {
+    margin: 0;
+  }
+  .games {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .game {
+    position: relative;
+    cursor: pointer;
+  }
+  .game input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .game span {
+    display: block;
+    padding: 14px 20px;
+    border-radius: var(--cut-button);
+    corner-shape: bevel;
+    clip-path: var(--clip-button);
+    background: var(--panel);
+    color: var(--muted);
+    font: 600 14px/1 var(--font-ui);
+    transition:
+      background 0.3s,
+      color 0.3s;
+  }
+  .game:hover span {
+    background: var(--panel-2);
+    color: var(--ink);
+  }
+  .game input:checked + span {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .game input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    clip-path: none;
+  }
+  .search {
+    width: 100%;
+    max-width: 860px;
+    height: 60px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: var(--cut-button);
+    corner-shape: bevel;
+    clip-path: var(--clip-button);
+    background: var(--panel);
+    color: var(--ink);
+    font: 400 17px/1 var(--font-sans);
+  }
+  .search::placeholder {
+    color: var(--muted);
+  }
+  .status {
+    min-height: 20px;
+    margin: 14px 0 0 !important;
+  }
+  .results,
+  .servers {
+    max-width: 860px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Rows and cards are made by the script, so their styles are global within the tool. */
+  .tool :global(.rname) {
+    display: block;
+    font: 500 16px/1.35 var(--font-sans);
+    overflow-wrap: anywhere;
+  }
+  .tool :global(.rinfo) {
+    display: block;
+    font: 13px/1.4 var(--font-ui);
+    color: var(--muted);
+  }
+  .results :global(button) {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    padding: 14px 20px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .results :global(button:hover) {
+    background: var(--panel);
+  }
+  .tool :global(button:disabled) {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .servers :global(li) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 32px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .servers :global(li > div:first-child) {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+  .servers :global(.remove) {
+    flex: 1 1 100%;
+  }
+  .servers :global(.remove p) {
+    max-width: 65ch;
+    margin: 0 0 16px;
+    overflow-wrap: anywhere;
+  }
+  .tool :global(strong.rname) {
+    margin-bottom: 6px;
+    font-weight: 700;
+    font-size: 19px;
+  }
+  .tool :global(.ok),
+  .tool :global(.warn) {
+    margin: 8px 0 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .tool :global(.ok)::before {
+    content: '✓ ';
+    color: var(--good);
+  }
+  .tool :global(.warn) {
+    color: var(--warn);
+  }
+  .tool :global(.row) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 24px;
+  }
+  .tool :global(.plain) {
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: 500 14px/1.2 var(--font-ui);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .tool :global(.plain:hover) {
+    color: var(--ink);
+  }
+  .stack {
+    display: grid;
+    gap: 20px;
+    max-width: 860px;
+  }
+  .stack :global(.claim),
+  .card {
+    padding: clamp(20px, 2.4vw, 28px);
+    border-radius: var(--cut-box);
+    corner-shape: bevel;
+    clip-path: var(--clip-box);
+    background: var(--panel);
+  }
+  .stack :global(.claim p) {
+    margin: 18px 0 0;
+  }
+  .stack :global(.claim .answer) {
+    color: var(--warn);
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+  .stack :global(.claim .answer:empty) {
+    display: none;
+  }
+  .stack :global(.claim .row) {
+    margin-top: 20px;
+  }
+  .stack :global(.code) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin-top: 12px;
+  }
+  /* The usual quiet button has the colour of the card. */
+  .stack :global(.btn--ghost) {
+    --btn-bg: var(--panel-2);
+  }
+  .stack :global(.code code) {
+    padding: 14px 20px;
+    border-radius: var(--cut-small);
+    corner-shape: bevel;
+    clip-path: var(--clip-small);
+    background: var(--bg-deep);
+    color: var(--accent);
+    font: 600 clamp(24px, 3vw, 32px)/1 var(--font-ui);
+    letter-spacing: 0.06em;
+    user-select: all;
+  }
+
+  .account .row {
+    margin-top: 16px;
+  }
+  .sure {
+    max-width: 860px;
+    margin-top: 20px;
+  }
+  .sure p {
+    margin: 0;
+  }
+
+  .how {
+    padding: clamp(60px, 10vh, 120px) 0 clamp(80px, 14vh, 160px);
+  }
+  .h2 {
+    font-size: clamp(36px, 5vw, 80px);
+  }
+  .num {
+    font: 500 14px/1 var(--font-ui);
+    color: var(--accent);
+  }
+  .cards,
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    margin: clamp(32px, 6vh, 64px) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .facts {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    gap: 32px 64px;
+  }
+  .facts > div {
+    scroll-margin-top: calc(var(--nav-h) + 24px);
+  }
+  h3 {
+    margin: 0;
+    font: 700 20px/1.25 var(--font-sans);
+  }
+  .card h3 {
+    margin-top: 18px;
+  }
+  .card p,
+  .facts p {
+    max-width: 65ch;
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 16px;
+  }
+  /* `hidden` must win over the display values above. */
+  .tool [hidden] {
+    display: none;
+  }
+</style>

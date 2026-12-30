@@ -14,6 +14,7 @@ import { GAMES } from '../games';
 import { pageSchema } from '../structured-data';
 
 const t = textOf(Astro.url).owners;
+const c = textOf(Astro.url).claim;
 const lang = langOf(Astro.url);
 // Links carry no language: the page behind them opens in the visitor's own (Base.astro).
 const origin = Astro.site ? new URL(pathOf('en'), Astro.site).href : '';
@@ -111,6 +112,13 @@ const outputs = [
             ))
           }
         </ol>
+        <div class="mine" data-reveal>
+          <div>
+            <h3>{c.teaserTitle}</h3>
+            <p>{c.teaserText}</p>
+          </div>
+          <a class="btn btn--ghost" href={pathOf(lang, 'my-servers/')}>{c.teaserLink}</a>
+        </div>
       </div>
     </section>
 
@@ -484,5 +492,20 @@ const outputs = [
   }
   .card h3 {
     margin-top: 18px;
+  }
+  /* Leads to /my-servers/ (ClaimPage.astro) */
+  .mine {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 48px;
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+  }
+  .mine p {
+    margin: 10px 0 0;
+    color: var(--muted);
   }
 </style>

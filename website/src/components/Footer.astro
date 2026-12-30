@@ -2,6 +2,7 @@
 import Logo from './Logo.astro';
 import { langOf, pathOf, textOf } from '../i18n';
 import { GAMES } from '../games';
+import { HAS_PRIVACY, PRIVACY_PATH } from '../site-pages';
 
 const t = textOf(Astro.url);
 const lang = langOf(Astro.url);
@@ -26,7 +27,9 @@ const year = new Date().getFullYear();
           <li><a href={pathOf(lang, 'stats/')}>{t.gameStats.overview.eyebrow}</a></li>
           <li><a href={pathOf(lang, 'stats/dayz/mods/')}>{t.footer.modStats}</a></li>
           <li><a href={pathOf(lang, 'server-owners/')}>{t.footer.owners}</a></li>
+          <li><a href={pathOf(lang, 'my-servers/')}>{t.claim.eyebrow}</a></li>
           <li><a href={pathOf(lang, 'changelog/')}>{t.changelog.eyebrow}</a></li>
+          {HAS_PRIVACY && <li><a href={pathOf(lang, PRIVACY_PATH)}>{t.footer.privacy}</a></li>}
         </ul>
       </nav>
     </div>

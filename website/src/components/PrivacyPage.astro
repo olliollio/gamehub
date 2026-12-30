@@ -1,0 +1,203 @@
+---
+/*
+ * The privacy notice (gamehubdb.io/privacy/, /de/privacy/ …). The notice itself is in src/privacy.ts, who is
+ * responsible in src/operator.ts; the texts around it are `privacy` in the language files.
+ */
+import Base from '../layouts/Base.astro';
+import Nav from './Nav.astro';
+import Rich from './Rich.astro';
+import Marked from './Marked.astro';
+import Footer from './Footer.astro';
+import { langOf, textOf } from '../i18n';
+import { OPERATOR } from '../operator';
+import { UPDATED, privacyNotice } from '../privacy';
+import { pageSchema } from '../structured-data';
+
+const all = textOf(Astro.url);
+const t = all.privacy;
+const lang = langOf(Astro.url);
+const notice = privacyNotice(lang, OPERATOR);
+const updated = new Date(UPDATED).toLocaleDateString(lang, { dateStyle: 'long', timeZone: 'UTC' });
+---
+
+<Base title={t.title} description={t.description} schema={(a) => pageSchema(a, { ...t, crumb: all.footer.privacy, lang })}>
+  <Nav />
+  <main>
+    <section class="hero" id="top">
+      <div class="wrap">
+        <p class="eyebrow" data-hero-fade>{all.footer.privacy}</p>
+        <h1 class="display title" data-hero-fade><Rich text={t.heading} /></h1>
+        <p class="lead" data-hero-fade>{t.lead}</p>
+        <p class="meta" data-hero-fade>{t.updated} <time datetime={UPDATED}>{updated}</time></p>
+        {t.english && <p class="meta" data-hero-fade>{t.english}</p>}
+      </div>
+    </section>
+
+    <div class="wrap notice" lang={notice.lang === lang ? undefined : notice.lang}>
+      {
+        notice.sections.map((s) => (
+          <section id={s.id}>
+            <h2>{s.title}</h2>
+            <div class="text">
+              {s.blocks.map((b) =>
+                typeof b === 'string' ? (
+                  <p><Marked text={b} /></p>
+                ) : 'list' in b ? (
+                  <ul>{b.list.map((x) => <li><Marked text={x} /></li>)}</ul>
+                ) : (
+                  <table>
+                    <thead><tr>{b.head.map((x) => <th scope="col">{x}</th>)}</tr></thead>
+                    <tbody>{b.rows.map((r) => <tr>{r.map((x, i) => <td data-label={b.head[i]}>{x}</td>)}</tr>)}</tbody>
+                  </table>
+                ),
+              )}
+            </div>
+          </section>
+        ))
+      }
+    </div>
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import { initMotion } from '../scripts/motion';
+  initMotion();
+</script>
+
+<style>
+  .hero {
+    padding: calc(var(--nav-h) + clamp(40px, 8vh, 96px)) 0 clamp(32px, 6vh, 64px);
+  }
+  .title {
+    margin-top: 24px;
+    font-size: clamp(38px, 7.4vw, 124px);
+  }
+  .lead {
+    max-width: 680px;
+    margin: clamp(24px, 4vh, 40px) 0 0;
+    font-size: clamp(18px, 1.6vw, 22px);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .hero .meta {
+    margin: 20px 0 0;
+  }
+  .hero .meta + .meta {
+    margin-top: 8px;
+  }
+  :global(.motion) [data-hero-fade] {
+    opacity: 0;
+  }
+
+  .notice {
+    padding-bottom: clamp(72px, 12vh, 140px);
+  }
+  .notice section {
+    display: grid;
+    gap: 20px 64px;
+    padding: clamp(32px, 5vh, 52px) 0;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: var(--nav-h);
+  }
+  h2 {
+    margin: 0;
+    font: 700 clamp(22px, 2vw, 28px) / 1.2 var(--font-sans);
+    text-wrap: balance;
+  }
+  .text {
+    display: grid;
+    gap: 18px;
+    max-width: 70ch;
+    min-width: 0;
+    font-size: 17px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .text p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .text :global(a) {
+    color: var(--accent);
+    text-underline-offset: 3px;
+  }
+  ul {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    position: relative;
+    padding-left: 24px;
+    text-wrap: pretty;
+  }
+  li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 7px;
+    height: 7px;
+    background: var(--accent);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 16px;
+    line-height: 1.5;
+    text-align: left;
+    overflow-wrap: break-word;
+  }
+  th {
+    color: var(--muted);
+    font: 500 13px/1.4 var(--font-ui);
+  }
+  th,
+  td {
+    padding: 12px 20px 12px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  /* On phones every row becomes a short list, with the name of its column in front. */
+  @media (max-width: 640px) {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    tr {
+      display: block;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    td {
+      display: block;
+      padding: 4px 0;
+      border: 0;
+    }
+    td:first-child {
+      font-weight: 600;
+    }
+    td:not(:first-child) {
+      color: var(--muted);
+    }
+    td:not(:first-child)::before {
+      content: attr(data-label) ': ';
+    }
+  }
+  @media (min-width: 900px) {
+    .notice section {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    }
+    h2 {
+      position: sticky;
+      top: calc(var(--nav-h) + 24px);
+      align-self: start;
+    }
+  }
+</style>
