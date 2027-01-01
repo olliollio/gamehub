@@ -1,771 +1,779 @@
 {
- "generatedAt": 1798759667319,
+ "generatedAt": 1798846184512,
  "players": {
-  "all": 17369,
-  "modded": 15017,
-  "read": 14727
+  "all": 30971,
+  "modded": 26838,
+  "read": 26412
  },
  "servers": {
-  "all": 8496,
-  "read": 6758,
-  "unread": 437
+  "all": 8864,
+  "read": 7003,
+  "unread": 496
  },
  "mods": {
-  "count": 16463,
+  "count": 16911,
   "typical": 19,
-  "single": 9866,
-  "popular": 236
+  "single": 10162,
+  "popular": 242
  },
  "top": [
   {
    "id": "1559212036",
    "name": "CF",
-   "servers": 6584,
-   "players": 14658,
+   "servers": 6822,
+   "players": 26285,
    "updated": 1791897978000,
    "gone": false
   },
   {
    "id": "2545327648",
    "name": "Dabs Framework",
-   "servers": 4992,
-   "players": 11064,
+   "servers": 5195,
+   "players": 19736,
    "updated": 1792592577000,
    "gone": false
   },
   {
    "id": "1828439124",
    "name": "VPPAdminTools",
-   "servers": 4376,
-   "players": 7256,
+   "servers": 4493,
+   "players": 12654,
    "updated": 1796814708000,
    "gone": false
   },
   {
    "id": "2116157322",
    "name": "DayZ-Expansion-Licensed",
-   "servers": 2552,
-   "players": 5496,
+   "servers": 2629,
+   "players": 9832,
    "updated": 1794246265000,
    "gone": false
   },
   {
    "id": "2291785308",
    "name": "DayZ-Expansion-Core",
-   "servers": 2222,
-   "players": 5948,
+   "servers": 2282,
+   "players": 11018,
    "updated": 1797608378000,
    "gone": false
   },
   {
    "id": "1646187754",
    "name": "Code Lock",
-   "servers": 1953,
-   "players": 5562,
+   "servers": 1973,
+   "players": 10179,
    "updated": 1792098115000,
    "gone": false
   },
   {
    "id": "2276010135",
    "name": "DayZ Editor Loader",
-   "servers": 1912,
-   "players": 6083,
+   "servers": 1951,
+   "players": 10245,
    "updated": 1756744083000,
    "gone": false
   },
   {
    "id": "3556131153",
    "name": "RaG_Core",
-   "servers": 1740,
-   "players": 3722,
+   "servers": 1839,
+   "players": 5810,
    "updated": 1796068120000,
    "gone": false
   },
   {
    "id": "2443122116",
    "name": "SNAFU Weapons",
-   "servers": 1584,
-   "players": 1987,
+   "servers": 1644,
+   "players": 3339,
    "updated": 1797526498000,
-   "gone": false
-  },
-  {
-   "id": "1564026768",
-   "name": "Community-Online-Tools",
-   "servers": 1551,
-   "players": 1601,
-   "updated": 1795794123000,
    "gone": false
   },
   {
    "id": "1710977250",
    "name": "BaseBuildingPlus",
-   "servers": 1546,
-   "players": 4288,
+   "servers": 1589,
+   "players": 7171,
    "updated": 1796161517000,
-   "gone": false
-  },
-  {
-   "id": "2572331007",
-   "name": "DayZ-Expansion-Bundle",
-   "servers": 1536,
-   "players": 1460,
-   "updated": 1797608437000,
    "gone": false
   },
   {
    "id": "2878980498",
    "name": "RaG_BaseItems",
-   "servers": 1485,
-   "players": 3765,
+   "servers": 1575,
+   "players": 5797,
    "updated": 1792284491000,
    "gone": false
   },
   {
-   "id": "2792982069",
-   "name": "DayZ-Expansion-AI",
-   "servers": 1427,
-   "players": 2755,
-   "updated": 1797608388000,
+   "id": "1564026768",
+   "name": "Community-Online-Tools",
+   "servers": 1568,
+   "players": 2858,
+   "updated": 1795794123000,
+   "gone": false
+  },
+  {
+   "id": "2572331007",
+   "name": "DayZ-Expansion-Bundle",
+   "servers": 1568,
+   "players": 2321,
+   "updated": 1797608437000,
    "gone": false
   },
   {
    "id": "1565871491",
    "name": "BuilderItems",
-   "servers": 1409,
-   "players": 4340,
+   "servers": 1503,
+   "players": 7897,
    "updated": 1732651888000,
+   "gone": false
+  },
+  {
+   "id": "2792982069",
+   "name": "DayZ-Expansion-AI",
+   "servers": 1464,
+   "players": 5020,
+   "updated": 1797608388000,
    "gone": false
   },
   {
    "id": "2663169692",
    "name": "MMG - Mightys Military Gear",
-   "servers": 1406,
-   "players": 2101,
+   "servers": 1451,
+   "players": 3763,
    "updated": 1697566243000,
    "gone": false
   },
   {
    "id": "1832448183",
    "name": "FlipTransport",
-   "servers": 1218,
-   "players": 4013,
+   "servers": 1240,
+   "players": 7430,
    "updated": 1792281679000,
    "gone": false
   },
   {
    "id": "3690289718",
    "name": "AgricultureCore",
-   "servers": 1213,
-   "players": 3191,
+   "servers": 1207,
+   "players": 5237,
    "updated": 1792073817000,
    "gone": false
   },
   {
    "id": "1932611410",
    "name": "CannabisPlus",
-   "servers": 1206,
-   "players": 3876,
+   "servers": 1201,
+   "players": 6589,
    "updated": 1792073884000,
    "gone": false
   },
   {
    "id": "2931560672",
    "name": "Forward Operator Gear",
-   "servers": 1134,
-   "players": 4318,
+   "servers": 1136,
+   "players": 7346,
    "updated": 1796071972000,
    "gone": false
   },
   {
    "id": "1797720064",
    "name": "WindstridesClothingPack",
-   "servers": 1053,
-   "players": 3918,
+   "servers": 1097,
+   "players": 7299,
    "updated": 1792162502000,
    "gone": false
   },
   {
    "id": "2918418331",
    "name": "Survivor Animations",
-   "servers": 996,
-   "players": 2136,
+   "servers": 1010,
+   "players": 3633,
    "updated": 1795295362000,
    "gone": false
   },
   {
    "id": "3210162677",
    "name": "MMG Base Storage",
-   "servers": 941,
-   "players": 1103,
+   "servers": 962,
+   "players": 2287,
    "updated": 1793000699000,
    "gone": false
   },
   {
    "id": "2572328470",
    "name": "DayZ-Expansion-Market",
-   "servers": 882,
-   "players": 4144,
+   "servers": 900,
+   "players": 7274,
    "updated": 1796074271000,
    "gone": false
   },
   {
    "id": "2464526692",
    "name": "GameLabs",
-   "servers": 845,
-   "players": 3741,
+   "servers": 842,
+   "players": 6242,
    "updated": 1792061530000,
    "gone": false
   },
   {
    "id": "2291785437",
    "name": "DayZ-Expansion-Vehicles",
-   "servers": 813,
-   "players": 3095,
+   "servers": 831,
+   "players": 5730,
    "updated": 1797608413000,
-   "gone": false
-  },
-  {
-   "id": "1819514788",
-   "name": "Ear-Plugs",
-   "servers": 764,
-   "players": 1449,
-   "updated": 1740686618000,
    "gone": false
   },
   {
    "id": "2792984722",
    "name": "DayZ-Expansion-Navigation",
-   "servers": 756,
-   "players": 807,
+   "servers": 791,
+   "players": 1395,
    "updated": 1796074232000,
+   "gone": false
+  },
+  {
+   "id": "1819514788",
+   "name": "Ear-Plugs",
+   "servers": 770,
+   "players": 2790,
+   "updated": 1740686618000,
    "gone": false
   },
   {
    "id": "2714183642",
    "name": "DNA Keycards",
-   "servers": 736,
-   "players": 1794,
+   "servers": 758,
+   "players": 2771,
    "updated": 1795718072000,
+   "gone": false
+  },
+  {
+   "id": "2458896948",
+   "name": "TraderPlus",
+   "servers": 749,
+   "players": 2477,
+   "updated": 1794265259000,
    "gone": false
   },
   {
    "id": "2757509117",
    "name": "gebsfish",
-   "servers": 729,
-   "players": 2700,
+   "servers": 725,
+   "players": 3862,
    "updated": 1792819235000,
    "gone": false
   },
   {
    "id": "2828486817",
    "name": "DayZ-Expansion-Quests",
-   "servers": 701,
-   "players": 3741,
+   "servers": 720,
+   "players": 6510,
    "updated": 1793374475000,
-   "gone": false
-  },
-  {
-   "id": "2458896948",
-   "name": "TraderPlus",
-   "servers": 697,
-   "players": 1621,
-   "updated": 1794265259000,
    "gone": false
   },
   {
    "id": "2143128974",
    "name": "Advanced Weapon Scopes",
-   "servers": 672,
-   "players": 2858,
+   "servers": 697,
+   "players": 5606,
    "updated": 1794314598000,
    "gone": false
   },
   {
    "id": "2572324799",
    "name": "DayZ-Expansion-Book",
-   "servers": 652,
-   "players": 844,
+   "servers": 673,
+   "players": 1480,
    "updated": 1796074261000,
    "gone": false
   },
   {
    "id": "3702420204",
    "name": "Zens Core Mod",
-   "servers": 643,
-   "players": 1125,
+   "servers": 658,
+   "players": 1898,
    "updated": 1792890680000,
    "gone": false
   },
   {
    "id": "1623711988",
    "name": "VanillaPlusPlusMap",
-   "servers": 639,
-   "players": 1203,
+   "servers": 649,
+   "players": 1785,
    "updated": 1593522933000,
    "gone": false
   },
   {
    "id": "2981609048",
    "name": "Winter Chernarus V2",
-   "servers": 620,
-   "players": 2694,
+   "servers": 628,
+   "players": 4952,
    "updated": 1796045367000,
    "gone": false
   },
   {
    "id": "2289461232",
    "name": "Namalsk Survival",
-   "servers": 609,
-   "players": 1048,
+   "servers": 624,
+   "players": 1798,
    "updated": 1792523756000,
    "gone": false
   },
   {
    "id": "2793893086",
    "name": "DayZ-Expansion-Animations",
-   "servers": 591,
-   "players": 1542,
+   "servers": 615,
+   "players": 2457,
    "updated": 1792060397000,
    "gone": false
   },
   {
    "id": "2692979668",
    "name": "RedFalcon Flight System Heliz",
-   "servers": 588,
-   "players": 1391,
+   "servers": 603,
+   "players": 1998,
    "updated": 1776355704000,
-   "gone": false
-  },
-  {
-   "id": "1602372402",
-   "name": "DeerIsle",
-   "servers": 587,
-   "players": 591,
-   "updated": 1793262041000,
    "gone": false
   },
   {
    "id": "3302732231",
    "name": "CookZ",
-   "servers": 576,
-   "players": 1138,
+   "servers": 601,
+   "players": 1790,
    "updated": 1780929871000,
+   "gone": false
+  },
+  {
+   "id": "1602372402",
+   "name": "DeerIsle",
+   "servers": 588,
+   "players": 910,
+   "updated": 1793262041000,
    "gone": false
   },
   {
    "id": "3649957186",
    "name": "Terje-Core",
-   "servers": 572,
-   "players": 589,
+   "servers": 584,
+   "players": 1059,
    "updated": 1798649393000,
    "gone": false
   },
   {
    "id": "2792983364",
    "name": "DayZ-Expansion-Groups",
-   "servers": 545,
-   "players": 540,
+   "servers": 568,
+   "players": 976,
    "updated": 1796074213000,
    "gone": false
   },
   {
    "id": "2289456201",
    "name": "Namalsk Island",
-   "servers": 544,
-   "players": 1004,
+   "servers": 550,
+   "players": 1613,
    "updated": 1792603787000,
-   "gone": false
-  },
-  {
-   "id": "2170927235",
-   "name": "DrugsPLUS",
-   "servers": 524,
-   "players": 1594,
-   "updated": 1792073927000,
    "gone": false
   },
   {
    "id": "3649958397",
    "name": "Terje-Skills",
-   "servers": 506,
-   "players": 552,
+   "servers": 518,
+   "players": 931,
    "updated": 1798649463000,
    "gone": false
   },
   {
-   "id": "3117613872",
-   "name": "RaG_Hunting_Cabin",
-   "servers": 480,
-   "players": 965,
-   "updated": 1795987860000,
+   "id": "2170927235",
+   "name": "DrugsPLUS",
+   "servers": 517,
+   "players": 2530,
+   "updated": 1792073927000,
    "gone": false
   },
   {
    "id": "2116151222",
    "name": "DayZ-Expansion",
-   "servers": 480,
-   "players": 567,
+   "servers": 495,
+   "players": 994,
    "updated": 1796074281000,
-   "gone": false
-  },
-  {
-   "id": "3157695626",
-   "name": "RaG_BaseBuilding",
-   "servers": 479,
-   "players": 642,
-   "updated": 1792284289000,
    "gone": false
   },
   {
    "id": "2049002856",
    "name": "MuchCarKey",
-   "servers": 468,
-   "players": 1250,
+   "servers": 489,
+   "players": 2126,
    "updated": 1740382973000,
+   "gone": false
+  },
+  {
+   "id": "3117613872",
+   "name": "RaG_Hunting_Cabin",
+   "servers": 483,
+   "players": 1612,
+   "updated": 1795987860000,
+   "gone": false
+  },
+  {
+   "id": "3157695626",
+   "name": "RaG_BaseBuilding",
+   "servers": 478,
+   "players": 1142,
+   "updated": 1792284289000,
    "gone": false
   },
   {
    "id": "3649957536",
    "name": "Terje-Medicine",
-   "servers": 441,
-   "players": 442,
+   "servers": 459,
+   "players": 807,
    "updated": 1798649432000,
    "gone": false
   },
   {
    "id": "3142819902",
    "name": "IAT_Crafting_Plus",
-   "servers": 437,
-   "players": 1519,
+   "servers": 445,
+   "players": 2279,
    "updated": 1748974368000,
    "gone": false
   },
   {
    "id": "2792984177",
    "name": "DayZ-Expansion-Missions",
-   "servers": 421,
-   "players": 1551,
+   "servers": 433,
+   "players": 2902,
    "updated": 1796074203000,
+   "gone": false
+  },
+  {
+   "id": "2912241382",
+   "name": "Admirals Parachute Mod",
+   "servers": 420,
+   "players": 1467,
+   "updated": 1792040695000,
    "gone": false
   },
   {
    "id": "2792982897",
    "name": "DayZ-Expansion-Chat",
    "servers": 417,
-   "players": 463,
+   "players": 802,
    "updated": 1796074184000,
-   "gone": false
-  },
-  {
-   "id": "2912241382",
-   "name": "Admirals Parachute Mod",
-   "servers": 409,
-   "players": 973,
-   "updated": 1792040695000,
    "gone": false
   },
   {
    "id": "2155726353",
    "name": "Mortys Weapons",
-   "servers": 407,
-   "players": 978,
+   "servers": 414,
+   "players": 1603,
    "updated": 1775917491000,
-   "gone": false
-  },
-  {
-   "id": "3465841846",
-   "name": "iM7s_DrugRunning",
-   "servers": 400,
-   "players": 1465,
-   "updated": 1792083867000,
    "gone": false
   },
   {
    "id": "2471347750",
    "name": "DayZ-Dog",
-   "servers": 400,
-   "players": 540,
+   "servers": 414,
+   "players": 831,
    "updated": 1794036722000,
+   "gone": false
+  },
+  {
+   "id": "2536888090",
+   "name": "RUSForma_vehicles",
+   "servers": 411,
+   "players": 911,
+   "updated": 1795538998000,
+   "gone": false
+  },
+  {
+   "id": "3465841846",
+   "name": "iM7s_DrugRunning",
+   "servers": 410,
+   "players": 2202,
+   "updated": 1792083867000,
    "gone": false
   },
   {
    "id": "3422227460",
    "name": "AutoCarFlip",
-   "servers": 392,
-   "players": 1302,
+   "servers": 399,
+   "players": 2007,
    "updated": 1768117906000,
    "gone": false
   },
   {
    "id": "1590841260",
    "name": "Trader",
-   "servers": 387,
-   "players": 561,
+   "servers": 396,
+   "players": 1006,
    "updated": 1729067298000,
-   "gone": false
-  },
-  {
-   "id": "2536888090",
-   "name": "RUSForma_vehicles",
-   "servers": 386,
-   "players": 534,
-   "updated": 1795538998000,
    "gone": false
   },
   {
    "id": "2393499239",
    "name": "TerrainIslands",
-   "servers": 380,
-   "players": 2285,
+   "servers": 387,
+   "players": 4175,
    "updated": 1654996475000,
    "gone": false
   },
   {
    "id": "2051775667",
    "name": "PvZmoD_CustomisableZombies",
-   "servers": 360,
-   "players": 566,
+   "servers": 383,
+   "players": 868,
    "updated": 1792937370000,
-   "gone": false
-  },
-  {
-   "id": "2303554682",
-   "name": "Dogtags",
-   "servers": 358,
-   "players": 2501,
-   "updated": 1717993965000,
-   "gone": false
-  },
-  {
-   "id": "2819373632",
-   "name": "BodyBags",
-   "servers": 358,
-   "players": 2500,
-   "updated": 1699471972000,
    "gone": false
   },
   {
    "id": "2792982513",
    "name": "DayZ-Expansion-BaseBuilding",
-   "servers": 350,
-   "players": 303,
+   "servers": 370,
+   "players": 548,
    "updated": 1797608400000,
+   "gone": false
+  },
+  {
+   "id": "2303554682",
+   "name": "Dogtags",
+   "servers": 360,
+   "players": 4532,
+   "updated": 1717993965000,
    "gone": false
   },
   {
    "id": "3767913539",
    "name": "Moving AI Convoy",
-   "servers": 338,
-   "players": 360,
+   "servers": 357,
+   "players": 537,
    "updated": 1793873470000,
    "gone": false
   },
   {
-   "id": "2646817942",
-   "name": "Tactical Flava",
-   "servers": 326,
-   "players": 543,
-   "updated": 1794129483000,
+   "id": "2819373632",
+   "name": "BodyBags",
+   "servers": 356,
+   "players": 4484,
+   "updated": 1699471972000,
    "gone": false
   },
   {
    "id": "3031784065",
    "name": "InediaInfectedAI",
-   "servers": 325,
-   "players": 371,
+   "servers": 331,
+   "players": 710,
    "updated": 1798114719000,
    "gone": false
   },
   {
    "id": "2880254695",
    "name": "RaG_Vehicle_Pack",
-   "servers": 323,
-   "players": 450,
+   "servers": 326,
+   "players": 700,
    "updated": 1793569948000,
+   "gone": false
+  },
+  {
+   "id": "2646817942",
+   "name": "Tactical Flava",
+   "servers": 321,
+   "players": 1033,
+   "updated": 1794129483000,
    "gone": false
   },
   {
    "id": "3387855369",
    "name": "4KBOSSKVehiclePackage",
-   "servers": 318,
-   "players": 648,
+   "servers": 320,
+   "players": 965,
    "updated": 1796167465000,
-   "gone": false
-  },
-  {
-   "id": "3025712002",
-   "name": "BallerZ Gear",
-   "servers": 309,
-   "players": 765,
-   "updated": 1791606489000,
-   "gone": false
-  },
-  {
-   "id": "2651195301",
-   "name": "Arma 2 Helicopters Remastered",
-   "servers": 303,
-   "players": 1783,
-   "updated": 1793040342000,
    "gone": false
   },
   {
    "id": "2804241648",
    "name": "DayZ-Expansion-Spawn-Selection",
-   "servers": 302,
-   "players": 341,
+   "servers": 314,
+   "players": 700,
    "updated": 1796074251000,
    "gone": false
   },
   {
-   "id": "1680019590",
-   "name": "Server_Information_Panel",
-   "servers": 300,
-   "players": 509,
-   "updated": 1794248318000,
+   "id": "2651195301",
+   "name": "Arma 2 Helicopters Remastered",
+   "servers": 313,
+   "players": 2934,
+   "updated": 1793040342000,
    "gone": false
   },
   {
-   "id": "2018887948",
-   "name": "CJ187-MoreMoney",
-   "servers": 294,
-   "players": 416,
-   "updated": 1688257765000,
-   "gone": false
-  },
-  {
-   "id": "3332001143",
-   "name": "QuickMoveItemsByCategory",
-   "servers": 289,
-   "players": 388,
-   "updated": 1793711390000,
+   "id": "3025712002",
+   "name": "BallerZ Gear",
+   "servers": 311,
+   "players": 989,
+   "updated": 1791606489000,
    "gone": false
   },
   {
    "id": "3604049451",
    "name": "DayZ Mining System with Ores and Gems V2",
-   "servers": 288,
-   "players": 724,
+   "servers": 307,
+   "players": 1226,
    "updated": 1792413700000,
    "gone": false
   },
   {
-   "id": "3472298147",
-   "name": "Airborne AI",
-   "servers": 285,
-   "players": 364,
-   "updated": 1793074327000,
+   "id": "3332001143",
+   "name": "QuickMoveItemsByCategory",
+   "servers": 299,
+   "players": 654,
+   "updated": 1793711390000,
    "gone": false
   },
   {
-   "id": "3282237841",
-   "name": "NomNom Collectibles",
-   "servers": 283,
-   "players": 551,
-   "updated": 1794597859000,
+   "id": "2018887948",
+   "name": "CJ187-MoreMoney",
+   "servers": 296,
+   "players": 718,
+   "updated": 1688257765000,
    "gone": false
   },
   {
    "id": "1870524790",
    "name": "Airdrop-Upgraded",
-   "servers": 281,
-   "players": 286,
+   "servers": 294,
+   "players": 503,
    "updated": 1767567187000,
    "gone": false
   },
   {
-   "id": "1827241477",
-   "name": "Breachingcharge",
-   "servers": 280,
-   "players": 2190,
-   "updated": 1673695271000,
+   "id": "1680019590",
+   "name": "Server_Information_Panel",
+   "servers": 293,
+   "players": 775,
+   "updated": 1794248318000,
    "gone": false
   },
   {
-   "id": "3808720773",
-   "name": "SQUAT Deployable Houses",
-   "servers": 278,
-   "players": 541,
-   "updated": 1796163047000,
-   "gone": false
-  },
-  {
-   "id": "2623995836",
-   "name": "SFP",
-   "servers": 276,
-   "players": 283,
-   "updated": 1795038594000,
-   "gone": false
-  },
-  {
-   "id": "2906371600",
-   "name": "RedFalcon Watercraft",
-   "servers": 273,
-   "players": 785,
-   "updated": 1776108179000,
+   "id": "3472298147",
+   "name": "Airborne AI",
+   "servers": 289,
+   "players": 587,
+   "updated": 1793074327000,
    "gone": false
   },
   {
    "id": "2820370970",
    "name": "Paragon Gear and Armor",
-   "servers": 273,
-   "players": 573,
+   "servers": 287,
+   "players": 951,
    "updated": 1706665339000,
+   "gone": false
+  },
+  {
+   "id": "3808720773",
+   "name": "SQUAT Deployable Houses",
+   "servers": 284,
+   "players": 894,
+   "updated": 1796163047000,
+   "gone": false
+  },
+  {
+   "id": "3282237841",
+   "name": "NomNom Collectibles",
+   "servers": 281,
+   "players": 863,
+   "updated": 1794597859000,
+   "gone": false
+  },
+  {
+   "id": "2623995836",
+   "name": "SFP",
+   "servers": 281,
+   "players": 514,
+   "updated": 1795038594000,
+   "gone": false
+  },
+  {
+   "id": "1827241477",
+   "name": "Breachingcharge",
+   "servers": 276,
+   "players": 4077,
+   "updated": 1673695271000,
+   "gone": false
+  },
+  {
+   "id": "2792983824",
+   "name": "DayZ-Expansion-Map-Assets",
+   "servers": 275,
+   "players": 831,
+   "updated": 1792060520000,
+   "gone": false
+  },
+  {
+   "id": "3303988563",
+   "name": "Early Winter or late Fall in Chernarus",
+   "servers": 274,
+   "players": 2832,
+   "updated": 1796101145000,
+   "gone": false
+  },
+  {
+   "id": "2906371600",
+   "name": "RedFalcon Watercraft",
+   "servers": 274,
+   "players": 1457,
+   "updated": 1776108179000,
    "gone": false
   },
   {
    "id": "2345073965",
    "name": "CJ187-LootChest",
-   "servers": 265,
-   "players": 518,
+   "servers": 274,
+   "players": 941,
    "updated": 1792007582000,
    "gone": false
   },
   {
    "id": "3817443909",
    "name": "BoomLay's Things Updated",
-   "servers": 265,
-   "players": 371,
+   "servers": 271,
+   "players": 520,
    "updated": 1792945471000,
-   "gone": false
-  },
-  {
-   "id": "3303988563",
-   "name": "Early Winter or late Fall in Chernarus",
-   "servers": 263,
-   "players": 1758,
-   "updated": 1796101145000,
    "gone": false
   },
   {
    "id": "3354681846",
    "name": "MaharlikaPH_Boats",
-   "servers": 263,
-   "players": 776,
+   "servers": 270,
+   "players": 1111,
    "updated": 1796894173000,
-   "gone": false
-  },
-  {
-   "id": "2792983824",
-   "name": "DayZ-Expansion-Map-Assets",
-   "servers": 262,
-   "players": 518,
-   "updated": 1792060520000,
    "gone": false
   },
   {
    "id": "2536780687",
    "name": "SkyZ - Skybox Overhaul",
-   "servers": 261,
-   "players": 1242,
+   "servers": 266,
+   "players": 2482,
    "updated": 1785326068000,
+   "gone": false
+  },
+  {
+   "id": "2937138060",
+   "name": "FC_Fish_Equip",
+   "servers": 263,
+   "players": 848,
+   "updated": 1796034220000,
    "gone": false
   },
   {
    "id": "2828487396",
    "name": "DayZ-Expansion-Hardline",
-   "servers": 260,
-   "players": 1576,
+   "servers": 262,
+   "players": 2772,
    "updated": 1796074193000,
    "gone": false
   },
@@ -773,199 +781,191 @@
    "id": "2673371735",
    "name": "STALKER NewHorizon Objects (Legacy)",
    "servers": 255,
-   "players": 663,
+   "players": 1032,
    "updated": 1751299524000,
    "gone": false
   },
   {
-   "id": "2937138060",
-   "name": "FC_Fish_Equip",
-   "servers": 243,
-   "players": 516,
-   "updated": 1796034220000,
+   "id": "3443311258",
+   "name": "CarPack",
+   "servers": 253,
+   "players": 603,
+   "updated": 1795001693000,
    "gone": false
   },
   {
    "id": "3231386993",
    "name": "KGB.LIB",
-   "servers": 242,
-   "players": 615,
+   "servers": 252,
+   "players": 950,
    "updated": 1792196271000,
-   "gone": false
-  },
-  {
-   "id": "2810212624",
-   "name": "Custom Keycards",
-   "servers": 240,
-   "players": 495,
-   "updated": 1792055753000,
    "gone": false
   },
   {
    "id": "3065185420",
    "name": "AdvancedBanking V2",
-   "servers": 238,
-   "players": 443,
+   "servers": 247,
+   "players": 665,
    "updated": 1792593069000,
+   "gone": false
+  },
+  {
+   "id": "2810212624",
+   "name": "Custom Keycards",
+   "servers": 246,
+   "players": 869,
+   "updated": 1792055753000,
    "gone": false
   },
   {
    "id": "2576460232",
    "name": "DayZ-Expansion-Name-Tags",
-   "servers": 237,
-   "players": 933,
+   "servers": 234,
+   "players": 1430,
    "updated": 1796074174000,
-   "gone": false
-  },
-  {
-   "id": "3322252091",
-   "name": "Mounts & Sights",
-   "servers": 226,
-   "players": 1072,
-   "updated": 1797341312000,
    "gone": false
   },
   {
    "id": "2444247391",
    "name": "Inventory Move Sounds",
-   "servers": 222,
-   "players": 1291,
+   "servers": 229,
+   "players": 2653,
    "updated": 1641274681000,
    "gone": false
   },
   {
    "id": "2851058261",
    "name": "CJ187-PokemonCards",
-   "servers": 219,
-   "players": 853,
+   "servers": 226,
+   "players": 1309,
    "updated": 1744291825000,
+   "gone": false
+  },
+  {
+   "id": "3322252091",
+   "name": "Mounts & Sights",
+   "servers": 222,
+   "players": 2195,
+   "updated": 1797341312000,
    "gone": false
   },
   {
    "id": "3491661516",
    "name": "DudeWheresMyCar",
-   "servers": 212,
-   "players": 806,
+   "servers": 210,
+   "players": 1264,
    "updated": 1748801081000,
    "gone": false
   },
   {
-   "id": "3413364741",
-   "name": "AJs Creatures V2",
-   "servers": 181,
-   "players": 552,
-   "updated": 1740670262000,
+   "id": "3482229348",
+   "name": "BS HackedCrate",
+   "servers": 199,
+   "players": 948,
+   "updated": 1791963351000,
+   "gone": false
+  },
+  {
+   "id": "2449234595",
+   "name": "Mag Obfuscation",
+   "servers": 178,
+   "players": 2567,
+   "updated": 1618108816000,
    "gone": false
   },
   {
    "id": "2122332595",
    "name": "Vehicle3PP",
    "servers": 177,
-   "players": 1280,
+   "players": 2030,
    "updated": 1729123668000,
    "gone": false
   },
   {
    "id": "2931436407",
    "name": "Drippy Sneakers",
-   "servers": 177,
-   "players": 1042,
+   "servers": 171,
+   "players": 1528,
    "updated": 1792152751000,
-   "gone": false
-  },
-  {
-   "id": "2449234595",
-   "name": "Mag Obfuscation",
-   "servers": 173,
-   "players": 1190,
-   "updated": 1618108816000,
-   "gone": false
-  },
-  {
-   "id": "2303483532",
-   "name": "CarCover",
-   "servers": 170,
-   "players": 951,
-   "updated": 1721466504000,
    "gone": false
   },
   {
    "id": "3363783478",
    "name": "3D Printer",
-   "servers": 163,
-   "players": 1015,
+   "servers": 166,
+   "players": 1552,
    "updated": 1775843108000,
    "gone": false
   },
   {
-   "id": "2353800408",
-   "name": "VanillaRoadPartsPack",
-   "servers": 162,
-   "players": 1357,
-   "updated": 1731459084000,
+   "id": "2303483532",
+   "name": "CarCover",
+   "servers": 164,
+   "players": 1530,
+   "updated": 1721466504000,
    "gone": false
   },
   {
    "id": "2879040969",
    "name": "RaG_BeeHive",
-   "servers": 162,
-   "players": 733,
+   "servers": 163,
+   "players": 1144,
    "updated": 1792091052000,
+   "gone": false
+  },
+  {
+   "id": "2353800408",
+   "name": "VanillaRoadPartsPack",
+   "servers": 161,
+   "players": 2702,
+   "updated": 1731459084000,
    "gone": false
   },
   {
    "id": "3711012403",
    "name": "GSC Gameworld Assets 2026",
-   "servers": 155,
-   "players": 673,
+   "servers": 157,
+   "players": 1000,
    "updated": 1789834497000,
-   "gone": false
-  },
-  {
-   "id": "2794690371",
-   "name": "BBPItemPack",
-   "servers": 155,
-   "players": 596,
-   "updated": 1652757933000,
    "gone": false
   },
   {
    "id": "1762444175",
    "name": "Uncuepas Civilian Clothing",
-   "servers": 138,
-   "players": 1217,
+   "servers": 142,
+   "players": 2623,
    "updated": 1729295344000,
+   "gone": false
+  },
+  {
+   "id": "1869021368",
+   "name": "[CrSk] BMW 525i E34",
+   "servers": 132,
+   "players": 1072,
+   "updated": 1792149979000,
    "gone": false
   },
   {
    "id": "2307022759",
    "name": "GRW ER7 Gauss Rifle",
-   "servers": 130,
-   "players": 622,
+   "servers": 126,
+   "players": 988,
    "updated": 1642183289000,
    "gone": false
   },
   {
    "id": "2810820431",
    "name": "ToFu Virtual Storage",
-   "servers": 114,
-   "players": 581,
+   "servers": 113,
+   "players": 896,
    "updated": 1763915943000,
-   "gone": false
-  },
-  {
-   "id": "1630943713",
-   "name": "Cl0ud's Military Gear",
-   "servers": 95,
-   "players": 600,
-   "updated": 1607864685000,
    "gone": false
   },
   {
    "id": "2307297070",
    "name": "BuildingsMegaModPack",
-   "servers": 74,
-   "players": 684,
+   "servers": 73,
+   "players": 968,
    "updated": 1737651863000,
    "gone": false
   },
@@ -973,23 +973,23 @@
    "id": "2868091107",
    "name": "GSC Gameworld Assets OLD",
    "servers": 42,
-   "players": 572,
+   "players": 896,
    "updated": 1704719192000,
    "gone": false
   },
   {
    "id": "3097629884",
    "name": "Dutch Army Clothing",
-   "servers": 32,
-   "players": 687,
+   "servers": 35,
+   "players": 1621,
    "updated": 1730801615000,
    "gone": false
   },
   {
    "id": "1999666859",
    "name": "Cold War Uniforms: Project Iron",
-   "servers": 30,
-   "players": 580,
+   "servers": 33,
+   "players": 1504,
    "updated": 1581895993000,
    "gone": false
   },
@@ -997,7 +997,7 @@
    "id": "2864245850",
    "name": "KarmaKrew",
    "servers": 21,
-   "players": 685,
+   "players": 1493,
    "updated": 1797860455000,
    "gone": false
   }
@@ -1006,186 +1006,186 @@
   "since": "2026-12-27",
   "rising": [
    {
-    "id": "3690289718",
-    "name": "AgricultureCore",
-    "servers": 1213,
-    "players": 3191,
-    "updated": 1792073817000,
-    "gone": false,
-    "before": 1179
-   },
-   {
-    "id": "2291785308",
-    "name": "DayZ-Expansion-Core",
-    "servers": 2222,
-    "players": 5948,
-    "updated": 1797608378000,
-    "gone": false,
-    "before": 2193
-   },
-   {
-    "id": "1710977250",
-    "name": "BaseBuildingPlus",
-    "servers": 1546,
-    "players": 4288,
-    "updated": 1796161517000,
-    "gone": false,
-    "before": 1519
-   },
-   {
-    "id": "1932611410",
-    "name": "CannabisPlus",
-    "servers": 1206,
-    "players": 3876,
-    "updated": 1792073884000,
-    "gone": false,
-    "before": 1181
-   },
-   {
-    "id": "2303554682",
-    "name": "Dogtags",
-    "servers": 358,
-    "players": 2501,
-    "updated": 1717993965000,
-    "gone": false,
-    "before": 334
-   },
-   {
-    "id": "1827241477",
-    "name": "Breachingcharge",
-    "servers": 280,
-    "players": 2190,
-    "updated": 1673695271000,
-    "gone": false,
-    "before": 258
-   },
-   {
-    "id": "1602372402",
-    "name": "DeerIsle",
-    "servers": 587,
-    "players": 591,
-    "updated": 1793262041000,
-    "gone": false,
-    "before": 566
-   },
-   {
-    "id": "2819373632",
-    "name": "BodyBags",
-    "servers": 358,
-    "players": 2500,
-    "updated": 1699471972000,
-    "gone": false,
-    "before": 337
-   }
-  ],
-  "falling": [
-   {
-    "id": "1559212036",
-    "name": "CF",
-    "servers": 6584,
-    "players": 14658,
-    "updated": 1791897978000,
-    "gone": false,
-    "before": 6660
-   },
-   {
-    "id": "1828439124",
-    "name": "VPPAdminTools",
-    "servers": 4376,
-    "players": 7256,
-    "updated": 1796814708000,
-    "gone": false,
-    "before": 4436
-   },
-   {
     "id": "2545327648",
     "name": "Dabs Framework",
-    "servers": 4992,
-    "players": 11064,
+    "servers": 5195,
+    "players": 19736,
     "updated": 1792592577000,
     "gone": false,
     "before": 5025
    },
    {
+    "id": "1559212036",
+    "name": "CF",
+    "servers": 6822,
+    "players": 26285,
+    "updated": 1791897978000,
+    "gone": false,
+    "before": 6660
+   },
+   {
+    "id": "2291785308",
+    "name": "DayZ-Expansion-Core",
+    "servers": 2282,
+    "players": 11018,
+    "updated": 1797608378000,
+    "gone": false,
+    "before": 2193
+   },
+   {
+    "id": "3556131153",
+    "name": "RaG_Core",
+    "servers": 1839,
+    "players": 5810,
+    "updated": 1796068120000,
+    "gone": false,
+    "before": 1751
+   },
+   {
+    "id": "1565871491",
+    "name": "BuilderItems",
+    "servers": 1503,
+    "players": 7897,
+    "updated": 1732651888000,
+    "gone": false,
+    "before": 1424
+   },
+   {
+    "id": "2878980498",
+    "name": "RaG_BaseItems",
+    "servers": 1575,
+    "players": 5797,
+    "updated": 1792284491000,
+    "gone": false,
+    "before": 1501
+   },
+   {
+    "id": "1710977250",
+    "name": "BaseBuildingPlus",
+    "servers": 1589,
+    "players": 7171,
+    "updated": 1796161517000,
+    "gone": false,
+    "before": 1519
+   },
+   {
+    "id": "3768349413",
+    "name": "SteamKod",
+    "servers": 67,
+    "players": 0,
+    "updated": 1795360430000,
+    "gone": false,
+    "before": 9
+   }
+  ],
+  "falling": [
+   {
+    "id": "3816638424",
+    "name": "Code_Lock_1.30_Fix",
+    "servers": 191,
+    "players": 535,
+    "updated": 1792186468000,
+    "gone": false,
+    "before": 211
+   },
+   {
+    "id": "2673371735",
+    "name": "STALKER NewHorizon Objects (Legacy)",
+    "servers": 255,
+    "players": 1032,
+    "updated": 1751299524000,
+    "gone": false,
+    "before": 273
+   },
+   {
+    "id": "2931436407",
+    "name": "Drippy Sneakers",
+    "servers": 171,
+    "players": 1528,
+    "updated": 1792152751000,
+    "gone": false,
+    "before": 186
+   },
+   {
+    "id": "2841265089",
+    "name": "STALKER Equipment",
+    "servers": 113,
+    "players": 469,
+    "updated": 1688412080000,
+    "gone": false,
+    "before": 127
+   },
+   {
+    "id": "3171576913",
+    "name": "MuchFramework",
+    "servers": 225,
+    "players": 808,
+    "updated": 1740511691000,
+    "gone": false,
+    "before": 239
+   },
+   {
+    "id": "3257424504",
+    "name": "BuildEverywhereV2 [deprecated]",
+    "servers": 10,
+    "players": 0,
+    "updated": 1740308424000,
+    "gone": true,
+    "before": 24
+   },
+   {
     "id": "2289461232",
     "name": "Namalsk Survival",
-    "servers": 609,
-    "players": 1048,
+    "servers": 624,
+    "players": 1798,
     "updated": 1792523756000,
     "gone": false,
     "before": 637
    },
    {
-    "id": "1564026768",
-    "name": "Community-Online-Tools",
-    "servers": 1551,
-    "players": 1601,
-    "updated": 1795794123000,
+    "id": "2353998362",
+    "name": "Notifications",
+    "servers": 109,
+    "players": 862,
+    "updated": 1693354356000,
     "gone": false,
-    "before": 1578
-   },
-   {
-    "id": "2116157322",
-    "name": "DayZ-Expansion-Licensed",
-    "servers": 2552,
-    "players": 5496,
-    "updated": 1794246265000,
-    "gone": false,
-    "before": 2579
-   },
-   {
-    "id": "2276010135",
-    "name": "DayZ Editor Loader",
-    "servers": 1912,
-    "players": 6083,
-    "updated": 1756744083000,
-    "gone": false,
-    "before": 1938
-   },
-   {
-    "id": "1797720064",
-    "name": "WindstridesClothingPack",
-    "servers": 1053,
-    "players": 3918,
-    "updated": 1792162502000,
-    "gone": false,
-    "before": 1077
+    "before": 122
    }
   ]
  },
  "winter": {
-  "servers": 1278,
-  "players": 5437,
+  "servers": 1307,
+  "players": 9645,
   "mods": [
    {
     "id": "2981609048",
     "name": "Winter Chernarus V2",
-    "servers": 620,
-    "players": 2694,
+    "servers": 628,
+    "players": 4952,
     "updated": 1796045367000,
     "gone": false
    },
    {
     "id": "3303988563",
     "name": "Early Winter or late Fall in Chernarus",
-    "servers": 263,
-    "players": 1758,
+    "servers": 274,
+    "players": 2832,
     "updated": 1796101145000,
     "gone": false
    },
    {
     "id": "1984446692",
     "name": "[Deprecated] Winter Livonia",
-    "servers": 141,
-    "players": 275,
+    "servers": 142,
+    "players": 568,
     "updated": 1733020945000,
     "gone": false
    },
    {
     "id": "3847679757",
     "name": "MDGA Snow",
-    "servers": 65,
-    "players": 56,
+    "servers": 67,
+    "players": 81,
     "updated": 1797371243000,
     "gone": false
    },
@@ -1193,7 +1193,7 @@
     "id": "3346291656",
     "name": "Early Winter or Late Fall Livonia",
     "servers": 62,
-    "players": 253,
+    "players": 513,
     "updated": 1792078260000,
     "gone": false
    },
@@ -1201,45 +1201,45 @@
     "id": "3855130759",
     "name": "Chernarus Winter Overhaul",
     "servers": 62,
-    "players": 232,
+    "players": 384,
     "updated": 1797363425000,
     "gone": false
    },
    {
     "id": "3847681047",
     "name": "MDGA Snow Chernarus",
-    "servers": 56,
-    "players": 54,
+    "servers": 58,
+    "players": 73,
     "updated": 1797371428000,
     "gone": false
    },
    {
     "id": "3787788739",
     "name": "Asmond Winter Zombies",
-    "servers": 45,
-    "players": 66,
+    "servers": 47,
+    "players": 137,
     "updated": 1789748150000,
     "gone": false
    }
   ]
  },
  "outdated": {
-  "servers": 657,
+  "servers": 632,
   "mods": [
    {
     "id": "2291785308",
     "name": "DayZ-Expansion-Core",
-    "servers": 2222,
-    "players": 5948,
+    "servers": 2282,
+    "players": 11018,
     "updated": 1797608378000,
     "gone": false,
-    "behind": 248
+    "behind": 242
    },
    {
     "id": "2443122116",
     "name": "SNAFU Weapons",
-    "servers": 1584,
-    "players": 1987,
+    "servers": 1644,
+    "players": 3339,
     "updated": 1797526498000,
     "gone": false,
     "behind": 138
@@ -1247,77 +1247,69 @@
    {
     "id": "2572331007",
     "name": "DayZ-Expansion-Bundle",
-    "servers": 1536,
-    "players": 1460,
+    "servers": 1568,
+    "players": 2321,
     "updated": 1797608437000,
     "gone": false,
-    "behind": 125
+    "behind": 122
    },
    {
     "id": "2792982069",
     "name": "DayZ-Expansion-AI",
-    "servers": 1427,
-    "players": 2755,
+    "servers": 1464,
+    "players": 5020,
     "updated": 1797608388000,
     "gone": false,
-    "behind": 108
-   },
-   {
-    "id": "3649957186",
-    "name": "Terje-Core",
-    "servers": 572,
-    "players": 589,
-    "updated": 1798649393000,
-    "gone": false,
-    "behind": 96
-   },
-   {
-    "id": "3649958397",
-    "name": "Terje-Skills",
-    "servers": 506,
-    "players": 552,
-    "updated": 1798649463000,
-    "gone": false,
-    "behind": 83
+    "behind": 101
    },
    {
     "id": "2291785437",
     "name": "DayZ-Expansion-Vehicles",
-    "servers": 813,
-    "players": 3095,
+    "servers": 831,
+    "players": 5730,
     "updated": 1797608413000,
     "gone": false,
-    "behind": 81
+    "behind": 78
+   },
+   {
+    "id": "3649957186",
+    "name": "Terje-Core",
+    "servers": 584,
+    "players": 1059,
+    "updated": 1798649393000,
+    "gone": false,
+    "behind": 74
+   },
+   {
+    "id": "3649958397",
+    "name": "Terje-Skills",
+    "servers": 518,
+    "players": 931,
+    "updated": 1798649463000,
+    "gone": false,
+    "behind": 65
    },
    {
     "id": "3649957536",
     "name": "Terje-Medicine",
-    "servers": 441,
-    "players": 442,
+    "servers": 459,
+    "players": 807,
     "updated": 1798649432000,
     "gone": false,
-    "behind": 74
+    "behind": 58
    }
   ]
  },
  "removed": {
-  "count": 159,
-  "servers": 148,
+  "count": 177,
+  "servers": 152,
   "mods": [
    {
     "id": "3257424504",
     "name": "BuildEverywhereV2 [deprecated]",
-    "servers": 11,
+    "servers": 10,
     "players": 0,
     "updated": 1740308424000,
-    "gone": true
-   },
-   {
-    "id": "3738128457",
-    "name": "RZ_ItemStatus",
-    "servers": 6,
-    "players": 0,
-    "updated": 1792804248000,
     "gone": true
    },
    {
@@ -1326,6 +1318,14 @@
     "servers": 6,
     "players": 0,
     "updated": 1636884211000,
+    "gone": true
+   },
+   {
+    "id": "3738128457",
+    "name": "RZ_ItemStatus",
+    "servers": 5,
+    "players": 0,
+    "updated": 1792804248000,
     "gone": true
    },
    {
@@ -1371,69 +1371,69 @@
   ]
  },
  "old": {
-  "count": 1977,
+  "count": 1979,
   "mods": [
    {
     "id": "1565871491",
     "name": "BuilderItems",
-    "servers": 1409,
-    "players": 4340,
+    "servers": 1503,
+    "players": 7897,
     "updated": 1732651888000,
     "gone": false
    },
    {
     "id": "2663169692",
     "name": "MMG - Mightys Military Gear",
-    "servers": 1406,
-    "players": 2101,
+    "servers": 1451,
+    "players": 3763,
     "updated": 1697566243000,
     "gone": false
    },
    {
     "id": "1623711988",
     "name": "VanillaPlusPlusMap",
-    "servers": 639,
-    "players": 1203,
+    "servers": 649,
+    "players": 1785,
     "updated": 1593522933000,
     "gone": false
    },
    {
     "id": "1590841260",
     "name": "Trader",
-    "servers": 387,
-    "players": 561,
+    "servers": 396,
+    "players": 1006,
     "updated": 1729067298000,
     "gone": false
    },
    {
     "id": "2393499239",
     "name": "TerrainIslands",
-    "servers": 380,
-    "players": 2285,
+    "servers": 387,
+    "players": 4175,
     "updated": 1654996475000,
     "gone": false
    },
    {
     "id": "2303554682",
     "name": "Dogtags",
-    "servers": 358,
-    "players": 2501,
+    "servers": 360,
+    "players": 4532,
     "updated": 1717993965000,
     "gone": false
    },
    {
     "id": "2819373632",
     "name": "BodyBags",
-    "servers": 358,
-    "players": 2500,
+    "servers": 356,
+    "players": 4484,
     "updated": 1699471972000,
     "gone": false
    },
    {
     "id": "2018887948",
     "name": "CJ187-MoreMoney",
-    "servers": 294,
-    "players": 416,
+    "servers": 296,
+    "players": 718,
     "updated": 1688257765000,
     "gone": false
    }
